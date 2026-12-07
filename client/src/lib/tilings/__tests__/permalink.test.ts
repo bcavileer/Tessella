@@ -10,6 +10,7 @@ describe('permalinks', () => {
       panX: -123.456,
       panY: 87.5,
       colorScheme: 'sunset' as const,
+      playing: true,
       animationSpeed: 'fast' as const,
       tileSize: 75,
       rotation: 135,
@@ -90,12 +91,23 @@ describe('permalinks', () => {
       motion: 'x'.repeat(513),
       zoom: '2',
     });
+
     const result = readPermalink(params.toString());
     expect(result.invalid).toEqual(['customPalette', 'motion']);
     expect(result.state.customPalette).toEqual(INITIAL_STATE.customPalette);
     expect(result.state.zoomLevel).toBe(2);
     const unknownVersion = new URLSearchParams({ motion: JSON.stringify({ ...INITIAL_STATE.motion, version: 3 }) });
     expect(readPermalink(unknownVersion.toString()).invalid).toEqual(['motion']);
+  });
+
+  it('round-trips playback and reports invalid playback values', () => {
+    const playing = { ...INITIAL_STATE, playing: true };
+    const url = writePermalink(new URL('https://example.com/'), playing);
+    expect(url.searchParams.get('playing')).toBe('true');
+    expect(readPermalink(url.search)).toEqual({ state: playing, invalid: [] });
+    const invalid = readPermalink('?playing=yes&zoom=2');
+    expect(invalid.state.playing).toBe(false);
+    expect(invalid.invalid).toEqual(['playing']);
   });
 
   it('validates bounded render style settings', () => {

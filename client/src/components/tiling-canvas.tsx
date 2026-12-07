@@ -5,6 +5,7 @@ import { advanceAnimationPhases, animationFrameInterval, nextAnimationFrameDeadl
 import { AnimationPhases, TilingState, CanvasState } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import { ZoomIn, ZoomOut, Maximize, Minimize } from 'lucide-react';
+import { InteractiveGpuRuntime } from '@/lib/gpu-runtime';
 
 interface TilingCanvasProps {
   tilingState: TilingState;
@@ -21,13 +22,17 @@ interface TilingCanvasProps {
 
 export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, isFullscreen, fullscreenError, onToggleFullscreen, playing, animationPhaseRef, onAnimationPhase, onAnimationError }: TilingCanvasProps) {
   const { canvasRef, containerRef, size } = useCanvas();
+  const webgpuCanvasRef = useRef<HTMLCanvasElement>(null);
+  const webglCanvasRef = useRef<HTMLCanvasElement>(null);
   const [canvasState, setCanvasState] = useState<CanvasState>({
     width: 0,
     height: 0,
     context: null,
     tileCount: 0,
     renderTime: 0,
-    fps: 0 // Start with 0 FPS to show idle state
+    fps: 0, // Start with 0 FPS to show idle state
+    renderer: 'canvas',
+    rendererFallback: null,
   });
   const [isRenderingActive, setIsRenderingActive] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
@@ -50,6 +55,8 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const lastPanState = useRef({ panX: 0, panY: 0, zoomLevel: 1 });
   const blitCount = useRef<number>(0);
   const isIdleTimeoutRef = useRef<NodeJS.Timeout>();
+  const gpuRuntimeRef = useRef<InteractiveGpuRuntime | null>(null);
+  if (!gpuRuntimeRef.current) gpuRuntimeRef.current = new InteractiveGpuRuntime();
 
   useEffect(() => {
     if (isFullscreen) exitFullscreenRef.current?.focus();
@@ -226,19 +233,37 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       clearTimeout(isIdleTimeoutRef.current);
     }
     
-    // Re-render the buffer when settings changed, when it doesn't exist yet,
-    // or when panning has moved beyond the buffered area.
-    if (!offscreenCanvasRef.current || needsBufferUpdate()) {
-      renderToBuffer();
-    }
-    
-    if (!blitToScreen()) {
-      // Pan escaped the buffer: render at the new pan position and retry.
-      renderToBuffer();
-      blitToScreen();
-    }
-    setIdleState();
-  }, [needsBufferUpdate, renderToBuffer, blitToScreen, setIdleState, size]);
+    const render = async () => {
+      const canvas = canvasRef.current;
+      const runtime = gpuRuntimeRef.current;
+      if (!canvas || !runtime) return;
+      const gpuResult = await runtime.render(
+        tilingState.currentTiling,
+        tilingState,
+        size.width,
+        size.height,
+        size.ratio,
+        { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
+      );
+      if (gpuResult.kind === 'canvas') {
+        if (!offscreenCanvasRef.current || needsBufferUpdate()) renderToBuffer();
+        if (!blitToScreen()) {
+          renderToBuffer();
+          blitToScreen();
+        }
+      }
+      setCanvasState((prev) => ({
+        ...prev,
+        renderer: gpuResult.kind,
+        rendererFallback: gpuResult.fallback,
+        tileCount: gpuResult.kind === 'canvas' ? prev.tileCount : gpuResult.tileCount,
+        renderTime: gpuResult.renderTime,
+        fps: gpuResult.kind === 'canvas' ? prev.fps : 60,
+      }));
+      setIdleState();
+    };
+    void render();
+  }, [tilingState, needsBufferUpdate, renderToBuffer, blitToScreen, setIdleState, size, canvasRef]);
 
   // Simple render call
   const triggerRender = useCallback(() => {
@@ -253,6 +278,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
       }
+      gpuRuntimeRef.current?.destroy();
     };
   }, []);
 
@@ -281,7 +307,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     let renderer: TilingRenderer | undefined;
     let scene: SceneGeometry[] | undefined;
 
-    const draw = (time: number) => {
+    const draw = async (time: number) => {
       if (disposed || document.hidden) return;
       if (previousTime === null) previousTime = time;
       const deadline = nextAnimationFrameDeadline(time, nextDraw ?? time, frameInterval);
@@ -295,21 +321,33 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       const phases = advanceAnimationPhases(animationPhaseRef.current, tilingState.motion, elapsed);
       const options = { ...tilingState, motion: { ...tilingState.motion, ...phases } };
       try {
-        if (!renderer) {
-          const ctx = initOffscreenCanvas();
-          const offscreen = offscreenCanvasRef.current;
-          const canvas = canvasRef.current;
-          if (!ctx || !offscreen || !canvas) throw new Error('The animation canvas is unavailable.');
-          renderer = new TilingRenderer(ctx, size.width, size.height,
-            (offscreen.width - canvas.width) / (2 * size.ratio),
-            (offscreen.height - canvas.height) / (2 * size.ratio));
-          scene = renderer.prepareGeometry(options.currentTiling, options);
-        }
-        if (!scene) throw new Error('The animation geometry is unavailable.');
         const frameStart = performance.now();
-        const result = renderer.renderGeometry(scene, options);
-        lastPanState.current = { panX: options.panX, panY: options.panY, zoomLevel: options.zoomLevel };
-        if (!blitToScreen()) throw new Error('The animation frame could not be displayed.');
+        const canvas = canvasRef.current;
+        if (!canvas || !gpuRuntimeRef.current) throw new Error('The animation canvas is unavailable.');
+        const gpuResult = await gpuRuntimeRef.current.render(
+          options.currentTiling,
+          options,
+          size.width,
+          size.height,
+          size.ratio,
+          { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
+        );
+        let result: { tileCount: number; renderTime: number } = gpuResult;
+        if (gpuResult.kind === 'canvas') {
+          if (!renderer) {
+            const ctx = initOffscreenCanvas();
+            const offscreen = offscreenCanvasRef.current;
+            if (!ctx || !offscreen) throw new Error('The animation canvas is unavailable.');
+            renderer = new TilingRenderer(ctx, size.width, size.height,
+              (offscreen.width - canvas.width) / (2 * size.ratio),
+              (offscreen.height - canvas.height) / (2 * size.ratio));
+            scene = renderer.prepareGeometry(options.currentTiling, options);
+          }
+          if (!scene) throw new Error('The animation geometry is unavailable.');
+          result = renderer.renderGeometry(scene, options);
+          lastPanState.current = { panX: options.panX, panY: options.panY, zoomLevel: options.zoomLevel };
+          if (!blitToScreen()) throw new Error('The animation frame could not be displayed.');
+        }
         const interval = animationFrameInterval(frameInterval, performance.now() - frameStart);
         if (interval > frameInterval) nextDraw = Math.max(nextDraw, time + interval);
         frameInterval = interval;
@@ -326,6 +364,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           setCanvasState((prev) => ({
             ...prev, tileCount: result.tileCount, renderTime: result.renderTime,
             fps, width: canvasRef.current?.width || 0, height: canvasRef.current?.height || 0,
+            renderer: gpuResult.kind, rendererFallback: gpuResult.fallback,
           }));
           frameCount = 0;
           lastStatsUpdate = time;
@@ -413,19 +452,28 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     }
   };
 
-  const handleWheel = (e: React.WheelEvent) => {
-    // Only zoom if Ctrl key is held down
-    if (!e.ctrlKey) {
-      return;
-    }
-    
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? 0.9 : 1.1;
-    const newZoom = Math.max(0.1, Math.min(5, tilingState.zoomLevel * delta));
-    onStateChange({ zoomLevel: newZoom });
-  };
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const handleWheel = (event: WheelEvent) => {
+      if (!event.ctrlKey) return;
+      event.preventDefault();
+      const delta = event.deltaY > 0 ? 0.9 : 1.1;
+      onStateChange({
+        zoomLevel: Math.max(0.1, Math.min(5, tilingState.zoomLevel * delta)),
+      });
+    };
+    canvas.addEventListener('wheel', handleWheel, { passive: false });
+    return () => canvas.removeEventListener('wheel', handleWheel);
+  }, [canvasRef, onStateChange, tilingState.zoomLevel]);
 
-
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const preventTouchScroll = (event: TouchEvent) => event.preventDefault();
+    canvas.addEventListener('touchmove', preventTouchScroll, { passive: false });
+    return () => canvas.removeEventListener('touchmove', preventTouchScroll);
+  }, [canvasRef]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
     if (e.touches.length === 2) {
@@ -446,8 +494,6 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
-    e.preventDefault();
-    
     if (e.touches.length === 2 && lastTouchDistance !== null) {
       // Two finger move - pinch zoom
       const touch1 = e.touches[0];
@@ -512,10 +558,30 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
         onMouseLeave={handleMouseUp}
-        onWheel={handleWheel}
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        data-active-renderer={canvasState.renderer === 'canvas' ? 'true' : undefined}
+      />
+      <canvas
+        ref={webgpuCanvasRef}
+        className={`tiling-canvas absolute inset-0 w-full h-full pointer-events-none ${
+          canvasState.renderer === 'webgpu' ? 'block' : 'hidden'
+        }`}
+        data-active-renderer={canvasState.renderer === 'webgpu' ? 'true' : undefined}
+        aria-hidden="true"
+        width={Math.round(size.width * size.ratio)}
+        height={Math.round(size.height * size.ratio)}
+      />
+      <canvas
+        ref={webglCanvasRef}
+        className={`tiling-canvas absolute inset-0 w-full h-full pointer-events-none ${
+          canvasState.renderer === 'webgl2' ? 'block' : 'hidden'
+        }`}
+        data-active-renderer={canvasState.renderer === 'webgl2' ? 'true' : undefined}
+        aria-hidden="true"
+        width={Math.round(size.width * size.ratio)}
+        height={Math.round(size.height * size.ratio)}
       />
       
       {/* Overlay Controls */}

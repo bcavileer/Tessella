@@ -64,6 +64,7 @@ export interface TilingState {
   colorScheme: ColorScheme;
   customPalette: CustomPalette;
   motion: MotionSettings;
+  playing: boolean;
   animationSpeed: AnimationSpeed;
   tileSize: number;
   rotation: number;
@@ -98,6 +99,8 @@ export interface CanvasState {
   tileCount: number;
   renderTime: number;
   fps: number;
+  renderer: 'webgpu' | 'webgl2' | 'canvas';
+  rendererFallback: string | null;
 }
 
 export interface Point {

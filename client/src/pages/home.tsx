@@ -32,8 +32,12 @@ function warnInvalidLink(invalid: string[]) {
 export default function Home() {
   const benchmarkMode = new URLSearchParams(window.location.search).has('bench');
   const [initialLink] = useState(() => readPermalink(window.location.search));
-  const [tilingState, setTilingState] = useState<TilingState>(initialLink.state);
-  const [playing, setPlaying] = useState(false);
+  const [tilingState, setTilingState] = useState<TilingState>(() => ({
+    ...initialLink.state,
+    playing: initialLink.state.playing &&
+      (initialLink.state.motion.rotate || initialLink.state.motion.colors !== 'off'),
+  }));
+  const playing = tilingState.playing;
   const animationPhaseRef = useRef<AnimationPhases>({
     rotationPhase: initialLink.state.motion.rotationPhase,
     colorPhase: initialLink.state.motion.colorPhase,
@@ -45,7 +49,9 @@ export default function Home() {
     context: null,
     tileCount: 0,
     renderTime: 0,
-    fps: 60
+    fps: 60,
+    renderer: 'canvas',
+    rendererFallback: null,
   });
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -80,13 +86,13 @@ export default function Home() {
     const handlePopState = () => {
       const link = readPermalink(window.location.search);
       warnInvalidLink(link.invalid);
-      setPlaying(false);
+      const canPlay = link.state.motion.rotate || link.state.motion.colors !== 'off';
       animationPhaseRef.current = {
         rotationPhase: link.state.motion.rotationPhase,
         colorPhase: link.state.motion.colorPhase,
       };
       setDisplayedPhase(animationPhaseRef.current);
-      setTilingState(link.state);
+      setTilingState({ ...link.state, playing: canPlay ? link.state.playing : false });
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
@@ -130,19 +136,21 @@ export default function Home() {
     setDisplayedPhase(animationPhaseRef.current);
     setTilingState((prev) => ({ ...prev, motion }));
     if ((changes.rotate === false && tilingState.motion.colors === 'off') ||
-        (changes.colors === 'off' && !tilingState.motion.rotate)) setPlaying(false);
+        (changes.colors === 'off' && !tilingState.motion.rotate)) {
+      setTilingState((prev) => ({ ...prev, playing: false }));
+    }
   };
 
   const changePlaying = (next: boolean) => {
     if (!next) updateMotion({});
-    setPlaying(next);
+    setTilingState((prev) => ({ ...prev, playing: next }));
   };
 
   const handleAnimationError = useCallback((message: string) => {
-    setPlaying(false);
     setDisplayedPhase(animationPhaseRef.current);
     setTilingState((prev) => ({
       ...prev,
+      playing: false,
       motion: { ...prev.motion, ...animationPhaseRef.current },
     }));
     toast({ variant: 'destructive', title: 'Animation paused', description: message });
@@ -203,7 +211,7 @@ export default function Home() {
 
   const handleExportImage = async (options: { format: 'png' | 'jpg' | 'svg'; quality?: number; width: number; height: number; useCurrentCanvas: boolean }) => {
     const { format, quality = 0.9, width, height, useCurrentCanvas } = options;
-    const currentCanvas = document.querySelector('canvas');
+    const currentCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-active-renderer="true"]');
     if (!currentCanvas) return;
 
     const currentTilingDef = getTiling(tilingState.currentTiling);
@@ -249,7 +257,7 @@ export default function Home() {
   };
 
   const exportAsSVG = async (filename: string, width: number, height: number, useCurrentCanvas: boolean, frame: TilingState) => {
-    const canvas = document.querySelector('canvas');
+    const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-active-renderer="true"]');
     if (!canvas) return;
     const rect = canvas.getBoundingClientRect();
     const svgString = renderTilingSvg(frame.currentTiling, frame, width, height,
@@ -489,6 +497,10 @@ export default function Home() {
                 <span className="render-time-display text-gray-600 flex items-center">
                   <span className="mr-1">Render:</span>
                   <span className="render-time-value font-mono">{Math.round(canvasState.renderTime)}ms</span>
+                </span>
+                <span className="text-gray-600 font-mono uppercase text-xs" title={canvasState.rendererFallback ?? undefined}>
+                  {canvasState.renderer}
+                  {canvasState.rendererFallback ? ' fallback' : ''}
                 </span>
                 <span className="fps-display text-gray-600 flex items-center">
                   <span className={`fps-indicator w-2 h-2 rounded-full mr-1.5 ${

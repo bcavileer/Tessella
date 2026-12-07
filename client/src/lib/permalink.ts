@@ -10,6 +10,7 @@ export const INITIAL_STATE: TilingState = {
   colorScheme: 'default',
   customPalette: DEFAULT_PALETTE,
   motion: DEFAULT_MOTION,
+  playing: false,
   renderStyle: {
     groutColor: '#f9fafb',
     groutWidth: 0,
@@ -113,6 +114,7 @@ export function readPermalink(search: string): { state: TilingState; invalid: st
       colorScheme: choice('colorScheme', allColorSchemes, INITIAL_STATE.colorScheme),
       customPalette: structured('customPalette', INITIAL_STATE.customPalette, isCustomPalette),
       motion: normalizeMotionSettings(structured('motion', INITIAL_STATE.motion, isMotionSettings)),
+      playing: choice('playing', ['true', 'false'], 'false') === 'true',
       renderStyle: structured('renderStyle', INITIAL_STATE.renderStyle, isRenderStyle),
       animationSpeed: choice('animationSpeed', speeds, INITIAL_STATE.animationSpeed),
       tileSize: number('tileSize', INITIAL_STATE.tileSize, 10, 100),
@@ -132,6 +134,7 @@ export function writePermalink(url: URL, state: TilingState): URL {
     panY: state.panY,
     colorScheme: state.colorScheme,
     animationSpeed: state.animationSpeed,
+    playing: state.playing,
     tileSize: state.tileSize,
     rotation: state.rotation,
     ...state.patternParams,

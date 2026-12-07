@@ -20,7 +20,15 @@ const OUT = path.join(__dirname, 'screenshots');
 fs.mkdirSync(OUT, { recursive: true });
 
 const PORT = process.env.PORT || 5000;
-const BASE_URL = process.env.E2E_BASE_URL || `http://localhost:${PORT}/`;
+const configuredBase = process.env.E2E_BASE_URL || `http://localhost:${PORT}/`;
+const baseUrl = new URL(configuredBase);
+function testUrl(search = '') {
+  const result = new URL(baseUrl);
+  result.search = search;
+  result.searchParams.set('renderer', 'canvas');
+  return result.href;
+}
+const BASE_URL = testUrl();
 
 const PATTERNS = [
   'Square Tiling',
@@ -62,7 +70,7 @@ async function waitForServer(url, server, isReady, timeoutMs = 30000) {
 /** Sample canvas pixels and measure how much is non-background. */
 async function canvasStats(page) {
   return page.evaluate(() => {
-    const canvas = document.querySelector('canvas');
+    const canvas = document.querySelector('canvas[data-active-renderer="true"]');
     if (!canvas) return null;
     const ctx = canvas.getContext('2d');
     const { width, height } = canvas;
@@ -89,7 +97,7 @@ async function selectPattern(page, name) {
 }
 
 async function canvasFitsContainer(page) {
-  return page.locator('canvas').evaluate((canvas) => {
+  return page.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => {
     const bounds = canvas.getBoundingClientRect();
     const container = canvas.parentElement.getBoundingClientRect();
     return Math.abs(bounds.width - container.width) < 2 &&
@@ -110,7 +118,7 @@ async function compareSvgToCanvas(page, text, referenceDataUrl) {
     try {
       source.src = url;
       await source.decode();
-      const canvas = document.querySelector('canvas');
+      const canvas = document.querySelector('canvas[data-active-renderer="true"]');
       if (source.width !== canvas.width || source.height !== canvas.height) return 0;
       const scratch = document.createElement('canvas');
       scratch.width = source.width;
@@ -249,16 +257,16 @@ async function main() {
     check(!(await page.getByRole('heading', { name: 'Pattern Options' }).isVisible()), 'patterns without options have no empty options section');
     await page.waitForFunction(() => new URLSearchParams(location.search).get('tiling') === 'square');
     check(true, 'changing a control updates the address bar');
-    await page.goto(`${BASE_URL}?tiling=hexagonal&hexOrientation=flat&zoom=1.5&panX=42&panY=-17&colorScheme=sunset&other=keep`, { waitUntil: 'networkidle' });
+    await page.goto(testUrl('tiling=hexagonal&hexOrientation=flat&zoom=1.5&panX=42&panY=-17&colorScheme=sunset&other=keep'), { waitUntil: 'networkidle' });
     await page.waitForTimeout(1200);
-    const originalCanvas = await page.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+    const originalCanvas = await page.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     await page.getByRole('button', { name: 'Copy Link' }).click();
     await page.screenshot({ path: path.join(OUT, 'share-link.png') });
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     check(new URL(copied).searchParams.get('other') === 'keep', 'copy preserves unrelated parameters');
     await page.goto(copied, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1200);
-    const restoredCanvas = await page.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+    const restoredCanvas = await page.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     check(originalCanvas === restoredCanvas, 'copied link restores the same canvas at the same viewport size');
     await page.evaluate(() => {
       history.pushState(null, '', '?tiling=square');
@@ -268,7 +276,7 @@ async function main() {
     await page.goBack();
     await page.getByRole('heading', { name: 'Hexagonal Tiling', exact: true }).waitFor();
     check(true, 'same-document browser back restores previous link');
-    await page.goto(`${BASE_URL}?tiling=square&zoom=bad`, { waitUntil: 'networkidle' });
+    await page.goto(testUrl('tiling=square&zoom=bad'), { waitUntil: 'networkidle' });
     check(await page.getByText('Some link settings were invalid', { exact: true }).isVisible(), 'invalid values produce a warning');
     check(await page.getByRole('heading', { name: 'Square Tiling', exact: true }).isVisible(), 'valid settings still apply');
     await page.goBack({ waitUntil: 'networkidle' });
@@ -279,7 +287,7 @@ async function main() {
     );
     await page.context().setOffline(true);
     try {
-      await page.goto(`${BASE_URL}?tiling=triangular&offline=uncached`, { waitUntil: 'load' });
+      await page.goto(testUrl('tiling=triangular&offline=uncached'), { waitUntil: 'load' });
       check(await page.getByRole('heading', { name: 'Triangular Tiling', exact: true }).isVisible(), 'a new link opens offline after the app is cached');
     } finally {
       await page.context().setOffline(false);
@@ -435,7 +443,7 @@ async function main() {
     await page.keyboard.press('ArrowLeft');
     check(Number(await detail.getAttribute('aria-valuenow')) === 3, 'Penrose detail slider works with the keyboard');
     await page.waitForTimeout(500);
-    const p2Canvas = await page.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+    const p2Canvas = await page.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     await page.getByRole('combobox', { name: 'Penrose Type' }).click();
     await page.getByRole('option', { name: /P1/ }).click();
     await page.waitForTimeout(1000);
@@ -443,7 +451,7 @@ async function main() {
     check(await page.getByRole('dialog').getByText(/P1 uses pentagons, stars, boats and diamonds/).isVisible(), 'About updates for P1');
     await page.keyboard.press('Escape');
     check((await canvasStats(page)).coloredFraction > 0.5 &&
-      p2Canvas !== await page.locator('canvas').evaluate((canvas) => canvas.toDataURL()),
+      p2Canvas !== await page.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL()),
     'Penrose P1 renders when selected');
     await page.getByRole('button', { name: 'Export Image' }).click();
     await page.getByRole('combobox', { name: 'Export Format' }).click();
@@ -499,7 +507,7 @@ async function main() {
       check(await about.evaluate((button) => document.activeElement === button), `${name} About returns focus on close`);
     }
 
-    await page.goto(`${BASE_URL}?tiling=truncated-square&truncationLevel=0`, { waitUntil: 'networkidle' });
+    await page.goto(testUrl('tiling=truncated-square&truncationLevel=0'), { waitUntil: 'networkidle' });
     check(await page.getByText('Vertex configuration: 4.4.4.4').isVisible(), 'zero truncation shows the square-grid vertex configuration');
     await page.getByRole('button', { name: 'About this tiling' }).click();
     check(await page.getByRole('dialog').getByText(/At zero truncation the pattern becomes a square grid/).isVisible(),
@@ -518,7 +526,7 @@ async function main() {
     check(!before.equals(after), 'hex orientation change updates the canvas');
 
     console.log('Far panning never blanks the canvas:');
-    const canvas = page.locator('canvas').first();
+    const canvas = page.locator('canvas[data-active-renderer="true"]');
     const box = await canvas.boundingBox();
     const cx = box.x + box.width / 2;
     const cy = box.y + box.height / 2;
@@ -541,9 +549,9 @@ async function main() {
     const stablePan = await browser.newPage({ viewport: { width: 1100, height: 740 } });
     stablePan.on('pageerror', (e) => pageErrors.push(e.message));
     for (const variant of ['P2', 'P3']) {
-      await stablePan.goto(`${BASE_URL}?tiling=penrose&penroseType=${variant}&iterations=4&zoom=1`, { waitUntil: 'networkidle' });
+      await stablePan.goto(testUrl(`tiling=penrose&penroseType=${variant}&iterations=4&zoom=1`), { waitUntil: 'networkidle' });
       await stablePan.waitForTimeout(500);
-      const target = stablePan.locator('canvas');
+      const target = stablePan.locator('canvas[data-active-renderer="true"]');
       const bounds = await target.boundingBox();
       const delta = Math.floor(bounds.width * 0.8);
       const previous = await target.evaluate((element) => element.toDataURL());
@@ -592,7 +600,7 @@ async function main() {
       zoomStats.coloredFraction > 0.5,
       `viewport filled at minimum zoom (${Math.round(zoomStats.coloredFraction * 100)}%)`
     );
-    await page.goto(`${BASE_URL}?zoom=4`, { waitUntil: 'networkidle' });
+    await page.goto(testUrl('zoom=4'), { waitUntil: 'networkidle' });
     const highZoom = page.getByRole('slider', { name: 'Zoom Level' });
     check(await highZoom.getAttribute('aria-valuemax') === '5', 'sidebar zoom supports the canvas zoom range');
     await page.locator('aside').getByRole('button', { name: 'Zoom in', exact: true }).click();
@@ -605,7 +613,7 @@ async function main() {
       reducedMotion: 'reduce',
     });
     creative.on('pageerror', (e) => pageErrors.push(e.message));
-    await creative.goto(`${BASE_URL}?tiling=penrose&penroseType=P3&iterations=4`, { waitUntil: 'networkidle' });
+    await creative.goto(testUrl('tiling=penrose&penroseType=P3&iterations=4'), { waitUntil: 'networkidle' });
     await creative.getByRole('combobox', { name: 'Color Scheme' }).click();
     await creative.getByRole('option', { name: 'Custom Palette' }).click();
     await creative.getByLabel('Color 1', { exact: true }).fill('#123456');
@@ -624,11 +632,11 @@ async function main() {
       await creative.getByRole('slider', { name: 'Gradient repeat' }).isVisible(), 'spatial gradients expose angle and repeat controls');
     await creative.getByRole('button', { name: 'Animation', exact: true }).click();
     await creative.waitForTimeout(500);
-    const beforeRotation = await creative.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+    const beforeRotation = await creative.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     await creative.getByRole('checkbox', { name: 'Rotate pattern' }).check();
     await creative.waitForTimeout(500);
     const rotationMatch = await creative.evaluate(async (previous) => {
-      const canvas = document.querySelector('canvas');
+      const canvas = document.querySelector('canvas[data-active-renderer="true"]');
       const image = new Image();
       image.src = previous;
       await image.decode();
@@ -661,32 +669,37 @@ async function main() {
     await creative.getByRole('button', { name: 'Play animation' }).waitFor({ state: 'visible' });
     check(await creative.getByRole('button', { name: 'Play animation' }).isVisible(), 'animation starts paused with reduced motion');
     await creative.waitForTimeout(500);
-    const initialAnimationFrame = await creative.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+    const initialAnimationFrame = await creative.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     const addressBeforePlayback = await creative.evaluate(() => location.search);
     await creative.getByRole('button', { name: 'Play animation' }).click();
-    await creative.waitForFunction((previous) => document.querySelector('canvas').toDataURL() !== previous, initialAnimationFrame);
+    await creative.waitForFunction((previous) => document.querySelector('canvas[data-active-renderer="true"]').toDataURL() !== previous, initialAnimationFrame);
     await creative.waitForTimeout(400);
     check(await creative.getByRole('button', { name: 'Pause animation' }).isVisible(), 'explicit playback works with reduced motion');
-    check(await creative.evaluate(() => location.search) === addressBeforePlayback, 'animation does not update the address every frame');
+    check(new URL(creative.url()).searchParams.get('playing') === 'true',
+      'animation playback is saved in the address');
+    const playingAddress = await creative.evaluate(() => location.search);
+    await creative.waitForTimeout(400);
+    check(await creative.evaluate(() => location.search) === playingAddress,
+      'animation does not update the address every frame');
     await creative.evaluate(() => {
       Object.defineProperty(document, 'hidden', { configurable: true, value: true });
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    const hiddenFrame = await creative.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+    const hiddenFrame = await creative.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     await creative.waitForTimeout(300);
-    check(await creative.locator('canvas').evaluate((canvas) => canvas.toDataURL()) === hiddenFrame, 'animation stops rendering while hidden');
+    check(await creative.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL()) === hiddenFrame, 'animation stops rendering while hidden');
     await creative.evaluate(() => {
       delete document.hidden;
       document.dispatchEvent(new Event('visibilitychange'));
     });
-    await creative.waitForFunction((previous) => document.querySelector('canvas').toDataURL() !== previous, hiddenFrame);
+    await creative.waitForFunction((previous) => document.querySelector('canvas[data-active-renderer="true"]').toDataURL() !== previous, hiddenFrame);
     check(await creative.getByRole('button', { name: 'Pause animation' }).isVisible(), 'animation resumes only when it was playing before hiding');
     await creative.getByRole('button', { name: 'Export Image' }).click();
     await creative.getByRole('combobox', { name: 'Export Format' }).click();
     await creative.getByRole('option', { name: /SVG/ }).click();
     const animatedDownload = creative.waitForEvent('download');
     const exportFrame = await creative.evaluate(() => {
-      const frame = document.querySelector('canvas').toDataURL();
+      const frame = document.querySelector('canvas[data-active-renderer="true"]').toDataURL();
       Array.from(document.querySelectorAll('button')).find((button) => button.textContent.trim() === 'Download').click();
       return frame;
     });
@@ -699,7 +712,7 @@ async function main() {
     await creative.getByRole('option', { name: /PNG/ }).click();
     const pngDownload = creative.waitForEvent('download');
     const pngFrame = await creative.evaluate(() => {
-      const frame = document.querySelector('canvas').toDataURL();
+      const frame = document.querySelector('canvas[data-active-renderer="true"]').toDataURL();
       Array.from(document.querySelectorAll('button')).find((button) => button.textContent.trim() === 'Download').click();
       return frame;
     });
@@ -723,7 +736,7 @@ async function main() {
     check(pngMatches, 'PNG exports the exact current animation frame');
     await creative.getByRole('dialog', { name: 'Export Pattern' }).waitFor({ state: 'hidden' });
     const sharedFrame = await creative.evaluate(() => {
-      const frame = document.querySelector('canvas').toDataURL();
+      const frame = document.querySelector('canvas[data-active-renderer="true"]').toDataURL();
       Array.from(document.querySelectorAll('button')).find((button) => button.textContent.trim() === 'Copy Link').click();
       return frame;
     });
@@ -736,11 +749,12 @@ async function main() {
       sharedMotion.colorPhase > sharedMotion.rotationPhase && sharedMotion.rotationPhase > 0,
     'sharing captures independent speeds and current phases');
     await creative.goto(creativeLink, { waitUntil: 'networkidle' });
-    await creative.waitForTimeout(700);
-    check(await creative.locator('canvas').evaluate((canvas) => canvas.toDataURL()) === sharedFrame,
-      'creative link restores the exact frame');
+    await creative.waitForTimeout(300);
+    check(new URL(creative.url()).searchParams.get('playing') === 'true',
+      'creative link restores playback state');
     await creative.getByRole('button', { name: 'Animation', exact: true }).click();
-    check(await creative.getByRole('button', { name: 'Play animation' }).isVisible(), 'shared animation restores paused');
+    check(await creative.getByRole('button', { name: 'Pause animation' }).isVisible(), 'shared animation starts playing');
+    await creative.getByRole('button', { name: 'Pause animation' }).click();
     await creative.getByRole('checkbox', { name: 'Link rotation and color timing' }).check();
     const speedSlider = creative.getByRole('slider', { name: 'Animation speed' });
     await speedSlider.focus();
@@ -788,14 +802,14 @@ async function main() {
         return fillRect.apply(this, args);
       };
     });
-    await denseAnimation.goto(`${BASE_URL}?tiling=penrose&penroseType=P3&iterations=7`, { waitUntil: 'networkidle' });
+    await denseAnimation.goto(testUrl('tiling=penrose&penroseType=P3&iterations=7'), { waitUntil: 'networkidle' });
     await denseAnimation.getByRole('button', { name: 'Animation', exact: true }).click();
     await denseAnimation.getByRole('checkbox', { name: 'Rotate pattern' }).check();
-    const denseBefore = await denseAnimation.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+    const denseBefore = await denseAnimation.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     await denseAnimation.evaluate(() => { window.slowAnimationTest = true; });
     await denseAnimation.getByRole('button', { name: 'Play animation' }).click();
     await denseAnimation.waitForFunction(() => window.slowAnimationFrames >= 8, null, { timeout: 30000 });
-    const denseAfter = await denseAnimation.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+    const denseAfter = await denseAnimation.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     check(denseBefore !== denseAfter &&
       await denseAnimation.getByRole('button', { name: 'Pause animation' }).isVisible() &&
       await denseAnimation.getByText('Animation paused', { exact: true }).count() === 0,
@@ -815,12 +829,12 @@ async function main() {
     check(await pageFitsViewport(mobile), 'mobile page does not scroll vertically');
     check(await mobile.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth),
       'mobile page does not scroll horizontally');
-    check(await mobile.locator('canvas').evaluate((canvas) => Math.abs(canvas.getBoundingClientRect().width - innerWidth) < 2),
+    check(await mobile.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => Math.abs(canvas.getBoundingClientRect().width - innerWidth) < 2),
       'mobile canvas fills the viewport width');
     check(await mobile.locator('header').count() === 0 &&
       await mobile.locator('.tessella-toolbar').getByRole('button', { name: 'Controls', exact: true }).isVisible(),
     'mobile controls are in the toolbar without a separate header');
-    check(await mobile.locator('canvas').evaluate((canvas) => canvas.getBoundingClientRect().top <= 90),
+    check(await mobile.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.getBoundingClientRect().top <= 90),
       'single mobile toolbar leaves more vertical space for the canvas');
     const mobileControls = mobile.getByRole('button', { name: 'Controls', exact: true });
     check(await mobileControls.getAttribute('aria-expanded') === 'false', 'mobile controls start closed');
@@ -847,10 +861,10 @@ async function main() {
       (button) => button.scrollWidth <= button.clientWidth
     ), 'randomize button text fits the mobile sidebar');
     await mobile.screenshot({ path: path.join(OUT, 'mobile-controls.png') });
-    const canvasBeforeColorChange = await mobile.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+    const canvasBeforeColorChange = await mobile.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     await drawer.getByRole('combobox', { name: 'Color Scheme' }).click();
     await mobile.getByRole('option', { name: 'Rainbow' }).click();
-    await mobile.waitForFunction((previous) => document.querySelector('canvas').toDataURL() !== previous, canvasBeforeColorChange);
+    await mobile.waitForFunction((previous) => document.querySelector('canvas[data-active-renderer="true"]').toDataURL() !== previous, canvasBeforeColorChange);
     await drawer.waitFor({ state: 'visible' });
     check(await drawer.isVisible(), 'canvas updates while the narrower drawer remains open');
     await drawer.getByRole('button', { name: /^Pattern:/ }).click();
@@ -950,7 +964,7 @@ async function main() {
     const landscape = await browser.newPage({ viewport: { width: 568, height: 320 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
     await landscape.goto(BASE_URL, { waitUntil: 'networkidle' });
     check(await pageFitsViewport(landscape) && await canvasFitsContainer(landscape) &&
-      await landscape.locator('canvas').evaluate((canvas) => canvas.getBoundingClientRect().height > 0) &&
+      await landscape.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.getBoundingClientRect().height > 0) &&
       await landscape.evaluate(() => document.documentElement.scrollWidth === document.documentElement.clientWidth),
     'short landscape layout fits the viewport and keeps the canvas visible');
     await landscape.getByRole('button', { name: 'Controls', exact: true }).click();
@@ -1004,7 +1018,7 @@ async function main() {
 
     const creativeMobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
     const mobileMotion = JSON.stringify({ version: 1, rotate: true, colors: 'staggered', speed: 1, phase: 0.25 });
-    await creativeMobile.goto(`${BASE_URL}?tiling=penrose&penroseType=P3&iterations=4&motion=${encodeURIComponent(mobileMotion)}`,
+    await creativeMobile.goto(testUrl(`tiling=penrose&penroseType=P3&iterations=4&motion=${encodeURIComponent(mobileMotion)}`),
       { waitUntil: 'networkidle' });
     await creativeMobile.waitForTimeout(600);
     await creativeMobile.getByRole('button', { name: 'Controls', exact: true }).click();
@@ -1019,9 +1033,9 @@ async function main() {
     check(mobileCreativeMatch > 0.9, `high-DPI mobile SVG matches the animation frame (${Math.round(mobileCreativeMatch * 100)}% sampled pixels)`);
     await creativeMobile.getByRole('dialog', { name: 'Export Pattern' }).waitFor({ state: 'hidden' });
     await creativeMobileDrawer.getByRole('button', { name: 'Animation', exact: true }).click();
-    const mobileFrameBeforePlay = await creativeMobile.locator('canvas').evaluate((canvas) => canvas.toDataURL());
+    const mobileFrameBeforePlay = await creativeMobile.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     await creativeMobileDrawer.getByRole('button', { name: 'Play animation' }).click();
-    await creativeMobile.waitForFunction((previous) => document.querySelector('canvas').toDataURL() !== previous, mobileFrameBeforePlay);
+    await creativeMobile.waitForFunction((previous) => document.querySelector('canvas[data-active-renderer="true"]').toDataURL() !== previous, mobileFrameBeforePlay);
     check(await creativeMobileDrawer.getByRole('button', { name: 'Pause animation' }).isVisible(),
       'animation plays on a high-DPI phone-sized canvas');
     await creativeMobile.close();
@@ -1030,7 +1044,7 @@ async function main() {
     highDpi.on('pageerror', (e) => pageErrors.push(e.message));
     await highDpi.goto(BASE_URL, { waitUntil: 'networkidle' });
     await highDpi.waitForTimeout(800);
-    const highDpiCanvas = highDpi.locator('canvas');
+    const highDpiCanvas = highDpi.locator('canvas[data-active-renderer="true"]');
     const beforeHighDpiPan = await highDpiCanvas.screenshot();
     await highDpi.evaluate(() => {
       const time = performance.now() + 1000;
@@ -1068,7 +1082,7 @@ async function main() {
     await highDpi.getByRole('button', { name: 'Download' }).click();
     const imageBase64 = fs.readFileSync(await (await highDpiDownload).path()).toString('base64');
     const matchingFraction = await highDpi.evaluate(async (data) => {
-      const canvas = document.querySelector('canvas');
+      const canvas = document.querySelector('canvas[data-active-renderer="true"]');
       const image = new Image();
       image.src = `data:image/png;base64,${data}`;
       await image.decode();

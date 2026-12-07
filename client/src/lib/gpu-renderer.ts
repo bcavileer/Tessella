@@ -10,6 +10,7 @@ export interface GpuRenderer {
   capture(): Promise<Uint8ClampedArray | null>;
   flush(): Promise<void>;
   destroy(): void;
+  failure(): string | null;
 }
 
 export interface PackedScene {
@@ -322,14 +323,14 @@ export function createWebGl2Renderer(
     transform: gl.getUniformLocation(program, 'transformData'),
     modes: gl.getUniformLocation(program, 'modes'),
   };
-  gl.viewport(0, 0, width, height);
+  gl.viewport(0, 0, canvas.width, canvas.height);
   let capturedPixels: Uint8ClampedArray | null = null;
 
   return {
     environment: activeEnvironment,
     draw(options, capture = false) {
       const uniforms = gpuUniforms(options, width, height);
-      gl.viewport(0, 0, width, height);
+      gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(program);
       gl.bindVertexArray(vertexArray);
       gl.uniform4fv(uniformLocations.view, uniforms.subarray(0, 4));
@@ -370,6 +371,9 @@ export function createWebGl2Renderer(
       gl.deleteBuffer(vertexBuffer);
       gl.deleteVertexArray(vertexArray);
       gl.deleteProgram(program);
+    },
+    failure() {
+      return gl.isContextLost() ? 'The WebGL2 context was lost.' : null;
     },
   };
 }
@@ -482,18 +486,25 @@ export async function createWebGpuRenderer(
   width: number,
   height: number,
   diagnostics: string[],
+  allowFallbackAdapter = true,
 ): Promise<GpuRenderer & { environment: Partial<GpuEnvironment> }> {
   const { adapter, device } = await sharedWebGpuDevice();
   const features = adapter.features.has('timestamp-query');
+  let failureMessage: string | null = null;
   device.lost.then((info) => {
     if (info.reason !== 'destroyed') {
-      diagnostics.push(`WebGPU device lost: ${info.message || info.reason}`);
+      failureMessage = `WebGPU device lost: ${info.message || info.reason}`;
+      diagnostics.push(failureMessage);
     }
   });
   device.addEventListener('uncapturederror', (event) => {
-    diagnostics.push(`WebGPU error: ${event.error.message}`);
+    failureMessage = `WebGPU error: ${event.error.message}`;
+    diagnostics.push(failureMessage);
   });
   const info = adapter.info;
+  if (!allowFallbackAdapter && info.isFallbackAdapter) {
+    throw new Error('WebGPU selected a software fallback adapter for interactive rendering.');
+  }
   const environment: Partial<GpuEnvironment> = {
     webgpuVendor: info.vendor,
     webgpuArchitecture: info.architecture,
@@ -613,13 +624,14 @@ export async function createWebGpuRenderer(
       return capturePromise ? capturePromise : null;
     },
     async flush() {
-      await new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      });
+      await device.queue.onSubmittedWorkDone();
     },
     destroy() {
       // The shared device stays alive for the page; explicitly destroying
       // SwiftShader buffers has raced queued presentation in Chromium.
+    },
+    failure() {
+      return failureMessage;
     },
   };
 }
