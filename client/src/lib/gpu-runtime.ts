@@ -10,12 +10,14 @@ import { TilingType } from '@/types/tiling';
 
 export type InteractiveRendererKind = 'webgpu' | 'webgl2' | 'canvas';
 type GpuKind = Exclude<InteractiveRendererKind, 'canvas'>;
+type WarmStatus = 'ready' | 'fallback' | 'stale';
 
 export interface GpuRuntimeResult {
   kind: InteractiveRendererKind;
   tileCount: number;
   renderTime: number;
   prepared: boolean;
+  stale: boolean;
   diagnostics: string[];
   fallback: string | null;
 }
@@ -159,7 +161,8 @@ export class InteractiveGpuRuntime {
     const start = performance.now();
     if (this.forced === 'canvas') return this.canvasResult(start, false);
     const prepared = !this.isReady(type, options, width, height, ratio);
-    await this.warm(type, options, width, height, ratio, surfaces);
+    const warmStatus = await this.warm(type, options, width, height, ratio, surfaces);
+    if (warmStatus === 'stale') return this.staleResult();
     if (!this.active) return this.canvasResult(start, prepared);
 
     try {
@@ -170,6 +173,7 @@ export class InteractiveGpuRuntime {
         tileCount: this.active.tileCount,
         renderTime: performance.now() - drawStart,
         prepared,
+        stale: false,
         diagnostics: [...this.diagnostics],
         fallback: this.fallback,
       };
@@ -198,15 +202,19 @@ export class InteractiveGpuRuntime {
     height: number,
     ratio: number,
     surfaces: Record<GpuKind, HTMLCanvasElement>,
-  ): Promise<void> {
-    if (!this.canAttemptGpu()) return;
+  ): Promise<WarmStatus> {
+    if (!this.canAttemptGpu()) return 'fallback';
     this.updateViewport(width, height, ratio);
-    if (this.isReady(type, options, width, height, ratio)) return;
+    if (this.isReady(type, options, width, height, ratio)) return 'ready';
 
     const key = geometryKey(type, options);
     const identity = JSON.stringify({ key, width, height, ratio });
     if (this.preparation && this.preparationIdentity === identity) {
-      return this.preparation;
+      const generation = this.preparationGeneration;
+      await this.preparation;
+      return generation !== this.preparationGeneration
+        ? 'stale'
+        : this.isReady(type, options, width, height, ratio) ? 'ready' : 'fallback';
     }
     const generation = ++this.preparationGeneration;
     const preparation = this.prepare(
@@ -216,6 +224,8 @@ export class InteractiveGpuRuntime {
     this.preparationIdentity = identity;
     try {
       await preparation;
+      if (generation !== this.preparationGeneration) return 'stale';
+      return this.isReady(type, options, width, height, ratio) ? 'ready' : 'fallback';
     } finally {
       if (this.preparation === preparation) {
         this.preparation = null;
@@ -309,6 +319,19 @@ export class InteractiveGpuRuntime {
       tileCount: 0,
       renderTime: performance.now() - start,
       prepared,
+      stale: false,
+      diagnostics: [...this.diagnostics],
+      fallback: this.fallback,
+    };
+  }
+
+  private staleResult(): GpuRuntimeResult {
+    return {
+      kind: 'canvas',
+      tileCount: 0,
+      renderTime: 0,
+      prepared: false,
+      stale: true,
       diagnostics: [...this.diagnostics],
       fallback: this.fallback,
     };

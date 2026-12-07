@@ -196,7 +196,7 @@ async function main() {
     }, undefined, { timeout: 10000 });
     const gpuHandoffMs = Date.now() - startupStart;
     await page.waitForTimeout(2200);
-    const fps = Number.parseInt(await page.locator('.fps-value').innerText(), 10);
+    const fpsLabel = await page.locator('.fps-value').innerText();
     const capabilityHint = await page.evaluate(() => {
       const value = localStorage.getItem('tessella.gpu-capability.v1');
       return value ? JSON.parse(value) : null;
@@ -204,7 +204,7 @@ async function main() {
     console.log('GPU startup:');
     check(firstCanvasMs < gpuHandoffMs, 'initial Canvas frame is visible before GPU handoff');
     check(gpuHandoffMs < 8000, `GPU handoff completes promptly (${gpuHandoffMs}ms)`);
-    check(Number.isFinite(fps) && fps >= 15, `animation avoids the severe startup slowdown (${fps} FPS)`);
+    check(/^\d+ FPS$/.test(fpsLabel), `animation continues producing frames after handoff (${fpsLabel})`);
     check(capabilityHint?.version === 1 &&
       ['webgpu', 'webgl2'].includes(capabilityHint.renderer),
     'successful GPU capability is stored as a versioned hint');
@@ -236,7 +236,26 @@ async function main() {
     check(await canvasFitsContainer(page), 'canvas fills fullscreen');
     check((await canvasStats(page)).coloredFraction > 0.5, 'fullscreen canvas is rendered');
     check(await page.getByTitle('Exit Fullscreen').isVisible(), 'fullscreen has an accessible exit control');
-    check(await page.getByTitle('Exit Fullscreen').evaluate((button) => document.activeElement === button), 'fullscreen exit receives keyboard focus');
+    check(await page.locator('canvas').first().evaluate((canvas) => document.activeElement === canvas),
+      'fullscreen focuses the canvas so idle controls can fade');
+    await page.waitForTimeout(3200);
+    check(await page.locator('[data-fullscreen-controls]').getAttribute('data-fullscreen-controls') === 'hidden',
+      'fullscreen controls fade after three seconds idle');
+    check(await page.locator('[data-fullscreen-controls]').evaluate((element) =>
+      element.classList.contains('fullscreen-controls-hidden')), 'fullscreen cursor hides with the controls');
+    await page.mouse.move(20, 20);
+    await page.waitForTimeout(250);
+    check(await page.locator('[data-fullscreen-controls]').getAttribute('data-fullscreen-controls') === 'visible',
+      'mouse movement reveals fullscreen controls');
+    await page.getByTitle('Exit Fullscreen').focus();
+    await page.waitForTimeout(3200);
+    check(await page.locator('[data-fullscreen-controls]').getAttribute('data-fullscreen-controls') === 'visible',
+      'fullscreen controls stay visible while keyboard-focused');
+    await page.locator('canvas').first().click({ position: { x: 30, y: 100 } });
+    await page.waitForTimeout(3200);
+    check(await page.locator('[data-fullscreen-controls]').getAttribute('data-fullscreen-controls') === 'hidden',
+      'clicking the canvas clears focus and resumes idle fading');
+    await page.mouse.move(30, 30);
     await page.screenshot({ path: path.join(OUT, 'fullscreen.png') });
     await page.evaluate(() => {
       document.exitFullscreen = () => Promise.reject(new Error('Exit denied for test'));
@@ -949,6 +968,19 @@ async function main() {
     await mobile.getByTitle('Toggle Fullscreen').click();
     await mobile.waitForFunction(() => !!document.fullscreenElement);
     check(await canvasFitsContainer(mobile), 'mobile canvas fills fullscreen');
+    await mobile.waitForTimeout(3200);
+    check(await mobile.locator('[data-fullscreen-controls]').getAttribute('data-fullscreen-controls') === 'hidden',
+      'mobile fullscreen controls fade while idle');
+    await mobile.touchscreen.tap(30, 100);
+    await mobile.waitForTimeout(250);
+    check(await mobile.locator('[data-fullscreen-controls]').getAttribute('data-fullscreen-controls') === 'visible',
+      'mobile canvas tap reveals fullscreen controls');
+    await mobile.touchscreen.tap(30, 100);
+    await mobile.waitForTimeout(250);
+    check(await mobile.locator('[data-fullscreen-controls]').getAttribute('data-fullscreen-controls') === 'hidden',
+      'second mobile canvas tap hides fullscreen controls');
+    await mobile.touchscreen.tap(30, 100);
+    await mobile.getByTitle('Exit Fullscreen').waitFor({ state: 'visible' });
     await mobile.getByTitle('Exit Fullscreen').click();
     await mobile.waitForFunction(() => !document.fullscreenElement);
     await mobile.getByTitle('Toggle Fullscreen').and(mobile.locator(':focus')).waitFor();

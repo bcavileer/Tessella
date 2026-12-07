@@ -478,6 +478,10 @@ const sharedWebGpuPipelines = new WeakMap<
   GPUDevice,
   Map<GPUTextureFormat, Promise<GPURenderPipeline>>
 >();
+const sharedWebGpuFailureListeners = new WeakMap<
+  GPUDevice,
+  Set<(message: string) => void>
+>();
 
 async function sharedWebGpuDevice(
   allowFallbackAdapter = true,
@@ -563,6 +567,28 @@ export async function warmWebGpuRenderer(allowFallbackAdapter = true): Promise<v
   await sharedWebGpuPipeline(device, navigator.gpu.getPreferredCanvasFormat());
 }
 
+function subscribeToWebGpuFailures(
+  device: GPUDevice,
+  listener: (message: string) => void,
+): () => void {
+  let listeners = sharedWebGpuFailureListeners.get(device);
+  if (!listeners) {
+    listeners = new Set();
+    sharedWebGpuFailureListeners.set(device, listeners);
+    device.lost.then((info) => {
+      if (info.reason === 'destroyed') return;
+      const message = `WebGPU device lost: ${info.message || info.reason}`;
+      listeners?.forEach((subscriber) => subscriber(message));
+    });
+    device.addEventListener('uncapturederror', (event) => {
+      const message = `WebGPU error: ${event.error.message}`;
+      listeners?.forEach((subscriber) => subscriber(message));
+    });
+  }
+  listeners.add(listener);
+  return () => listeners?.delete(listener);
+}
+
 export async function createWebGpuRenderer(
   canvas: HTMLCanvasElement,
   packed: PackedScene,
@@ -573,17 +599,6 @@ export async function createWebGpuRenderer(
 ): Promise<GpuRenderer & { environment: Partial<GpuEnvironment> }> {
   const { adapter, device } = await sharedWebGpuDevice(allowFallbackAdapter);
   const features = adapter.features.has('timestamp-query');
-  let failureMessage: string | null = null;
-  device.lost.then((info) => {
-    if (info.reason !== 'destroyed') {
-      failureMessage = `WebGPU device lost: ${info.message || info.reason}`;
-      diagnostics.push(failureMessage);
-    }
-  });
-  device.addEventListener('uncapturederror', (event) => {
-    failureMessage = `WebGPU error: ${event.error.message}`;
-    diagnostics.push(failureMessage);
-  });
   const info = adapter.info;
   const environment: Partial<GpuEnvironment> = {
     webgpuVendor: info.vendor,
@@ -613,6 +628,12 @@ export async function createWebGpuRenderer(
   let capturePromise: Promise<Uint8ClampedArray> | null = null;
   let destroyed = false;
   let geometry = packed;
+  let failureMessage: string | null = null;
+  const unsubscribeFailures = subscribeToWebGpuFailures(device, (message) => {
+    if (destroyed) return;
+    failureMessage = message;
+    diagnostics.push(message);
+  });
 
   return {
     environment,
@@ -704,6 +725,7 @@ export async function createWebGpuRenderer(
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      unsubscribeFailures();
       void device.queue.onSubmittedWorkDone().then(
         () => {
           vertexBuffer.destroy();
