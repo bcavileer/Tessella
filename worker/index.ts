@@ -12,7 +12,8 @@ interface Env {
 
 const parameters = new Set([
   'format', 'width', 'height', 'tiling', 'zoom', 'panX', 'panY',
-  'colorScheme', 'customPalette', 'motion', 'showGridLines', 'tileSize', 'rotation', 'tileSpacing',
+  'colorScheme', 'customPalette', 'motion', 'renderStyle', 'showGridLines',
+  'tileSize', 'rotation', 'tileSpacing',
   'truncationLevel', 'triangleType', 'hexOrientation', 'penroseType',
   'iterations', 'snubChirality',
 ]);
@@ -119,7 +120,23 @@ export default {
         width < 1 || height < 1 || width > 3840 || height > 3840 || width * height > 3840 * 2160) {
       return error('Invalid dimensions; maximum area is 3840 × 2160', 400);
     }
-    const { state, invalid } = readPermalink(url.search);
+    const link = readPermalink(url.search);
+    const state = { ...link.state, renderStyle: { ...link.state.renderStyle } };
+    const invalid = [...link.invalid];
+    if (url.searchParams.has('tileSpacing')) {
+      const spacing = Number(url.searchParams.get('tileSpacing'));
+      if (!Number.isFinite(spacing) || spacing < 0 || spacing > 0.4) {
+        return error('tileSpacing must be between 0 and 0.4', 400);
+      }
+      state.renderStyle.groutWidth = spacing;
+    }
+    if (url.searchParams.has('showGridLines')) {
+      const visible = url.searchParams.get('showGridLines');
+      if (visible !== 'true' && visible !== 'false') {
+        return error('showGridLines must be true or false', 400);
+      }
+      state.renderStyle.gridVisible = visible === 'true';
+    }
     if (invalid.length) return error(`Invalid parameters: ${invalid.join(', ')}`, 400);
     const angle = renderRotation(state) * Math.PI / 180;
     const worldWidth = state.motion.rotate ? Math.hypot(width, height) / state.zoomLevel

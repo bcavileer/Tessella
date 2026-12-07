@@ -64,6 +64,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const gpuWarmupFrameRef = useRef<number | null>(null);
   const gpuWarmupAfterPaintRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
+  const activeRendererRef = useRef<CanvasState['renderer']>('canvas');
   if (!gpuRuntimeRef.current) gpuRuntimeRef.current = new InteractiveGpuRuntime();
 
   const showFullscreenControls = useCallback(() => {
@@ -279,6 +280,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           renderToBuffer();
           blitToScreen();
         }
+        activeRendererRef.current = 'canvas';
         setCanvasState((prev) => ({
           ...prev,
           renderer: 'canvas',
@@ -329,6 +331,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           blitToScreen();
         }
       }
+      activeRendererRef.current = gpuResult.kind;
       setCanvasState((prev) => ({
         ...prev,
         renderer: gpuResult.kind,
@@ -348,6 +351,21 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   }, [renderTiling]);
   const triggerRenderRef = useRef(triggerRender);
   triggerRenderRef.current = triggerRender;
+
+  useEffect(() => {
+    const runtime = gpuRuntimeRef.current;
+    runtime?.setFailureHandler((message) => {
+      if (!mountedRef.current) return;
+      activeRendererRef.current = 'canvas';
+      setCanvasState((prev) => ({
+        ...prev,
+        renderer: 'canvas',
+        rendererFallback: message,
+      }));
+      triggerRenderRef.current();
+    });
+    return () => runtime?.setFailureHandler(null);
+  }, []);
 
   // Remove the separate animation loop since we're tracking FPS in renderTiling
   useEffect(() => {
@@ -417,6 +435,31 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         let result: { tileCount: number; renderTime: number };
         let rendererKind: CanvasState['renderer'] = 'canvas';
         let rendererFallback = runtime.fallbackReason();
+        const renderCanvasFrame = () => {
+          if (activeRendererRef.current !== 'canvas') {
+            activeRendererRef.current = 'canvas';
+            setCanvasState((prev) => ({
+              ...prev,
+              renderer: 'canvas',
+              rendererFallback: runtime.fallbackReason(),
+            }));
+          }
+          if (!renderer) {
+            const ctx = initOffscreenCanvas();
+            const offscreen = offscreenCanvasRef.current;
+            if (!ctx || !offscreen) throw new Error('The animation canvas is unavailable.');
+            renderer = new TilingRenderer(ctx, size.width, size.height,
+              (offscreen.width - canvas.width) / (2 * size.ratio),
+              (offscreen.height - canvas.height) / (2 * size.ratio));
+            scene = renderer.prepareGeometry(options.currentTiling, options);
+            preparedFrame = true;
+          }
+          if (!scene) throw new Error('The animation geometry is unavailable.');
+          const canvasResult = renderer.renderGeometry(scene, options);
+          lastPanState.current = { panX: options.panX, panY: options.panY, zoomLevel: options.zoomLevel };
+          if (!blitToScreen()) throw new Error('The animation frame could not be displayed.');
+          return canvasResult;
+        };
 
         if (gpuReady) {
           gpuResult = await runtime.render(
@@ -436,21 +479,14 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           rendererFallback = gpuResult.fallback;
           preparedFrame = gpuHandoff || gpuResult.prepared;
           gpuHandoff = false;
-        } else {
-          if (!renderer) {
-            const ctx = initOffscreenCanvas();
-            const offscreen = offscreenCanvasRef.current;
-            if (!ctx || !offscreen) throw new Error('The animation canvas is unavailable.');
-            renderer = new TilingRenderer(ctx, size.width, size.height,
-              (offscreen.width - canvas.width) / (2 * size.ratio),
-              (offscreen.height - canvas.height) / (2 * size.ratio));
-            scene = renderer.prepareGeometry(options.currentTiling, options);
+          if (gpuResult.kind === 'canvas') {
+            result = renderCanvasFrame();
             preparedFrame = true;
           }
-          if (!scene) throw new Error('The animation geometry is unavailable.');
-          result = renderer.renderGeometry(scene, options);
-          lastPanState.current = { panX: options.panX, panY: options.panY, zoomLevel: options.zoomLevel };
-          if (!blitToScreen()) throw new Error('The animation frame could not be displayed.');
+        } else {
+          result = renderCanvasFrame();
+        }
+        if (rendererKind === 'canvas') {
           if (runtime.canAttemptGpu() && !warmupScheduled) {
             warmupScheduled = true;
             warmupFrame = requestAnimationFrame(() => {
@@ -479,6 +515,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           frameInterval, performance.now() - frameStart, preparedFrame,
         );
         if (gpuResult && preparedFrame) {
+          activeRendererRef.current = gpuResult.kind;
           setCanvasState((prev) => ({
             ...prev,
             renderer: gpuResult!.kind,
@@ -503,6 +540,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         if (lastStatsUpdate === null) lastStatsUpdate = time;
         if (time - lastStatsUpdate >= 1000) {
           const fps = Math.round(frameCount * 1000 / (time - lastStatsUpdate));
+          activeRendererRef.current = rendererKind;
           setCanvasState((prev) => ({
             ...prev, tileCount: result.tileCount, renderTime: result.renderTime,
             fps, width: canvasRef.current?.width || 0, height: canvasRef.current?.height || 0,
@@ -561,9 +599,6 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const handleMouseDown = (e: React.MouseEvent) => {
     setIsPanning(true);
     setLastMousePos({ x: e.clientX, y: e.clientY });
-    if (canvasRef.current) {
-      canvasRef.current.style.cursor = 'grabbing';
-    }
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
@@ -591,9 +626,6 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
 
   const handleMouseUp = () => {
     setIsPanning(false);
-    if (canvasRef.current) {
-      canvasRef.current.style.cursor = 'move';
-    }
   };
 
   useEffect(() => {
@@ -750,7 +782,9 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     >
       <canvas
         ref={canvasRef}
-        className="tiling-canvas absolute inset-0 w-full h-full cursor-move outline-none"
+        className={`tiling-canvas absolute inset-0 w-full h-full outline-none ${
+          isPanning ? 'cursor-grabbing' : 'cursor-move'
+        }`}
         tabIndex={-1}
         onPointerDown={() => canvasRef.current?.focus({ preventScroll: true })}
         onMouseDown={handleMouseDown}

@@ -26,6 +26,7 @@ interface ActiveGpu {
   kind: GpuKind;
   canvas: HTMLCanvasElement;
   renderer: GpuRenderer;
+  unsubscribeFailure: () => void;
   geometryKey: string;
   panX: number;
   panY: number;
@@ -125,6 +126,11 @@ export class InteractiveGpuRuntime {
   private preparation: Promise<void> | null = null;
   private preparationIdentity: string | null = null;
   private preparationGeneration = 0;
+  private failureHandler: ((message: string) => void) | null = null;
+
+  setFailureHandler(handler: ((message: string) => void) | null): void {
+    this.failureHandler = handler;
+  }
 
   fallbackReason(): string | null {
     return this.fallback;
@@ -287,15 +293,29 @@ export class InteractiveGpuRuntime {
           renderer.destroy();
           return;
         }
-        this.active = {
+        const active: ActiveGpu = {
           kind,
           canvas: source,
           renderer,
+          unsubscribeFailure: () => undefined,
           geometryKey: key,
           panX: options.panX,
           panY: options.panY,
           tileCount: scene.length,
         };
+        active.unsubscribeFailure = renderer.subscribeFailure((message) => {
+          if (this.active !== active) return;
+          this.diagnostics.push(message);
+          this.fallback = message;
+          this.disabled.add(active.kind);
+          if (this.preferred === active.kind) {
+            this.preferred = null;
+            forgetPreferredRenderer();
+          }
+          this.destroyGpu();
+          this.failureHandler?.(message);
+        });
+        this.active = active;
         this.preferred = kind;
         rememberPreferredRenderer(kind);
         return;
@@ -338,6 +358,7 @@ export class InteractiveGpuRuntime {
   }
 
   private destroyGpu(): void {
+    this.active?.unsubscribeFailure();
     this.active?.renderer.destroy();
     this.active = null;
   }

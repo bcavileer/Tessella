@@ -234,6 +234,8 @@ try {
     ['/wallpaper?width=9999', 400],
     ['/wallpaper?width=1&width=2', 400],
     ['/wallpaper?format=gif', 400],
+    ['/wallpaper?tileSpacing=bad', 400],
+    ['/wallpaper?showGridLines=maybe', 400],
     ['/wallpaper?tiling=unknown', 400],
     ['/wallpaper?zoom=0.1&tileSize=10', 400],
     ['/wallpaper?unexpected=1', 400],

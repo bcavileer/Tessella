@@ -8,6 +8,7 @@ const VERTEX_BYTES = VERTEX_FLOATS * 4;
 export interface GpuRenderer {
   draw(options: RenderOptions, capture?: boolean): void;
   updateScene(packed: PackedScene): void;
+  subscribeFailure(listener: (message: string) => void): () => void;
   capture(): Promise<Uint8ClampedArray | null>;
   flush(): Promise<void>;
   destroy(): void;
@@ -328,6 +329,14 @@ export function createWebGl2Renderer(
   let capturedPixels: Uint8ClampedArray | null = null;
   let geometry = packed;
   let destroyed = false;
+  let failureMessage: string | null = null;
+  const failureListeners = new Set<(message: string) => void>();
+  const handleContextLost = (event: Event) => {
+    event.preventDefault();
+    failureMessage = 'The WebGL2 context was lost.';
+    failureListeners.forEach((listener) => listener(failureMessage!));
+  };
+  canvas.addEventListener('webglcontextlost', handleContextLost);
 
   return {
     environment: activeEnvironment,
@@ -372,6 +381,10 @@ export function createWebGl2Renderer(
       gl.bindBuffer(gl.ARRAY_BUFFER, null);
       geometry = next;
     },
+    subscribeFailure(listener) {
+      failureListeners.add(listener);
+      return () => failureListeners.delete(listener);
+    },
     async capture() {
       return capturedPixels;
     },
@@ -381,12 +394,14 @@ export function createWebGl2Renderer(
     destroy() {
       if (destroyed) return;
       destroyed = true;
+      canvas.removeEventListener('webglcontextlost', handleContextLost);
+      failureListeners.clear();
       gl.deleteBuffer(vertexBuffer);
       gl.deleteVertexArray(vertexArray);
       gl.deleteProgram(program);
     },
     failure() {
-      return gl.isContextLost() ? 'The WebGL2 context was lost.' : null;
+      return failureMessage ?? (gl.isContextLost() ? 'The WebGL2 context was lost.' : null);
     },
   };
 }
@@ -629,10 +644,12 @@ export async function createWebGpuRenderer(
   let destroyed = false;
   let geometry = packed;
   let failureMessage: string | null = null;
+  const failureListeners = new Set<(message: string) => void>();
   const unsubscribeFailures = subscribeToWebGpuFailures(device, (message) => {
     if (destroyed) return;
     failureMessage = message;
     diagnostics.push(message);
+    failureListeners.forEach((listener) => listener(message));
   });
 
   return {
@@ -716,6 +733,10 @@ export async function createWebGpuRenderer(
       device.queue.writeBuffer(vertexBuffer, 0, next.vertices);
       geometry = next;
     },
+    subscribeFailure(listener) {
+      failureListeners.add(listener);
+      return () => failureListeners.delete(listener);
+    },
     async capture() {
       return capturePromise ? capturePromise : null;
     },
@@ -726,6 +747,7 @@ export async function createWebGpuRenderer(
       if (destroyed) return;
       destroyed = true;
       unsubscribeFailures();
+      failureListeners.clear();
       void device.queue.onSubmittedWorkDone().then(
         () => {
           vertexBuffer.destroy();

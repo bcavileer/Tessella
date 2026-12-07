@@ -209,6 +209,30 @@ async function main() {
       ['webgpu', 'webgl2'].includes(capabilityHint.renderer),
     'successful GPU capability is stored as a versioned hint');
 
+    const idleGpuLossUrl = new URL(baseUrl);
+    idleGpuLossUrl.search = 'tiling=square&renderer=webgl2&playing=false';
+    await page.goto(idleGpuLossUrl.href, { waitUntil: 'domcontentloaded' });
+    await page.locator('canvas[aria-hidden="true"][data-active-renderer="true"]').waitFor({
+      state: 'attached', timeout: 10000,
+    });
+    const contextLost = await page.locator(
+      'canvas[aria-hidden="true"][data-active-renderer="true"]',
+    ).evaluate((canvas) => {
+      const context = canvas.getContext('webgl2');
+      const extension = context?.getExtension('WEBGL_lose_context');
+      extension?.loseContext();
+      return Boolean(extension);
+    });
+    check(contextLost, 'test can simulate a WebGL device loss');
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('canvas[data-active-renderer="true"]');
+      return canvas instanceof HTMLCanvasElement && canvas.getAttribute('aria-hidden') !== 'true';
+    });
+    check(await page.locator('canvas[data-active-renderer="true"]').evaluate((canvas) =>
+      canvas.getContext('2d')?.getImageData(
+        Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1,
+      ).data[3] === 255), 'idle GPU loss immediately reveals a rendered Canvas fallback');
+
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1500);
 
@@ -255,6 +279,12 @@ async function main() {
     await page.waitForTimeout(3200);
     check(await page.locator('[data-fullscreen-controls]').getAttribute('data-fullscreen-controls') === 'hidden',
       'clicking the canvas clears focus and resumes idle fading');
+    await page.locator('canvas').first().hover({ position: { x: 30, y: 100 } });
+    await page.mouse.down();
+    await page.waitForTimeout(3200);
+    check(await page.locator('canvas').first().evaluate((canvas) =>
+      getComputedStyle(canvas).cursor === 'none'), 'fullscreen cursor remains hidden while panning after idle');
+    await page.mouse.up();
     await page.mouse.move(30, 30);
     await page.screenshot({ path: path.join(OUT, 'fullscreen.png') });
     await page.evaluate(() => {
