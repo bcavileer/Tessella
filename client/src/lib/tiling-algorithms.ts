@@ -1,4 +1,5 @@
 import { Point, Tile, TilingType, ColorScheme, PatternParameters, CustomPalette, MotionSettings } from '@/types/tiling';
+import { RenderStyle } from '@/types/tiling';
 import { getTiling } from './tilings';
 import { Bounds, bbox, boundsIntersect, centroid } from './tilings/geometry';
 import { customTileColor, cycleTileColor, positionHash } from './creative';
@@ -10,10 +11,9 @@ export interface RenderOptions {
   colorScheme: ColorScheme;
   customPalette?: CustomPalette;
   motion?: MotionSettings;
-  showGridLines: boolean;
+  renderStyle: RenderStyle;
   tileSize: number;
   rotation: number;
-  tileSpacing?: number;
   patternParams?: PatternParameters;
 }
 
@@ -66,7 +66,7 @@ export function generateGeometry(
     };
   }
   const tiles = getTiling(type).generate(generationBounds, options.tileSize, options.patternParams ?? {});
-  const spacing = Math.max(0, Math.min(0.9, options.tileSpacing ?? 0));
+  const spacing = Math.max(0, Math.min(0.9, options.renderStyle.groutWidth));
   return tiles
     .filter((tile) => boundsIntersect(bbox(tile.vertices), bounds))
     .map((tile) => ({
@@ -179,7 +179,7 @@ export class TilingRenderer {
     const bufH = this.viewHeight + 2 * this.padY;
 
     // Clear the full buffer.
-    this.ctx.fillStyle = '#f9fafb';
+    this.ctx.fillStyle = options.renderStyle.groutColor;
     this.ctx.fillRect(0, 0, bufW, bufH);
 
     this.ctx.save();
@@ -198,12 +198,21 @@ export class TilingRenderer {
       this.ctx.closePath();
       this.ctx.fillStyle = sceneTileColor(options, tile);
       this.ctx.fill();
-      if (options.showGridLines) {
-        this.ctx.strokeStyle = '#6b7280';
-        this.ctx.lineWidth = 0.75 / zoom;
+      drawn++;
+    }
+    if (options.renderStyle.gridVisible) {
+      this.ctx.strokeStyle = options.renderStyle.gridColor;
+      this.ctx.lineWidth = options.renderStyle.gridWidth / zoom;
+      for (const { tile } of scene) {
+        this.ctx.beginPath();
+        this.ctx.moveTo(tile.vertices[0].x, tile.vertices[0].y);
+        for (let i = 1; i < tile.vertices.length; i++) {
+          this.ctx.lineTo(tile.vertices[i].x, tile.vertices[i].y);
+        }
+        this.ctx.closePath();
+        this.ctx.strokeStyle = options.renderStyle.gridColor;
         this.ctx.stroke();
       }
-      drawn++;
     }
 
     this.ctx.restore();

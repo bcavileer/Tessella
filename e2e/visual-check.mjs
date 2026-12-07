@@ -299,7 +299,7 @@ async function main() {
     check(await page.getByText("Changes the generated pattern's scale. Use Zoom to explore without changing its geometry.").isVisible(),
       'advanced geometry explains tile size and zoom');
     const zoomBeforeTileSize = await zoom.getAttribute('aria-valuenow');
-    for (const name of ['Tile Size', 'Rotation', 'Tile Spacing']) {
+    for (const name of ['Tile Size', 'Rotation', 'Grout Width']) {
       const slider = page.getByRole('slider', { name });
       const before = Number(await slider.getAttribute('aria-valuenow'));
       await slider.focus();
@@ -312,6 +312,15 @@ async function main() {
     await grid.uncheck();
     check(!(await grid.isChecked()), 'grid lines can be turned off');
     await grid.check();
+    const gridWidth = page.getByRole('slider', { name: 'Grid Width' });
+    const gridWidthBefore = Number(await gridWidth.getAttribute('aria-valuenow'));
+    await gridWidth.focus();
+    await page.keyboard.press('ArrowRight');
+    check(Number(await gridWidth.getAttribute('aria-valuenow')) > gridWidthBefore, 'grid width can be changed');
+    await page.getByLabel('Grout Color').fill('#14213d');
+    await page.getByLabel('Grid Color').fill('#fca311');
+    check(await page.getByLabel('Grout Color').inputValue() === '#14213d', 'grout color can be changed');
+    check(await page.getByLabel('Grid Color').inputValue() === '#fca311', 'grid color can be changed');
     await page.getByRole('combobox', { name: 'Color Scheme' }).click();
     await page.getByRole('option', { name: 'Sunset' }).click();
     check((await page.getByRole('combobox', { name: 'Color Scheme' }).innerText()).includes('Sunset'), 'color scheme can be selected');

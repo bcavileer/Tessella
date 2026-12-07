@@ -17,6 +17,7 @@ import { readPermalink, writePermalink } from '@/lib/permalink';
 import { toast } from '@/hooks/use-toast';
 import { randomizeTiling } from '@/lib/randomize';
 import { renderTilingSvg } from '@/lib/tiling-svg';
+import { GpuBenchmark } from '@/components/gpu-benchmark';
 
 function warnInvalidLink(invalid: string[]) {
   if (invalid.length) {
@@ -29,6 +30,7 @@ function warnInvalidLink(invalid: string[]) {
 }
 
 export default function Home() {
+  const benchmarkMode = new URLSearchParams(window.location.search).has('bench');
   const [initialLink] = useState(() => readPermalink(window.location.search));
   const [tilingState, setTilingState] = useState<TilingState>(initialLink.state);
   const [playing, setPlaying] = useState(false);
@@ -307,6 +309,7 @@ export default function Home() {
 
   return (
     <div className="tessella-app h-screen h-[100dvh] bg-gray-50 flex flex-col">
+      {benchmarkMode && <GpuBenchmark />}
       {/* Header */}
       {!isMobile && <header
         className="tessella-header shadow-sm border-b border-gray-200 z-50 relative overflow-hidden flex-shrink-0"

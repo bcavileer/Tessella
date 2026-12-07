@@ -4,6 +4,7 @@ import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
+import { Input } from '@/components/ui/input';
 import { ExportDialog } from '@/components/export-dialog';
 import { PaletteEditor } from '@/components/palette-editor';
 import { AnimationControls } from '@/components/animation-controls';
@@ -62,7 +63,9 @@ export function TilingControls({
   };
 
   const handleGridLinesChange = (checked: boolean) => {
-    onStateChange({ showGridLines: checked });
+    onStateChange({
+      renderStyle: { ...tilingState.renderStyle, gridVisible: checked },
+    });
   };
 
   const handleTileSizeChange = (value: number[]) => {
@@ -176,12 +179,50 @@ export function TilingControls({
                 <PaletteEditor palette={tilingState.customPalette} onChange={(customPalette) => onStateChange({ customPalette })} />
               )}
 
-              {/* Show Grid Lines */}
+              <div className="grid grid-cols-[1fr_3rem] items-center gap-3">
+                <div>
+                  <Label htmlFor="grout-color" className="block text-sm font-medium text-gray-900">
+                    Grout Color
+                  </Label>
+                  <p className="text-xs text-gray-500">The background between tiles</p>
+                </div>
+                <Input
+                  id="grout-color"
+                  type="color"
+                  value={tilingState.renderStyle.groutColor}
+                  onChange={(event) => onStateChange({
+                    renderStyle: { ...tilingState.renderStyle, groutColor: event.target.value },
+                  })}
+                  className="h-9 w-12 cursor-pointer p-1"
+                  aria-label="Grout Color"
+                />
+              </div>
+
               <div>
+                <Label className="block text-sm font-medium text-gray-900 mb-2">
+                  Grout Width
+                </Label>
+                <Slider
+                  value={[tilingState.renderStyle.groutWidth]}
+                  onValueChange={(value) => onStateChange({
+                    renderStyle: { ...tilingState.renderStyle, groutWidth: value[0] },
+                  })}
+                  min={0}
+                  max={0.4}
+                  step={0.02}
+                  className="w-full"
+                  aria-label="Grout Width"
+                />
+                <div className="text-xs text-gray-500 mt-1">
+                  {Math.round(tilingState.renderStyle.groutWidth * 100)}% tile spacing
+                </div>
+              </div>
+
+              <div className="border-t border-gray-200 pt-4">
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="gridlines"
-                    checked={tilingState.showGridLines}
+                    checked={tilingState.renderStyle.gridVisible}
                     onCheckedChange={handleGridLinesChange}
                   />
                   <Label
@@ -193,22 +234,42 @@ export function TilingControls({
                 </div>
               </div>
 
-              {/* Tile Spacing (grout) */}
+              <div className="grid grid-cols-[1fr_3rem] items-center gap-3">
+                <div>
+                  <Label htmlFor="grid-color" className="block text-sm font-medium text-gray-900">
+                    Grid Color
+                  </Label>
+                  <p className="text-xs text-gray-500">Independent tile-edge overlay</p>
+                </div>
+                <Input
+                  id="grid-color"
+                  type="color"
+                  value={tilingState.renderStyle.gridColor}
+                  onChange={(event) => onStateChange({
+                    renderStyle: { ...tilingState.renderStyle, gridColor: event.target.value },
+                  })}
+                  className="h-9 w-12 cursor-pointer p-1"
+                  aria-label="Grid Color"
+                />
+              </div>
+
               <div>
                 <Label className="block text-sm font-medium text-gray-900 mb-2">
-                  Tile Spacing
+                  Grid Width
                 </Label>
                 <Slider
-                  value={[tilingState.tileSpacing]}
-                  onValueChange={(value) => onStateChange({ tileSpacing: value[0] })}
-                  min={0}
-                  max={0.4}
-                  step={0.02}
+                  value={[tilingState.renderStyle.gridWidth]}
+                  onValueChange={(value) => onStateChange({
+                    renderStyle: { ...tilingState.renderStyle, gridWidth: value[0] },
+                  })}
+                  min={0.25}
+                  max={8}
+                  step={0.25}
                   className="w-full"
-                  aria-label="Tile Spacing"
+                  aria-label="Grid Width"
                 />
                 <div className="text-xs text-gray-500 mt-1">
-                  {Math.round(tilingState.tileSpacing * 100)}% grout between tiles
+                  {tilingState.renderStyle.gridWidth}px, constant at every zoom
                 </div>
               </div>
               <Button

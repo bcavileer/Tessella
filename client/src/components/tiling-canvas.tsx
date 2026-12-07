@@ -84,10 +84,9 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       tilingState.colorScheme,
       JSON.stringify(tilingState.customPalette),
       JSON.stringify(tilingState.motion),
-      tilingState.showGridLines,
+      JSON.stringify(tilingState.renderStyle),
       tilingState.tileSize,
       tilingState.rotation,
-      tilingState.tileSpacing,
       JSON.stringify(tilingState.patternParams),
     ].join('|');
     
@@ -124,10 +123,9 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       colorScheme: tilingState.colorScheme,
       customPalette: tilingState.customPalette,
       motion: tilingState.motion,
-      showGridLines: tilingState.showGridLines,
+      renderStyle: tilingState.renderStyle,
       tileSize: tilingState.tileSize,
       rotation: tilingState.rotation,
-      tileSpacing: tilingState.tileSpacing,
       patternParams: tilingState.patternParams
     });
 
@@ -192,7 +190,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     }
     
     ctx.setTransform(size.ratio, 0, 0, size.ratio, 0, 0);
-    ctx.fillStyle = '#f9fafb';
+    ctx.fillStyle = tilingState.renderStyle.groutColor;
     ctx.fillRect(0, 0, size.width, size.height);
     
     ctx.drawImage(

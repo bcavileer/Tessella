@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INITIAL_STATE, readPermalink, writePermalink } from '@/lib/permalink';
+import { INITIAL_STATE, isRenderStyle, readPermalink, writePermalink } from '@/lib/permalink';
 
 describe('permalinks', () => {
   it('round-trips the complete view while preserving unrelated URL parts', () => {
@@ -10,11 +10,16 @@ describe('permalinks', () => {
       panX: -123.456,
       panY: 87.5,
       colorScheme: 'sunset' as const,
-      showGridLines: false,
       animationSpeed: 'fast' as const,
       tileSize: 75,
       rotation: 135,
-      tileSpacing: 0.2,
+      renderStyle: {
+        groutColor: '#101827',
+        groutWidth: 0.2,
+        gridVisible: false,
+        gridColor: '#cbd5e1',
+        gridWidth: 1.5,
+      },
       patternParams: {
         truncationLevel: 0.45,
         triangleType: 'scalene' as const,
@@ -91,5 +96,13 @@ describe('permalinks', () => {
     expect(result.state.zoomLevel).toBe(2);
     const unknownVersion = new URLSearchParams({ motion: JSON.stringify({ ...INITIAL_STATE.motion, version: 3 }) });
     expect(readPermalink(unknownVersion.toString()).invalid).toEqual(['motion']);
+  });
+
+  it('validates bounded render style settings', () => {
+    expect(isRenderStyle(INITIAL_STATE.renderStyle)).toBe(true);
+    expect(isRenderStyle({ ...INITIAL_STATE.renderStyle, groutColor: 'red' })).toBe(false);
+    expect(isRenderStyle({ ...INITIAL_STATE.renderStyle, groutWidth: 0.41 })).toBe(false);
+    expect(isRenderStyle({ ...INITIAL_STATE.renderStyle, gridWidth: 0 })).toBe(false);
+    expect(isRenderStyle({ ...INITIAL_STATE.renderStyle, extra: true })).toBe(false);
   });
 });

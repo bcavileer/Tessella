@@ -1,4 +1,4 @@
-import { AnimationSpeed, ColorScheme, PatternParameters, TilingState, TilingType } from '@/types/tiling';
+import { AnimationSpeed, ColorScheme, PatternParameters, RenderStyle, TilingState, TilingType } from '@/types/tiling';
 import { TILING_REGISTRY } from '@/lib/tilings';
 import { DEFAULT_MOTION, DEFAULT_PALETTE, isCustomPalette, isMotionSettings, normalizeMotionSettings } from '@/lib/creative';
 
@@ -10,11 +10,16 @@ export const INITIAL_STATE: TilingState = {
   colorScheme: 'default',
   customPalette: DEFAULT_PALETTE,
   motion: DEFAULT_MOTION,
-  showGridLines: true,
+  renderStyle: {
+    groutColor: '#f9fafb',
+    groutWidth: 0,
+    gridVisible: true,
+    gridColor: '#6b7280',
+    gridWidth: 0.75,
+  },
   animationSpeed: 'normal',
   tileSize: 40,
   rotation: 0,
-  tileSpacing: 0,
   patternParams: {
     truncationLevel: 1,
     triangleType: 'equilateral',
@@ -29,6 +34,19 @@ export const COLOR_SCHEMES: ColorScheme[] = ['default', 'rainbow', 'monochrome',
 const allColorSchemes: ColorScheme[] = [...COLOR_SCHEMES, 'custom'];
 const speeds: AnimationSpeed[] = ['slow', 'normal', 'fast', 'instant'];
 const tilings: TilingType[] = TILING_REGISTRY.map((entry) => entry.id);
+
+export function isRenderStyle(value: unknown): value is RenderStyle {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  const style = value as Record<string, unknown>;
+  return Object.keys(style).length === 5 &&
+    typeof style.groutColor === 'string' && /^#[0-9a-f]{6}$/i.test(style.groutColor) &&
+    typeof style.groutWidth === 'number' && Number.isFinite(style.groutWidth) &&
+    style.groutWidth >= 0 && style.groutWidth <= 0.4 &&
+    typeof style.gridVisible === 'boolean' &&
+    typeof style.gridColor === 'string' && /^#[0-9a-f]{6}$/i.test(style.gridColor) &&
+    typeof style.gridWidth === 'number' && Number.isFinite(style.gridWidth) &&
+    style.gridWidth >= 0.25 && style.gridWidth <= 8;
+}
 
 export function readPermalink(search: string): { state: TilingState; invalid: string[] } {
   const params = new URLSearchParams(search);
@@ -85,7 +103,6 @@ export function readPermalink(search: string): { state: TilingState; invalid: st
     iterations: number('iterations', defaults.iterations!, 1, 7, true),
     snubChirality: choice('snubChirality', ['left', 'right'] as const, defaults.snubChirality!),
   };
-  const gridLines = choice('showGridLines', ['true', 'false'], 'true') === 'true';
   return {
     state: {
       ...INITIAL_STATE,
@@ -96,11 +113,10 @@ export function readPermalink(search: string): { state: TilingState; invalid: st
       colorScheme: choice('colorScheme', allColorSchemes, INITIAL_STATE.colorScheme),
       customPalette: structured('customPalette', INITIAL_STATE.customPalette, isCustomPalette),
       motion: normalizeMotionSettings(structured('motion', INITIAL_STATE.motion, isMotionSettings)),
-      showGridLines: gridLines,
+      renderStyle: structured('renderStyle', INITIAL_STATE.renderStyle, isRenderStyle),
       animationSpeed: choice('animationSpeed', speeds, INITIAL_STATE.animationSpeed),
       tileSize: number('tileSize', INITIAL_STATE.tileSize, 10, 100),
       rotation: number('rotation', INITIAL_STATE.rotation, 0, 360),
-      tileSpacing: number('tileSpacing', INITIAL_STATE.tileSpacing, 0, 0.4),
       patternParams,
     },
     invalid,
@@ -115,11 +131,9 @@ export function writePermalink(url: URL, state: TilingState): URL {
     panX: state.panX,
     panY: state.panY,
     colorScheme: state.colorScheme,
-    showGridLines: state.showGridLines,
     animationSpeed: state.animationSpeed,
     tileSize: state.tileSize,
     rotation: state.rotation,
-    tileSpacing: state.tileSpacing,
     ...state.patternParams,
   };
   for (const [key, value] of Object.entries(values)) {
@@ -128,6 +142,7 @@ export function writePermalink(url: URL, state: TilingState): URL {
   for (const [key, value, fallback] of [
     ['customPalette', state.customPalette, DEFAULT_PALETTE],
     ['motion', state.motion, DEFAULT_MOTION],
+    ['renderStyle', state.renderStyle, INITIAL_STATE.renderStyle],
   ] as const) {
     if (JSON.stringify(value) === JSON.stringify(fallback)) result.searchParams.delete(key);
     else result.searchParams.set(key, JSON.stringify(value));

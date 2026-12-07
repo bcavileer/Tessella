@@ -45,6 +45,14 @@ export type AnimationPhases = Pick<MotionSettings, 'rotationPhase' | 'colorPhase
 
 export type AnimationSpeed = 'slow' | 'normal' | 'fast' | 'instant';
 
+export interface RenderStyle {
+  groutColor: string;
+  groutWidth: number;
+  gridVisible: boolean;
+  gridColor: string;
+  gridWidth: number;
+}
+
 // Tiling metadata (name, notation, category, description, controls) lives in
 // the tiling registry: client/src/lib/tilings/index.ts
 
@@ -56,12 +64,10 @@ export interface TilingState {
   colorScheme: ColorScheme;
   customPalette: CustomPalette;
   motion: MotionSettings;
-  showGridLines: boolean;
   animationSpeed: AnimationSpeed;
   tileSize: number;
   rotation: number;
-  /** Universal "grout" spacing: fraction (0–0.4) each tile shrinks toward its centroid. */
-  tileSpacing: number;
+  renderStyle: RenderStyle;
   // Pattern-specific parameters
   patternParams: PatternParameters;
 }

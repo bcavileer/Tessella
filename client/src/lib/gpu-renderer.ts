@@ -1,0 +1,651 @@
+import { positionHash } from '@/lib/creative';
+import { SceneGeometry, RenderOptions, sceneTileColor } from '@/lib/tiling-algorithms';
+import { Point } from '@/types/tiling';
+
+const VERTEX_FLOATS = 9;
+const VERTEX_BYTES = VERTEX_FLOATS * 4;
+
+export interface GpuRenderer {
+  draw(options: RenderOptions, capture?: boolean): void;
+  capture(): Promise<Uint8ClampedArray | null>;
+  flush(): Promise<void>;
+  destroy(): void;
+}
+
+export interface PackedScene {
+  vertices: Float32Array;
+  triangleVertexCount: number;
+  lineVertexStart: number;
+  lineVertexCount: number;
+}
+
+export interface GpuEnvironment {
+  webgl2Renderer: string | null;
+  webgl2Vendor: string | null;
+  webgpuVendor: string | null;
+  webgpuArchitecture: string | null;
+  webgpuDescription: string | null;
+  webgpuFallbackAdapter: boolean | null;
+  webgpuTimestampQuery: boolean;
+}
+
+function signedArea(points: Point[]): number {
+  let area = 0;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    area += a.x * b.y - b.x * a.y;
+  }
+  return area / 2;
+}
+
+function cross(a: Point, b: Point, c: Point): number {
+  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+}
+
+function pointInTriangle(p: Point, a: Point, b: Point, c: Point, orientation: number): boolean {
+  const epsilon = 1e-7;
+  return orientation * cross(a, b, p) >= -epsilon &&
+    orientation * cross(b, c, p) >= -epsilon &&
+    orientation * cross(c, a, p) >= -epsilon;
+}
+
+export function triangulatePolygon(points: Point[]): [Point, Point, Point][] {
+  if (points.length < 3) return [];
+  if (points.length === 3) return [[points[0], points[1], points[2]]];
+
+  const area = signedArea(points);
+  if (Math.abs(area) < 1e-8) return [];
+  const orientation = Math.sign(area);
+  const remaining = points.map((_, index) => index);
+  const triangles: [Point, Point, Point][] = [];
+
+  while (remaining.length > 3) {
+    let clipped = false;
+    for (let i = 0; i < remaining.length; i++) {
+      const previous = remaining[(i + remaining.length - 1) % remaining.length];
+      const current = remaining[i];
+      const next = remaining[(i + 1) % remaining.length];
+      const a = points[previous];
+      const b = points[current];
+      const c = points[next];
+      if (orientation * cross(a, b, c) <= 1e-8) continue;
+      if (remaining.some((index) =>
+        index !== previous && index !== current && index !== next &&
+        pointInTriangle(points[index], a, b, c, orientation)
+      )) continue;
+      triangles.push([a, b, c]);
+      remaining.splice(i, 1);
+      clipped = true;
+      break;
+    }
+    if (!clipped) throw new Error('Unable to triangulate a non-convex tile.');
+  }
+
+  triangles.push([
+    points[remaining[0]],
+    points[remaining[1]],
+    points[remaining[2]],
+  ]);
+  return triangles;
+}
+
+function rgbToHsl(color: string): [number, number, number] {
+  const hsl = /^hsl\(([-.\d]+),\s*([.\d]+)%,\s*([.\d]+)%\)$/.exec(color);
+  if (hsl) return [Number(hsl[1]) / 360, Number(hsl[2]) / 100, Number(hsl[3]) / 100];
+  const [r, g, b] = [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16) / 255);
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  const delta = max - min;
+  const lightness = (max + min) / 2;
+  const saturation = delta === 0 ? 0 : delta / (1 - Math.abs(2 * lightness - 1));
+  const hue = delta === 0 ? 0 : max === r ? (g - b) / delta / 6
+    : max === g ? ((b - r) / delta + 2) / 6 : ((r - g) / delta + 4) / 6;
+  return [((hue % 1) + 1) % 1, saturation, lightness];
+}
+
+function writeVertex(
+  destination: number[],
+  point: Point,
+  hsl: [number, number, number],
+  colorOffset: number,
+  kind: number,
+  edgeNormal: Point = { x: 0, y: 0 },
+): void {
+  destination.push(
+    point.x, point.y,
+    hsl[0], hsl[1], hsl[2],
+    colorOffset, kind,
+    edgeNormal.x, edgeNormal.y,
+  );
+}
+
+export function packScene(scene: SceneGeometry[], options: RenderOptions): PackedScene {
+  const filled: number[] = [];
+  const lines: number[] = [];
+  const staticOptions: RenderOptions = options.motion
+    ? { ...options, motion: { ...options.motion, colors: 'off', colorPhase: 0 } }
+    : options;
+
+  for (const { tile, vertices } of scene) {
+    const hsl = rgbToHsl(sceneTileColor(staticOptions, tile));
+    const colorOffset = positionHash(tile.center) / 0x100000000;
+    for (const triangle of triangulatePolygon(vertices)) {
+      for (const point of triangle) writeVertex(filled, point, hsl, colorOffset, 0);
+    }
+    if (options.renderStyle.gridVisible) {
+      const gridHsl = rgbToHsl(options.renderStyle.gridColor);
+      for (let i = 0; i < tile.vertices.length; i++) {
+        const a = tile.vertices[i];
+        const b = tile.vertices[(i + 1) % tile.vertices.length];
+        const length = Math.hypot(b.x - a.x, b.y - a.y);
+        if (length === 0) continue;
+        const normal = {
+          x: -(b.y - a.y) / length,
+          y: (b.x - a.x) / length,
+        };
+        writeVertex(lines, a, gridHsl, 0, 1, normal);
+        writeVertex(lines, b, gridHsl, 0, 1, normal);
+        writeVertex(lines, b, gridHsl, 0, 1, { x: -normal.x, y: -normal.y });
+        writeVertex(lines, a, gridHsl, 0, 1, normal);
+        writeVertex(lines, b, gridHsl, 0, 1, { x: -normal.x, y: -normal.y });
+        writeVertex(lines, a, gridHsl, 0, 1, { x: -normal.x, y: -normal.y });
+      }
+    }
+  }
+
+  const triangleVertexCount = filled.length / VERTEX_FLOATS;
+  return {
+    vertices: new Float32Array([...filled, ...lines]),
+    triangleVertexCount,
+    lineVertexStart: triangleVertexCount,
+    lineVertexCount: lines.length / VERTEX_FLOATS,
+  };
+}
+
+export function gpuUniforms(options: RenderOptions, width: number, height: number): Float32Array {
+  const theta = (options.rotation + (options.motion?.rotate ? options.motion.rotationPhase * 360 : 0)) * Math.PI / 180;
+  const colorMode = options.motion?.colors === 'staggered' ? 2 : options.motion?.colors === 'sync' ? 1 : 0;
+  return new Float32Array([
+    width, height, 0, 0,
+    options.panX, options.panY, 0, 0,
+    Math.cos(theta), Math.sin(theta), options.zoomLevel, options.motion?.colorPhase ?? 0,
+    colorMode, options.renderStyle.gridVisible ? 1 : 0, options.renderStyle.gridWidth, 0,
+  ]);
+}
+
+function hexRgb(color: string): [number, number, number] {
+  return [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16) / 255) as [number, number, number];
+}
+
+const WEBGL_VERTEX = `#version 300 es
+layout(location=0) in vec2 position;
+layout(location=1) in vec3 hsl;
+layout(location=2) in float colorOffset;
+layout(location=3) in float kind;
+layout(location=4) in vec2 edgeNormal;
+uniform vec4 view;
+uniform vec4 camera;
+uniform vec4 transformData;
+uniform vec4 modes;
+out vec3 tileHsl;
+out float tileOffset;
+out float primitiveKind;
+void main() {
+  vec2 worldPosition = position;
+  if (kind > 0.5) {
+    worldPosition += edgeNormal * (modes.z / (2.0 * transformData.z));
+  }
+  vec2 local = (worldPosition + camera.xy - view.xy * 0.5) * transformData.z;
+  vec2 rotated = vec2(
+    local.x * transformData.x - local.y * transformData.y,
+    local.x * transformData.y + local.y * transformData.x
+  );
+  vec2 screen = rotated + view.xy * 0.5;
+  gl_Position = vec4(screen.x / view.x * 2.0 - 1.0, 1.0 - screen.y / view.y * 2.0, 0.0, 1.0);
+  tileHsl = hsl;
+  tileOffset = colorOffset;
+  primitiveKind = kind;
+}`;
+
+const COLOR_FUNCTION_GLSL = `
+vec3 hslToRgb(vec3 hsl) {
+  float h = fract(hsl.x);
+  float saturation = hsl.y;
+  float lightness = hsl.z;
+  float chroma = (1.0 - abs(2.0 * lightness - 1.0)) * saturation;
+  float x = chroma * (1.0 - abs(mod(h * 6.0, 2.0) - 1.0));
+  vec3 rgb;
+  if (h * 6.0 < 1.0) rgb = vec3(chroma, x, 0.0);
+  else if (h * 6.0 < 2.0) rgb = vec3(x, chroma, 0.0);
+  else if (h * 6.0 < 3.0) rgb = vec3(0.0, chroma, x);
+  else if (h * 6.0 < 4.0) rgb = vec3(0.0, x, chroma);
+  else if (h * 6.0 < 5.0) rgb = vec3(x, 0.0, chroma);
+  else rgb = vec3(chroma, 0.0, x);
+  return rgb + vec3(lightness - chroma * 0.5);
+}
+`;
+
+const WEBGL_FRAGMENT = `#version 300 es
+precision highp float;
+in vec3 tileHsl;
+in float tileOffset;
+in float primitiveKind;
+uniform vec4 transformData;
+uniform vec4 modes;
+out vec4 outputColor;
+${COLOR_FUNCTION_GLSL}
+void main() {
+  if (primitiveKind > 0.5) {
+    outputColor = vec4(hslToRgb(tileHsl), 1.0);
+    return;
+  }
+  float hue = tileHsl.x;
+  if (modes.x > 0.5) {
+    hue = fract(hue + transformData.w + (modes.x > 1.5 ? tileOffset : 0.0));
+  }
+  float lightness = tileHsl.z;
+  if (modes.x > 0.5 && tileHsl.y == 0.0) {
+    lightness = clamp(lightness + 0.2 * sin(hue * 6.283185307), 0.0, 1.0);
+  }
+  outputColor = vec4(hslToRgb(vec3(hue, tileHsl.y, lightness)), 1.0);
+}`;
+
+function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
+  const shader = gl.createShader(type);
+  if (!shader) throw new Error('Unable to allocate a WebGL shader.');
+  gl.shaderSource(shader, source);
+  gl.compileShader(shader);
+  if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    const message = gl.getShaderInfoLog(shader) ?? 'Unknown shader compilation error';
+    gl.deleteShader(shader);
+    throw new Error(message);
+  }
+  return shader;
+}
+
+export function createWebGl2Renderer(
+  canvas: HTMLCanvasElement,
+  packed: PackedScene,
+  width: number,
+  height: number,
+  environment?: Partial<GpuEnvironment>,
+): GpuRenderer & { environment: Partial<GpuEnvironment> } {
+  const gl = canvas.getContext('webgl2', { antialias: true, preserveDrawingBuffer: true });
+  if (!gl) throw new Error('WebGL2 is unavailable.');
+  const debug = gl.getExtension('WEBGL_debug_renderer_info');
+  const activeEnvironment: Partial<GpuEnvironment> = {
+    ...environment,
+    webgl2Renderer: debug
+      ? String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+      : String(gl.getParameter(gl.RENDERER)),
+    webgl2Vendor: debug
+      ? String(gl.getParameter(debug.UNMASKED_VENDOR_WEBGL))
+      : String(gl.getParameter(gl.VENDOR)),
+  };
+  const vertexShader = compileShader(gl, gl.VERTEX_SHADER, WEBGL_VERTEX);
+  const fragmentShader = compileShader(gl, gl.FRAGMENT_SHADER, WEBGL_FRAGMENT);
+  const program = gl.createProgram();
+  if (!program) throw new Error('Unable to allocate a WebGL program.');
+  gl.attachShader(program, vertexShader);
+  gl.attachShader(program, fragmentShader);
+  gl.linkProgram(program);
+  gl.deleteShader(vertexShader);
+  gl.deleteShader(fragmentShader);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+    const message = gl.getProgramInfoLog(program) ?? 'Unknown WebGL link error';
+    gl.deleteProgram(program);
+    throw new Error(message);
+  }
+
+  const vertexArray = gl.createVertexArray();
+  const vertexBuffer = gl.createBuffer();
+  if (!vertexArray || !vertexBuffer) throw new Error('Unable to allocate WebGL geometry buffers.');
+  gl.bindVertexArray(vertexArray);
+  gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+  gl.bufferData(gl.ARRAY_BUFFER, packed.vertices, gl.STATIC_DRAW);
+  gl.enableVertexAttribArray(0);
+  gl.vertexAttribPointer(0, 2, gl.FLOAT, false, VERTEX_BYTES, 0);
+  gl.enableVertexAttribArray(1);
+  gl.vertexAttribPointer(1, 3, gl.FLOAT, false, VERTEX_BYTES, 8);
+  gl.enableVertexAttribArray(2);
+  gl.vertexAttribPointer(2, 1, gl.FLOAT, false, VERTEX_BYTES, 20);
+  gl.enableVertexAttribArray(3);
+  gl.vertexAttribPointer(3, 1, gl.FLOAT, false, VERTEX_BYTES, 24);
+  gl.enableVertexAttribArray(4);
+  gl.vertexAttribPointer(4, 2, gl.FLOAT, false, VERTEX_BYTES, 28);
+  gl.bindVertexArray(null);
+
+  const uniformLocations = {
+    view: gl.getUniformLocation(program, 'view'),
+    camera: gl.getUniformLocation(program, 'camera'),
+    transform: gl.getUniformLocation(program, 'transformData'),
+    modes: gl.getUniformLocation(program, 'modes'),
+  };
+  gl.viewport(0, 0, width, height);
+  let capturedPixels: Uint8ClampedArray | null = null;
+
+  return {
+    environment: activeEnvironment,
+    draw(options, capture = false) {
+      const uniforms = gpuUniforms(options, width, height);
+      gl.viewport(0, 0, width, height);
+      gl.useProgram(program);
+      gl.bindVertexArray(vertexArray);
+      gl.uniform4fv(uniformLocations.view, uniforms.subarray(0, 4));
+      gl.uniform4fv(uniformLocations.camera, uniforms.subarray(4, 8));
+      gl.uniform4fv(uniformLocations.transform, uniforms.subarray(8, 12));
+      gl.uniform4fv(uniformLocations.modes, uniforms.subarray(12, 16));
+      gl.clearColor(...hexRgb(options.renderStyle.groutColor), 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      gl.drawArrays(gl.TRIANGLES, 0, packed.triangleVertexCount);
+      if (options.renderStyle.gridVisible && packed.lineVertexCount) {
+        gl.drawArrays(gl.TRIANGLES, packed.lineVertexStart, packed.lineVertexCount);
+      }
+      gl.bindVertexArray(null);
+      if (capture) {
+        const source = new Uint8Array(width * height * 4);
+        gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, source);
+        capturedPixels = new Uint8ClampedArray(source);
+        const rowBytes = width * 4;
+        for (let y = 0; y < Math.floor(height / 2); y++) {
+          const other = height - y - 1;
+          for (let x = 0; x < rowBytes; x++) {
+            const a = y * rowBytes + x;
+            const b = other * rowBytes + x;
+            const value = capturedPixels[a];
+            capturedPixels[a] = capturedPixels[b];
+            capturedPixels[b] = value;
+          }
+        }
+      }
+    },
+    async capture() {
+      return capturedPixels;
+    },
+    async flush() {
+      gl.finish();
+    },
+    destroy() {
+      gl.deleteBuffer(vertexBuffer);
+      gl.deleteVertexArray(vertexArray);
+      gl.deleteProgram(program);
+    },
+  };
+}
+
+const WGSL = `
+struct Uniforms {
+  view: vec4f,
+  camera: vec4f,
+  transform: vec4f,
+  modes: vec4f,
+};
+struct VertexInput {
+  @location(0) position: vec2f,
+  @location(1) hsl: vec3f,
+  @location(2) colorOffset: f32,
+  @location(3) kind: f32,
+  @location(4) edgeNormal: vec2f,
+};
+struct VertexOutput {
+  @builtin(position) position: vec4f,
+  @location(0) hsl: vec3f,
+  @location(1) colorOffset: f32,
+  @location(2) kind: f32,
+};
+@group(0) @binding(0) var<uniform> uniforms: Uniforms;
+@vertex fn vertexMain(input: VertexInput) -> VertexOutput {
+  var worldPosition = input.position;
+  if (input.kind > 0.5) {
+    worldPosition += input.edgeNormal * (uniforms.modes.z / (2.0 * uniforms.transform.z));
+  }
+  let local = (worldPosition + uniforms.camera.xy - uniforms.view.xy * 0.5) * uniforms.transform.z;
+  let rotated = vec2f(
+    local.x * uniforms.transform.x - local.y * uniforms.transform.y,
+    local.x * uniforms.transform.y + local.y * uniforms.transform.x
+  );
+  let screen = rotated + uniforms.view.xy * 0.5;
+  var output: VertexOutput;
+  output.position = vec4f(
+    screen.x / uniforms.view.x * 2.0 - 1.0,
+    1.0 - screen.y / uniforms.view.y * 2.0,
+    0.0,
+    1.0
+  );
+  output.hsl = input.hsl;
+  output.colorOffset = input.colorOffset;
+  output.kind = input.kind;
+  return output;
+}
+fn hslToRgb(hsl: vec3f) -> vec3f {
+  let hue = fract(hsl.x);
+  let chroma = (1.0 - abs(2.0 * hsl.z - 1.0)) * hsl.y;
+  let x = chroma * (1.0 - abs(hue * 6.0 % 2.0 - 1.0));
+  var rgb: vec3f;
+  if (hue * 6.0 < 1.0) {
+    rgb = vec3f(chroma, x, 0.0);
+  } else if (hue * 6.0 < 2.0) {
+    rgb = vec3f(x, chroma, 0.0);
+  } else if (hue * 6.0 < 3.0) {
+    rgb = vec3f(0.0, chroma, x);
+  } else if (hue * 6.0 < 4.0) {
+    rgb = vec3f(0.0, x, chroma);
+  } else if (hue * 6.0 < 5.0) {
+    rgb = vec3f(x, 0.0, chroma);
+  } else {
+    rgb = vec3f(chroma, 0.0, x);
+  }
+  return rgb + vec3f(hsl.z - chroma * 0.5);
+}
+@fragment fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
+  if (input.kind > 0.5) {
+    return vec4f(hslToRgb(input.hsl), 1.0);
+  }
+  var hue = input.hsl.x;
+  if (uniforms.modes.x > 0.5) {
+    let stagger = select(0.0, input.colorOffset, uniforms.modes.x > 1.5);
+    hue = fract(hue + uniforms.transform.w + stagger);
+  }
+  var lightness = input.hsl.z;
+  if (uniforms.modes.x > 0.5 && input.hsl.y == 0.0) {
+    lightness = clamp(lightness + 0.2 * sin(hue * 6.283185307), 0.0, 1.0);
+  }
+  return vec4f(hslToRgb(vec3f(hue, input.hsl.y, lightness)), 1.0);
+}
+`;
+
+let sharedWebGpu: Promise<{ adapter: GPUAdapter; device: GPUDevice }> | null = null;
+
+async function sharedWebGpuDevice(): Promise<{ adapter: GPUAdapter; device: GPUDevice }> {
+  if (!sharedWebGpu) {
+    sharedWebGpu = (async () => {
+      if (!navigator.gpu) throw new Error('WebGPU is unavailable.');
+      const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+      if (!adapter) throw new Error('No WebGPU adapter is available.');
+      const requiredFeatures: GPUFeatureName[] =
+        adapter.features.has('timestamp-query') ? ['timestamp-query'] : [];
+      const device = await adapter.requestDevice({ requiredFeatures });
+      device.lost.then(() => { sharedWebGpu = null; });
+      return { adapter, device };
+    })().catch((error) => {
+      sharedWebGpu = null;
+      throw error;
+    });
+  }
+  return sharedWebGpu;
+}
+
+export async function createWebGpuRenderer(
+  canvas: HTMLCanvasElement,
+  packed: PackedScene,
+  width: number,
+  height: number,
+  diagnostics: string[],
+): Promise<GpuRenderer & { environment: Partial<GpuEnvironment> }> {
+  const { adapter, device } = await sharedWebGpuDevice();
+  const features = adapter.features.has('timestamp-query');
+  device.lost.then((info) => {
+    if (info.reason !== 'destroyed') {
+      diagnostics.push(`WebGPU device lost: ${info.message || info.reason}`);
+    }
+  });
+  device.addEventListener('uncapturederror', (event) => {
+    diagnostics.push(`WebGPU error: ${event.error.message}`);
+  });
+  const info = adapter.info;
+  const environment: Partial<GpuEnvironment> = {
+    webgpuVendor: info.vendor,
+    webgpuArchitecture: info.architecture,
+    webgpuDescription: info.description,
+    webgpuFallbackAdapter: info.isFallbackAdapter,
+    webgpuTimestampQuery: features,
+  };
+  const context = canvas.getContext('webgpu');
+  if (!context) throw new Error('Unable to create a WebGPU canvas context.');
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  context.configure({ device, format, alphaMode: 'opaque' });
+  const module = device.createShaderModule({ code: WGSL });
+  const compilation = await module.getCompilationInfo();
+  const errors = compilation.messages.filter((message) => message.type === 'error');
+  if (errors.length) throw new Error(errors.map((message) => message.message).join('\n'));
+
+  const vertexLayout: GPUVertexBufferLayout = {
+    arrayStride: VERTEX_BYTES,
+    attributes: [
+      { shaderLocation: 0, offset: 0, format: 'float32x2' },
+      { shaderLocation: 1, offset: 8, format: 'float32x3' },
+      { shaderLocation: 2, offset: 20, format: 'float32' },
+      { shaderLocation: 3, offset: 24, format: 'float32' },
+      { shaderLocation: 4, offset: 28, format: 'float32x2' },
+    ] as GPUVertexAttribute[],
+  };
+  const pipeline = device.createRenderPipeline({
+    layout: 'auto',
+    vertex: {
+      module,
+      entryPoint: 'vertexMain',
+      buffers: [vertexLayout],
+    },
+    fragment: { module, entryPoint: 'fragmentMain', targets: [{ format }] },
+    primitive: { topology: 'triangle-list' },
+  });
+  const vertexBuffer = device.createBuffer({
+    size: packed.vertices.byteLength,
+    usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+  });
+  device.queue.writeBuffer(vertexBuffer, 0, packed.vertices);
+  const uniformBuffer = device.createBuffer({
+    size: 64,
+    usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
+  });
+  const bindGroup = device.createBindGroup({
+    layout: pipeline.getBindGroupLayout(0),
+    entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
+  });
+  let capturePromise: Promise<Uint8ClampedArray> | null = null;
+
+  return {
+    environment,
+    draw(options, capture = false) {
+      device.queue.writeBuffer(uniformBuffer, 0, gpuUniforms(options, width, height));
+      const encoder = device.createCommandEncoder();
+      const currentTexture = context.getCurrentTexture();
+      const grout = hexRgb(options.renderStyle.groutColor);
+      const colorAttachments: GPURenderPassColorAttachment[] = [{
+        view: currentTexture.createView(),
+        clearValue: { r: grout[0], g: grout[1], b: grout[2], a: 1 },
+        loadOp: 'clear',
+        storeOp: 'store',
+      }];
+      const pass = encoder.beginRenderPass({
+        colorAttachments,
+      });
+      pass.setPipeline(pipeline);
+      pass.setBindGroup(0, bindGroup);
+      pass.setVertexBuffer(0, vertexBuffer);
+      pass.draw(packed.triangleVertexCount);
+      if (options.renderStyle.gridVisible && packed.lineVertexCount) {
+        pass.draw(packed.lineVertexCount, 1, packed.lineVertexStart);
+      }
+      pass.end();
+      if (capture) {
+        const bytesPerRow = Math.ceil((width * 4) / 256) * 256;
+        const readback = device.createBuffer({
+          size: bytesPerRow * height,
+          usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+        });
+        encoder.copyTextureToBuffer(
+          { texture: currentTexture },
+          { buffer: readback, bytesPerRow },
+          { width, height },
+        );
+        capturePromise = (async () => {
+          device.queue.submit([encoder.finish()]);
+          await readback.mapAsync(GPUMapMode.READ);
+          const mapped = new Uint8Array(readback.getMappedRange());
+          const result = new Uint8ClampedArray(width * height * 4);
+          for (let y = 0; y < height; y++) {
+            const input = y * bytesPerRow;
+            const output = y * width * 4;
+            for (let x = 0; x < width; x++) {
+              const source = input + x * 4;
+              const target = output + x * 4;
+              if (format === 'bgra8unorm') {
+                result[target] = mapped[source + 2];
+                result[target + 1] = mapped[source + 1];
+                result[target + 2] = mapped[source];
+                result[target + 3] = mapped[source + 3];
+              } else {
+                result.set(mapped.subarray(source, source + 4), target);
+              }
+            }
+          }
+          readback.unmap();
+          readback.destroy();
+          return result;
+        })();
+        return;
+      }
+      device.queue.submit([encoder.finish()]);
+    },
+    async capture() {
+      return capturePromise ? capturePromise : null;
+    },
+    async flush() {
+      await new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      });
+    },
+    destroy() {
+      // The shared device stays alive for the page; explicitly destroying
+      // SwiftShader buffers has raced queued presentation in Chromium.
+    },
+  };
+}
+
+export async function queryGpuEnvironment(): Promise<Partial<GpuEnvironment>> {
+  const canvas = document.createElement('canvas');
+  const environment: Partial<GpuEnvironment> = {};
+  const gl = canvas.getContext('webgl2');
+  if (gl) {
+    const debug = gl.getExtension('WEBGL_debug_renderer_info');
+    environment.webgl2Renderer = debug
+      ? String(gl.getParameter(debug.UNMASKED_RENDERER_WEBGL))
+      : String(gl.getParameter(gl.RENDERER));
+    environment.webgl2Vendor = debug
+      ? String(gl.getParameter(debug.UNMASKED_VENDOR_WEBGL))
+      : String(gl.getParameter(gl.VENDOR));
+  }
+  if (navigator.gpu) {
+    const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
+    if (adapter) {
+      environment.webgpuVendor = adapter.info.vendor;
+      environment.webgpuArchitecture = adapter.info.architecture;
+      environment.webgpuDescription = adapter.info.description;
+      environment.webgpuFallbackAdapter = adapter.info.isFallbackAdapter;
+      environment.webgpuTimestampQuery = adapter.features.has('timestamp-query');
+    }
+  }
+  return environment;
+}
