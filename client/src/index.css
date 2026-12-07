@@ -105,4 +105,9 @@
   .hover\:bg-primary-dark:hover {
     background-color: var(--primary-dark);
   }
+
+  .fullscreen-controls-hidden,
+  .fullscreen-controls-hidden canvas {
+    cursor: none;
+  }
 }

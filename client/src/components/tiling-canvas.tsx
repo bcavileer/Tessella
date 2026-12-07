@@ -39,7 +39,12 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [lastTouchDistance, setLastTouchDistance] = useState<number | null>(null);
+  const [fullscreenControlsVisible, setFullscreenControlsVisible] = useState(true);
+  const fullscreenControlsRef = useRef<HTMLDivElement>(null);
   const exitFullscreenRef = useRef<HTMLButtonElement>(null);
+  const fullscreenIdleTimerRef = useRef<NodeJS.Timeout>();
+  const fullscreenControlsFocusedRef = useRef(false);
+  const touchGestureRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
   const animationFrameRef = useRef<number>();
   const pendingRenderRef = useRef<boolean>(false);
   const renderTimeoutRef = useRef<NodeJS.Timeout>();
@@ -61,9 +66,34 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const mountedRef = useRef(true);
   if (!gpuRuntimeRef.current) gpuRuntimeRef.current = new InteractiveGpuRuntime();
 
+  const showFullscreenControls = useCallback(() => {
+    if (!isFullscreen) return;
+    if (fullscreenIdleTimerRef.current) clearTimeout(fullscreenIdleTimerRef.current);
+    setFullscreenControlsVisible(true);
+    fullscreenIdleTimerRef.current = setTimeout(() => {
+      if (!fullscreenControlsFocusedRef.current && !fullscreenError) {
+        setFullscreenControlsVisible(false);
+      }
+    }, 3000);
+  }, [isFullscreen, fullscreenError]);
+
   useEffect(() => {
-    if (isFullscreen) exitFullscreenRef.current?.focus();
-  }, [isFullscreen]);
+    if (fullscreenIdleTimerRef.current) clearTimeout(fullscreenIdleTimerRef.current);
+    setFullscreenControlsVisible(true);
+    if (!isFullscreen) return;
+    canvasRef.current?.focus({ preventScroll: true });
+    showFullscreenControls();
+    return () => {
+      if (fullscreenIdleTimerRef.current) clearTimeout(fullscreenIdleTimerRef.current);
+    };
+  }, [isFullscreen, showFullscreenControls, canvasRef]);
+
+  useEffect(() => {
+    if (isFullscreen && fullscreenError) {
+      if (fullscreenIdleTimerRef.current) clearTimeout(fullscreenIdleTimerRef.current);
+      setFullscreenControlsVisible(true);
+    }
+  }, [isFullscreen, fullscreenError]);
 
   // Initialize off-screen canvas for double buffering
   const BUFFER_PAD_RATIO = 0.75; // rendered margin on each side of the viewport
@@ -291,6 +321,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         size.ratio,
         { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
       );
+      if (gpuResult.stale) return;
       if (gpuResult.kind === 'canvas') {
         if (!offscreenCanvasRef.current || needsBufferUpdate()) renderToBuffer();
         if (!blitToScreen()) {
@@ -396,6 +427,10 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
             size.ratio,
             { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
           );
+          if (gpuResult.stale) {
+            frame = requestAnimationFrame(draw);
+            return;
+          }
           result = gpuResult;
           rendererKind = gpuResult.kind;
           rendererFallback = gpuResult.fallback;
@@ -585,7 +620,10 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   }, [canvasRef]);
 
   const handleTouchStart = (e: React.TouchEvent) => {
+    canvasRef.current?.focus({ preventScroll: true });
     if (e.touches.length === 2) {
+      touchGestureRef.current = { x: 0, y: 0, moved: true };
+      showFullscreenControls();
       // Two finger touch - prepare for pinch zoom
       const touch1 = e.touches[0];
       const touch2 = e.touches[1];
@@ -595,14 +633,26 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       );
       setLastTouchDistance(distance);
     } else if (e.touches.length === 1) {
-      // Single finger touch - prepare for panning
       const touch = e.touches[0];
+      touchGestureRef.current = { x: touch.clientX, y: touch.clientY, moved: false };
+      // Single finger touch - prepare for panning
       setIsPanning(true);
       setLastMousePos({ x: touch.clientX, y: touch.clientY });
     }
   };
 
   const handleTouchMove = (e: React.TouchEvent) => {
+    if (e.touches.length && touchGestureRef.current) {
+      const touch = e.touches[0];
+      const distance = Math.hypot(
+        touch.clientX - touchGestureRef.current.x,
+        touch.clientY - touchGestureRef.current.y,
+      );
+      if (distance > 8) {
+        touchGestureRef.current.moved = true;
+        showFullscreenControls();
+      }
+    }
     if (e.touches.length === 2 && lastTouchDistance !== null) {
       // Two finger move - pinch zoom
       const touch1 = e.touches[0];
@@ -632,12 +682,36 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
+    const gesture = touchGestureRef.current;
     if (e.touches.length < 2) {
       setLastTouchDistance(null);
     }
     if (e.touches.length === 0) {
       setIsPanning(false);
+      if (isFullscreen && gesture && !gesture.moved) {
+        if (fullscreenControlsVisible) {
+          if (fullscreenIdleTimerRef.current) clearTimeout(fullscreenIdleTimerRef.current);
+          setFullscreenControlsVisible(false);
+        } else {
+          showFullscreenControls();
+        }
+      }
+      touchGestureRef.current = null;
     }
+  };
+
+  const handleControlFocus = () => {
+    fullscreenControlsFocusedRef.current = true;
+    showFullscreenControls();
+  };
+
+  const handleControlBlur = () => {
+    const controls = fullscreenControlsRef.current;
+    requestAnimationFrame(() => {
+      const focused = Boolean(controls?.contains(document.activeElement));
+      fullscreenControlsFocusedRef.current = focused;
+      if (!focused) showFullscreenControls();
+    });
   };
 
   const handleZoomIn = () => {
@@ -659,10 +733,26 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   };
 
   return (
-    <div ref={containerRef} className="tiling-canvas-component flex-1 relative bg-white min-w-0 min-h-0">
+    <div
+      ref={containerRef}
+      className={`tiling-canvas-component flex-1 relative bg-white min-w-0 min-h-0 ${
+        isFullscreen && !fullscreenControlsVisible && !fullscreenError
+          ? 'fullscreen-controls-hidden'
+          : ''
+      }`}
+      onPointerMove={(event) => {
+        if (event.pointerType === 'mouse') showFullscreenControls();
+      }}
+      onKeyDown={showFullscreenControls}
+      data-fullscreen-controls={isFullscreen
+        ? fullscreenControlsVisible || Boolean(fullscreenError) ? 'visible' : 'hidden'
+        : undefined}
+    >
       <canvas
         ref={canvasRef}
-        className="tiling-canvas absolute inset-0 w-full h-full cursor-move"
+        className="tiling-canvas absolute inset-0 w-full h-full cursor-move outline-none"
+        tabIndex={-1}
+        onPointerDown={() => canvasRef.current?.focus({ preventScroll: true })}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -694,7 +784,17 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       />
       
       {/* Overlay Controls */}
-      <div className="absolute top-4 right-4 space-y-2">
+      <div
+        ref={fullscreenControlsRef}
+        className={`absolute top-4 right-4 space-y-2 transition-opacity duration-200 motion-reduce:transition-none ${
+          isFullscreen && !fullscreenControlsVisible && !fullscreenError
+            ? 'opacity-0 pointer-events-none'
+            : 'opacity-100'
+        }`}
+        onFocusCapture={handleControlFocus}
+        onBlurCapture={handleControlBlur}
+        data-fullscreen-overlay="true"
+      >
         <Button
           variant="outline"
           size="icon"
