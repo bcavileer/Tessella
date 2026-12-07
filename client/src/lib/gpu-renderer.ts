@@ -7,6 +7,7 @@ const VERTEX_BYTES = VERTEX_FLOATS * 4;
 
 export interface GpuRenderer {
   draw(options: RenderOptions, capture?: boolean): void;
+  updateScene(packed: PackedScene): void;
   capture(): Promise<Uint8ClampedArray | null>;
   flush(): Promise<void>;
   destroy(): void;
@@ -325,10 +326,13 @@ export function createWebGl2Renderer(
   };
   gl.viewport(0, 0, canvas.width, canvas.height);
   let capturedPixels: Uint8ClampedArray | null = null;
+  let geometry = packed;
+  let destroyed = false;
 
   return {
     environment: activeEnvironment,
     draw(options, capture = false) {
+      if (destroyed) throw new Error('The WebGL2 renderer has been destroyed.');
       const uniforms = gpuUniforms(options, width, height);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(program);
@@ -339,9 +343,9 @@ export function createWebGl2Renderer(
       gl.uniform4fv(uniformLocations.modes, uniforms.subarray(12, 16));
       gl.clearColor(...hexRgb(options.renderStyle.groutColor), 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
-      gl.drawArrays(gl.TRIANGLES, 0, packed.triangleVertexCount);
-      if (options.renderStyle.gridVisible && packed.lineVertexCount) {
-        gl.drawArrays(gl.TRIANGLES, packed.lineVertexStart, packed.lineVertexCount);
+      gl.drawArrays(gl.TRIANGLES, 0, geometry.triangleVertexCount);
+      if (options.renderStyle.gridVisible && geometry.lineVertexCount) {
+        gl.drawArrays(gl.TRIANGLES, geometry.lineVertexStart, geometry.lineVertexCount);
       }
       gl.bindVertexArray(null);
       if (capture) {
@@ -361,6 +365,13 @@ export function createWebGl2Renderer(
         }
       }
     },
+    updateScene(next) {
+      if (destroyed) throw new Error('The WebGL2 renderer has been destroyed.');
+      gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER, next.vertices, gl.STATIC_DRAW);
+      gl.bindBuffer(gl.ARRAY_BUFFER, null);
+      geometry = next;
+    },
     async capture() {
       return capturedPixels;
     },
@@ -368,6 +379,8 @@ export function createWebGl2Renderer(
       gl.finish();
     },
     destroy() {
+      if (destroyed) return;
+      destroyed = true;
       gl.deleteBuffer(vertexBuffer);
       gl.deleteVertexArray(vertexArray);
       gl.deleteProgram(program);
@@ -459,14 +472,33 @@ fn hslToRgb(hsl: vec3f) -> vec3f {
 }
 `;
 
+let sharedWebGpuAdapter: Promise<GPUAdapter> | null = null;
 let sharedWebGpu: Promise<{ adapter: GPUAdapter; device: GPUDevice }> | null = null;
+const sharedWebGpuPipelines = new WeakMap<
+  GPUDevice,
+  Map<GPUTextureFormat, Promise<GPURenderPipeline>>
+>();
 
-async function sharedWebGpuDevice(): Promise<{ adapter: GPUAdapter; device: GPUDevice }> {
-  if (!sharedWebGpu) {
-    sharedWebGpu = (async () => {
+async function sharedWebGpuDevice(
+  allowFallbackAdapter = true,
+): Promise<{ adapter: GPUAdapter; device: GPUDevice }> {
+  if (!sharedWebGpuAdapter) {
+    sharedWebGpuAdapter = (async () => {
       if (!navigator.gpu) throw new Error('WebGPU is unavailable.');
       const adapter = await navigator.gpu.requestAdapter({ powerPreference: 'high-performance' });
       if (!adapter) throw new Error('No WebGPU adapter is available.');
+      return adapter;
+    })().catch((error) => {
+      sharedWebGpuAdapter = null;
+      throw error;
+    });
+  }
+  const adapter = await sharedWebGpuAdapter;
+  if (!allowFallbackAdapter && adapter.info.isFallbackAdapter) {
+    throw new Error('WebGPU selected a software fallback adapter for interactive rendering.');
+  }
+  if (!sharedWebGpu) {
+    sharedWebGpu = (async () => {
       const requiredFeatures: GPUFeatureName[] =
         adapter.features.has('timestamp-query') ? ['timestamp-query'] : [];
       const device = await adapter.requestDevice({ requiredFeatures });
@@ -480,6 +512,57 @@ async function sharedWebGpuDevice(): Promise<{ adapter: GPUAdapter; device: GPUD
   return sharedWebGpu;
 }
 
+function sharedWebGpuPipeline(
+  device: GPUDevice,
+  format: GPUTextureFormat,
+): Promise<GPURenderPipeline> {
+  let pipelines = sharedWebGpuPipelines.get(device);
+  if (!pipelines) {
+    pipelines = new Map();
+    sharedWebGpuPipelines.set(device, pipelines);
+  }
+  const existing = pipelines.get(format);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    const module = device.createShaderModule({ code: WGSL });
+    const compilation = await module.getCompilationInfo();
+    const errors = compilation.messages.filter((message) => message.type === 'error');
+    if (errors.length) throw new Error(errors.map((message) => message.message).join('\n'));
+
+    const vertexLayout: GPUVertexBufferLayout = {
+      arrayStride: VERTEX_BYTES,
+      attributes: [
+        { shaderLocation: 0, offset: 0, format: 'float32x2' },
+        { shaderLocation: 1, offset: 8, format: 'float32x3' },
+        { shaderLocation: 2, offset: 20, format: 'float32' },
+        { shaderLocation: 3, offset: 24, format: 'float32' },
+        { shaderLocation: 4, offset: 28, format: 'float32x2' },
+      ] as GPUVertexAttribute[],
+    };
+    return device.createRenderPipelineAsync({
+      layout: 'auto',
+      vertex: {
+        module,
+        entryPoint: 'vertexMain',
+        buffers: [vertexLayout],
+      },
+      fragment: { module, entryPoint: 'fragmentMain', targets: [{ format }] },
+      primitive: { topology: 'triangle-list' },
+    });
+  })().catch((error) => {
+    pipelines?.delete(format);
+    throw error;
+  });
+  pipelines.set(format, promise);
+  return promise;
+}
+
+export async function warmWebGpuRenderer(allowFallbackAdapter = true): Promise<void> {
+  const { device } = await sharedWebGpuDevice(allowFallbackAdapter);
+  await sharedWebGpuPipeline(device, navigator.gpu.getPreferredCanvasFormat());
+}
+
 export async function createWebGpuRenderer(
   canvas: HTMLCanvasElement,
   packed: PackedScene,
@@ -488,7 +571,7 @@ export async function createWebGpuRenderer(
   diagnostics: string[],
   allowFallbackAdapter = true,
 ): Promise<GpuRenderer & { environment: Partial<GpuEnvironment> }> {
-  const { adapter, device } = await sharedWebGpuDevice();
+  const { adapter, device } = await sharedWebGpuDevice(allowFallbackAdapter);
   const features = adapter.features.has('timestamp-query');
   let failureMessage: string | null = null;
   device.lost.then((info) => {
@@ -502,9 +585,6 @@ export async function createWebGpuRenderer(
     diagnostics.push(failureMessage);
   });
   const info = adapter.info;
-  if (!allowFallbackAdapter && info.isFallbackAdapter) {
-    throw new Error('WebGPU selected a software fallback adapter for interactive rendering.');
-  }
   const environment: Partial<GpuEnvironment> = {
     webgpuVendor: info.vendor,
     webgpuArchitecture: info.architecture,
@@ -516,32 +596,8 @@ export async function createWebGpuRenderer(
   if (!context) throw new Error('Unable to create a WebGPU canvas context.');
   const format = navigator.gpu.getPreferredCanvasFormat();
   context.configure({ device, format, alphaMode: 'opaque' });
-  const module = device.createShaderModule({ code: WGSL });
-  const compilation = await module.getCompilationInfo();
-  const errors = compilation.messages.filter((message) => message.type === 'error');
-  if (errors.length) throw new Error(errors.map((message) => message.message).join('\n'));
-
-  const vertexLayout: GPUVertexBufferLayout = {
-    arrayStride: VERTEX_BYTES,
-    attributes: [
-      { shaderLocation: 0, offset: 0, format: 'float32x2' },
-      { shaderLocation: 1, offset: 8, format: 'float32x3' },
-      { shaderLocation: 2, offset: 20, format: 'float32' },
-      { shaderLocation: 3, offset: 24, format: 'float32' },
-      { shaderLocation: 4, offset: 28, format: 'float32x2' },
-    ] as GPUVertexAttribute[],
-  };
-  const pipeline = device.createRenderPipeline({
-    layout: 'auto',
-    vertex: {
-      module,
-      entryPoint: 'vertexMain',
-      buffers: [vertexLayout],
-    },
-    fragment: { module, entryPoint: 'fragmentMain', targets: [{ format }] },
-    primitive: { topology: 'triangle-list' },
-  });
-  const vertexBuffer = device.createBuffer({
+  const pipeline = await sharedWebGpuPipeline(device, format);
+  let vertexBuffer = device.createBuffer({
     size: packed.vertices.byteLength,
     usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
   });
@@ -555,10 +611,13 @@ export async function createWebGpuRenderer(
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
   let capturePromise: Promise<Uint8ClampedArray> | null = null;
+  let destroyed = false;
+  let geometry = packed;
 
   return {
     environment,
     draw(options, capture = false) {
+      if (destroyed) throw new Error('The WebGPU renderer has been destroyed.');
       device.queue.writeBuffer(uniformBuffer, 0, gpuUniforms(options, width, height));
       const encoder = device.createCommandEncoder();
       const currentTexture = context.getCurrentTexture();
@@ -575,9 +634,9 @@ export async function createWebGpuRenderer(
       pass.setPipeline(pipeline);
       pass.setBindGroup(0, bindGroup);
       pass.setVertexBuffer(0, vertexBuffer);
-      pass.draw(packed.triangleVertexCount);
-      if (options.renderStyle.gridVisible && packed.lineVertexCount) {
-        pass.draw(packed.lineVertexCount, 1, packed.lineVertexStart);
+      pass.draw(geometry.triangleVertexCount);
+      if (options.renderStyle.gridVisible && geometry.lineVertexCount) {
+        pass.draw(geometry.lineVertexCount, 1, geometry.lineVertexStart);
       }
       pass.end();
       if (capture) {
@@ -620,6 +679,22 @@ export async function createWebGpuRenderer(
       }
       device.queue.submit([encoder.finish()]);
     },
+    updateScene(next) {
+      if (destroyed) throw new Error('The WebGPU renderer has been destroyed.');
+      if (next.vertices.byteLength > vertexBuffer.size) {
+        const previous = vertexBuffer;
+        vertexBuffer = device.createBuffer({
+          size: next.vertices.byteLength,
+          usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
+        });
+        void device.queue.onSubmittedWorkDone().then(
+          () => previous.destroy(),
+          () => previous.destroy(),
+        );
+      }
+      device.queue.writeBuffer(vertexBuffer, 0, next.vertices);
+      geometry = next;
+    },
     async capture() {
       return capturePromise ? capturePromise : null;
     },
@@ -627,8 +702,18 @@ export async function createWebGpuRenderer(
       await device.queue.onSubmittedWorkDone();
     },
     destroy() {
-      // The shared device stays alive for the page; explicitly destroying
-      // SwiftShader buffers has raced queued presentation in Chromium.
+      if (destroyed) return;
+      destroyed = true;
+      void device.queue.onSubmittedWorkDone().then(
+        () => {
+          vertexBuffer.destroy();
+          uniformBuffer.destroy();
+        },
+        () => {
+          vertexBuffer.destroy();
+          uniformBuffer.destroy();
+        },
+      );
     },
     failure() {
       return failureMessage;

@@ -178,6 +178,37 @@ async function main() {
     });
     const pageErrors = [];
     page.on('pageerror', (e) => pageErrors.push(e.message));
+    const gpuStartupUrl = new URL(baseUrl);
+    gpuStartupUrl.search = 'tiling=penrose&zoom=0.980381327158157&panX=-30.431933984647575&panY=4153.787526725287&colorScheme=monochrome&tileSize=40&rotation=0&penroseType=P3&iterations=4&renderStyle=%7B%22groutColor%22%3A%22%23082f49%22%2C%22groutWidth%22%3A0.12%2C%22gridVisible%22%3Atrue%2C%22gridColor%22%3A%22%23fb23f3%22%2C%22gridWidth%22%3A1.25%7D&motion=%7B%22version%22%3A2%2C%22rotate%22%3Atrue%2C%22colors%22%3A%22staggered%22%2C%22linked%22%3Afalse%2C%22rotationSpeed%22%3A0.01824%2C%22colorSpeed%22%3A1%2C%22rotationPhase%22%3A0.5562286060499996%2C%22colorPhase%22%3A0.7760308333333326%7D&playing=true';
+    const startupStart = Date.now();
+    await page.goto(gpuStartupUrl.href, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('canvas[data-active-renderer="true"]');
+      if (!(canvas instanceof HTMLCanvasElement) || canvas.getAttribute('aria-hidden') === 'true') return false;
+      return canvas.getContext('2d')?.getImageData(
+        Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1,
+      ).data[3] === 255;
+    });
+    const firstCanvasMs = Date.now() - startupStart;
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('canvas[data-active-renderer="true"]');
+      return canvas instanceof HTMLCanvasElement && canvas.getAttribute('aria-hidden') === 'true';
+    }, undefined, { timeout: 10000 });
+    const gpuHandoffMs = Date.now() - startupStart;
+    await page.waitForTimeout(2200);
+    const fps = Number.parseInt(await page.locator('.fps-value').innerText(), 10);
+    const capabilityHint = await page.evaluate(() => {
+      const value = localStorage.getItem('tessella.gpu-capability.v1');
+      return value ? JSON.parse(value) : null;
+    });
+    console.log('GPU startup:');
+    check(firstCanvasMs < gpuHandoffMs, 'initial Canvas frame is visible before GPU handoff');
+    check(gpuHandoffMs < 8000, `GPU handoff completes promptly (${gpuHandoffMs}ms)`);
+    check(Number.isFinite(fps) && fps >= 15, `animation avoids the severe startup slowdown (${fps} FPS)`);
+    check(capabilityHint?.version === 1 &&
+      ['webgpu', 'webgl2'].includes(capabilityHint.renderer),
+    'successful GPU capability is stored as a versioned hint');
+
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1500);
 

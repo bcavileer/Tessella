@@ -56,6 +56,9 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const blitCount = useRef<number>(0);
   const isIdleTimeoutRef = useRef<NodeJS.Timeout>();
   const gpuRuntimeRef = useRef<InteractiveGpuRuntime | null>(null);
+  const gpuWarmupFrameRef = useRef<number | null>(null);
+  const gpuWarmupAfterPaintRef = useRef<number | null>(null);
+  const mountedRef = useRef(true);
   if (!gpuRuntimeRef.current) gpuRuntimeRef.current = new InteractiveGpuRuntime();
 
   useEffect(() => {
@@ -237,6 +240,49 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       const canvas = canvasRef.current;
       const runtime = gpuRuntimeRef.current;
       if (!canvas || !runtime) return;
+      if (
+        runtime.canAttemptGpu() &&
+        !runtime.isReady(tilingState.currentTiling, tilingState, size.width, size.height, size.ratio)
+      ) {
+        if (!offscreenCanvasRef.current || needsBufferUpdate()) renderToBuffer();
+        if (!blitToScreen()) {
+          renderToBuffer();
+          blitToScreen();
+        }
+        setCanvasState((prev) => ({
+          ...prev,
+          renderer: 'canvas',
+          rendererFallback: runtime.fallbackReason(),
+          width: canvas.width,
+          height: canvas.height,
+        }));
+        if (gpuWarmupFrameRef.current === null) {
+          gpuWarmupFrameRef.current = requestAnimationFrame(() => {
+            gpuWarmupAfterPaintRef.current = requestAnimationFrame(() => {
+              void runtime.warm(
+                tilingState.currentTiling,
+                tilingState,
+                size.width,
+                size.height,
+                size.ratio,
+                { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
+              ).then(() => {
+                gpuWarmupFrameRef.current = null;
+                gpuWarmupAfterPaintRef.current = null;
+                if (mountedRef.current) triggerRenderRef.current();
+              }).catch((error) => {
+                gpuWarmupFrameRef.current = null;
+                gpuWarmupAfterPaintRef.current = null;
+                if (mountedRef.current) {
+                  onAnimationError(error instanceof Error ? error.message : 'GPU preparation failed.');
+                }
+              });
+            });
+          });
+        }
+        setIdleState();
+        return;
+      }
       const gpuResult = await runtime.render(
         tilingState.currentTiling,
         tilingState,
@@ -275,9 +321,12 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   // Remove the separate animation loop since we're tracking FPS in renderTiling
   useEffect(() => {
     return () => {
+      mountedRef.current = false;
       if (animationFrameRef.current) {
         cancelAnimationFrame(animationFrameRef.current);
       }
+      if (gpuWarmupFrameRef.current !== null) cancelAnimationFrame(gpuWarmupFrameRef.current);
+      if (gpuWarmupAfterPaintRef.current !== null) cancelAnimationFrame(gpuWarmupAfterPaintRef.current);
       gpuRuntimeRef.current?.destroy();
     };
   }, []);
@@ -306,6 +355,10 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     let frameCount = 0;
     let renderer: TilingRenderer | undefined;
     let scene: SceneGeometry[] | undefined;
+    let warmupScheduled = false;
+    let gpuHandoff = false;
+    let warmupFrame = 0;
+    let warmupFrameAfterPaint = 0;
 
     const draw = async (time: number) => {
       if (disposed || document.hidden) return;
@@ -323,17 +376,32 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       try {
         const frameStart = performance.now();
         const canvas = canvasRef.current;
-        if (!canvas || !gpuRuntimeRef.current) throw new Error('The animation canvas is unavailable.');
-        const gpuResult = await gpuRuntimeRef.current.render(
-          options.currentTiling,
-          options,
-          size.width,
-          size.height,
-          size.ratio,
-          { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
+        const runtime = gpuRuntimeRef.current;
+        if (!canvas || !runtime) throw new Error('The animation canvas is unavailable.');
+        const gpuReady = runtime.isReady(
+          options.currentTiling, options, size.width, size.height, size.ratio,
         );
-        let result: { tileCount: number; renderTime: number } = gpuResult;
-        if (gpuResult.kind === 'canvas') {
+        let gpuResult: Awaited<ReturnType<InteractiveGpuRuntime['render']>> | null = null;
+        let preparedFrame = false;
+        let result: { tileCount: number; renderTime: number };
+        let rendererKind: CanvasState['renderer'] = 'canvas';
+        let rendererFallback = runtime.fallbackReason();
+
+        if (gpuReady) {
+          gpuResult = await runtime.render(
+            options.currentTiling,
+            options,
+            size.width,
+            size.height,
+            size.ratio,
+            { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
+          );
+          result = gpuResult;
+          rendererKind = gpuResult.kind;
+          rendererFallback = gpuResult.fallback;
+          preparedFrame = gpuHandoff || gpuResult.prepared;
+          gpuHandoff = false;
+        } else {
           if (!renderer) {
             const ctx = initOffscreenCanvas();
             const offscreen = offscreenCanvasRef.current;
@@ -342,13 +410,52 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
               (offscreen.width - canvas.width) / (2 * size.ratio),
               (offscreen.height - canvas.height) / (2 * size.ratio));
             scene = renderer.prepareGeometry(options.currentTiling, options);
+            preparedFrame = true;
           }
           if (!scene) throw new Error('The animation geometry is unavailable.');
           result = renderer.renderGeometry(scene, options);
           lastPanState.current = { panX: options.panX, panY: options.panY, zoomLevel: options.zoomLevel };
           if (!blitToScreen()) throw new Error('The animation frame could not be displayed.');
+          if (runtime.canAttemptGpu() && !warmupScheduled) {
+            warmupScheduled = true;
+            warmupFrame = requestAnimationFrame(() => {
+              warmupFrameAfterPaint = requestAnimationFrame(() => {
+                void runtime.warm(
+                  options.currentTiling,
+                  options,
+                  size.width,
+                  size.height,
+                  size.ratio,
+                  { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
+                ).then(() => {
+                  if (!disposed && runtime.isReady(
+                    options.currentTiling, options, size.width, size.height, size.ratio,
+                  )) gpuHandoff = true;
+                }).catch((error) => {
+                  if (!disposed) onAnimationError(
+                    error instanceof Error ? error.message : 'GPU preparation failed.',
+                  );
+                });
+              });
+            });
+          }
         }
-        const interval = animationFrameInterval(frameInterval, performance.now() - frameStart);
+        const interval = animationFrameInterval(
+          frameInterval, performance.now() - frameStart, preparedFrame,
+        );
+        if (gpuResult && preparedFrame) {
+          setCanvasState((prev) => ({
+            ...prev,
+            renderer: gpuResult!.kind,
+            rendererFallback: gpuResult!.fallback,
+            tileCount: result.tileCount,
+            renderTime: result.renderTime,
+            width: canvas.width,
+            height: canvas.height,
+          }));
+          frameCount = 0;
+          lastStatsUpdate = time;
+        }
         if (interval > frameInterval) nextDraw = Math.max(nextDraw, time + interval);
         frameInterval = interval;
         animationPhaseRef.current = phases;
@@ -364,7 +471,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           setCanvasState((prev) => ({
             ...prev, tileCount: result.tileCount, renderTime: result.renderTime,
             fps, width: canvasRef.current?.width || 0, height: canvasRef.current?.height || 0,
-            renderer: gpuResult.kind, rendererFallback: gpuResult.fallback,
+            renderer: rendererKind, rendererFallback,
           }));
           frameCount = 0;
           lastStatsUpdate = time;
@@ -389,6 +496,8 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     return () => {
       disposed = true;
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(warmupFrame);
+      cancelAnimationFrame(warmupFrameAfterPaint);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [playing, tilingState, size, bufferPadRatio, initOffscreenCanvas, blitToScreen, canvasRef, animationPhaseRef, onAnimationPhase, onAnimationError]);

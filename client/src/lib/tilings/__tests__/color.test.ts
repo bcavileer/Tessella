@@ -82,6 +82,7 @@ describe('tile colors', () => {
     let recovered = slow;
     for (let i = 0; i < 10; i++) recovered = animationFrameInterval(recovered, 5);
     expect(recovered).toBe(normal);
+    expect(animationFrameInterval(2500, 1800, true)).toBe(normal);
   });
 
   it('keeps animated geometry independent of rotation phase', () => {
