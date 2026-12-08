@@ -9,7 +9,15 @@ import { PWAInstallPrompt } from '@/components/pwa-install-prompt';
 import { TilingState, TilingType, CanvasState, MotionSettings, AnimationPhases } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Info, MousePointer, Menu, X } from 'lucide-react';
+import { Menu, X } from 'lucide-react';
+import {
+  Dialog as DiagnosticsDialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import tessellationBg from '@assets/tessella_header.webp';
 import tessellaLogo from '@assets/android-icon-96x96.png';
 import { getTiling } from '@/lib/tilings';
@@ -62,12 +70,9 @@ export default function Home() {
     rendererDetail: null,
     tileCountAvailable: true,
   });
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 639px)').matches);
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
-  const [statusExpanded, setStatusExpanded] = useState(false);
-  const [rendererDetailsOpen, setRendererDetailsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState<string | null>(null);
   const [rendererSelection, setRendererSelection] = useState<RendererSelection>(
@@ -184,17 +189,11 @@ export default function Home() {
 
   const handleCanvasStateChange = useCallback((
     newCanvasState: CanvasState,
-    newMousePos: { x: number; y: number },
   ) => {
     setCanvasState((previous) =>
       JSON.stringify(previous) === JSON.stringify(newCanvasState)
         ? previous
         : newCanvasState
-    );
-    setMousePos((previous) =>
-      previous.x === newMousePos.x && previous.y === newMousePos.y
-        ? previous
-        : newMousePos
     );
   }, []);
 
@@ -469,6 +468,62 @@ export default function Home() {
             <div className="order-2 sm:order-none flex flex-wrap items-center gap-2 sm:gap-3">
               <TilingAbout tilingState={tilingState} />
               <TilingInspector tilingState={tilingState} />
+              <DiagnosticsDialog>
+                <DialogTrigger asChild>
+                  <Button variant="outline" size="sm">Diagnostics</Button>
+                </DialogTrigger>
+                <DialogContent className="max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>Renderer diagnostics</DialogTitle>
+                    <DialogDescription>Renderer selection and performance details for the current view.</DialogDescription>
+                  </DialogHeader>
+                  <div className="space-y-4 text-sm">
+                    <label className="flex items-center gap-3">
+                      <span>Renderer</span>
+                      <select
+                        aria-label="Renderer"
+                        value={rendererSelection}
+                        onChange={(event) => changeRenderer(event.target.value as RendererSelection)}
+                        className="h-9 rounded-md border border-gray-200 bg-white px-2 font-mono text-xs uppercase"
+                      >
+                        <option value="auto">Auto</option>
+                        <option value="webgpu">WebGPU</option>
+                        <option value="webgl2">WebGL2</option>
+                        <option value="canvas">Canvas</option>
+                      </select>
+                    </label>
+                    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+                      <dt className="text-gray-500">Actual renderer</dt>
+                      <dd className="font-mono uppercase">{canvasState.renderer}</dd>
+                      <dt className="text-gray-500">Render time</dt>
+                      <dd className="font-mono">{Math.round(canvasState.renderTime)} ms</dd>
+                      <dt className="text-gray-500">Frame rate</dt>
+                      <dd className="fps-value font-mono">{canvasState.fps === 0 ? 'Idle' : `${canvasState.fps} FPS`}</dd>
+                      <dt className="text-gray-500">Display scale</dt>
+                      <dd className="font-mono">{window.devicePixelRatio.toFixed(2)}×</dd>
+                      <dt className="text-gray-500">Canvas pixels</dt>
+                      <dd className="font-mono">{canvasState.width} × {canvasState.height}</dd>
+                      <dt className="text-gray-500">GPU</dt>
+                      <dd className="break-words font-mono text-xs">{canvasState.rendererDetail ?? 'Canvas 2D'}</dd>
+                      <dt className="text-gray-500">Smoothing</dt>
+                      <dd>
+                        {canvasState.renderer === 'webgpu'
+                          ? '4× MSAA (standard renderer); compute renderer: off'
+                          : canvasState.renderer === 'webgl2' ? 'requested' : 'on'}
+                      </dd>
+                      {canvasState.rendererFallback && (
+                        <>
+                          <dt className="text-gray-500">Fallback</dt>
+                          <dd className="break-words text-xs">{canvasState.rendererFallback}</dd>
+                        </>
+                      )}
+                    </dl>
+                  </div>
+                </DialogContent>
+              </DiagnosticsDialog>
+              {canvasState.rendererFallback && (
+                <span role="status" className="text-xs text-amber-700">{canvasState.renderer.toUpperCase()} fallback</span>
+              )}
             </div>
           </div>
 
@@ -490,131 +545,6 @@ export default function Home() {
             />
           </div>
         </main>
-      </div>
-
-      {/* Canvas Status Bar - Responsive positioning and layout */}
-      <div 
-        className={`canvas-status-bar fixed bottom-4 z-50 pointer-events-none right-0 justify-center flex px-4 transition-all duration-300 ease-in-out ${
-          sidebarCollapsed ? 'left-0' : 'left-0 sm:left-72 lg:left-80'
-        }`}
-      >
-        {rendererDetailsOpen && (
-          <aside
-            id="renderer-details"
-            aria-label="Renderer details"
-            className="pointer-events-auto absolute bottom-full left-1/2 mb-2 w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 rounded-lg border border-gray-200 bg-white p-4 text-sm shadow-lg"
-          >
-            <div className="mb-3 flex items-center justify-between">
-              <h3 className="font-medium text-gray-900">Renderer details</h3>
-              <Button
-                variant="ghost"
-                size="icon"
-                className="h-7 w-7"
-                aria-label="Close renderer details"
-                onClick={() => setRendererDetailsOpen(false)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-              <dt className="text-gray-500">Selected</dt>
-              <dd className="font-mono uppercase">{rendererSelection}</dd>
-              <dt className="text-gray-500">Actual</dt>
-              <dd className="font-mono uppercase">{canvasState.renderer}</dd>
-              <dt className="text-gray-500">Display scale</dt>
-              <dd className="font-mono">{window.devicePixelRatio.toFixed(2)}×</dd>
-              <dt className="text-gray-500">Canvas pixels</dt>
-              <dd className="font-mono">{canvasState.width} × {canvasState.height}</dd>
-              <dt className="text-gray-500">GPU</dt>
-              <dd className="break-words font-mono text-xs">{canvasState.rendererDetail ?? 'Canvas 2D'}</dd>
-              <dt className="text-gray-500">Smoothing</dt>
-              <dd>
-                {canvasState.renderer === 'webgpu'
-                  ? '4× MSAA (standard renderer); compute renderer: off'
-                  : canvasState.renderer === 'webgl2' ? 'requested' : 'on'}
-              </dd>
-              {canvasState.rendererFallback && (
-                <>
-                  <dt className="text-gray-500">Fallback</dt>
-                  <dd className="break-words text-xs">{canvasState.rendererFallback}</dd>
-                </>
-              )}
-            </dl>
-          </aside>
-        )}
-        <div className="status-bar-content max-w-full bg-white/90 backdrop-blur-sm rounded-lg shadow-md border border-gray-200 p-2 pointer-events-auto">
-          <div className="status-bar-inner flex min-w-0 items-center text-sm">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="sm:hidden"
-              aria-expanded={statusExpanded}
-              aria-controls="canvas-status-details"
-              onClick={() => setStatusExpanded((expanded) => !expanded)}
-            >
-              {statusExpanded ? 'Hide status' : 'Status'}
-            </Button>
-            <div id="canvas-status-details" className={`${statusExpanded ? 'flex' : 'hidden'} min-w-0 overflow-x-auto sm:flex items-center whitespace-nowrap divide-x divide-gray-200`}>
-              <div className="status-primary-section flex items-center gap-3 px-3">
-                <span className="coordinates-display text-gray-600 flex items-center">
-                  <MousePointer className="h-3 w-3 mr-1.5" />
-                  <span className="coordinate-values font-mono">x: {mousePos.x}, y: {mousePos.y}</span>
-                </span>
-                <span className="scale-display text-gray-600 flex items-center">
-                  <span className="mr-1">Scale:</span>
-                  <span className="scale-value font-mono">{Math.round(tilingState.zoomLevel * 100)}%</span>
-                </span>
-              </div>
-              <div className="status-secondary-section flex items-center gap-3 px-3">
-                <span className="render-time-display text-gray-600 flex items-center">
-                  <span className="mr-1">Render:</span>
-                  <span className="render-time-value font-mono">{Math.round(canvasState.renderTime)}ms</span>
-                </span>
-                <label className="flex items-center gap-1.5 text-gray-600">
-                  <span className="sr-only">Renderer</span>
-                  <select
-                    aria-label="Renderer"
-                    value={rendererSelection}
-                    onChange={(event) => changeRenderer(event.target.value as RendererSelection)}
-                    className="h-8 rounded-md border border-gray-200 bg-white px-2 font-mono text-xs uppercase"
-                  >
-                    <option value="auto">Auto</option>
-                    <option value="webgpu">WebGPU</option>
-                    <option value="webgl2">WebGL2</option>
-                    <option value="canvas">Canvas</option>
-                  </select>
-                  {(
-                    canvasState.rendererFallback ||
-                    (rendererSelection === 'auto' && canvasState.renderer !== 'webgpu')
-                  ) && (
-                    <span className="font-mono text-[10px] text-gray-500">
-                      {canvasState.rendererFallback ? `${canvasState.renderer} fallback` : canvasState.renderer}
-                    </span>
-                  )}
-                </label>
-                <span className="fps-display text-gray-600 flex items-center">
-                  <span className={`fps-indicator w-2 h-2 rounded-full mr-1.5 ${
-                    canvasState.fps === 0 ? 'bg-gray-400' : 'bg-green-500'
-                  }`}></span>
-                  <span className="fps-value font-mono">
-                    {canvasState.fps === 0 ? 'Idle' : `${canvasState.fps} FPS`}
-                  </span>
-                </span>
-              </div>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="ml-1 h-8 w-8 flex-shrink-0"
-              aria-label="Renderer details"
-              aria-expanded={rendererDetailsOpen}
-              aria-controls="renderer-details"
-              onClick={() => setRendererDetailsOpen((open) => !open)}
-            >
-              <Info className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
       </div>
 
       {/* PWA Install Prompt */}

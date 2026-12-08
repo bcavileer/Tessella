@@ -12,7 +12,7 @@ const viewControlClassName = 'border-slate-200/80 bg-white/80 text-slate-700 sha
 interface TilingCanvasProps {
   tilingState: TilingState;
   onStateChange: (updates: Partial<TilingState>) => void;
-  onCanvasStateChange?: (canvasState: CanvasState, mousePos: { x: number; y: number }) => void;
+  onCanvasStateChange?: (canvasState: CanvasState) => void;
   isFullscreen: boolean;
   fullscreenError: string | null;
   onToggleFullscreen: () => void;
@@ -43,7 +43,6 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const [isRenderingActive, setIsRenderingActive] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
   const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
-  const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [lastTouchDistance, setLastTouchDistance] = useState<number | null>(null);
   const [fullscreenControlsVisible, setFullscreenControlsVisible] = useState(true);
   const fullscreenControlsRef = useRef<HTMLDivElement>(null);
@@ -594,9 +593,9 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   // Notify parent of canvas state changes
   useEffect(() => {
     if (onCanvasStateChange) {
-      onCanvasStateChange(canvasState, mousePos);
+      onCanvasStateChange(canvasState);
     }
-  }, [canvasState, mousePos, onCanvasStateChange]);
+  }, [canvasState, onCanvasStateChange]);
 
   // Convert a screen-pixel drag delta to a world-space pan delta
   // (inverse of the renderer's rotate+zoom transform).
@@ -618,14 +617,6 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   };
 
   const handleMouseMove = (e: React.MouseEvent) => {
-    const rect = canvasRef.current?.getBoundingClientRect();
-    if (rect) {
-      setMousePos({ 
-        x: Math.round(e.clientX - rect.left), 
-        y: Math.round(e.clientY - rect.top) 
-      });
-    }
-
     if (isPanning) {
       const deltaX = e.clientX - lastMousePos.x;
       const deltaY = e.clientY - lastMousePos.y;
@@ -856,6 +847,12 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           >
             <ZoomOut className="h-4 w-4" />
           </Button>
+          <span
+            aria-label={`Zoom level ${Math.round(tilingState.zoomLevel * 100)}%`}
+            className="flex h-10 w-14 items-center justify-center rounded-md border border-slate-200/80 bg-white/80 font-mono text-xs text-slate-700 shadow-sm backdrop-blur-sm"
+          >
+            {Math.round(tilingState.zoomLevel * 100)}%
+          </span>
           <Button
             variant="outline"
             size="icon"

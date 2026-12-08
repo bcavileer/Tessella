@@ -196,7 +196,10 @@ async function main() {
     }, undefined, { timeout: 10000 });
     const gpuHandoffMs = Date.now() - startupStart;
     await page.waitForTimeout(2200);
-    const fpsLabel = await page.locator('.fps-value').innerText();
+    await page.getByRole('button', { name: 'Diagnostics' }).click();
+    const diagnostics = page.getByRole('dialog', { name: 'Renderer diagnostics' });
+    const fpsLabel = await diagnostics.locator('.fps-value').innerText();
+    await diagnostics.getByRole('button', { name: 'Close', exact: true }).click();
     const autoSavedRenderer = await page.evaluate(() =>
       localStorage.getItem('tessella.renderer.v1'));
     console.log('GPU startup:');
@@ -209,6 +212,7 @@ async function main() {
     const selectorUrl = new URL(baseUrl);
     selectorUrl.search = 'tiling=hexagonal&renderer=webgl2';
     await page.goto(selectorUrl.href, { waitUntil: 'domcontentloaded' });
+    await page.getByRole('button', { name: 'Diagnostics' }).click();
     const rendererSelect = page.getByLabel('Renderer', { exact: true });
     await rendererSelect.waitFor();
     await page.locator('canvas[aria-hidden="true"][data-active-renderer="true"]').waitFor({
@@ -232,17 +236,18 @@ async function main() {
     check(new URL(page.url()).searchParams.has('renderer') === false &&
       await page.evaluate(() => localStorage.getItem('tessella.renderer.v1')) === null,
       'Auto clears both the URL override and the saved choice');
-    const rendererDetails = page.getByRole('button', { name: 'Renderer details', exact: true });
-    await rendererDetails.click();
-    const rendererDetailsCard = page.getByRole('complementary', { name: 'Renderer details' });
+    const rendererDetailsCard = page.getByRole('dialog', { name: 'Renderer diagnostics' });
     await rendererDetailsCard.waitFor();
     const rendererDetailsBounds = await rendererDetailsCard.boundingBox();
     check(await rendererDetailsCard.isVisible() &&
       rendererDetailsBounds.y + rendererDetailsBounds.height <= 900,
-    'renderer diagnostics open in a visible card above the status bar');
-    await page.getByRole('button', { name: 'Close renderer details' }).click();
-    check(await rendererDetailsCard.count() === 0,
-      'renderer diagnostics card can be closed');
+    'renderer diagnostics open in a visible dialog');
+    await page.screenshot({ path: path.join(OUT, 'diagnostics-desktop.png') });
+    await rendererDetailsCard.getByRole('button', { name: 'Close', exact: true }).click();
+    await rendererDetailsCard.waitFor({ state: 'hidden' });
+    check(!(await rendererDetailsCard.isVisible()), 'renderer diagnostics dialog can be closed');
+    check(await page.getByRole('button', { name: 'Diagnostics' }).evaluate((button) =>
+      document.activeElement === button), 'diagnostics restores focus to its toolbar button');
     await page.evaluate(() => {
       const url = new URL(location.href);
       url.searchParams.delete('renderer');
@@ -272,6 +277,16 @@ async function main() {
       canvas.getContext('2d')?.getImageData(
         Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1,
       ).data[3] === 255), 'idle GPU loss immediately reveals a rendered Canvas fallback');
+    const fallbackStatus = page.getByRole('status').filter({ hasText: 'CANVAS fallback' });
+    await fallbackStatus.waitFor();
+    check(await fallbackStatus.isVisible(), 'GPU fallback remains visible outside diagnostics');
+    await page.getByRole('button', { name: 'Diagnostics' }).click();
+    check((await diagnostics.locator('dt').filter({ hasText: /^Fallback$/ }).locator('+ dd').innerText()).trim().length > 0,
+      'diagnostics explain the renderer fallback');
+    await page.keyboard.press('Escape');
+    await diagnostics.waitFor({ state: 'hidden' });
+    check(await page.getByRole('button', { name: 'Diagnostics' }).evaluate((button) =>
+      document.activeElement === button), 'Escape closes diagnostics and restores focus');
 
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1500);
@@ -302,6 +317,13 @@ async function main() {
     check(await viewControls.getByTitle('Fit to Screen').locator('svg.lucide-crosshair').count() === 1 &&
       await viewControls.getByTitle('Toggle Fullscreen').locator('svg.lucide-maximize').count() === 1,
       'fit and fullscreen use distinct icons');
+    check(await viewControls.getByLabel('Zoom level 100%').isVisible(), 'zoom level is visible beside view controls');
+    check(await page.locator('.canvas-status-bar').count() === 0, 'floating status bar is removed');
+    await page.screenshot({ path: path.join(OUT, 'view-controls-desktop.png') });
+    await viewControls.getByTitle('Zoom In').click();
+    check(await viewControls.getByLabel('Zoom level 120%').isVisible(), 'zoom level updates after zooming');
+    await viewControls.getByTitle('Fit to Screen').click();
+    check(await viewControls.getByLabel('Zoom level 100%').isVisible(), 'fit restores the displayed zoom level');
     await page.getByTitle('Toggle Fullscreen').click();
     await page.waitForTimeout(600);
     check(await page.evaluate(() => !!document.fullscreenElement), 'canvas enters fullscreen');
@@ -445,8 +467,10 @@ async function main() {
     const tileSize = await page.getByRole('slider', { name: 'Tile Size' }).getAttribute('aria-valuenow');
     check(await zoom.getAttribute('aria-valuenow') === zoomBeforeTileSize, 'changing tile size does not change zoom');
     const grid = page.getByRole('checkbox', { name: 'Show Grid Lines' });
+    await page.getByRole('button', { name: 'Diagnostics' }).click();
     const forceRendererSelect = page.getByLabel('Renderer', { exact: true });
     await forceRendererSelect.selectOption('webgl2');
+    await diagnostics.getByRole('button', { name: 'Close', exact: true }).click();
     await page.locator('canvas[data-active-renderer="true"][aria-hidden="true"]').waitFor({
       state: 'attached', timeout: 10000,
     });
@@ -473,7 +497,9 @@ async function main() {
     });
     check(!rendererFlips.includes('canvas'),
       'existing GPU frame stays visible while grid geometry rebuilds');
+    await page.getByRole('button', { name: 'Diagnostics' }).click();
     await forceRendererSelect.selectOption('canvas');
+    await diagnostics.getByRole('button', { name: 'Close', exact: true }).click();
     await page.waitForTimeout(300);
     const gridWidth = page.getByRole('slider', { name: 'Grid Width' });
     const gridWidthBefore = Number(await gridWidth.getAttribute('aria-valuenow'));
@@ -1052,24 +1078,23 @@ async function main() {
     await drawer.waitFor({ state: 'hidden' });
     await mobileControls.and(mobile.locator(':focus')).waitFor();
     check(await mobileControls.evaluate((button) => document.activeElement === button), 'close button dismisses drawer and restores focus');
-    const mobileStatus = mobile.getByRole('button', { name: 'Status', exact: true });
-    check(await mobileStatus.getAttribute('aria-expanded') === 'false', 'mobile status starts collapsed');
-    const mobileRendererDetails = mobile.getByRole('button', { name: 'Renderer details', exact: true });
-    check(await mobileRendererDetails.isVisible(),
-      'renderer diagnostics remain available while mobile status is collapsed');
+    const mobileRendererDetails = mobile.getByRole('button', { name: 'Diagnostics' });
+    check(await mobileRendererDetails.isVisible(), 'renderer diagnostics are available on mobile');
     await mobileRendererDetails.click();
-    const mobileDetailsCard = mobile.getByRole('complementary', { name: 'Renderer details' });
+    const mobileDetailsCard = mobile.getByRole('dialog', { name: 'Renderer diagnostics' });
     await mobileDetailsCard.waitFor();
     check(await mobileDetailsCard.evaluate((card) => {
       const bounds = card.getBoundingClientRect();
       return bounds.left >= 0 && bounds.right <= innerWidth &&
         bounds.top >= 0 && bounds.bottom <= innerHeight;
     }), 'mobile renderer diagnostics fit in the viewport');
-    await mobile.getByRole('button', { name: 'Close renderer details' }).click();
-    await mobileStatus.click();
-    check(await mobile.getByRole('button', { name: 'Hide status' }).getAttribute('aria-expanded') === 'true' &&
-      await mobile.locator('.render-time-display').isVisible(), 'mobile status details expand');
-    await mobile.getByRole('button', { name: 'Hide status' }).click();
+    check(await mobileDetailsCard.getByLabel('Renderer', { exact: true }).isVisible(),
+      'mobile diagnostics include renderer selection');
+    await mobile.waitForTimeout(300);
+    await mobile.screenshot({ path: path.join(OUT, 'diagnostics-mobile.png') });
+    await mobileDetailsCard.getByRole('button', { name: 'Close', exact: true }).click();
+    check(await mobileRendererDetails.evaluate((button) => document.activeElement === button),
+      'mobile diagnostics restore focus');
     await mobile.getByRole('button', { name: 'About this tiling' }).click();
     const mobileAbout = mobile.getByRole('dialog', { name: 'About Triangular Tiling' });
     check(await mobileAbout.isVisible(), 'About is available on mobile with the sidebar hidden');
@@ -1084,6 +1109,16 @@ async function main() {
     check((await canvasStats(mobile)).coloredFraction > 0.5, 'mobile high-DPI canvas is rendered');
     await mobile.getByTitle('Toggle Fullscreen').click();
     await mobile.waitForFunction(() => !!document.fullscreenElement);
+    await mobile.waitForFunction(() => {
+      const canvas = document.querySelector('canvas[data-active-renderer="true"]');
+      if (!(canvas instanceof HTMLCanvasElement) || !canvas.parentElement) return false;
+      const bounds = canvas.getBoundingClientRect();
+      const container = canvas.parentElement.getBoundingClientRect();
+      return Math.abs(bounds.width - container.width) < 2 &&
+        Math.abs(bounds.height - container.height) < 2 &&
+        Math.abs(canvas.width - bounds.width * devicePixelRatio) < 2 &&
+        Math.abs(canvas.height - bounds.height * devicePixelRatio) < 2;
+    });
     check(await canvasFitsContainer(mobile), 'mobile canvas fills fullscreen');
     await mobile.waitForTimeout(3200);
     check(await mobile.locator('[data-fullscreen-controls]').getAttribute('data-fullscreen-controls') === 'hidden',
