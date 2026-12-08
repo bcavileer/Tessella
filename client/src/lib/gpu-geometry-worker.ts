@@ -23,5 +23,5 @@ self.addEventListener('message', (event: MessageEvent<GeometryRequest>) => {
     packingMs: performance.now() - packingStart,
     sentEpoch: performance.timeOrigin + performance.now(),
   } : null;
-  self.postMessage({ packed, tileCount: scene.length, timings }, { transfer: [packed.vertices.buffer] });
+  self.postMessage({ packed, tileCount: scene.length, timings }, { transfer: [packed.vertices.buffer, packed.edges.buffer] });
 });

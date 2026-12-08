@@ -4,6 +4,7 @@ import {
   GpuEnvironment,
   GpuRenderer,
   PackedScene,
+  packedSceneBytes,
   packScene,
   warmWebGpuRenderer,
 } from '@/lib/gpu-renderer';
@@ -80,7 +81,6 @@ function geometryKey(type: TilingType, options: RenderOptions): string {
     renderStyle: {
       groutWidth: options.renderStyle.groutWidth,
       gridVisible: options.renderStyle.gridVisible,
-      gridColor: options.renderStyle.gridColor,
     },
   });
 }
@@ -322,7 +322,7 @@ export class InteractiveGpuRuntime {
       const installStart = performanceCapture.isRecording() ? performance.now() : null;
       active.renderer.updateScene(cpu.packed);
       if (installStart !== null) performanceCapture.event('geometry-install', {
-        durationMs: performance.now() - installStart, detail: { generation, bytes: cpu.packed.vertices.byteLength, renderer: active.kind },
+        durationMs: performance.now() - installStart, detail: { generation, bytes: packedSceneBytes(cpu.packed), renderer: active.kind },
       }, performance.timeOrigin + installStart);
       active.geometryKey = key;
       active.geometryBounds = geometryVisibleBounds(type, options, width, height, width * 0.75, height * 0.75);
@@ -473,13 +473,13 @@ export class InteractiveGpuRuntime {
           }, timings.generationEpoch);
           performanceCapture.event('geometry-packing', {
             durationMs: timings.packingMs, detail: {
-              generation, thread: 'worker', tiles: tileCount, bytes: packed.vertices.byteLength,
-              triangleVertices: packed.triangleVertexCount, lineVertices: packed.lineVertexCount,
+              generation, thread: 'worker', tiles: tileCount, bytes: packedSceneBytes(packed),
+              triangleVertices: packed.triangleVertexCount, gridEdges: packed.edgeCount,
             },
           }, timings.packingEpoch);
           performanceCapture.event('worker-transfer', {
             durationMs: Math.max(0, performance.timeOrigin + performance.now() - timings.sentEpoch),
-            detail: { generation, bytes: packed.vertices.byteLength },
+            detail: { generation, bytes: packedSceneBytes(packed) },
           }, timings.sentEpoch);
         }
         finish();

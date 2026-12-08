@@ -68,8 +68,14 @@ describe('GPU benchmark statistics', () => {
       zoomLevel: 2,
       renderStyle: { ...INITIAL_STATE.renderStyle, gridWidth: 2, gridVisible: true },
     });
-    expect(packed.lineVertexCount).toBe(24);
-    expect(packed.vertices).toHaveLength((6 + 24) * 9);
+    expect(packed.edgeCount).toBe(4);
+    expect(packed.vertices).toHaveLength(6 * 6);
+    expect(Array.from(packed.edges)).toEqual([
+      -10, -10, 10, -10,
+      10, -10, 10, 10,
+      10, 10, -10, 10,
+      -10, 10, -10, -10,
+    ]);
     expect(gpuUniforms(
       { ...INITIAL_STATE, renderStyle: { ...INITIAL_STATE.renderStyle, gridWidth: 3.5 } },
       100,
@@ -122,7 +128,7 @@ describe('GPU benchmark statistics', () => {
     vi.stubGlobal('GPUMapMode', { READ: 1 });
     try {
       const renderer = await createWebGpuRenderer(canvas, {
-        vertices: new Float32Array(9), triangleVertexCount: 0, lineVertexStart: 0, lineVertexCount: 0,
+        vertices: new Float32Array(6), triangleVertexCount: 0, edges: new Float32Array(0), edgeCount: 0,
       }, 100, 100, [], true, true);
       expect(device.createRenderPipelineAsync).toHaveBeenCalledWith(
         expect.objectContaining({ multisample: { count: 4 } }),
