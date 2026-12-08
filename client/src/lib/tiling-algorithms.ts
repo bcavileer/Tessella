@@ -45,10 +45,41 @@ export function generateGeometry(
   padX = 0,
   padY = 0
 ): SceneGeometry[] {
+  const generationBounds = geometryGenerationBounds(type, options, viewWidth, viewHeight, padX, padY);
+  const tiles = getTiling(type).generate(generationBounds, options.tileSize, options.patternParams ?? {});
+  const spacing = Math.max(0, Math.min(0.9, options.renderStyle.groutWidth));
+  const bounds = geometryVisibleBounds(type, options, viewWidth, viewHeight, padX, padY);
+  return tiles
+    .filter((tile) => boundsIntersect(bbox(tile.vertices), bounds))
+    .map((tile) => ({
+      tile,
+      vertices: spacing > 0 ? shrinkTile(tile.vertices, spacing) : tile.vertices,
+    }));
+}
+
+export function geometryVisibleBounds(
+  type: TilingType,
+  options: RenderOptions,
+  viewWidth: number,
+  viewHeight: number,
+  padX = 0,
+  padY = 0,
+): Bounds {
   const theta = (renderRotation(options) * Math.PI) / 180;
-  const bounds = options.motion?.rotate
+  return options.motion?.rotate
     ? computeRotationBounds(viewWidth, viewHeight, padX, padY, options.zoomLevel, options.panX, options.panY)
     : computeWorldBounds(viewWidth, viewHeight, padX, padY, options.zoomLevel, options.panX, options.panY, theta);
+}
+
+export function geometryGenerationBounds(
+  type: TilingType,
+  options: RenderOptions,
+  viewWidth: number,
+  viewHeight: number,
+  padX = 0,
+  padY = 0,
+): Bounds {
+  const bounds = geometryVisibleBounds(type, options, viewWidth, viewHeight, padX, padY);
   let generationBounds = bounds;
   if (type === 'penrose' && options.patternParams?.penroseType !== 'P1') {
     // Keep the area-based detail adjustment consistent when changing buffers
@@ -65,14 +96,7 @@ export function generateGeometry(
       maxY: Math.max(bounds.maxY, Math.max(buffered.maxY, rotating.maxY) + roundingMargin),
     };
   }
-  const tiles = getTiling(type).generate(generationBounds, options.tileSize, options.patternParams ?? {});
-  const spacing = Math.max(0, Math.min(0.9, options.renderStyle.groutWidth));
-  return tiles
-    .filter((tile) => boundsIntersect(bbox(tile.vertices), bounds))
-    .map((tile) => ({
-      tile,
-      vertices: spacing > 0 ? shrinkTile(tile.vertices, spacing) : tile.vertices,
-    }));
+  return generationBounds;
 }
 
 export function generateScene(

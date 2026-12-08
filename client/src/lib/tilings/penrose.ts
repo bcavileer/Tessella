@@ -20,7 +20,7 @@ const PHI = (1 + Math.sqrt(5)) / 2;
  * apex is `b`.) This uniform seam convention was verified by exhaustive
  * search: interior halves pair at 100%.
  */
-interface Tri {
+export interface Tri {
   /** 0 = acute (thin half / kite half), 1 = gnomon (thick half / dart half) */
   type: 0 | 1;
   a: Point;
@@ -178,6 +178,28 @@ export function generatePenroseHalves(
   params: PatternParameters,
   variant: 'P2' | 'P3'
 ): { tris: Tri[]; edge: number } {
+  const plan = planPenroseSubdivision(bounds, tileSize, params, variant);
+  let tris = plan.initial;
+  const subdivide = variant === 'P3' ? subdivideP3 : subdivideP2;
+  for (let i = 0; i < plan.steps; i++) {
+    tris = prune(subdivide(tris), plan.paddedBounds);
+  }
+  return { tris, edge: plan.edge };
+}
+
+export interface PenroseSubdivisionPlan {
+  initial: Tri[];
+  steps: number;
+  edge: number;
+  paddedBounds: Bounds;
+}
+
+export function planPenroseSubdivision(
+  bounds: Bounds,
+  tileSize: number,
+  params: PatternParameters,
+  variant: 'P2' | 'P3',
+): PenroseSubdivisionPlan {
   const detail = Math.round(params.iterations ?? 4);
   // Detail slider shifts the target edge length relative to tileSize.
   let edge = tileSize * Math.pow(PHI, 4 - detail);
@@ -206,12 +228,12 @@ export function generatePenroseHalves(
   const radius = edge * Math.pow(PHI, steps);
   const rotation = steps % 4 === 1 ? Math.PI / 5 : 0;
 
-  let tris = initialWheel(radius, variant, rotation);
-  const subdivide = variant === 'P3' ? subdivideP3 : subdivideP2;
-  for (let i = 0; i < steps; i++) {
-    tris = prune(subdivide(tris), paddedBounds);
-  }
-  return { tris, edge };
+  return {
+    initial: initialWheel(radius, variant, rotation),
+    steps,
+    edge,
+    paddedBounds,
+  };
 }
 
 function generate(

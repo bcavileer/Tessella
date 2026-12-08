@@ -1,6 +1,6 @@
 import { INITIAL_STATE } from '@/lib/permalink';
 import { DEFAULT_MOTION } from '@/lib/creative';
-import { SceneGeometry, TilingRenderer, generateGeometry } from '@/lib/tiling-algorithms';
+import { SceneGeometry, TilingRenderer, generateGeometry, geometryGenerationBounds } from '@/lib/tiling-algorithms';
 import { TilingState } from '@/types/tiling';
 import {
   createWebGl2Renderer,
@@ -9,6 +9,8 @@ import {
   packScene,
   queryGpuEnvironment,
 } from '@/lib/gpu-renderer';
+import { runPenroseCompute } from '@/lib/gpu-penrose-compute';
+import { generatePenroseHalves, planPenroseSubdivision } from '@/lib/tilings/penrose';
 
 export type BenchmarkRenderer = 'canvas' | 'webgl2' | 'webgpu';
 
@@ -45,7 +47,8 @@ export interface BenchmarkRun {
 }
 
 export interface BenchmarkResult {
-  schema: 1;
+  schema: 2;
+  benchmarkVersion: string;
   startedAt: string;
   finishedAt: string;
   userAgent: string;
@@ -55,6 +58,34 @@ export interface BenchmarkResult {
   measuredRefreshHz: number | null;
   graphics: Partial<GpuEnvironment>;
   runs: BenchmarkRun[];
+  computeRuns: BenchmarkComputeRun[];
+}
+
+export interface BenchmarkComputeRun {
+  schema: 1;
+  variant: 'P2' | 'P3';
+  cpuHalfTiles: number;
+  gpuHalfTiles: number;
+  cpuGenerationMsP50: number;
+  cpuGenerationMsP95: number;
+  gpuColdSetupMs: number;
+  gpuColdPipelineMs: number;
+  gpuColdComputeMs: number;
+  gpuWarmComputeMsP50: number;
+  gpuWarmComputeMsP95: number;
+  gpuWaitMsP50: number;
+  gpuReadbackMsP50: number;
+  gpuDrawSubmissionMs: number;
+  gpuDrawCompletionMs: number;
+  nonBackgroundPixels: number;
+  timestampQuerySupported: boolean;
+  timestampTicks: string | null;
+  maxStorageBufferBindingSize: number;
+  maxBufferSize: number;
+  maxComputeWorkgroupsPerDimension: number;
+  steps: number;
+  capacity: number;
+  diagnostics: string[];
 }
 
 export interface BenchmarkSample {
@@ -311,7 +342,7 @@ export async function runGpuBenchmark(
   const packed = packScene(geometry, scene.state);
   const gpu = renderer === 'webgl2'
     ? createWebGl2Renderer(canvas, packed, canvas.width, canvas.height)
-    : await createWebGpuRenderer(canvas, packed, canvas.width, canvas.height, diagnostics);
+    : await createWebGpuRenderer(canvas, packed, canvas.width, canvas.height, diagnostics, true, true);
   const uploadMs = performance.now() - uploadStart;
 
   try {
@@ -357,6 +388,118 @@ export async function runGpuBenchmark(
     };
   } finally {
     gpu.destroy();
+  }
+}
+
+export async function runPenroseComputeBenchmark(
+  canvas: HTMLCanvasElement,
+  scene: BenchmarkScene,
+  variant: 'P2' | 'P3',
+): Promise<BenchmarkComputeRun> {
+  const state = {
+    ...scene.state,
+    patternParams: { ...scene.state.patternParams, penroseType: variant },
+  };
+  const bounds = geometryGenerationBounds(
+    'penrose',
+    state,
+    canvas.width,
+    canvas.height,
+  );
+  const plan = planPenroseSubdivision(bounds, state.tileSize, state.patternParams, variant);
+  const cpuSamples: number[] = [];
+  let cpu = generatePenroseHalves(bounds, state.tileSize, state.patternParams, variant);
+  for (let sample = 0; sample < 5; sample++) {
+    const cpuStart = performance.now();
+    cpu = generatePenroseHalves(bounds, state.tileSize, state.patternParams, variant);
+    cpuSamples.push(performance.now() - cpuStart);
+  }
+  const diagnostics: string[] = [];
+  try {
+    const cold = await runPenroseCompute(plan, variant, canvas);
+    const firstDraw = await cold.draw({
+      width: canvas.width,
+      height: canvas.height,
+      panX: state.panX,
+      panY: state.panY,
+      zoom: state.zoomLevel,
+      rotation: state.rotation,
+    });
+    const warm: Awaited<ReturnType<typeof runPenroseCompute>>[] = [];
+    for (let sample = 0; sample < 3; sample++) {
+      const current = await runPenroseCompute(plan, variant, canvas);
+      warm.push(current);
+    }
+    const all = [cold, ...warm];
+    for (const gpu of all) {
+      if (gpu.halfTileCount !== cpu.tris.length) {
+        diagnostics.push(`Half-tile count differs from CPU: ${gpu.halfTileCount} vs ${cpu.tris.length}.`);
+      }
+    }
+    if (cold.halfTileCount >= cold.capacity) {
+      diagnostics.push('Compute output reached its safety capacity.');
+    }
+    if (!firstDraw || typeof firstDraw.nonBackgroundPixels !== 'number') {
+      throw new Error('Stale benchmark code: hard-reload the page (Ctrl+Shift+R) and run again.');
+    }
+    if (firstDraw.nonBackgroundPixels === 0) {
+      diagnostics.push('Indirect draw produced no non-background pixels in the sample.');
+    }
+    const result = {
+      schema: 1 as const,
+      variant,
+      cpuHalfTiles: cpu.tris.length,
+      gpuHalfTiles: cold.halfTileCount,
+      cpuGenerationMsP50: percentile(cpuSamples, 0.5),
+      cpuGenerationMsP95: percentile(cpuSamples, 0.95),
+      gpuColdSetupMs: cold.setupMs,
+      gpuColdPipelineMs: cold.pipelineMs,
+      gpuColdComputeMs: cold.computeMs,
+      gpuWarmComputeMsP50: percentile(warm.map((sample) => sample.computeMs), 0.5),
+      gpuWarmComputeMsP95: percentile(warm.map((sample) => sample.computeMs), 0.95),
+      gpuWaitMsP50: percentile(warm.map((sample) => sample.waitMs), 0.5),
+      gpuReadbackMsP50: percentile(warm.map((sample) => sample.readbackMs), 0.5),
+      gpuDrawSubmissionMs: firstDraw.submissionMs,
+      gpuDrawCompletionMs: firstDraw.completionMs,
+      nonBackgroundPixels: firstDraw.nonBackgroundPixels,
+      timestampQuerySupported: cold.timestampQuerySupported,
+      timestampTicks: cold.timestampTicks?.toString() ?? null,
+      maxStorageBufferBindingSize: cold.limits.maxStorageBufferBindingSize,
+      maxBufferSize: cold.limits.maxBufferSize,
+      maxComputeWorkgroupsPerDimension: cold.limits.maxComputeWorkgroupsPerDimension,
+      steps: plan.steps,
+      capacity: cold.capacity,
+      diagnostics,
+    };
+    all.forEach((sample) => sample.destroy());
+    return result;
+  } catch (error) {
+    return {
+      schema: 1,
+      variant,
+      cpuHalfTiles: cpu.tris.length,
+      gpuHalfTiles: 0,
+      cpuGenerationMsP50: percentile(cpuSamples, 0.5),
+      cpuGenerationMsP95: percentile(cpuSamples, 0.95),
+      gpuColdSetupMs: 0,
+      gpuColdPipelineMs: 0,
+      gpuColdComputeMs: 0,
+      gpuWarmComputeMsP50: 0,
+      gpuWarmComputeMsP95: 0,
+      gpuWaitMsP50: 0,
+      gpuReadbackMsP50: 0,
+      gpuDrawSubmissionMs: 0,
+      gpuDrawCompletionMs: 0,
+      nonBackgroundPixels: 0,
+      timestampQuerySupported: false,
+      timestampTicks: null,
+      maxStorageBufferBindingSize: 0,
+      maxBufferSize: 0,
+      maxComputeWorkgroupsPerDimension: 0,
+      steps: plan.steps,
+      capacity: 0,
+      diagnostics: [error instanceof Error ? error.message : String(error)],
+    };
   }
 }
 

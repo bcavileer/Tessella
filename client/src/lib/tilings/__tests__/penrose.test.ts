@@ -10,6 +10,7 @@ import {
   initialWheel,
   mergeHalves,
   penroseTiling,
+  planPenroseSubdivision,
   subdivideP2,
   subdivideP3,
 } from '../penrose';
@@ -69,6 +70,25 @@ const gnomonParent = {
 };
 
 describe('Penrose substitution rules', () => {
+  it.each(['P2', 'P3'] as const)('plans %s waves from the same stable seed as CPU generation', (variant) => {
+    const bounds = { minX: -200, minY: -150, maxX: 200, maxY: 150 };
+    const plan = planPenroseSubdivision(bounds, 40, { iterations: 4 }, variant);
+    let tris = plan.initial;
+    const subdivide = variant === 'P3' ? subdivideP3 : subdivideP2;
+    for (let i = 0; i < plan.steps; i++) {
+      tris = subdivide(tris).filter((tri) => {
+        const xs = [tri.a.x, tri.b.x, tri.c.x];
+        const ys = [tri.a.y, tri.b.y, tri.c.y];
+        return Math.max(...xs) >= plan.paddedBounds.minX &&
+          Math.min(...xs) <= plan.paddedBounds.maxX &&
+          Math.max(...ys) >= plan.paddedBounds.minY &&
+          Math.min(...ys) <= plan.paddedBounds.maxY;
+      });
+    }
+    expect(tris).toEqual(generatePenroseHalves(
+      bounds, 40, { iterations: 4 }, variant,
+    ).tris);
+  });
   it('P3 subdivision conserves area and produces golden triangles', () => {
     expectValidSubdivision(subdivideP3, acuteParent);
     expectValidSubdivision(subdivideP3, gnomonParent);

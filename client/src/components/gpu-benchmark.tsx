@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BenchmarkResult, BENCHMARK_SCENES, BenchmarkRun, measureRefreshRate, queryGpuEnvironment, runCanvasBenchmark, runGpuBenchmark } from '@/lib/gpu-benchmark';
+import { BenchmarkComputeRun, BenchmarkResult, BENCHMARK_SCENES, BenchmarkRun, measureRefreshRate, queryGpuEnvironment, runCanvasBenchmark, runGpuBenchmark, runPenroseComputeBenchmark } from '@/lib/gpu-benchmark';
 import { Button } from '@/components/ui/button';
 import { GpuEnvironment } from '@/lib/gpu-renderer';
 
@@ -28,6 +28,7 @@ export function GpuBenchmark() {
   const [result, setResult] = useState<BenchmarkResult | null>(null);
   const [savedPath, setSavedPath] = useState<string | null>(null);
   const [graphics, setGraphics] = useState<Partial<GpuEnvironment>>({});
+  const [computeRuns, setComputeRuns] = useState<BenchmarkComputeRun[]>([]);
 
   const run = async () => {
     if (running) return;
@@ -36,6 +37,7 @@ export function GpuBenchmark() {
     setResult(null);
     setSavedPath(null);
     setGraphics({});
+    setComputeRuns([]);
     const startedAt = new Date().toISOString();
     const completed: BenchmarkRun[] = [];
     const environments: BenchmarkResult['graphics'] = {};
@@ -108,8 +110,19 @@ export function GpuBenchmark() {
       }
 
       const activeGraphics = { ...await queryGpuEnvironment(), ...environments };
+      const computeCanvas = document.createElement('canvas');
+      computeCanvas.width = WIDTH;
+      computeCanvas.height = HEIGHT;
+      const completedCompute: BenchmarkComputeRun[] = [];
+      const denseP3 = BENCHMARK_SCENES.find((scene) => scene.id === 'penrose-p3-dense')!;
+      for (const variant of ['P3', 'P2'] as const) {
+        setStatus(`Penrose ${variant} — WebGPU compute`);
+        completedCompute.push(await runPenroseComputeBenchmark(computeCanvas, denseP3, variant));
+        setComputeRuns([...completedCompute]);
+      }
       const nextResult: BenchmarkResult = {
-        schema: 1,
+        schema: 2,
+        benchmarkVersion: 'compute-instrumented-2',
         startedAt,
         finishedAt: new Date().toISOString(),
         userAgent: navigator.userAgent,
@@ -119,6 +132,7 @@ export function GpuBenchmark() {
         measuredRefreshHz: await measureRefreshRate(),
         graphics: activeGraphics,
         runs: completed,
+        computeRuns: completedCompute,
       };
       setResult(nextResult);
       setGraphics(activeGraphics);
@@ -164,6 +178,51 @@ export function GpuBenchmark() {
             <Button variant="outline" onClick={copy} disabled={!result}>Copy JSON</Button>
             <Button variant="outline" onClick={download} disabled={!result}>Download JSON</Button>
           </div>
+          {!!computeRuns.length && (
+            <div className="mt-5 overflow-x-auto rounded border border-slate-800">
+              <div className="border-b border-slate-800 bg-slate-900 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-cyan-300">
+                Penrose compute generation
+              </div>
+              <table className="w-full text-left text-sm">
+                <thead className="bg-slate-900 text-xs uppercase tracking-wide text-slate-400">
+                  <tr>
+                    <th className="px-3 py-2">Variant</th>
+                    <th className="px-3 py-2 text-right">CPU half tiles</th>
+                    <th className="px-3 py-2 text-right">GPU half tiles</th>
+                    <th className="px-3 py-2 text-right">CPU p50/p95</th>
+                    <th className="px-3 py-2 text-right">GPU cold</th>
+                    <th className="px-3 py-2 text-right">GPU warm p50/p95</th>
+                    <th className="px-3 py-2 text-right">Draw</th>
+                    <th className="px-3 py-2 text-right">Steps</th>
+                    <th className="px-3 py-2">Result</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {computeRuns.map((row) => (
+                    <tr key={row.variant} className="border-t border-slate-800">
+                      <td className="px-3 py-2">{row.variant}</td>
+                      <td className="px-3 py-2 text-right font-mono">{row.cpuHalfTiles.toLocaleString()}</td>
+                      <td className="px-3 py-2 text-right font-mono">{row.gpuHalfTiles.toLocaleString()}</td>
+                      <td className="px-3 py-2 text-right font-mono">
+                        {displayNumber(row.cpuGenerationMsP50)} / {displayNumber(row.cpuGenerationMsP95)} ms
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono">
+                        {displayNumber(row.gpuColdComputeMs)} ms
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono">
+                        {displayNumber(row.gpuWarmComputeMsP50)} / {displayNumber(row.gpuWarmComputeMsP95)} ms
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono">
+                        {displayNumber(row.gpuDrawCompletionMs)} ms
+                      </td>
+                      <td className="px-3 py-2 text-right font-mono">{row.steps}</td>
+                      <td className="px-3 py-2 text-amber-300">{row.diagnostics.join('; ') || 'OK'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
 
         <p role="status" className="mt-5 rounded border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-sm text-cyan-200">

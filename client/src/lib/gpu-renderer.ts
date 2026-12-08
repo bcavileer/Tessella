@@ -521,7 +521,11 @@ async function sharedWebGpuDevice(
       const requiredFeatures: GPUFeatureName[] =
         adapter.features.has('timestamp-query') ? ['timestamp-query'] : [];
       const device = await adapter.requestDevice({ requiredFeatures });
-      device.lost.then(() => { sharedWebGpu = null; });
+      device.lost.then(() => {
+        sharedWebGpu = null;
+        // A lost device can invalidate its adapter; request a fresh one next time.
+        sharedWebGpuAdapter = null;
+      });
       return { adapter, device };
     })().catch((error) => {
       sharedWebGpu = null;
@@ -611,6 +615,7 @@ export async function createWebGpuRenderer(
   height: number,
   diagnostics: string[],
   allowFallbackAdapter = true,
+  allowCapture = false,
 ): Promise<GpuRenderer & { environment: Partial<GpuEnvironment> }> {
   const { adapter, device } = await sharedWebGpuDevice(allowFallbackAdapter);
   const features = adapter.features.has('timestamp-query');
@@ -625,7 +630,15 @@ export async function createWebGpuRenderer(
   const context = canvas.getContext('webgpu');
   if (!context) throw new Error('Unable to create a WebGPU canvas context.');
   const format = navigator.gpu.getPreferredCanvasFormat();
-  context.configure({ device, format, alphaMode: 'opaque' });
+  // Hardware swap-chain textures reject copyTextureToBuffer unless COPY_SRC is requested.
+  context.configure({
+    device,
+    format,
+    alphaMode: 'opaque',
+    usage: allowCapture
+      ? GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC
+      : GPUTextureUsage.RENDER_ATTACHMENT,
+  });
   const pipeline = await sharedWebGpuPipeline(device, format);
   let vertexBuffer = device.createBuffer({
     size: packed.vertices.byteLength,
