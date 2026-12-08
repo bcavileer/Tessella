@@ -1,6 +1,8 @@
 import { positionHash } from '@/lib/creative';
-import { SceneGeometry, RenderOptions, sceneTileColor } from '@/lib/tiling-algorithms';
+import { SceneGeometry, RenderOptions, effectivePan, sceneTileColor } from '@/lib/tiling-algorithms';
 import { Point } from '@/types/tiling';
+import { performanceCapture } from './performance-capture';
+import { sampleGpuRender } from './gpu-timing';
 
 const VERTEX_FLOATS = 9;
 const VERTEX_BYTES = VERTEX_FLOATS * 4;
@@ -21,6 +23,17 @@ export interface PackedScene {
   triangleVertexCount: number;
   lineVertexStart: number;
   lineVertexCount: number;
+}
+
+type DrawRanges = Omit<PackedScene, 'vertices'>;
+
+// Renderers keep only draw ranges so uploaded vertex data can be garbage-collected.
+function drawRanges(packed: PackedScene): DrawRanges {
+  return {
+    triangleVertexCount: packed.triangleVertexCount,
+    lineVertexStart: packed.lineVertexStart,
+    lineVertexCount: packed.lineVertexCount,
+  };
 }
 
 export interface GpuEnvironment {
@@ -109,73 +122,117 @@ function rgbToHsl(color: string): [number, number, number] {
 }
 
 function writeVertex(
-  destination: number[],
-  point: Point,
+  destination: Float32Array,
+  offset: number,
+  x: number,
+  y: number,
   hsl: [number, number, number],
   colorOffset: number,
   kind: number,
-  edgeNormal: Point = { x: 0, y: 0 },
-): void {
-  destination.push(
-    point.x, point.y,
-    hsl[0], hsl[1], hsl[2],
-    colorOffset, kind,
-    edgeNormal.x, edgeNormal.y,
-  );
+  normalX = 0,
+  normalY = 0,
+): number {
+  destination[offset] = x;
+  destination[offset + 1] = y;
+  destination[offset + 2] = hsl[0];
+  destination[offset + 3] = hsl[1];
+  destination[offset + 4] = hsl[2];
+  destination[offset + 5] = colorOffset;
+  destination[offset + 6] = kind;
+  destination[offset + 7] = normalX;
+  destination[offset + 8] = normalY;
+  return offset + VERTEX_FLOATS;
 }
 
+// Mirrors triangulatePolygon: ear clipping yields n - 2 triangles or throws.
+function polygonTriangleCount(points: Point[]): number {
+  if (points.length < 3) return 0;
+  if (points.length === 3) return 1;
+  return Math.abs(signedArea(points)) < 1e-8 ? 0 : points.length - 2;
+}
+
+function gridEdgeCount(points: Point[]): number {
+  let count = 0;
+  for (let i = 0; i < points.length; i++) {
+    const a = points[i];
+    const b = points[(i + 1) % points.length];
+    if (Math.hypot(b.x - a.x, b.y - a.y) !== 0) count++;
+  }
+  return count;
+}
+
+// Sizes the output first so large scenes never build intermediate JavaScript number arrays.
 export function packScene(scene: SceneGeometry[], options: RenderOptions): PackedScene {
-  const filled: number[] = [];
-  const lines: number[] = [];
+  const started = performanceCapture.isRecording() ? performance.now() : null;
   const staticOptions: RenderOptions = options.motion
     ? { ...options, motion: { ...options.motion, colors: 'off', colorPhase: 0 } }
     : options;
+  const gridVisible = options.renderStyle.gridVisible;
 
+  let triangleVertexCount = 0;
+  let lineVertexCount = 0;
+  for (const { tile, vertices } of scene) {
+    triangleVertexCount += polygonTriangleCount(vertices) * 3;
+    if (gridVisible) lineVertexCount += gridEdgeCount(tile.vertices) * 6;
+  }
+
+  const output = new Float32Array((triangleVertexCount + lineVertexCount) * VERTEX_FLOATS);
+  const gridHsl = gridVisible ? rgbToHsl(options.renderStyle.gridColor) : null;
+  let filled = 0;
+  let lines = triangleVertexCount * VERTEX_FLOATS;
   for (const { tile, vertices } of scene) {
     const hsl = rgbToHsl(sceneTileColor(staticOptions, tile));
     const colorOffset = positionHash(tile.center) / 0x100000000;
     for (const triangle of triangulatePolygon(vertices)) {
-      for (const point of triangle) writeVertex(filled, point, hsl, colorOffset, 0);
+      for (const point of triangle) filled = writeVertex(output, filled, point.x, point.y, hsl, colorOffset, 0);
     }
-    if (options.renderStyle.gridVisible) {
-      const gridHsl = rgbToHsl(options.renderStyle.gridColor);
+    if (gridHsl) {
       for (let i = 0; i < tile.vertices.length; i++) {
         const a = tile.vertices[i];
         const b = tile.vertices[(i + 1) % tile.vertices.length];
         const length = Math.hypot(b.x - a.x, b.y - a.y);
         if (length === 0) continue;
-        const normal = {
-          x: -(b.y - a.y) / length,
-          y: (b.x - a.x) / length,
-        };
+        const nx = -(b.y - a.y) / length;
+        const ny = (b.x - a.x) / length;
         // Grid quads interpolate the signed edge distance for coverage blending.
-        writeVertex(lines, a, gridHsl, 1, 1, normal);
-        writeVertex(lines, b, gridHsl, 1, 1, normal);
-        writeVertex(lines, b, gridHsl, -1, 1, { x: -normal.x, y: -normal.y });
-        writeVertex(lines, a, gridHsl, 1, 1, normal);
-        writeVertex(lines, b, gridHsl, -1, 1, { x: -normal.x, y: -normal.y });
-        writeVertex(lines, a, gridHsl, -1, 1, { x: -normal.x, y: -normal.y });
+        lines = writeVertex(output, lines, a.x, a.y, gridHsl, 1, 1, nx, ny);
+        lines = writeVertex(output, lines, b.x, b.y, gridHsl, 1, 1, nx, ny);
+        lines = writeVertex(output, lines, b.x, b.y, gridHsl, -1, 1, -nx, -ny);
+        lines = writeVertex(output, lines, a.x, a.y, gridHsl, 1, 1, nx, ny);
+        lines = writeVertex(output, lines, b.x, b.y, gridHsl, -1, 1, -nx, -ny);
+        lines = writeVertex(output, lines, a.x, a.y, gridHsl, -1, 1, -nx, -ny);
       }
     }
   }
+  if (filled !== triangleVertexCount * VERTEX_FLOATS || lines !== output.length) {
+    throw new Error('GPU scene packing wrote an unexpected number of vertices.');
+  }
 
-  const triangleVertexCount = filled.length / VERTEX_FLOATS;
-  return {
-    vertices: new Float32Array([...filled, ...lines]),
+  const result = {
+    vertices: output,
     triangleVertexCount,
     lineVertexStart: triangleVertexCount,
-    lineVertexCount: lines.length / VERTEX_FLOATS,
+    lineVertexCount,
   };
+  if (started !== null) performanceCapture.event('geometry-packing', {
+    durationMs: performance.now() - started,
+    detail: {
+      thread: 'main', tiles: scene.length, bytes: result.vertices.byteLength,
+      triangleVertices: result.triangleVertexCount, lineVertices: result.lineVertexCount,
+    },
+  }, performance.timeOrigin + started);
+  return result;
 }
 
 export function gpuUniforms(
   options: RenderOptions, width: number, height: number, pixelRatio = 1,
 ): Float32Array {
   const theta = (options.rotation + (options.motion?.rotate ? options.motion.rotationPhase * 360 : 0)) * Math.PI / 180;
+  const pan = effectivePan(options);
   const colorMode = options.motion?.colors === 'staggered' ? 2 : options.motion?.colors === 'sync' ? 1 : 0;
   return new Float32Array([
     width, height, pixelRatio, 0,
-    options.panX, options.panY, 0, 0,
+    pan.x, pan.y, 0, 0,
     Math.cos(theta), Math.sin(theta), options.zoomLevel, options.motion?.colorPhase ?? 0,
     colorMode, options.renderStyle.gridVisible ? 1 : 0, options.renderStyle.gridWidth, 0,
   ]);
@@ -315,7 +372,12 @@ export function createWebGl2Renderer(
   if (!vertexArray || !vertexBuffer) throw new Error('Unable to allocate WebGL geometry buffers.');
   gl.bindVertexArray(vertexArray);
   gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+  const initialUploadStart = performanceCapture.isRecording() ? performance.now() : null;
   gl.bufferData(gl.ARRAY_BUFFER, packed.vertices, gl.STATIC_DRAW);
+  if (initialUploadStart !== null) performanceCapture.event('upload-submission', {
+    durationMs: performance.now() - initialUploadStart,
+    detail: { renderer: 'webgl2', bytes: packed.vertices.byteLength, initial: true },
+  }, performance.timeOrigin + initialUploadStart);
   gl.enableVertexAttribArray(0);
   gl.vertexAttribPointer(0, 2, gl.FLOAT, false, VERTEX_BYTES, 0);
   gl.enableVertexAttribArray(1);
@@ -338,7 +400,7 @@ export function createWebGl2Renderer(
   gl.enable(gl.BLEND);
   gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   let capturedPixels: Uint8ClampedArray | null = null;
-  let geometry = packed;
+  let geometry = drawRanges(packed);
   let destroyed = false;
   let failureMessage: string | null = null;
   const failureListeners = new Set<(message: string) => void>();
@@ -391,9 +453,14 @@ export function createWebGl2Renderer(
     updateScene(next) {
       if (destroyed) throw new Error('The WebGL2 renderer has been destroyed.');
       gl.bindBuffer(gl.ARRAY_BUFFER, vertexBuffer);
+      const uploadStart = performanceCapture.isRecording() ? performance.now() : null;
       gl.bufferData(gl.ARRAY_BUFFER, next.vertices, gl.STATIC_DRAW);
+      if (uploadStart !== null) performanceCapture.event('upload-submission', {
+        durationMs: performance.now() - uploadStart,
+        detail: { renderer: 'webgl2', bytes: next.vertices.byteLength, initial: false },
+      }, performance.timeOrigin + uploadStart);
       gl.bindBuffer(gl.ARRAY_BUFFER, null);
-      geometry = next;
+      geometry = drawRanges(next);
     },
     subscribeFailure(listener) {
       failureListeners.add(listener);
@@ -505,6 +572,14 @@ fn hslToRgb(hsl: vec3f) -> vec3f {
 }
 `;
 
+function vertexBufferWithinLimit(device: GPUDevice, bytes: number): void {
+  const limit = device.limits?.maxBufferSize;
+  if (limit && bytes > limit) {
+    const mib = (value: number) => (value / 2 ** 20).toFixed(1);
+    throw new Error(`Scene too large for WebGPU: ${mib(bytes)} MiB of vertices exceeds the ${mib(limit)} MiB buffer limit.`);
+  }
+}
+
 let sharedWebGpuAdapter: Promise<GPUAdapter> | null = null;
 let sharedWebGpu: Promise<{ adapter: GPUAdapter; device: GPUDevice }> | null = null;
 const sharedWebGpuPipelines = new WeakMap<
@@ -538,7 +613,12 @@ async function sharedWebGpuDevice(
     sharedWebGpu = (async () => {
       const requiredFeatures: GPUFeatureName[] =
         adapter.features.has('timestamp-query') ? ['timestamp-query'] : [];
-      const device = await adapter.requestDevice({ requiredFeatures });
+      // The default 256 MiB buffer limit is below large animated scenes on many GPUs.
+      const maxBufferSize = adapter.limits?.maxBufferSize;
+      const device = await adapter.requestDevice({
+        requiredFeatures,
+        ...(maxBufferSize ? { requiredLimits: { maxBufferSize } } : {}),
+      });
       device.lost.then(() => {
         sharedWebGpu = null;
         // A lost device can invalidate its adapter; request a fresh one next time.
@@ -666,11 +746,17 @@ export async function createWebGpuRenderer(
       : GPUTextureUsage.RENDER_ATTACHMENT,
   });
   const pipeline = await sharedWebGpuPipeline(device, format);
+  vertexBufferWithinLimit(device, packed.vertices.byteLength);
   let vertexBuffer = device.createBuffer({
     size: packed.vertices.byteLength,
     usage: GPUBufferUsage.VERTEX | GPUBufferUsage.COPY_DST,
   });
+  const initialUploadStart = performanceCapture.isRecording() ? performance.now() : null;
   device.queue.writeBuffer(vertexBuffer, 0, packed.vertices);
+  if (initialUploadStart !== null) performanceCapture.event('upload-submission', {
+    durationMs: performance.now() - initialUploadStart,
+    detail: { renderer: 'webgpu', bytes: packed.vertices.byteLength, initial: true },
+  }, performance.timeOrigin + initialUploadStart);
   const uniformBuffer = device.createBuffer({
     size: 64,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
@@ -682,7 +768,7 @@ export async function createWebGpuRenderer(
   let multisampleTexture: GPUTexture | null = null;
   let capturePromise: Promise<Uint8ClampedArray> | null = null;
   let destroyed = false;
-  let geometry = packed;
+  let geometry = drawRanges(packed);
   let failureMessage: string | null = null;
   const failureListeners = new Set<(message: string) => void>();
   const unsubscribeFailures = subscribeToWebGpuFailures(device, (message) => {
@@ -720,62 +806,73 @@ export async function createWebGpuRenderer(
         loadOp: 'clear',
         storeOp: 'discard',
       }];
-      const pass = encoder.beginRenderPass({
-        colorAttachments,
-      });
-      pass.setPipeline(pipeline);
-      pass.setBindGroup(0, bindGroup);
-      pass.setVertexBuffer(0, vertexBuffer);
-      pass.draw(geometry.triangleVertexCount);
-      if (options.renderStyle.gridVisible && geometry.lineVertexCount) {
-        pass.draw(geometry.lineVertexCount, 1, geometry.lineVertexStart);
-      }
-      pass.end();
-      if (capture) {
-        const width = canvas.width;
-        const height = canvas.height;
-        const bytesPerRow = Math.ceil((width * 4) / 256) * 256;
-        const readback = device.createBuffer({
-          size: bytesPerRow * height,
-          usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+      const timing = sampleGpuRender(device, 'standard-render');
+      try {
+        const pass = encoder.beginRenderPass({
+          colorAttachments,
+          ...(timing ? { timestampWrites: timing.timestampWrites } : {}),
         });
-        encoder.copyTextureToBuffer(
-          { texture: currentTexture },
-          { buffer: readback, bytesPerRow },
-          { width, height },
-        );
-        capturePromise = (async () => {
+        pass.setPipeline(pipeline);
+        pass.setBindGroup(0, bindGroup);
+        pass.setVertexBuffer(0, vertexBuffer);
+        pass.draw(geometry.triangleVertexCount);
+        if (options.renderStyle.gridVisible && geometry.lineVertexCount) {
+          pass.draw(geometry.lineVertexCount, 1, geometry.lineVertexStart);
+        }
+        pass.end();
+        timing?.resolve(encoder);
+        if (capture) {
+          const width = canvas.width;
+          const height = canvas.height;
+          const bytesPerRow = Math.ceil((width * 4) / 256) * 256;
+          const readback = device.createBuffer({
+            size: bytesPerRow * height,
+            usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+          });
+          encoder.copyTextureToBuffer(
+            { texture: currentTexture },
+            { buffer: readback, bytesPerRow },
+            { width, height },
+          );
           device.queue.submit([encoder.finish()]);
-          await readback.mapAsync(GPUMapMode.READ);
-          const mapped = new Uint8Array(readback.getMappedRange());
-          const result = new Uint8ClampedArray(width * height * 4);
-          for (let y = 0; y < height; y++) {
-            const input = y * bytesPerRow;
-            const output = y * width * 4;
-            for (let x = 0; x < width; x++) {
-              const source = input + x * 4;
-              const target = output + x * 4;
-              if (format === 'bgra8unorm') {
-                result[target] = mapped[source + 2];
-                result[target + 1] = mapped[source + 1];
-                result[target + 2] = mapped[source];
-                result[target + 3] = mapped[source + 3];
-              } else {
-                result.set(mapped.subarray(source, source + 4), target);
+          timing?.read();
+          capturePromise = (async () => {
+            await readback.mapAsync(GPUMapMode.READ);
+            const mapped = new Uint8Array(readback.getMappedRange());
+            const result = new Uint8ClampedArray(width * height * 4);
+            for (let y = 0; y < height; y++) {
+              const input = y * bytesPerRow;
+              const output = y * width * 4;
+              for (let x = 0; x < width; x++) {
+                const source = input + x * 4;
+                const target = output + x * 4;
+                if (format === 'bgra8unorm') {
+                  result[target] = mapped[source + 2];
+                  result[target + 1] = mapped[source + 1];
+                  result[target + 2] = mapped[source];
+                  result[target + 3] = mapped[source + 3];
+                } else {
+                  result.set(mapped.subarray(source, source + 4), target);
+                }
               }
             }
-          }
-          readback.unmap();
-          readback.destroy();
-          return result;
-        })();
-        return;
+            readback.unmap();
+            readback.destroy();
+            return result;
+          })();
+          return;
+        }
+        device.queue.submit([encoder.finish()]);
+        timing?.read();
+      } catch (error) {
+        timing?.cancel(error);
+        throw error;
       }
-      device.queue.submit([encoder.finish()]);
     },
     updateScene(next) {
       if (destroyed) throw new Error('The WebGPU renderer has been destroyed.');
       if (next.vertices.byteLength > vertexBuffer.size) {
+        vertexBufferWithinLimit(device, next.vertices.byteLength);
         const previous = vertexBuffer;
         vertexBuffer = device.createBuffer({
           size: next.vertices.byteLength,
@@ -786,8 +883,13 @@ export async function createWebGpuRenderer(
           () => previous.destroy(),
         );
       }
+      const uploadStart = performanceCapture.isRecording() ? performance.now() : null;
       device.queue.writeBuffer(vertexBuffer, 0, next.vertices);
-      geometry = next;
+      if (uploadStart !== null) performanceCapture.event('upload-submission', {
+        durationMs: performance.now() - uploadStart,
+        detail: { renderer: 'webgpu', bytes: next.vertices.byteLength, initial: false },
+      }, performance.timeOrigin + uploadStart);
+      geometry = drawRanges(next);
     },
     subscribeFailure(listener) {
       failureListeners.add(listener);

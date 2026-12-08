@@ -209,6 +209,63 @@ async function main() {
     check(autoSavedRenderer === null,
       'automatic renderer selection does not save a hidden preference');
 
+    await page.getByRole('button', { name: 'Diagnostics' }).click();
+    await diagnostics.getByRole('button', { name: 'Start capture' }).click();
+    await page.waitForTimeout(500);
+    await diagnostics.getByRole('button', { name: 'Stop capture' }).click();
+    await diagnostics.getByText(/^Saved:/).waitFor({ timeout: 10000 });
+    const savedPath = (await diagnostics.getByText(/^Saved:/).innerText()).slice('Saved: '.length);
+    if (server || process.env.E2E_VERIFY_LOCAL_REPORT === '1') {
+      if (!/^tmp\/performance-reports\/tessella-\d+-[0-9a-f-]+\.json$/.test(savedPath)) {
+        throw new Error(`Unexpected performance report path: ${savedPath}`);
+      }
+      const report = JSON.parse(fs.readFileSync(path.join(__dirname, '..', savedPath), 'utf8'));
+      check(report.kind === 'tessella-interactive-performance' &&
+        report.stopReason === 'manual' && report.events.some((event) => event.kind === 'context'),
+      'interactive capture saves a valid report with view context');
+      fs.unlinkSync(path.join(__dirname, '..', savedPath));
+    }
+    await Promise.all([
+      page.waitForEvent('load'),
+      diagnostics.getByRole('button', { name: 'Capture next startup' }).click(),
+    ]);
+    await page.getByRole('button', { name: 'Diagnostics' }).click();
+    await diagnostics.getByRole('button', { name: 'Stop capture' }).waitFor();
+    check(!new URL(page.url()).searchParams.has('perfCapture'), 'startup capture removes its flag from the URL');
+    await diagnostics.getByRole('button', { name: 'Stop capture' }).click();
+    await diagnostics.getByText(/^Saved:/).waitFor({ timeout: 10000 });
+    const startupPath = (await diagnostics.getByText(/^Saved:/).innerText()).slice('Saved: '.length);
+    if (server || process.env.E2E_VERIFY_LOCAL_REPORT === '1') {
+      if (!/^tmp\/performance-reports\/tessella-\d+-[0-9a-f-]+\.json$/.test(startupPath)) {
+        throw new Error(`Unexpected startup report path: ${startupPath}`);
+      }
+      const report = JSON.parse(fs.readFileSync(path.join(__dirname, '..', startupPath), 'utf8'));
+      check(report.mode === 'startup' && report.timingBoundary.includes('before React mount'),
+        'startup capture saves its bootstrap boundary');
+      fs.unlinkSync(path.join(__dirname, '..', startupPath));
+    }
+    await page.route('**/__tessella_perf*', (route) => route.abort());
+    await diagnostics.getByRole('button', { name: 'Start capture' }).click();
+    await diagnostics.getByRole('button', { name: 'Stop capture' }).click();
+    await diagnostics.getByText(/Could not save:/).waitFor();
+    check(await diagnostics.getByRole('button', { name: 'Download report' }).isVisible(),
+      'save failures offer a report download');
+    await page.unroute('**/__tessella_perf*');
+    await diagnostics.getByRole('button', { name: 'Close', exact: true }).click();
+    const endpoint = new URL('/__tessella_perf', baseUrl);
+    const forbidden = await fetch(endpoint, {
+      method: 'POST',
+      headers: { origin: 'https://other.invalid', 'sec-fetch-site': 'cross-site', 'content-type': 'application/json' },
+      body: '{}',
+    });
+    const malformed = await fetch(endpoint, {
+      method: 'POST',
+      headers: { origin: endpoint.origin, 'sec-fetch-site': 'same-origin', 'content-type': 'application/json' },
+      body: '{"schema":1,"kind":"tessella-interactive-performance","events":[]}',
+    });
+    check(forbidden.status === 403 && malformed.status === 400,
+      'performance endpoint rejects cross-origin and malformed reports');
+
     const selectorUrl = new URL(baseUrl);
     selectorUrl.search = 'tiling=hexagonal&renderer=webgl2';
     await page.evaluate(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
@@ -448,6 +505,120 @@ async function main() {
       await page.context().setOffline(false);
     }
 
+    console.log('Rotation center:');
+    const rotationPage = await browser.newPage({ viewport: { width: 900, height: 600 } });
+    rotationPage.on('pageerror', (error) => pageErrors.push(error.message));
+    await rotationPage.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
+    await rotationPage.goto(testUrl('panX=150&panY=80&rotation=90&colorScheme=sunset'), { waitUntil: 'networkidle' });
+    await rotationPage.waitForTimeout(500);
+    async function checkRotationSvg(center) {
+      await rotationPage.getByRole('button', { name: 'Export Image' }).click();
+      await rotationPage.getByRole('combobox', { name: 'Export Format' }).click();
+      await rotationPage.getByRole('option', { name: /SVG/ }).click();
+      await rotationPage.getByRole('combobox', { name: 'Export Size' }).click();
+      await rotationPage.getByRole('option', { name: /Current Canvas/ }).click();
+      const download = rotationPage.waitForEvent('download');
+      await rotationPage.getByRole('button', { name: 'Download' }).click();
+      const svg = fs.readFileSync(await (await download).path(), 'utf8');
+      const match = await compareSvgToCanvas(rotationPage, svg);
+      check(match > 0.9, `${center} rotation SVG matches the canvas (${Math.round(match * 100)}% sampled pixels)`);
+    }
+    await checkRotationSvg('pattern-centered');
+    const beforePivotSwitch = await rotationPage.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
+    await rotationPage.getByRole('button', { name: 'Animation', exact: true }).click();
+    const centerSelect = rotationPage.getByRole('combobox', { name: 'Rotation center' });
+    check((await centerSelect.innerText()).includes('Pattern center'), 'pattern center is the default');
+    await centerSelect.click();
+    await rotationPage.getByRole('option', { name: 'View center' }).click();
+    await rotationPage.waitForTimeout(500);
+    const switchMatch = await rotationPage.evaluate(async (before) => {
+      const current = document.querySelector('canvas[data-active-renderer="true"]');
+      const image = new Image();
+      image.src = before;
+      await image.decode();
+      const scratch = document.createElement('canvas');
+      scratch.width = image.width;
+      scratch.height = image.height;
+      const ctx = scratch.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const oldPixels = ctx.getImageData(0, 0, image.width, image.height).data;
+      const newPixels = current.getContext('2d').getImageData(0, 0, current.width, current.height).data;
+      let total = 0, matches = 0;
+      for (let i = 0; i < oldPixels.length; i += 4 * 97) {
+        total++;
+        if ([0, 1, 2].every((c) => Math.abs(oldPixels[i + c] - newPixels[i + c]) <= 8)) matches++;
+      }
+      return matches / total;
+    }, beforePivotSwitch);
+    check(switchMatch > 0.99, `changing rotation center preserves the view (${Math.round(switchMatch * 100)}% sampled pixels)`);
+    check(new URL(rotationPage.url()).searchParams.get('rotationCenter') === 'view', 'nondefault rotation center is shared');
+    await rotationPage.screenshot({ path: path.join(OUT, 'rotation-center.png') });
+    await checkRotationSvg('view-centered');
+    const sharedPivot = rotationPage.url();
+    const beforeReload = await rotationPage.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
+    await rotationPage.goto(sharedPivot, { waitUntil: 'networkidle' });
+    await rotationPage.waitForTimeout(500);
+    check(beforeReload === await rotationPage.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL()),
+      'shared rotation center restores the same view');
+    await rotationPage.goto(testUrl(`tiling=square&panX=150&panY=80&motion=${encodeURIComponent(JSON.stringify({ rotate: true }))}&playing=true`), { waitUntil: 'networkidle' });
+    await rotationPage.getByRole('button', { name: 'Animation', exact: true }).click();
+    await centerSelect.click();
+    await rotationPage.getByRole('option', { name: 'View center' }).click();
+    await rotationPage.getByRole('button', { name: 'Pause animation' }).waitFor({ state: 'visible' });
+    check(true, 'changing rotation center does not stop playback');
+    const switchedFrame = await rotationPage.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
+    await rotationPage.waitForFunction((previous) =>
+      document.querySelector('canvas[data-active-renderer="true"]').toDataURL() !== previous, switchedFrame);
+    check(true, 'animation continues after changing rotation center');
+    await rotationPage.goto(testUrl(`tiling=square&panX=1000000&motion=${encodeURIComponent(JSON.stringify({ rotate: true }))}&playing=true`), { waitUntil: 'networkidle' });
+    const farFrame = await rotationPage.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
+    await rotationPage.waitForFunction((previous) =>
+      document.querySelector('canvas[data-active-renderer="true"]').toDataURL() !== previous, farFrame);
+    await rotationPage.waitForTimeout(1000);
+    check((await canvasStats(rotationPage)).coloredFraction > 0.5, 'far-panned pattern-center animation stays rendered');
+    await rotationPage.close();
+
+    const rebuildPage = await browser.newPage({ viewport: { width: 900, height: 600 } });
+    rebuildPage.on('pageerror', (error) => pageErrors.push(error.message));
+    await rebuildPage.addInitScript(() => {
+      localStorage.setItem('tessella.renderer.v1', 'webgl2');
+      const OriginalWorker = window.Worker;
+      window.pendingGeometryJobs = [];
+      window.completedGeometryJobs = 0;
+      window.failGeometryJob = false;
+      window.Worker = class extends OriginalWorker {
+        constructor(...args) {
+          super(...args);
+          this.addEventListener('message', () => window.completedGeometryJobs++);
+        }
+        postMessage(message) {
+          if (window.failGeometryJob) throw new Error('Simulated geometry worker failure');
+          window.pendingGeometryJobs.push(() => super.postMessage(message));
+        }
+      };
+    });
+    await rebuildPage.goto(testUrl(`tiling=truncated-square&truncationLevel=0.3&panX=1200&panY=-500&zoom=0.5&motion=${encodeURIComponent(JSON.stringify({ rotate: true, rotationSpeed: 3 }))}&playing=true`), { waitUntil: 'domcontentloaded' });
+    const gpuCanvas = rebuildPage.locator('canvas[data-active-renderer="true"][aria-hidden="true"]');
+    await gpuCanvas.waitFor({ state: 'attached', timeout: 60000 });
+    await rebuildPage.waitForFunction(() => window.pendingGeometryJobs.length > 0);
+    const beforeRebuild = await gpuCanvas.screenshot();
+    await rebuildPage.waitForTimeout(500);
+    const duringRebuild = await gpuCanvas.screenshot();
+    check(!beforeRebuild.equals(duringRebuild) && await rebuildPage.evaluate(() => window.completedGeometryJobs === 0),
+      'GPU animation keeps moving while geometry preparation is delayed');
+    await rebuildPage.evaluate(() => window.pendingGeometryJobs.shift()());
+    await rebuildPage.waitForFunction(() => window.completedGeometryJobs > 0);
+    check(await gpuCanvas.count() === 1, 'GPU renderer remains active after the geometry rebuild');
+    await rebuildPage.evaluate(() => {
+      window.failGeometryJob = true;
+      while (window.pendingGeometryJobs.length) window.pendingGeometryJobs.shift()();
+    });
+    await rebuildPage.getByRole('status').filter({ hasText: 'CANVAS fallback' }).waitFor({ state: 'visible', timeout: 30000 });
+    await rebuildPage.getByRole('button', { name: 'Diagnostics' }).click();
+    check(await rebuildPage.getByRole('dialog').getByText(/Simulated geometry worker failure/).isVisible(),
+      'geometry worker failures produce a visible renderer fallback');
+    await rebuildPage.close();
+
     console.log('Controls and export:');
     await selectPattern(page, 'Hexagonal Tiling');
     check(await page.getByRole('heading', { name: 'Pattern Options' }).isVisible(), 'pattern options appear for adjustable patterns');
@@ -684,12 +855,13 @@ async function main() {
         `${name} renders (${Math.round((stats?.coloredFraction ?? 0) * 100)}% coverage)`
       );
       const about = page.getByRole('button', { name: 'About this tiling' });
-      await about.focus();
-      await page.keyboard.press('Enter');
+      await about.press('Enter');
       const dialog = page.getByRole('dialog', { name: `About ${name}` });
+      await dialog.waitFor();
       check(await dialog.isVisible() && await dialog.getByRole('link', { name: /opens in a new tab/ }).isVisible(),
         `${name} has an accessible About panel and further reading`);
       await page.keyboard.press('Escape');
+      await dialog.waitFor({ state: 'hidden' });
       check(await about.evaluate((button) => document.activeElement === button), `${name} About returns focus on close`);
     }
 

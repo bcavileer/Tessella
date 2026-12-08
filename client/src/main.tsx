@@ -1,6 +1,9 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
+import { startStartupCapture } from "./lib/performance-capture";
+
+startStartupCapture();
 
 // Register Service Worker for PWA functionality
 if ('serviceWorker' in navigator) {

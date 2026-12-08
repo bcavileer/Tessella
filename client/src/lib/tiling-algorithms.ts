@@ -1,8 +1,15 @@
-import { Point, Tile, TilingType, ColorScheme, PatternParameters, CustomPalette, MotionSettings } from '@/types/tiling';
+import { Point, Tile, TilingType, ColorScheme, PatternParameters, CustomPalette, MotionSettings, RotationCenter } from '@/types/tiling';
 import { RenderStyle } from '@/types/tiling';
 import { getTiling } from './tilings';
 import { Bounds, bbox, boundsIntersect, centroid } from './tilings/geometry';
 import { customTileColor, cycleTileColor, positionHash } from './creative';
+import { generatePenrose } from './tilings/penrose';
+
+let geometryObserver: ((type: TilingType, tiles: number, start: number, duration: number) => void) | null = null;
+
+export function setGeometryObserver(observer: typeof geometryObserver): void {
+  geometryObserver = observer;
+}
 
 export interface RenderOptions {
   zoomLevel: number;
@@ -14,11 +21,39 @@ export interface RenderOptions {
   renderStyle: RenderStyle;
   tileSize: number;
   rotation: number;
+  rotationCenter: RotationCenter;
   patternParams?: PatternParameters;
 }
 
 export function renderRotation(options: RenderOptions): number {
   return options.rotation + (options.motion?.rotate ? options.motion.rotationPhase * 360 : 0);
+}
+
+export function rotatePoint(point: Point, angle: number): Point {
+  const cos = Math.cos(angle);
+  const sin = Math.sin(angle);
+  return { x: point.x * cos - point.y * sin, y: point.x * sin + point.y * cos };
+}
+
+export function effectivePan(options: RenderOptions): Point {
+  const pan = { x: options.panX, y: options.panY };
+  return options.rotationCenter === 'pattern'
+    ? rotatePoint(pan, -renderRotation(options) * Math.PI / 180)
+    : pan;
+}
+
+export function panForRotationCenter(options: RenderOptions, center: RotationCenter): Point {
+  const pan = { x: options.panX, y: options.panY };
+  if (center === options.rotationCenter) return pan;
+  const angle = renderRotation(options) * Math.PI / 180;
+  return rotatePoint(pan, center === 'pattern' ? angle : -angle);
+}
+
+export function panDeltaToScreen(delta: Point, options: RenderOptions): Point {
+  const rotated = options.rotationCenter === 'view'
+    ? rotatePoint(delta, renderRotation(options) * Math.PI / 180)
+    : delta;
+  return { x: rotated.x * options.zoomLevel, y: rotated.y * options.zoomLevel };
 }
 
 export function sceneTileColor(options: RenderOptions, tile: Tile): string {
@@ -45,8 +80,13 @@ export function generateGeometry(
   padX = 0,
   padY = 0
 ): SceneGeometry[] {
+  const started = geometryObserver ? performance.now() : null;
   const generationBounds = geometryGenerationBounds(type, options, viewWidth, viewHeight, padX, padY);
-  const tiles = getTiling(type).generate(generationBounds, options.tileSize, options.patternParams ?? {});
+  const detailArea = penroseAnimationDetailArea(type, options, viewWidth, viewHeight);
+  const tiles = detailArea === undefined
+    ? getTiling(type).generate(generationBounds, options.tileSize, options.patternParams ?? {})
+    : generatePenrose(generationBounds, options.tileSize, options.patternParams ?? {}, detailArea);
+  if (started !== null) geometryObserver?.(type, tiles.length, started, performance.now() - started);
   const spacing = Math.max(0, Math.min(0.9, options.renderStyle.groutWidth));
   const bounds = geometryVisibleBounds(type, options, viewWidth, viewHeight, padX, padY);
   return tiles
@@ -66,9 +106,39 @@ export function geometryVisibleBounds(
   padY = 0,
 ): Bounds {
   const theta = (renderRotation(options) * Math.PI) / 180;
+  const pan = effectivePan(options);
   return options.motion?.rotate
-    ? computeRotationBounds(viewWidth, viewHeight, padX, padY, options.zoomLevel, options.panX, options.panY)
-    : computeWorldBounds(viewWidth, viewHeight, padX, padY, options.zoomLevel, options.panX, options.panY, theta);
+    ? computeRotationBounds(viewWidth, viewHeight, padX, padY, options.zoomLevel, pan.x, pan.y)
+    : computeWorldBounds(viewWidth, viewHeight, padX, padY, options.zoomLevel, pan.x, pan.y, theta);
+}
+
+export function containsGeometryBounds(outer: Bounds, inner: Bounds): boolean {
+  return inner.minX >= outer.minX && inner.maxX <= outer.maxX &&
+    inner.minY >= outer.minY && inner.maxY <= outer.maxY;
+}
+
+function penroseReferenceBounds(options: RenderOptions, width: number, height: number): Bounds {
+  const pan = effectivePan(options);
+  const buffered = computeWorldBounds(width, height, width * 0.75, height * 0.75,
+    options.zoomLevel, pan.x, pan.y, options.rotation * Math.PI / 180);
+  const rotating = computeRotationBounds(width, height, 0, 0, options.zoomLevel, pan.x, pan.y);
+  const margin = 2 / options.zoomLevel;
+  return {
+    minX: Math.min(buffered.minX, rotating.minX) - margin,
+    minY: Math.min(buffered.minY, rotating.minY) - margin,
+    maxX: Math.max(buffered.maxX, rotating.maxX) + margin,
+    maxY: Math.max(buffered.maxY, rotating.maxY) + margin,
+  };
+}
+
+export function penroseAnimationDetailArea(
+  type: TilingType, options: RenderOptions, width: number, height: number,
+): number | undefined {
+  if (type !== 'penrose' || options.patternParams?.penroseType === 'P1' ||
+      options.rotationCenter !== 'pattern' || !options.motion?.rotate) return undefined;
+  // Extra animated coverage must not change the area-based Penrose detail.
+  const reference = penroseReferenceBounds(options, width, height);
+  return (reference.maxX - reference.minX) * (reference.maxY - reference.minY);
 }
 
 export function geometryGenerationBounds(
@@ -84,16 +154,12 @@ export function geometryGenerationBounds(
   if (type === 'penrose' && options.patternParams?.penroseType !== 'P1') {
     // Keep the area-based detail adjustment consistent when changing buffers
     // for animation or exporting a current frame.
-    const buffered = computeWorldBounds(viewWidth, viewHeight, viewWidth * 0.75, viewHeight * 0.75,
-      options.zoomLevel, options.panX, options.panY, options.rotation * Math.PI / 180);
-    const rotating = computeRotationBounds(viewWidth, viewHeight, 0, 0,
-      options.zoomLevel, options.panX, options.panY);
-    const roundingMargin = 2 / options.zoomLevel;
+    const reference = penroseReferenceBounds(options, viewWidth, viewHeight);
     generationBounds = {
-      minX: Math.min(bounds.minX, Math.min(buffered.minX, rotating.minX) - roundingMargin),
-      minY: Math.min(bounds.minY, Math.min(buffered.minY, rotating.minY) - roundingMargin),
-      maxX: Math.max(bounds.maxX, Math.max(buffered.maxX, rotating.maxX) + roundingMargin),
-      maxY: Math.max(bounds.maxY, Math.max(buffered.maxY, rotating.maxY) + roundingMargin),
+      minX: Math.min(bounds.minX, reference.minX),
+      minY: Math.min(bounds.minY, reference.minY),
+      maxX: Math.max(bounds.maxX, reference.maxX),
+      maxY: Math.max(bounds.maxY, reference.maxY),
     };
   }
   return generationBounds;
@@ -155,9 +221,7 @@ function computeWorldBounds(
  * add rendered margin on each side (used for pan double-buffering).
  *
  * World→screen transform (screen-space point s for world point w):
- *   s = R(rotation) · zoom · (w + pan − c) + c          with c = view center
- * so panning moves the pattern in world units and zooming/rotating pivot
- * around the canvas center.
+ * The rotation center determines whether pan is applied before or after rotation.
  */
 export class TilingRenderer {
   private ctx: CanvasRenderingContext2D;
@@ -194,7 +258,8 @@ export class TilingRenderer {
   }
 
   public renderGeometry(scene: SceneGeometry[], options: RenderOptions, startTime = performance.now()): { tileCount: number; renderTime: number } {
-    const { zoomLevel: zoom, panX, panY } = options;
+    const { zoomLevel: zoom } = options;
+    const pan = effectivePan(options);
     const rotation = renderRotation(options);
     const theta = (rotation * Math.PI) / 180;
     const cx = this.viewWidth / 2;
@@ -210,7 +275,7 @@ export class TilingRenderer {
     this.ctx.translate(this.padX + cx, this.padY + cy);
     this.ctx.rotate(theta);
     this.ctx.scale(zoom, zoom);
-    this.ctx.translate(panX - cx, panY - cy);
+    this.ctx.translate(pan.x - cx, pan.y - cy);
 
     let drawn = 0;
     for (const { tile, vertices } of scene) {

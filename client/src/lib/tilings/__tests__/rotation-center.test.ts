@@ -1,0 +1,71 @@
+import { describe, expect, it } from 'vitest';
+import { INITIAL_STATE, readPermalink, writePermalink } from '@/lib/permalink';
+import {
+  containsGeometryBounds,
+  effectivePan,
+  generateGeometry,
+  geometryVisibleBounds,
+  panForRotationCenter,
+  rotatePoint,
+} from '@/lib/tiling-algorithms';
+import { bbox, boundsIntersect } from '@/lib/tilings/geometry';
+
+describe('rotation center', () => {
+  it('keeps the panned pattern center fixed while view-centered rotation moves it', () => {
+    const state = { ...INITIAL_STATE, panX: 100, panY: 40, rotation: 90 };
+    const angle = state.rotation * Math.PI / 180;
+    const patternPan = rotatePoint(effectivePan(state), angle);
+    const viewPan = rotatePoint(effectivePan({ ...state, rotationCenter: 'view' }), angle);
+    expect(patternPan.x).toBeCloseTo(100);
+    expect(patternPan.y).toBeCloseTo(40);
+    expect(viewPan.x).toBeCloseTo(-40);
+    expect(viewPan.y).toBeCloseTo(100);
+  });
+
+  it('preserves the current transform when changing rotation center, including animation phase', () => {
+    const state = { ...INITIAL_STATE, panX: 123, panY: -45, rotation: 30,
+      motion: { ...INITIAL_STATE.motion, rotate: true, rotationPhase: 0.2 } };
+    const pan = panForRotationCenter(state, 'view');
+    const switched = { ...state, rotationCenter: 'view' as const, panX: pan.x, panY: pan.y };
+    expect(effectivePan(switched).x).toBeCloseTo(effectivePan(state).x);
+    expect(effectivePan(switched).y).toBeCloseTo(effectivePan(state).y);
+    const restored = panForRotationCenter(switched, 'pattern');
+    expect(restored.x).toBeCloseTo(state.panX);
+    expect(restored.y).toBeCloseTo(state.panY);
+  });
+
+  it('keeps animated geometry bounded at a far pan and detects when it must move', () => {
+    const state = { ...INITIAL_STATE, panX: 1e6,
+      motion: { ...INITIAL_STATE.motion, rotate: true } };
+    const changed = { ...state, motion: { ...state.motion, rotationPhase: 0.25 } };
+    const bounds = geometryVisibleBounds('square', state, 200, 150, 150, 112.5);
+    expect(bounds.maxX - bounds.minX).toBeLessThan(700);
+    expect(generateGeometry('square', state, 200, 150, 150, 112.5).length).toBeLessThan(1000);
+    expect(containsGeometryBounds(bounds, geometryVisibleBounds('square', changed, 200, 150))).toBe(false);
+  });
+
+  it('shares only the nondefault rotation center', () => {
+    const initial = writePermalink(new URL('https://example.com/'), INITIAL_STATE);
+    expect(initial.searchParams.has('rotationCenter')).toBe(false);
+    const url = writePermalink(initial, { ...INITIAL_STATE, rotationCenter: 'view' });
+    expect(url.searchParams.get('rotationCenter')).toBe('view');
+    expect(readPermalink(url.search).state.rotationCenter).toBe('view');
+  });
+
+  it('keeps visible Penrose tiles when rotation starts at a deep zoom-out', () => {
+    const state = { ...INITIAL_STATE, currentTiling: 'penrose' as const, zoomLevel: 0.1 };
+    const animated = { ...state, motion: { ...state.motion, rotate: true } };
+    const visible = geometryVisibleBounds('penrose', state, 400, 300);
+    const currentTiles = (scene: ReturnType<typeof generateGeometry>) => scene
+      .filter(({ tile }) => boundsIntersect(bbox(tile.vertices), visible))
+      .map(({ tile }) => JSON.stringify({
+        colorIndex: tile.colorIndex,
+        vertices: tile.vertices.map(({ x, y }) => `${Math.round(x * 1e4)},${Math.round(y * 1e4)}`).sort(),
+      }));
+    const still = currentTiles(generateGeometry('penrose', state, 400, 300, 300, 225));
+    const rotated = currentTiles(generateGeometry('penrose', animated, 400, 300, 300, 225));
+    const reference = new Set(still);
+    expect(rotated.length).toBe(still.length);
+    expect(rotated.filter((tile) => !reference.has(tile)).slice(0, 1)).toEqual([]);
+  });
+});

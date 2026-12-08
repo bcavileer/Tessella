@@ -44,6 +44,7 @@ export interface LegacyMotionSettings {
 export type AnimationPhases = Pick<MotionSettings, 'rotationPhase' | 'colorPhase'>;
 
 export type AnimationSpeed = 'slow' | 'normal' | 'fast' | 'instant';
+export type RotationCenter = 'pattern' | 'view';
 
 export interface RenderStyle {
   groutColor: string;
@@ -68,6 +69,7 @@ export interface TilingState {
   animationSpeed: AnimationSpeed;
   tileSize: number;
   rotation: number;
+  rotationCenter: RotationCenter;
   renderStyle: RenderStyle;
   // Pattern-specific parameters
   patternParams: PatternParameters;

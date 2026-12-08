@@ -25,7 +25,7 @@ if (!base) {
   base = `http://127.0.0.1:${address.port}/`;
 }
 
-async function capture(browser, ratio, tiling, renderer) {
+async function capture(browser, ratio, tiling, renderer, rotationCenter) {
   const context = await browser.newContext({
     viewport: { width: 900, height: 600 }, deviceScaleFactor: ratio,
   });
@@ -44,6 +44,12 @@ async function capture(browser, ratio, tiling, renderer) {
         groutColor: '#f9fafb', groutWidth: 0, gridVisible: true, gridColor: '#000000', gridWidth: 1,
       }),
     }).toString();
+    if (rotationCenter) {
+      target.searchParams.set('rotationCenter', rotationCenter);
+      target.searchParams.set('rotation', '45');
+      target.searchParams.set('panX', '120');
+      target.searchParams.set('panY', '-80');
+    }
     await page.goto(target.href, { waitUntil: 'domcontentloaded' });
     if (renderer === 'canvas') {
       await page.locator('canvas[data-active-renderer="true"]:not([aria-hidden="true"])').waitFor();
@@ -106,6 +112,19 @@ try {
         errors.forEach((message) => console.log(`      ${message}`));
       }
     }
+  }
+  for (const center of ['pattern', 'view']) {
+    const reference = await capture(browser, 1, 'hexagonal', 'canvas', center);
+    const gpu = await capture(browser, 1, 'hexagonal', 'webgl2', center);
+    let absolute = 0;
+    for (let i = 0; i < reference.data.length; i += 4) {
+      for (let c = 0; c < 3; c++) absolute += Math.abs(reference.data[i + c] - gpu.data[i + c]);
+    }
+    const meanError = absolute / (reference.data.length / 4 * 3);
+    const ok = reference.width === gpu.width && reference.height === gpu.height &&
+      meanError <= MAX_MEAN_ERROR && [...reference.errors, ...gpu.errors].length === 0;
+    console.log(`  ${ok ? '✓' : '✗ FAIL'} ${center} rotation center: mean error ${meanError.toFixed(2)}`);
+    if (!ok) failures++;
   }
 } finally {
   await browser?.close();

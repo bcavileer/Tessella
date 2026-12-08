@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { TilingCanvas } from '@/components/tiling-canvas';
 import { TilingSidebar } from '@/components/tiling-sidebar';
 import { TilingControls } from '@/components/tiling-controls';
@@ -6,7 +6,7 @@ import { PatternControls } from '@/components/pattern-controls';
 import { TilingAbout } from '@/components/tiling-about';
 import { TilingInspector } from '@/components/tiling-inspector';
 import { PWAInstallPrompt } from '@/components/pwa-install-prompt';
-import { TilingState, TilingType, CanvasState, MotionSettings, AnimationPhases } from '@/types/tiling';
+import { TilingState, TilingType, CanvasState, MotionSettings, AnimationPhases, RotationCenter } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Menu, X } from 'lucide-react';
@@ -25,8 +25,10 @@ import { readPermalink, writePermalink } from '@/lib/permalink';
 import { toast } from '@/hooks/use-toast';
 import { randomizeTiling } from '@/lib/randomize';
 import { renderTilingSvg } from '@/lib/tiling-svg';
+import { panForRotationCenter } from '@/lib/tiling-algorithms';
 import { GpuBenchmark } from '@/components/gpu-benchmark';
 import { GpuParity } from '@/components/gpu-parity';
+import { performanceCapture } from '@/lib/performance-capture';
 import {
   readRendererSelection,
   rememberRendererSelection,
@@ -78,12 +80,38 @@ export default function Home() {
   const [rendererSelection, setRendererSelection] = useState<RendererSelection>(
     () => readRendererSelection(),
   );
+  const capture = useSyncExternalStore(performanceCapture.subscribe, performanceCapture.getState);
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const mobileControlsButtonRef = useRef<HTMLButtonElement>(null);
   const desktopSidebarButtonRef = useRef<HTMLButtonElement>(null);
   const fullscreenButtonRef = useRef<HTMLButtonElement>(null);
   const wasFullscreenRef = useRef(false);
+
+  useEffect(() => {
+    performanceCapture.context(tilingState, rendererSelection, canvasState);
+  }, [tilingState, rendererSelection, canvasState, capture.status]);
+
+  const startCapture = () => {
+    performanceCapture.start();
+    performanceCapture.context(tilingState, rendererSelection, canvasState);
+  };
+
+  const downloadCapture = () => {
+    if (!capture.report) return;
+    const url = URL.createObjectURL(new Blob([JSON.stringify(capture.report, null, 2)], { type: 'application/json' }));
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = 'tessella-performance.json';
+    link.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const captureStartup = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('perfCapture', 'startup');
+    window.location.assign(url);
+  };
 
   useEffect(() => {
     if (sidebarRef.current) sidebarRef.current.inert = sidebarCollapsed;
@@ -167,6 +195,15 @@ export default function Home() {
   const changePlaying = (next: boolean) => {
     if (!next) updateMotion({});
     setTilingState((prev) => ({ ...prev, playing: next }));
+  };
+
+  const changeRotationCenter = (center: RotationCenter) => {
+    setTilingState((previous) => {
+      if (previous.rotationCenter === center) return previous;
+      const current = { ...previous, motion: { ...previous.motion, ...animationPhaseRef.current } };
+      const pan = panForRotationCenter(current, center);
+      return { ...previous, rotationCenter: center, panX: pan.x, panY: pan.y };
+    });
   };
 
   const handleAnimationError = useCallback((message: string) => {
@@ -338,6 +375,7 @@ export default function Home() {
           displayedPhase={displayedPhase}
           onMotionChange={updateMotion}
           onPlayingChange={changePlaying}
+          onRotationCenterChange={changeRotationCenter}
         />
       </div>
     </>
@@ -514,6 +552,31 @@ export default function Home() {
                         </>
                       )}
                     </dl>
+                    {import.meta.env.DEV && (
+                      <section className="space-y-2 border-t border-gray-200 pt-4">
+                        <h3 className="font-medium">Local performance capture</h3>
+                        <p className="text-gray-600">
+                          Records this session for up to 60 seconds and saves a local report. GPU timings are sampled when supported.
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {capture.status === 'recording' ? (
+                            <Button variant="outline" size="sm" onClick={() => void performanceCapture.stop()}>Stop capture</Button>
+                          ) : (
+                            <Button variant="outline" size="sm" onClick={startCapture} disabled={capture.status === 'saving'}>Start capture</Button>
+                          )}
+                          <Button variant="outline" size="sm" onClick={captureStartup} disabled={capture.status === 'recording' || capture.status === 'saving'}>
+                            Capture next startup
+                          </Button>
+                          {capture.report && <Button variant="outline" size="sm" onClick={downloadCapture}>Download report</Button>}
+                        </div>
+                        <p role="status" className="break-words text-xs">
+                          {capture.status === 'recording' && 'Recording; stop manually or wait for automatic stop.'}
+                          {capture.status === 'saving' && 'Saving report…'}
+                          {capture.status === 'saved' && `Saved: ${capture.path}`}
+                          {capture.status === 'error' && `Could not save: ${capture.error}. Download the report instead.`}
+                        </p>
+                      </section>
+                    )}
                   </div>
                 </DialogContent>
               </DiagnosticsDialog>

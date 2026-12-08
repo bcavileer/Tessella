@@ -176,9 +176,10 @@ export function generatePenroseHalves(
   bounds: Bounds,
   tileSize: number,
   params: PatternParameters,
-  variant: 'P2' | 'P3'
+  variant: 'P2' | 'P3',
+  detailArea?: number,
 ): { tris: Tri[]; edge: number } {
-  const plan = planPenroseSubdivision(bounds, tileSize, params, variant);
+  const plan = planPenroseSubdivision(bounds, tileSize, params, variant, detailArea);
   let tris = plan.initial;
   const subdivide = variant === 'P3' ? subdivideP3 : subdivideP2;
   for (let i = 0; i < plan.steps; i++) {
@@ -199,14 +200,14 @@ export function planPenroseSubdivision(
   tileSize: number,
   params: PatternParameters,
   variant: 'P2' | 'P3',
+  detailArea?: number,
 ): PenroseSubdivisionPlan {
   const detail = Math.round(params.iterations ?? 4);
   // Detail slider shifts the target edge length relative to tileSize.
   let edge = tileSize * Math.pow(PHI, 4 - detail);
 
   // Cap effective detail so extreme zoom-outs stay within the tile budget.
-  const area =
-    (bounds.maxX - bounds.minX) * (bounds.maxY - bounds.minY);
+  const area = detailArea ?? (bounds.maxX - bounds.minX) * (bounds.maxY - bounds.minY);
   const minEdge = Math.sqrt(area / MAX_TILE_BUDGET);
   edge = Math.max(edge, minEdge);
 
@@ -236,16 +237,17 @@ export function planPenroseSubdivision(
   };
 }
 
-function generate(
+export function generatePenrose(
   bounds: Bounds,
   tileSize: number,
-  params: PatternParameters
+  params: PatternParameters,
+  detailArea?: number,
 ): Tile[] {
   if (params.penroseType === 'P1') {
     return generateP1(bounds, tileSize, params.iterations ?? 4);
   }
   const variant = params.penroseType === 'P2' ? 'P2' : 'P3';
-  const { tris, edge } = generatePenroseHalves(bounds, tileSize, params, variant);
+  const { tris, edge } = generatePenroseHalves(bounds, tileSize, params, variant, detailArea);
   return mergeHalves(tris, edge / 100)
     .filter((tile) => boundsIntersect(bbox(tile.vertices), bounds));
 }
@@ -282,5 +284,5 @@ export const penroseTiling: TilingEntry = {
       format: (v) => `${v} (higher = finer tiles)`,
     },
   ],
-  generate,
+  generate: generatePenrose,
 };

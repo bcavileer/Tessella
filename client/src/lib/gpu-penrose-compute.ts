@@ -1,7 +1,9 @@
 import { Bounds } from '@/lib/tilings/geometry';
 import { PenroseSubdivisionPlan, Tri } from '@/lib/tilings/penrose';
 import { GpuRenderer, subscribeToWebGpuFailures } from '@/lib/gpu-renderer';
-import { RenderOptions, sceneTileColor } from '@/lib/tiling-algorithms';
+import { RenderOptions, effectivePan, sceneTileColor } from '@/lib/tiling-algorithms';
+import { performanceCapture } from './performance-capture';
+import { sampleGpuRender } from './gpu-timing';
 
 const TRI_BYTES = 28;
 const MAX_WAVE_TRIANGLES = 300_000;
@@ -452,6 +454,9 @@ export async function runPenroseCompute(
   verifyCount = true,
 ): Promise<PenroseComputeResult> {
   const setupStart = performance.now();
+  const captureSession = performanceCapture.recordingSession();
+  const measured = captureSession !== null;
+  if (measured) performanceCapture.event('penrose-compute-start', { detail: { variant, steps: plan.steps } });
   const { adapter, device } = await computeDevice();
   if (!allowFallbackAdapter && adapter.info.isFallbackAdapter) {
     throw new Error('WebGPU selected a software adapter; using the CPU Penrose generator.');
@@ -500,6 +505,10 @@ export async function runPenroseCompute(
   });
   const timestampQuerySupported =
     !adapter.info.isFallbackAdapter && adapter.features.has('timestamp-query');
+  if (measured && captureSession === performanceCapture.recordingSession()) {
+    performanceCapture.gpuCapability(timestampQuerySupported ? 'supported' : 'unsupported');
+    if (!timestampQuerySupported) performanceCapture.gpuUnavailable();
+  }
   const timestampCount = plan.steps * 4;
   const timestampQuerySet = timestampQuerySupported
     ? device.createQuerySet({ type: 'timestamp', count: timestampCount })
@@ -618,8 +627,39 @@ export async function runPenroseCompute(
       timestampTicks += timestamps[step * 4 + 3] - timestamps[step * 4 + 2];
     }
     timestampReadback.unmap();
+  } else if (measured && captureSession === performanceCapture.recordingSession() &&
+      timestampQuerySet && timestampResolve && timestampReadback) {
+    const session = performanceCapture.gpuBegin();
+    if (session !== null) {
+      const resolveEncoder = device.createCommandEncoder();
+      resolveEncoder.resolveQuerySet(timestampQuerySet, 0, timestampCount, timestampResolve, 0);
+      resolveEncoder.copyBufferToBuffer(timestampResolve, 0, timestampReadback, 0, timestampCount * 8);
+      device.queue.submit([resolveEncoder.finish()]);
+      void timestampReadback.mapAsync(GPUMapMode.READ).then(() => {
+        try {
+          const timestamps = new BigUint64Array(timestampReadback.getMappedRange());
+          let duration = BigInt(0);
+          for (let step = 0; step < plan.steps; step++) {
+            if (timestamps[step * 4 + 1] < timestamps[step * 4] || timestamps[step * 4 + 3] < timestamps[step * 4 + 2]) {
+              throw new Error('Timestamp order was invalid.');
+            }
+            duration += timestamps[step * 4 + 1] - timestamps[step * 4];
+            duration += timestamps[step * 4 + 3] - timestamps[step * 4 + 2];
+          }
+          performanceCapture.gpuFinish(session, 'penrose-subdivision', Number(duration) / 1e6);
+        } finally {
+          timestampReadback.unmap();
+        }
+      }).catch((error: unknown) => {
+        performanceCapture.gpuFinish(session, 'penrose-subdivision', null, error instanceof Error ? error.message : String(error));
+      });
+    }
   }
   const computeMs = performance.now() - start;
+  if (measured && captureSession === performanceCapture.recordingSession()) performanceCapture.event('penrose-compute-finish', {
+    durationMs: computeMs,
+    detail: { variant, steps: plan.steps, waitMs, uploadMs, capacity: MAX_WAVE_TRIANGLES },
+  }, performance.timeOrigin + start);
 
   const drawBindGroup = device.createBindGroup({
     layout: drawPipeline.getBindGroupLayout(0),
@@ -756,6 +796,7 @@ export async function runPenroseCompute(
     renderer: {
       draw(options: RenderOptions) {
         const theta = (options.rotation + (options.motion?.rotate ? options.motion.rotationPhase * 360 : 0)) * Math.PI / 180;
+        const pan = effectivePan(options);
         const width = canvas.clientWidth || canvas.width;
         const height = canvas.clientHeight || canvas.height;
         const grout = hexRgb(options.renderStyle.groutColor);
@@ -777,7 +818,7 @@ export async function runPenroseCompute(
         const mapping = palette?.mapping === 'tile' ? 1 : palette?.mapping === 'spatial' ? 2 : 0;
         const uniformData = new Float32Array([
           width, height, 0, 0,
-          options.panX + origin.x, options.panY + origin.y, origin.x, origin.y,
+          pan.x + origin.x, pan.y + origin.y, origin.x, origin.y,
           Math.cos(theta), Math.sin(theta), options.zoomLevel, 0,
           options.renderStyle.gridVisible ? 1 : 0,
           options.renderStyle.groutWidth,
@@ -810,12 +851,23 @@ export async function runPenroseCompute(
             loadOp: gridPass ? 'load' : 'clear',
             storeOp: 'store',
           }];
-          const pass = encoder.beginRenderPass({ colorAttachments: attachments });
-          pass.setPipeline(drawPipeline);
-          pass.setBindGroup(0, drawBindGroup);
-          pass.drawIndirect(indirect, 0);
-          pass.end();
-          device.queue.submit([encoder.finish()]);
+          const timing = sampleGpuRender(device, gridPass ? 'penrose-grid-render' : 'penrose-fill-render');
+          try {
+            const pass = encoder.beginRenderPass({
+              colorAttachments: attachments,
+              ...(timing ? { timestampWrites: timing.timestampWrites } : {}),
+            });
+            pass.setPipeline(drawPipeline);
+            pass.setBindGroup(0, drawBindGroup);
+            pass.drawIndirect(indirect, 0);
+            pass.end();
+            timing?.resolve(encoder);
+            device.queue.submit([encoder.finish()]);
+            timing?.read();
+          } catch (error) {
+            timing?.cancel(error);
+            throw error;
+          }
         };
         drawPass(false);
         if (options.renderStyle.gridVisible) drawPass(true);

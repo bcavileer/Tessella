@@ -1,4 +1,4 @@
-import { MotionSettings } from '@/types/tiling';
+import { MotionSettings, RotationCenter } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
@@ -13,6 +13,8 @@ const SPEED_RATIO = MAX_ANIMATION_SPEED / MIN_ANIMATION_SPEED;
 interface AnimationControlsProps {
   motion: MotionSettings;
   playing: boolean;
+  rotationCenter: RotationCenter;
+  onRotationCenterChange: (center: RotationCenter) => void;
   onChange: (changes: Partial<MotionSettings>) => void;
   onPlayingChange: (playing: boolean) => void;
 }
@@ -44,7 +46,7 @@ function PhaseControl({ name, phase, onChange }: { name: string; phase: number; 
   );
 }
 
-export function AnimationControls({ motion, playing, onChange, onPlayingChange }: AnimationControlsProps) {
+export function AnimationControls({ motion, playing, rotationCenter, onRotationCenterChange, onChange, onPlayingChange }: AnimationControlsProps) {
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-2">
@@ -53,6 +55,16 @@ export function AnimationControls({ motion, playing, onChange, onPlayingChange }
       </div>
       <p className="text-xs text-gray-500">Linking aligns color timing with rotation.</p>
       <div className="space-y-3">
+        <div>
+          <Label className="mb-2 block text-sm">Rotation center</Label>
+          <Select value={rotationCenter} onValueChange={onRotationCenterChange}>
+            <SelectTrigger aria-label="Rotation center"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              <SelectItem value="pattern">Pattern center</SelectItem>
+              <SelectItem value="view">View center</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
         <div className="flex items-center gap-2">
           <Checkbox id="animate-rotation" checked={motion.rotate} onCheckedChange={(checked) => onChange({ rotate: checked === true })} />
           <Label htmlFor="animate-rotation" className="cursor-pointer">Rotate pattern</Label>

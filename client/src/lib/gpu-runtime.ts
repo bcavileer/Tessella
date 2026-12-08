@@ -3,14 +3,17 @@ import {
   createWebGpuRenderer,
   GpuEnvironment,
   GpuRenderer,
+  PackedScene,
   packScene,
   warmWebGpuRenderer,
 } from '@/lib/gpu-renderer';
-import { generateGeometry, RenderOptions, renderRotation } from '@/lib/tiling-algorithms';
+import { containsGeometryBounds, generateGeometry, geometryVisibleBounds, panDeltaToScreen, penroseAnimationDetailArea, RenderOptions } from '@/lib/tiling-algorithms';
 import { TilingType } from '@/types/tiling';
 import { geometryGenerationBounds } from '@/lib/tiling-algorithms';
 import { planPenroseSubdivision } from '@/lib/tilings/penrose';
 import { runPenroseCompute } from '@/lib/gpu-penrose-compute';
+import { Bounds } from '@/lib/tilings/geometry';
+import { performanceCapture } from './performance-capture';
 
 export type InteractiveRendererKind = 'webgpu' | 'webgl2' | 'canvas';
 export type RendererSelection = InteractiveRendererKind | 'auto';
@@ -26,6 +29,7 @@ export interface GpuRuntimeResult {
   diagnostics: string[];
   fallback: string | null;
   rendererDetail: string | null;
+  submissionStart?: number;
 }
 
 interface ActiveGpu {
@@ -34,6 +38,7 @@ interface ActiveGpu {
   renderer: GpuRenderer;
   unsubscribeFailure: () => void;
   geometryKey: string;
+  geometryBounds: Bounds;
   panX: number;
   panY: number;
   tileCount: number;
@@ -67,6 +72,7 @@ function geometryKey(type: TilingType, options: RenderOptions): string {
     zoomLevel: options.zoomLevel,
     tileSize: options.tileSize,
     rotation: options.rotation,
+    rotationCenter: options.rotationCenter,
     colorScheme: options.colorScheme,
     customPalette: options.customPalette,
     patternParams: options.patternParams,
@@ -80,12 +86,8 @@ function geometryKey(type: TilingType, options: RenderOptions): string {
 }
 
 function panFits(active: ActiveGpu, options: RenderOptions, width: number, height: number): boolean {
-  const theta = renderRotation(options) * Math.PI / 180;
-  const dwx = options.panX - active.panX;
-  const dwy = options.panY - active.panY;
-  const dx = (dwx * Math.cos(theta) - dwy * Math.sin(theta)) * options.zoomLevel;
-  const dy = (dwx * Math.sin(theta) + dwy * Math.cos(theta)) * options.zoomLevel;
-  return Math.abs(dx) <= width * 0.7 && Math.abs(dy) <= height * 0.7;
+  const delta = panDeltaToScreen({ x: options.panX - active.panX, y: options.panY - active.panY }, options);
+  return Math.abs(delta.x) <= width * 0.7 && Math.abs(delta.y) <= height * 0.7;
 }
 
 export class InteractiveGpuRuntime {
@@ -100,6 +102,7 @@ export class InteractiveGpuRuntime {
   private preparation: Promise<void> | null = null;
   private preparationIdentity: string | null = null;
   private preparationGeneration = 0;
+  private geometryWorkers = new Set<() => void>();
   private failureHandler: ((message: string) => void) | null = null;
 
   constructor(selection: RendererSelection = readRendererSelection()) {
@@ -110,10 +113,11 @@ export class InteractiveGpuRuntime {
     const forced = selection === 'auto' ? null : selection;
     if (forced === this.forced) return false;
     this.preparationGeneration++;
+    this.cancelGeometryWorkers();
     this.forced = forced;
     this.disabled.clear();
     this.fallback = null;
-    this.destroyGpu();
+    this.destroyGpu('renderer-selection');
     return true;
   }
 
@@ -145,8 +149,10 @@ export class InteractiveGpuRuntime {
     if (this.forced === 'canvas' || !this.active || this.width !== width ||
         this.height !== height || this.ratio !== ratio ||
         this.active.renderer.failure()) return false;
-    return this.active.geometryKey === geometryKey(type, options) &&
-      panFits(this.active, options, width, height);
+    if (this.active.geometryKey !== geometryKey(type, options)) return false;
+    return options.rotationCenter === 'pattern' && options.motion?.rotate
+      ? containsGeometryBounds(this.active.geometryBounds, geometryVisibleBounds(type, options, width, height))
+      : panFits(this.active, options, width, height);
   }
 
   async render(
@@ -160,7 +166,27 @@ export class InteractiveGpuRuntime {
     const start = performance.now();
     if (this.forced === 'canvas') return this.canvasResult(start, false);
     const prepared = !this.isReady(type, options, width, height, ratio);
-    const warmStatus = await this.warm(type, options, width, height, ratio, surfaces);
+    const active = this.active;
+    const backgroundGeometry = options.rotationCenter === 'pattern' && options.motion?.rotate &&
+      active && !active.computed && active.geometryKey === geometryKey(type, options) &&
+      this.width === width && this.height === height && this.ratio === ratio && !active.renderer.failure();
+    if (backgroundGeometry) {
+      const upcoming = geometryVisibleBounds(type, options, width, height, width * 0.25, height * 0.25);
+      if (!this.preparation && !containsGeometryBounds(active.geometryBounds, upcoming)) {
+        void this.warm(type, options, width, height, ratio, surfaces, true).catch((error) => {
+          if (this.active !== active) return;
+          const message = error instanceof Error ? error.message : String(error);
+          this.diagnostics.push(message);
+          this.fallback = message;
+          this.disabled.add(active.kind);
+          this.destroyGpu('rebuild-failure', message);
+          this.failureHandler?.(message);
+        });
+      }
+    }
+    const warmStatus = backgroundGeometry
+      ? 'ready'
+      : await this.warm(type, options, width, height, ratio, surfaces);
     if (warmStatus === 'stale') return this.staleResult();
     if (!this.active) return this.canvasResult(start, prepared);
 
@@ -171,7 +197,8 @@ export class InteractiveGpuRuntime {
         kind: this.active.kind,
         tileCount: this.active.tileCount,
         renderTime: performance.now() - drawStart,
-        prepared,
+        submissionStart: drawStart,
+        prepared: backgroundGeometry ? false : prepared,
         stale: false,
         diagnostics: [...this.diagnostics],
         fallback: this.fallback,
@@ -182,7 +209,7 @@ export class InteractiveGpuRuntime {
       this.diagnostics.push(message);
       this.fallback = message;
       const failedKind = this.active.kind;
-      this.destroyGpu();
+      this.destroyGpu('render-failure', message);
       if (this.forced !== failedKind) {
         this.disabled.add(failedKind);
         return this.render(type, options, width, height, ratio, surfaces);
@@ -198,13 +225,15 @@ export class InteractiveGpuRuntime {
     height: number,
     ratio: number,
     surfaces: Record<GpuKind, HTMLCanvasElement>,
+    prefetch = false,
   ): Promise<WarmStatus> {
     if (!this.canAttemptGpu()) return 'fallback';
     this.updateViewport(width, height, ratio);
-    if (this.isReady(type, options, width, height, ratio)) return 'ready';
+    if (!prefetch && this.isReady(type, options, width, height, ratio)) return 'ready';
 
     const key = geometryKey(type, options);
-    const identity = JSON.stringify({ key, width, height, ratio });
+    const bounds = geometryVisibleBounds(type, options, width, height, width * 0.75, height * 0.75);
+    const identity = JSON.stringify({ key, bounds, width, height, ratio });
     if (this.preparation && this.preparationIdentity === identity) {
       const generation = this.preparationGeneration;
       await this.preparation;
@@ -213,6 +242,9 @@ export class InteractiveGpuRuntime {
         : this.isReady(type, options, width, height, ratio) ? 'ready' : 'fallback';
     }
     const generation = ++this.preparationGeneration;
+    this.cancelGeometryWorkers();
+    const captureSession = performanceCapture.recordingSession();
+    performanceCapture.event('rebuild-start', { detail: { generation, prefetch, tiling: type } });
     const preparation = this.prepare(
       type, options, key, width, height, surfaces, generation,
     );
@@ -220,8 +252,20 @@ export class InteractiveGpuRuntime {
     this.preparationIdentity = identity;
     try {
       await preparation;
-      if (generation !== this.preparationGeneration) return 'stale';
-      return this.isReady(type, options, width, height, ratio) ? 'ready' : 'fallback';
+      const status = generation !== this.preparationGeneration
+        ? 'stale'
+        : this.isReady(type, options, width, height, ratio) ? 'ready' : 'fallback';
+      if (captureSession !== null && captureSession === performanceCapture.recordingSession()) {
+        performanceCapture.event('rebuild-finish', { detail: { generation, status } });
+      }
+      return status;
+    } catch (error) {
+      if (captureSession !== null && captureSession === performanceCapture.recordingSession()) {
+        performanceCapture.event('rebuild-finish', {
+          detail: { generation, status: 'failed', message: error instanceof Error ? error.message : String(error) },
+        });
+      }
+      throw error;
     } finally {
       if (this.preparation === preparation) {
         this.preparation = null;
@@ -233,8 +277,12 @@ export class InteractiveGpuRuntime {
   private updateViewport(width: number, height: number, ratio: number): void {
     if (this.width === width && this.height === height && this.ratio === ratio &&
         !(this.active && this.active.renderer.failure())) return;
-    if (this.active?.renderer.failure()) this.fallback = this.active.renderer.failure();
-    this.destroyGpu();
+    const failure = this.active?.renderer.failure() ?? null;
+    if (failure) this.fallback = failure;
+    this.destroyGpu(failure ? 'gpu-failure' : 'viewport-change', failure, {
+      fromWidth: this.width, fromHeight: this.height, fromRatio: this.ratio,
+      toWidth: width, toHeight: height, toRatio: ratio,
+    });
     this.width = width;
     this.height = height;
     this.ratio = ratio;
@@ -266,17 +314,28 @@ export class InteractiveGpuRuntime {
     };
     if (generation !== this.preparationGeneration) return;
     if (this.active && !this.active.computed && candidates.includes(this.active.kind)) {
-      const cpu = prepareCpuGeometry();
-      this.active.renderer.updateScene(cpu.packed);
-      this.active.geometryKey = key;
-      this.active.panX = options.panX;
-      this.active.panY = options.panY;
-      this.active.tileCount = cpu.scene.length;
+      const active = this.active;
+      const cpu = options.rotationCenter === 'pattern' && options.motion?.rotate
+        ? await this.prepareGeometryInWorker(type, options, width, height, generation)
+        : { packed: prepareCpuGeometry().packed, tileCount: scene!.length };
+      if (!cpu || generation !== this.preparationGeneration || this.active !== active) return;
+      const installStart = performanceCapture.isRecording() ? performance.now() : null;
+      active.renderer.updateScene(cpu.packed);
+      if (installStart !== null) performanceCapture.event('geometry-install', {
+        durationMs: performance.now() - installStart, detail: { generation, bytes: cpu.packed.vertices.byteLength, renderer: active.kind },
+      }, performance.timeOrigin + installStart);
+      active.geometryKey = key;
+      active.geometryBounds = geometryVisibleBounds(type, options, width, height, width * 0.75, height * 0.75);
+      active.panX = options.panX;
+      active.panY = options.panY;
+      active.tileCount = cpu.tileCount;
       return;
     }
-    this.destroyGpu();
+    this.destroyGpu('full-rebuild');
     for (const kind of candidates) {
       const source = surfaces[kind];
+      const captureSession = performanceCapture.recordingSession();
+      const initializationStart = captureSession === null ? null : performance.now();
       try {
         let renderer: GpuRenderer & { environment?: Partial<GpuEnvironment> };
         let computeTileCount: number | null = null;
@@ -288,6 +347,7 @@ export class InteractiveGpuRuntime {
           const bounds = geometryGenerationBounds(type, options, width, height, width * 0.75, height * 0.75);
           const plan = planPenroseSubdivision(
             bounds, options.tileSize, options.patternParams ?? {}, penroseVariant,
+            penroseAnimationDetailArea(type, options, width, height),
           );
           computeResult = await runPenroseCompute(
             plan, penroseVariant, source, this.forced === 'webgpu', false,
@@ -300,24 +360,31 @@ export class InteractiveGpuRuntime {
             ? await createWebGpuRenderer(source, cpu.packed, width, height, this.diagnostics, false)
             : createWebGl2Renderer(source, cpu.packed, width, height);
         }
+        if (initializationStart !== null && captureSession === performanceCapture.recordingSession()) {
+          performanceCapture.event('renderer-initialization', {
+            durationMs: performance.now() - initializationStart,
+            detail: { renderer: kind, outcome: 'ready' },
+          }, performance.timeOrigin + initializationStart);
+        }
         if (generation !== this.preparationGeneration) {
           renderer.destroy();
           return;
         }
         const environment = renderer.environment ?? {};
         const rendererDetail = kind === 'webgl2'
-          ? environment.webgl2Renderer ?? environment.webgl2Vendor ?? 'WebGL2 adapter'
+          ? environment.webgl2Renderer || environment.webgl2Vendor || 'WebGL2 adapter'
           : computeResult?.rendererDetail
-            ?? environment.webgpuDescription
-            ?? environment.webgpuArchitecture
-            ?? environment.webgpuVendor
-            ?? 'WebGPU adapter';
+            || environment.webgpuDescription
+            || environment.webgpuArchitecture
+            || environment.webgpuVendor
+            || 'WebGPU adapter (details unavailable)';
         const active: ActiveGpu = {
           kind,
           canvas: source,
           renderer,
           unsubscribeFailure: () => undefined,
           geometryKey: key,
+          geometryBounds: geometryVisibleBounds(type, options, width, height, width * 0.75, height * 0.75),
           panX: options.panX,
           panY: options.panY,
           tileCount: computeTileCount ?? scene!.length,
@@ -329,12 +396,18 @@ export class InteractiveGpuRuntime {
           this.diagnostics.push(message);
           this.fallback = message;
           this.disabled.add(active.kind);
-          this.destroyGpu();
+          this.destroyGpu('gpu-failure', message);
           this.failureHandler?.(message);
         });
         this.active = active;
         return;
       } catch (error) {
+        if (initializationStart !== null && captureSession === performanceCapture.recordingSession()) {
+          performanceCapture.event('renderer-initialization', {
+            durationMs: performance.now() - initializationStart,
+            detail: { renderer: kind, outcome: 'failed', message: error instanceof Error ? error.message : String(error) },
+          }, performance.timeOrigin + initializationStart);
+        }
         if (generation !== this.preparationGeneration) return;
         const message = `${kind} initialization failed: ${error instanceof Error ? error.message : String(error)}`;
         this.diagnostics.push(message);
@@ -370,7 +443,81 @@ export class InteractiveGpuRuntime {
     };
   }
 
-  private destroyGpu(): void {
+  private prepareGeometryInWorker(
+    type: TilingType, options: RenderOptions, width: number, height: number, generation: number,
+  ): Promise<{ packed: PackedScene; tileCount: number } | null> {
+    return new Promise((resolve, reject) => {
+      const worker = new Worker(new URL('./gpu-geometry-worker.ts', import.meta.url), { type: 'module' });
+      const session = performanceCapture.recordingSession();
+      const measure = session !== null;
+      const requestedEpoch = measure ? performance.timeOrigin + performance.now() : 0;
+      if (measure) performanceCapture.event('worker-start', { detail: { generation } }, requestedEpoch);
+      const finish = () => {
+        this.geometryWorkers.delete(cancel);
+        worker.terminate();
+      };
+      const cancel = () => {
+        if (measure && session === performanceCapture.recordingSession()) performanceCapture.event('worker-cancelled', { detail: { generation } });
+        finish();
+        resolve(null);
+      };
+      this.geometryWorkers.add(cancel);
+      worker.onmessage = (event: MessageEvent<{
+        packed: PackedScene; tileCount: number;
+        timings: { generationEpoch: number; generationMs: number; packingEpoch: number; packingMs: number; sentEpoch: number } | null;
+      }>) => {
+        const { timings, tileCount, packed } = event.data;
+        if (timings && session === performanceCapture.recordingSession()) {
+          performanceCapture.event('geometry-generation', {
+            durationMs: timings.generationMs, detail: { generation, thread: 'worker', scope: 'scene preparation', tiling: type, tiles: tileCount },
+          }, timings.generationEpoch);
+          performanceCapture.event('geometry-packing', {
+            durationMs: timings.packingMs, detail: {
+              generation, thread: 'worker', tiles: tileCount, bytes: packed.vertices.byteLength,
+              triangleVertices: packed.triangleVertexCount, lineVertices: packed.lineVertexCount,
+            },
+          }, timings.packingEpoch);
+          performanceCapture.event('worker-transfer', {
+            durationMs: Math.max(0, performance.timeOrigin + performance.now() - timings.sentEpoch),
+            detail: { generation, bytes: packed.vertices.byteLength },
+          }, timings.sentEpoch);
+        }
+        finish();
+        resolve(event.data);
+      };
+      worker.onerror = (event) => {
+        if (measure && session === performanceCapture.recordingSession()) {
+          performanceCapture.event('worker-error', { detail: { generation, message: event.message } });
+        }
+        finish();
+        reject(new Error(`GPU geometry preparation failed: ${event.message}`));
+      };
+      worker.onmessageerror = () => {
+        if (measure && session === performanceCapture.recordingSession()) {
+          performanceCapture.event('worker-error', { detail: { generation, message: 'Unreadable worker message' } });
+        }
+        finish();
+        reject(new Error('GPU geometry preparation returned an unreadable message.'));
+      };
+      try {
+        worker.postMessage({ type, options, width, height, measure });
+      } catch (error) {
+        finish();
+        reject(error);
+      }
+    });
+  }
+
+  private cancelGeometryWorkers(): void {
+    this.geometryWorkers.forEach((cancel) => cancel());
+  }
+
+  private destroyGpu(reason: string, message: string | null = null, extra: Record<string, number> = {}): void {
+    if (this.active && performanceCapture.isRecording()) {
+      performanceCapture.event('gpu-teardown', {
+        detail: { reason, renderer: this.active.kind, tiles: this.active.tileCount, message, ...extra },
+      });
+    }
     this.active?.unsubscribeFailure();
     this.active?.renderer.destroy();
     this.active = null;
@@ -378,6 +525,7 @@ export class InteractiveGpuRuntime {
 
   destroy(): void {
     this.preparationGeneration++;
-    this.destroyGpu();
+    this.cancelGeometryWorkers();
+    this.destroyGpu('unmount');
   }
 }

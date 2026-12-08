@@ -21,6 +21,7 @@ export const INITIAL_STATE: TilingState = {
   animationSpeed: 'normal',
   tileSize: 40,
   rotation: 0,
+  rotationCenter: 'pattern',
   patternParams: {
     truncationLevel: 1,
     triangleType: 'equilateral',
@@ -124,6 +125,7 @@ export function readPermalink(search: string): { state: TilingState; invalid: st
       animationSpeed: choice('animationSpeed', speeds, INITIAL_STATE.animationSpeed),
       tileSize: number('tileSize', INITIAL_STATE.tileSize, 10, 100),
       rotation: number('rotation', INITIAL_STATE.rotation, 0, 360),
+      rotationCenter: choice('rotationCenter', ['pattern', 'view'] as const, INITIAL_STATE.rotationCenter),
       patternParams,
     },
     invalid,
@@ -143,6 +145,7 @@ export function writePermalink(url: URL, state: TilingState): URL {
     playing: [state.playing, INITIAL_STATE.playing],
     tileSize: [state.tileSize, INITIAL_STATE.tileSize],
     rotation: [state.rotation, INITIAL_STATE.rotation],
+    rotationCenter: [state.rotationCenter, INITIAL_STATE.rotationCenter],
   };
   for (const [key, [value, fallback]] of Object.entries(values)) {
     if (value === fallback) result.searchParams.delete(key);

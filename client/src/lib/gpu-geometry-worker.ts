@@ -1,0 +1,27 @@
+import { packScene } from './gpu-renderer';
+import { generateGeometry, RenderOptions } from './tiling-algorithms';
+import { TilingType } from '@/types/tiling';
+
+interface GeometryRequest {
+  type: TilingType;
+  options: RenderOptions;
+  width: number;
+  height: number;
+  measure: boolean;
+}
+
+self.addEventListener('message', (event: MessageEvent<GeometryRequest>) => {
+  const { type, options, width, height, measure } = event.data;
+  const generationStart = measure ? performance.now() : 0;
+  const scene = generateGeometry(type, options, width, height, width * 0.75, height * 0.75);
+  const packingStart = measure ? performance.now() : 0;
+  const packed = packScene(scene, options);
+  const timings = measure ? {
+    generationEpoch: performance.timeOrigin + generationStart,
+    generationMs: packingStart - generationStart,
+    packingEpoch: performance.timeOrigin + packingStart,
+    packingMs: performance.now() - packingStart,
+    sentEpoch: performance.timeOrigin + performance.now(),
+  } : null;
+  self.postMessage({ packed, tileCount: scene.length, timings }, { transfer: [packed.vertices.buffer] });
+});

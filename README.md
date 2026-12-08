@@ -67,6 +67,10 @@ paused, including when reduced motion is enabled; pressing Play is an explicit
 opt-in. Playback suspends while the page is hidden and resumes without a jump
 only if it was playing before.
 
+**Rotation center** applies to both the View rotation slider and animation.
+By default, Pattern center moves with the pattern when panning; View center
+keeps rotation centered on the canvas. Switching preserves the current view.
+
 Penrose P2/P3 use a stable world-space patch while panning and resizing at the
 same effective detail. Very large views can reduce detail to limit generation
 work, changing the patch.
@@ -76,6 +80,9 @@ pre-rendered frames. It targets up to 30 frames per second and reduces the
 frame rate when rendering is expensive, while keeping animation timing based on
 elapsed time. Very dense scenes can still make the interface less responsive;
 zoom in, increase tile size or reduce detail to make rendering cheaper.
+For pattern-centered GPU animation, upcoming geometry is prepared in the
+background. If it cannot keep up, animation continues and gaps may briefly
+appear until the new geometry is ready.
 
 ### Sharing a view
 
@@ -96,7 +103,7 @@ images of the current frame, not videos.
 
 Parameters include `tiling`, `zoom`, `panX`, `panY`, `colorScheme`,
 `customPalette`, `renderStyle`, `motion`, `playing`, `animationSpeed`, `tileSize`,
-`rotation`, and the current pattern's options. Structured settings are JSON
+`rotation`, `rotationCenter`, and the current pattern's options. Structured settings are JSON
 objects containing only changed values; use the controls and Copy Link to
 construct them.
 
@@ -119,6 +126,35 @@ npm run build      # production build
 
 If a local Vite server is already running for this project, the browser suite
 can reuse it with `E2E_BASE_URL=http://localhost:5000/ npm run test:e2e`.
+
+### Local performance capture
+
+In the development server, open **Diagnostics** and choose **Start capture**.
+Interact with the actual view; choose **Stop capture** or wait for the
+60-second limit. The report is saved under `tmp/performance-reports/`, and its
+path or any save error appears in Diagnostics. Use **Download report** if the
+automatic save fails. No report is sent to a telemetry service.
+
+**Capture next startup** reloads the page and begins recording immediately
+before React mounts. It does not measure navigation or network loading. The
+temporary startup flag is removed from the address before rendering.
+If the page is navigated away during capture, a save is attempted and the
+report is retained in session storage for retry when returning to the app.
+Browser storage or keepalive restrictions can prevent recovery, especially
+when closing the tab; stop the capture before leaving for the most reliable save.
+While recording, a partial report is saved every 10 seconds as
+`tmp/performance-reports/tessella-checkpoint-<id>.json` (`stopReason:
+"checkpoint"`), so a tab crash still leaves data. A completed save replaces
+and removes the checkpoint.
+
+Reports include view and renderer settings, dimensions, browser and GPU
+details, CPU timings, rebuild events, renderer changes and GPU teardowns with
+their reasons, and sampled WebGPU timestamps where
+supported. Callback and submission intervals are not presented-frame timings;
+CPU submission is not GPU completion, and GPU timestamps do not measure display
+latency. Hidden and paused periods are excluded from active-frame intervals.
+Sample and event limits, unsupported features and incomplete GPU samples are
+reported explicitly. Capturing itself has overhead; compare with capture off.
 
 ### Development container
 

@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useCanvas } from '@/hooks/use-canvas';
-import { renderRotation, SceneGeometry, TilingRenderer } from '@/lib/tiling-algorithms';
+import { containsGeometryBounds, generateGeometry, geometryVisibleBounds, panDeltaToScreen, renderRotation, rotatePoint, SceneGeometry, TilingRenderer } from '@/lib/tiling-algorithms';
+import { Bounds } from '@/lib/tilings/geometry';
 import { advanceAnimationPhases, animationFrameInterval, nextAnimationFrameDeadline } from '@/lib/creative';
 import { AnimationPhases, TilingState, CanvasState } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import { ZoomIn, ZoomOut, Crosshair, Maximize, Minimize } from 'lucide-react';
 import { InteractiveGpuRuntime, RendererSelection } from '@/lib/gpu-runtime';
+import { performanceCapture } from '@/lib/performance-capture';
 
 const viewControlClassName = 'border-slate-200/80 bg-white/80 text-slate-700 shadow-sm backdrop-blur-sm hover:bg-white hover:text-slate-950';
 
@@ -69,6 +71,14 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const gpuWarmupAfterPaintRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
   const activeRendererRef = useRef<CanvasState['renderer']>('canvas');
+  const setActiveRenderer = (kind: CanvasState['renderer'], reason: string) => {
+    const previous = activeRendererRef.current;
+    activeRendererRef.current = kind;
+    if (previous === kind || !performanceCapture.isRecording()) return;
+    performanceCapture.event('renderer-change', {
+      detail: { from: previous, to: kind, reason, fallback: gpuRuntimeRef.current?.fallbackReason() ?? null },
+    });
+  };
   if (!gpuRuntimeRef.current) gpuRuntimeRef.current = new InteractiveGpuRuntime(rendererSelection);
 
   useEffect(() => {
@@ -138,6 +148,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       JSON.stringify(tilingState.renderStyle),
       tilingState.tileSize,
       tilingState.rotation,
+      tilingState.rotationCenter,
       JSON.stringify(tilingState.patternParams),
     ].join('|');
     
@@ -177,8 +188,14 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       renderStyle: tilingState.renderStyle,
       tileSize: tilingState.tileSize,
       rotation: tilingState.rotation,
+      rotationCenter: tilingState.rotationCenter,
       patternParams: tilingState.patternParams
     });
+    if (performanceCapture.isRecording()) {
+      performanceCapture.event('canvas-buffer-render', {
+        durationMs: renderTime, detail: { tiles: tileCount, includesGeometry: true },
+      }, performance.timeOrigin + performance.now() - renderTime);
+    }
 
     // Update canvas state with actual render count (only for expensive operations)
     const now = performance.now();
@@ -222,10 +239,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     // World pan delta since the buffer was rendered → screen pixels.
     const dwx = tilingState.panX - lastPanState.current.panX;
     const dwy = tilingState.panY - lastPanState.current.panY;
-    const theta = (renderRotation(tilingState) * Math.PI) / 180;
-    const z = tilingState.zoomLevel;
-    const dx = (dwx * Math.cos(theta) - dwy * Math.sin(theta)) * z;
-    const dy = (dwx * Math.sin(theta) + dwy * Math.cos(theta)) * z;
+    const { x: dx, y: dy } = panDeltaToScreen({ x: dwx, y: dwy }, tilingState);
     
     const padX = (offscreen.width - canvas.width) / (2 * size.ratio);
     const padY = (offscreen.height - canvas.height) / (2 * size.ratio);
@@ -291,7 +305,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           renderToBuffer();
           blitToScreen();
         }
-        activeRendererRef.current = 'canvas';
+        setActiveRenderer('canvas', 'gpu-not-ready');
         setCanvasState((prev) => ({
           ...prev,
           renderer: 'canvas',
@@ -336,6 +350,11 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
       );
       if (gpuResult.stale) return;
+      if (gpuResult.submissionStart !== undefined && performanceCapture.isRecording()) {
+        performanceCapture.event('static-draw-submission', {
+          durationMs: gpuResult.renderTime, detail: { renderer: gpuResult.kind },
+        }, performance.timeOrigin + gpuResult.submissionStart);
+      }
       if (gpuResult.kind === 'canvas') {
         if (!offscreenCanvasRef.current || needsBufferUpdate()) renderToBuffer();
         if (!blitToScreen()) {
@@ -343,7 +362,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           blitToScreen();
         }
       }
-      activeRendererRef.current = gpuResult.kind;
+      setActiveRenderer(gpuResult.kind, 'static-render');
       setCanvasState((prev) => ({
         ...prev,
         renderer: gpuResult.kind,
@@ -370,7 +389,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     const runtime = gpuRuntimeRef.current;
     runtime?.setFailureHandler((message) => {
       if (!mountedRef.current) return;
-      activeRendererRef.current = 'canvas';
+      setActiveRenderer('canvas', 'gpu-failure');
       setCanvasState((prev) => ({
         ...prev,
         renderer: 'canvas',
@@ -419,6 +438,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     let frameCount = 0;
     let renderer: TilingRenderer | undefined;
     let scene: SceneGeometry[] | undefined;
+    let sceneBounds: Bounds | undefined;
     let warmupScheduled = false;
     let gpuHandoff = false;
     let warmupFrame = 0;
@@ -426,6 +446,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
 
     const draw = async (time: number) => {
       if (disposed || document.hidden) return;
+      performanceCapture.callback(time);
       if (previousTime === null) previousTime = time;
       const deadline = nextAnimationFrameDeadline(time, nextDraw ?? time, frameInterval);
       if (deadline === null) {
@@ -448,11 +469,12 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         let gpuResult: Awaited<ReturnType<InteractiveGpuRuntime['render']>> | null = null;
         let preparedFrame = false;
         let result: { tileCount: number; renderTime: number };
+        let submissionStart = 0;
         let rendererKind: CanvasState['renderer'] = 'canvas';
         let rendererFallback = runtime.fallbackReason();
         const renderCanvasFrame = () => {
           if (activeRendererRef.current !== 'canvas') {
-            activeRendererRef.current = 'canvas';
+            setActiveRenderer('canvas', gpuResult ? 'gpu-returned-canvas' : 'gpu-not-ready');
             setCanvasState((prev) => ({
               ...prev,
               renderer: 'canvas',
@@ -467,11 +489,22 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
             renderer = new TilingRenderer(ctx, size.width, size.height,
               (offscreen.width - canvas.width) / (2 * size.ratio),
               (offscreen.height - canvas.height) / (2 * size.ratio));
-            scene = renderer.prepareGeometry(options.currentTiling, options);
+          }
+          const movingView = options.rotationCenter === 'pattern' && options.motion.rotate;
+          if (!scene || (movingView && sceneBounds && !containsGeometryBounds(
+            sceneBounds, geometryVisibleBounds(options.currentTiling, options, size.width, size.height),
+          ))) {
+            sceneBounds = movingView
+              ? geometryVisibleBounds(options.currentTiling, options, size.width, size.height, size.width * 0.75, size.height * 0.75)
+              : undefined;
+            scene = movingView
+              ? generateGeometry(options.currentTiling, options, size.width, size.height, size.width * 0.75, size.height * 0.75)
+              : renderer.prepareGeometry(options.currentTiling, options);
             preparedFrame = true;
           }
           if (!scene) throw new Error('The animation geometry is unavailable.');
-          const canvasResult = renderer.renderGeometry(scene, options);
+          submissionStart = performance.now();
+          const canvasResult = renderer.renderGeometry(scene, options, submissionStart);
           lastPanState.current = { panX: options.panX, panY: options.panY, zoomLevel: options.zoomLevel };
           if (!blitToScreen()) throw new Error('The animation frame could not be displayed.');
           return canvasResult;
@@ -491,6 +524,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
             return;
           }
           result = gpuResult;
+          submissionStart = gpuResult.submissionStart ?? 0;
           rendererKind = gpuResult.kind;
           rendererFallback = gpuResult.fallback;
           preparedFrame = gpuHandoff || gpuResult.prepared;
@@ -527,8 +561,12 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         const interval = animationFrameInterval(
           frameInterval, performance.now() - frameStart, preparedFrame,
         );
+        if (!disposed && !document.hidden && performanceCapture.isRecording()) {
+          performanceCapture.submission(submissionStart);
+          performanceCapture.draw(result.renderTime, rendererKind, preparedFrame, submissionStart);
+        }
         if (gpuResult && preparedFrame) {
-          activeRendererRef.current = gpuResult.kind;
+          setActiveRenderer(gpuResult.kind, 'gpu-prepared');
           setCanvasState((prev) => ({
             ...prev,
             renderer: gpuResult!.kind,
@@ -555,7 +593,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         if (lastStatsUpdate === null) lastStatsUpdate = time;
         if (time - lastStatsUpdate >= 1000) {
           const fps = Math.round(frameCount * 1000 / (time - lastStatsUpdate));
-          activeRendererRef.current = rendererKind;
+          setActiveRenderer(rendererKind, 'frame-stats');
           setCanvasState((prev) => ({
             ...prev, tileCount: result.tileCount, tileCountAvailable: result.tileCount >= 0, renderTime: result.renderTime,
             fps, width: canvasRef.current?.width || 0, height: canvasRef.current?.height || 0,
@@ -572,6 +610,8 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     };
 
     const onVisibilityChange = () => {
+      performanceCapture.event('visibility', { detail: { visible: !document.hidden } });
+      performanceCapture.resetFrameIntervals();
       previousTime = null;
       nextDraw = null;
       lastStatsUpdate = null;
@@ -582,6 +622,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     document.addEventListener('visibilitychange', onVisibilityChange);
     if (!document.hidden) frame = requestAnimationFrame(draw);
     return () => {
+      performanceCapture.resetFrameIntervals();
       disposed = true;
       cancelAnimationFrame(frame);
       cancelAnimationFrame(warmupFrame);
@@ -601,12 +642,11 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   // (inverse of the renderer's rotate+zoom transform).
   const screenDeltaToWorld = useCallback(
     (dx: number, dy: number) => {
-      const theta = (-renderRotation({ ...tilingState, motion: { ...tilingState.motion, ...animationPhaseRef.current } }) * Math.PI) / 180;
+      const theta = tilingState.rotationCenter === 'view'
+        ? (-renderRotation({ ...tilingState, motion: { ...tilingState.motion, ...animationPhaseRef.current } }) * Math.PI) / 180
+        : 0;
       const z = tilingState.zoomLevel;
-      return {
-        x: (dx * Math.cos(theta) - dy * Math.sin(theta)) / z,
-        y: (dx * Math.sin(theta) + dy * Math.cos(theta)) / z,
-      };
+      return rotatePoint({ x: dx / z, y: dy / z }, theta);
     },
     [tilingState, animationPhaseRef]
   );

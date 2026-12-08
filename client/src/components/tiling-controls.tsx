@@ -1,4 +1,4 @@
-import { TilingState, ColorScheme, MotionSettings, AnimationPhases } from '@/types/tiling';
+import { TilingState, ColorScheme, MotionSettings, AnimationPhases, RotationCenter } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -30,6 +30,7 @@ interface TilingControlsProps {
   displayedPhase: AnimationPhases;
   onMotionChange: (changes: Partial<MotionSettings>) => void;
   onPlayingChange: (playing: boolean) => void;
+  onRotationCenterChange: (center: RotationCenter) => void;
 }
 
 export function TilingControls({
@@ -42,7 +43,8 @@ export function TilingControls({
   playing,
   displayedPhase,
   onMotionChange,
-  onPlayingChange
+  onPlayingChange,
+  onRotationCenterChange
 }: TilingControlsProps) {
   const handleZoomChange = (value: number[]) => {
     onStateChange({ zoomLevel: value[0] });
@@ -288,7 +290,7 @@ export function TilingControls({
             Animation
           </AccordionTrigger>
           <AccordionContent className="px-3 pb-3">
-            <AnimationControls motion={{ ...tilingState.motion, ...displayedPhase }} playing={playing} onChange={onMotionChange} onPlayingChange={onPlayingChange} />
+            <AnimationControls motion={{ ...tilingState.motion, ...displayedPhase }} playing={playing} rotationCenter={tilingState.rotationCenter} onRotationCenterChange={onRotationCenterChange} onChange={onMotionChange} onPlayingChange={onPlayingChange} />
           </AccordionContent>
         </AccordionItem>
 
