@@ -282,7 +282,8 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       if (!canvas || !runtime) return;
       if (
         runtime.canAttemptGpu() &&
-        !runtime.isReady(tilingState.currentTiling, tilingState, size.width, size.height, size.ratio)
+        !runtime.isReady(tilingState.currentTiling, tilingState, size.width, size.height, size.ratio) &&
+        !runtime.hasActiveGpu()
       ) {
         if (!offscreenCanvasRef.current || needsBufferUpdate()) renderToBuffer();
         if (!blitToScreen()) {
@@ -442,7 +443,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         if (!canvas || !runtime) throw new Error('The animation canvas is unavailable.');
         const gpuReady = runtime.isReady(
           options.currentTiling, options, size.width, size.height, size.ratio,
-        );
+        ) || runtime.hasActiveGpu();
         let gpuResult: Awaited<ReturnType<InteractiveGpuRuntime['render']>> | null = null;
         let preparedFrame = false;
         let result: { tileCount: number; renderTime: number };
@@ -495,12 +496,9 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           gpuHandoff = false;
           if (gpuResult.kind === 'canvas') {
             result = renderCanvasFrame();
-            preparedFrame = true;
           }
         } else {
           result = renderCanvasFrame();
-        }
-        if (rendererKind === 'canvas') {
           if (runtime.canAttemptGpu() && !warmupScheduled) {
             warmupScheduled = true;
             warmupFrame = requestAnimationFrame(() => {

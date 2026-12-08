@@ -437,9 +437,36 @@ async function main() {
     const tileSize = await page.getByRole('slider', { name: 'Tile Size' }).getAttribute('aria-valuenow');
     check(await zoom.getAttribute('aria-valuenow') === zoomBeforeTileSize, 'changing tile size does not change zoom');
     const grid = page.getByRole('checkbox', { name: 'Show Grid Lines' });
+    const forceRendererSelect = page.getByLabel('Renderer', { exact: true });
+    await forceRendererSelect.selectOption('webgl2');
+    await page.locator('canvas[data-active-renderer="true"][aria-hidden="true"]').waitFor({
+      state: 'attached', timeout: 10000,
+    });
+    await page.evaluate(() => {
+      window.__rendererFlips = [];
+      const observer = new MutationObserver(() => {
+        const active = document.querySelector('canvas[data-active-renderer="true"]');
+        window.__rendererFlips.push(active?.getAttribute('aria-hidden') === 'true'
+          ? active.className.includes('block') ? 'gpu' : 'canvas'
+          : 'canvas');
+      });
+      observer.observe(document.querySelector('.tessella-app'), {
+        subtree: true, attributes: true, attributeFilter: ['data-active-renderer', 'class'],
+      });
+      window.__rendererFlipObserver = observer;
+    });
     await grid.uncheck();
     check(!(await grid.isChecked()), 'grid lines can be turned off');
     await grid.check();
+    await page.waitForTimeout(300);
+    const rendererFlips = await page.evaluate(() => {
+      window.__rendererFlipObserver?.disconnect();
+      return window.__rendererFlips ?? [];
+    });
+    check(!rendererFlips.includes('canvas'),
+      'existing GPU frame stays visible while grid geometry rebuilds');
+    await forceRendererSelect.selectOption('canvas');
+    await page.waitForTimeout(300);
     const gridWidth = page.getByRole('slider', { name: 'Grid Width' });
     const gridWidthBefore = Number(await gridWidth.getAttribute('aria-valuenow'));
     await gridWidth.focus();

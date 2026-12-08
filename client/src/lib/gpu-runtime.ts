@@ -138,6 +138,10 @@ export class InteractiveGpuRuntime {
     return !this.disabled.has('webgpu') || !this.disabled.has('webgl2');
   }
 
+  hasActiveGpu(): boolean {
+    return this.active !== null;
+  }
+
   isReady(
     type: TilingType,
     options: RenderOptions,
