@@ -417,7 +417,7 @@ export async function runPenroseComputeBenchmark(
   const diagnostics: string[] = [];
   try {
     const cold = await runPenroseCompute(plan, variant, canvas);
-    const firstDraw = await cold.draw({
+    const firstDraw = await cold.drawBenchmark({
       width: canvas.width,
       height: canvas.height,
       panX: state.panX,

@@ -7,6 +7,9 @@ import {
 } from '@/lib/gpu-renderer';
 import { generateGeometry, RenderOptions, renderRotation } from '@/lib/tiling-algorithms';
 import { TilingType } from '@/types/tiling';
+import { geometryGenerationBounds } from '@/lib/tiling-algorithms';
+import { planPenroseSubdivision } from '@/lib/tilings/penrose';
+import { runPenroseCompute } from '@/lib/gpu-penrose-compute';
 
 export type InteractiveRendererKind = 'webgpu' | 'webgl2' | 'canvas';
 type GpuKind = Exclude<InteractiveRendererKind, 'canvas'>;
@@ -31,6 +34,7 @@ interface ActiveGpu {
   panX: number;
   panY: number;
   tileCount: number;
+  computed: boolean;
 }
 
 function requestedRenderer(search = window.location.search): InteractiveRendererKind | null {
@@ -269,15 +273,21 @@ export class InteractiveGpuRuntime {
     if (candidates[0] === 'webgpu') {
       void warmWebGpuRenderer(false).catch(() => undefined);
     }
-    const scene = generateGeometry(type, options, width, height, width * 0.75, height * 0.75);
-    const packed = packScene(scene, options);
+    let scene: ReturnType<typeof generateGeometry> | null = null;
+    let packed: ReturnType<typeof packScene> | null = null;
+    const prepareCpuGeometry = () => {
+      scene ??= generateGeometry(type, options, width, height, width * 0.75, height * 0.75);
+      packed ??= packScene(scene, options);
+      return { scene, packed };
+    };
     if (generation !== this.preparationGeneration) return;
-    if (this.active && candidates.includes(this.active.kind)) {
-      this.active.renderer.updateScene(packed);
+    if (this.active && !this.active.computed && candidates.includes(this.active.kind)) {
+      const cpu = prepareCpuGeometry();
+      this.active.renderer.updateScene(cpu.packed);
       this.active.geometryKey = key;
       this.active.panX = options.panX;
       this.active.panY = options.panY;
-      this.active.tileCount = scene.length;
+      this.active.tileCount = cpu.scene.length;
       this.preferred = this.active.kind;
       rememberPreferredRenderer(this.active.kind);
       return;
@@ -286,9 +296,28 @@ export class InteractiveGpuRuntime {
     for (const kind of candidates) {
       const source = surfaces[kind];
       try {
-        const renderer = kind === 'webgpu'
-          ? await createWebGpuRenderer(source, packed, width, height, this.diagnostics, false)
-          : createWebGl2Renderer(source, packed, width, height);
+        let renderer: GpuRenderer;
+        let computeTileCount: number | null = null;
+        let computeResult: Awaited<ReturnType<typeof runPenroseCompute>> | null = null;
+        const penroseVariant = type === 'penrose' && options.patternParams?.penroseType !== 'P1'
+          ? (options.patternParams?.penroseType === 'P2' ? 'P2' : 'P3')
+          : null;
+        if (kind === 'webgpu' && penroseVariant) {
+          const bounds = geometryGenerationBounds(type, options, width, height, width * 0.75, height * 0.75);
+          const plan = planPenroseSubdivision(
+            bounds, options.tileSize, options.patternParams ?? {}, penroseVariant,
+          );
+          computeResult = await runPenroseCompute(
+            plan, penroseVariant, source, this.forced === 'webgpu', false,
+          );
+          renderer = computeResult.renderer;
+          computeTileCount = Math.ceil(computeResult.halfTileCount / 2);
+        } else {
+          const cpu = prepareCpuGeometry();
+          renderer = kind === 'webgpu'
+            ? await createWebGpuRenderer(source, cpu.packed, width, height, this.diagnostics, false)
+            : createWebGl2Renderer(source, cpu.packed, width, height);
+        }
         if (generation !== this.preparationGeneration) {
           renderer.destroy();
           return;
@@ -301,7 +330,8 @@ export class InteractiveGpuRuntime {
           geometryKey: key,
           panX: options.panX,
           panY: options.panY,
-          tileCount: scene.length,
+          tileCount: computeTileCount ?? scene!.length,
+          computed: Boolean(computeResult),
         };
         active.unsubscribeFailure = renderer.subscribeFailure((message) => {
           if (this.active !== active) return;

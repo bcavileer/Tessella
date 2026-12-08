@@ -1,5 +1,7 @@
 import { Bounds } from '@/lib/tilings/geometry';
 import { PenroseSubdivisionPlan, Tri } from '@/lib/tilings/penrose';
+import { GpuRenderer } from '@/lib/gpu-renderer';
+import { RenderOptions, sceneTileColor } from '@/lib/tiling-algorithms';
 
 const TRI_BYTES = 28;
 const MAX_WAVE_TRIANGLES = 300_000;
@@ -47,26 +49,27 @@ export interface PenroseComputeResult {
     maxComputeWorkgroupsPerDimension: number;
   };
   capacity: number;
-  draw(options: { width: number; height: number; panX: number; panY: number; zoom: number; rotation: number }): Promise<{
+  drawBenchmark(options: { width: number; height: number; panX: number; panY: number; zoom: number; rotation: number }): Promise<{
     submissionMs: number;
     completionMs: number;
     nonBackgroundPixels: number;
   }>;
+  renderer: GpuRenderer;
   destroy(): void;
 }
 
-function packTriangles(tris: Tri[]): ArrayBuffer {
+function packTriangles(tris: Tri[], origin: { x: number; y: number }): ArrayBuffer {
   const bytes = new ArrayBuffer(tris.length * TRI_BYTES);
   const view = new DataView(bytes);
   tris.forEach((tri, index) => {
     const offset = index * TRI_BYTES;
     view.setUint32(offset, tri.type, true);
-    view.setFloat32(offset + 4, tri.a.x, true);
-    view.setFloat32(offset + 8, tri.a.y, true);
-    view.setFloat32(offset + 12, tri.b.x, true);
-    view.setFloat32(offset + 16, tri.b.y, true);
-    view.setFloat32(offset + 20, tri.c.x, true);
-    view.setFloat32(offset + 24, tri.c.y, true);
+    view.setFloat32(offset + 4, tri.a.x - origin.x, true);
+    view.setFloat32(offset + 8, tri.a.y - origin.y, true);
+    view.setFloat32(offset + 12, tri.b.x - origin.x, true);
+    view.setFloat32(offset + 16, tri.b.y - origin.y, true);
+    view.setFloat32(offset + 20, tri.c.x - origin.x, true);
+    view.setFloat32(offset + 24, tri.c.y - origin.y, true);
   });
   return bytes;
 }
@@ -214,6 +217,10 @@ struct DrawUniforms {
   view: vec4f,
   camera: vec4f,
   transform: vec4f,
+  style: vec4f,
+  grout: vec4f,
+  colors0: vec4f,
+  colors1: vec4f,
 };
 struct VertexOut {
   @builtin(position) position: vec4f,
@@ -228,6 +235,9 @@ struct VertexOut {
   var p = vec2f(t.ax, t.ay);
   if (corner == 1u) { p = vec2f(t.bx, t.by); }
   if (corner == 2u) { p = vec2f(t.cx, t.cy); }
+  if (corner == 0u && uniforms.style.y > 0.0) {
+    p = mix(p, vec2f(t.bx + t.cx, t.by + t.cy) * 0.5, uniforms.style.y);
+  }
   let local = (p + uniforms.camera.xy - uniforms.view.xy * 0.5) * uniforms.transform.z;
   let rotated = vec2f(
     local.x * uniforms.transform.x - local.y * uniforms.transform.y,
@@ -247,17 +257,19 @@ struct VertexOut {
 }
 @fragment fn fragmentMain(input: VertexOut) -> @location(0) vec4f {
   let edge = min(
-    min(input.bary.y / max(fwidth(input.bary.y), 0.00001),
-        input.bary.z / max(fwidth(input.bary.z), 0.00001)),
-    1000.0
+    input.bary.y / max(fwidth(input.bary.y), 0.00001),
+    input.bary.z / max(fwidth(input.bary.z), 0.00001),
   );
-  if (edge < 0.7) {
-    return vec4f(0.25, 0.29, 0.38, 1.0);
+  if (uniforms.style.x > 0.0 && edge < uniforms.style.z) {
+    if (uniforms.grout.w == 0.0) {
+      return vec4f(0.25, 0.29, 0.38, 1.0);
+    }
+    return uniforms.grout;
   }
   if (input.kind == 0u) {
-    return vec4f(0.73, 0.86, 0.98, 1.0);
+    return uniforms.colors0;
   }
-  return vec4f(0.89, 0.76, 0.98, 1.0);
+  return uniforms.colors1;
 }
 `;
 
@@ -315,6 +327,7 @@ function paramsBuffer(
   device: GPUDevice,
   bounds: Bounds,
   variant: 'P2' | 'P3',
+  origin: { x: number; y: number },
 ): GPUBuffer {
   const buffer = device.createBuffer({
     size: 32,
@@ -325,10 +338,10 @@ function paramsBuffer(
   view.setUint32(0, variant === 'P3' ? 0 : 1, true);
   view.setUint32(4, MAX_WAVE_TRIANGLES, true);
   view.setFloat32(8, 1 / ((1 + Math.sqrt(5)) / 2), true);
-  view.setFloat32(16, bounds.minX, true);
-  view.setFloat32(20, bounds.minY, true);
-  view.setFloat32(24, bounds.maxX, true);
-  view.setFloat32(28, bounds.maxY, true);
+  view.setFloat32(16, bounds.minX - origin.x, true);
+  view.setFloat32(20, bounds.minY - origin.y, true);
+  view.setFloat32(24, bounds.maxX - origin.x, true);
+  view.setFloat32(28, bounds.maxY - origin.y, true);
   device.queue.writeBuffer(buffer, 0, data);
   return buffer;
 }
@@ -337,14 +350,23 @@ export async function runPenroseCompute(
   plan: PenroseSubdivisionPlan,
   variant: 'P2' | 'P3',
   canvas: HTMLCanvasElement,
+  allowFallbackAdapter = true,
+  verifyCount = true,
 ): Promise<PenroseComputeResult> {
   const setupStart = performance.now();
   const { adapter, device } = await computeDevice();
+  if (!allowFallbackAdapter && adapter.info.isFallbackAdapter) {
+    throw new Error('WebGPU selected a software adapter; using the CPU Penrose generator.');
+  }
   const format = navigator.gpu.getPreferredCanvasFormat();
+  const origin = {
+    x: (plan.paddedBounds.minX + plan.paddedBounds.maxX) / 2,
+    y: (plan.paddedBounds.minY + plan.paddedBounds.maxY) / 2,
+  };
   const context = canvas.getContext('webgpu');
   if (!context) throw new Error('Unable to create the compute experiment canvas.');
   context.configure({ device, format, alphaMode: 'opaque' });
-  const params = paramsBuffer(device, plan.paddedBounds, variant);
+  const params = paramsBuffer(device, plan.paddedBounds, variant, origin);
   const counts = [0, 1].map(() => device.createBuffer({
     size: 4,
     usage: GPUBufferUsage.STORAGE | GPUBufferUsage.COPY_SRC | GPUBufferUsage.COPY_DST,
@@ -365,12 +387,6 @@ export async function runPenroseCompute(
     size: 4,
     usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
   });
-  device.queue.writeBuffer(counts[0], 0, new Uint32Array([plan.initial.length]));
-  device.queue.writeBuffer(tris[0], 0, packTriangles(plan.initial));
-  device.queue.writeBuffer(counts[1], 0, new Uint32Array([0]));
-  device.queue.writeBuffer(dispatchArgs[0], 0, new Uint32Array([
-    Math.ceil(plan.initial.length / 64), 1, 1,
-  ]));
 
   const pipelineStart = performance.now();
   const {
@@ -381,7 +397,7 @@ export async function runPenroseCompute(
   } = await pipelinesFor(device, format);
   const pipelineMs = performance.now() - pipelineStart;
   const drawUniforms = device.createBuffer({
-    size: 48,
+    size: 112,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
   const timestampQuerySupported =
@@ -406,17 +422,19 @@ export async function runPenroseCompute(
 
   const uploadStart = performance.now();
   device.queue.writeBuffer(counts[0], 0, new Uint32Array([plan.initial.length]));
-  device.queue.writeBuffer(tris[0], 0, packTriangles(plan.initial));
-  device.queue.writeBuffer(counts[1], 0, new Uint32Array([0]));
+  device.queue.writeBuffer(tris[0], 0, packTriangles(plan.initial, origin));
   device.queue.writeBuffer(dispatchArgs[0], 0, new Uint32Array([
     Math.ceil(plan.initial.length / 64), 1, 1,
   ]));
   const uploadMs = performance.now() - uploadStart;
   const start = performance.now();
+  // Every subdivision level is recorded into one command buffer: counters are
+  // reset on the GPU and each level sizes the next via an indirect dispatch.
+  const encoder = device.createCommandEncoder();
   let input = 0;
   for (let step = 0; step < plan.steps; step++) {
     const output = 1 - input;
-    device.queue.writeBuffer(counts[output], 0, new Uint32Array([0]));
+    encoder.clearBuffer(counts[output]);
     const bindGroup = device.createBindGroup({
       layout: computePipeline.getBindGroupLayout(0),
       entries: [
@@ -427,7 +445,6 @@ export async function runPenroseCompute(
         { binding: 4, resource: { buffer: tris[output] } },
       ],
     });
-    const encoder = device.createCommandEncoder();
     const pass = encoder.beginComputePass(timestampQuerySet ? {
       timestampWrites: {
         querySet: timestampQuerySet,
@@ -457,33 +474,36 @@ export async function runPenroseCompute(
     dispatchPass.setBindGroup(0, dispatchBindGroup);
     dispatchPass.dispatchWorkgroups(1);
     dispatchPass.end();
-    device.queue.submit([encoder.finish()]);
     input = output;
   }
   const finalCount = counts[input];
   const finalTris = tris[input];
-  const finalize = encoderFinalize(device, finalizePipeline, finalCount, indirect);
-  device.queue.submit([finalize.finish()]);
+  appendFinalize(encoder, device, finalizePipeline, finalCount, indirect);
+  device.queue.submit([encoder.finish()]);
   const waitStart = performance.now();
   await device.queue.onSubmittedWorkDone();
   const waitMs = performance.now() - waitStart;
-  const readbackStart = performance.now();
-  const copyEncoder = device.createCommandEncoder();
-  copyEncoder.copyBufferToBuffer(finalCount, 0, countReadback, 0, 4);
-  device.queue.submit([copyEncoder.finish()]);
-  try {
-    await countReadback.mapAsync(GPUMapMode.READ);
-  } catch (error) {
-    throw new Error(`Compute count readback failed: ${error instanceof Error ? error.message : String(error)}`);
+  let count = 0;
+  let readbackMs = 0;
+  if (verifyCount) {
+    const readbackStart = performance.now();
+    const copyEncoder = device.createCommandEncoder();
+    copyEncoder.copyBufferToBuffer(finalCount, 0, countReadback, 0, 4);
+    device.queue.submit([copyEncoder.finish()]);
+    try {
+      await countReadback.mapAsync(GPUMapMode.READ);
+    } catch (error) {
+      throw new Error(`Compute count readback failed: ${error instanceof Error ? error.message : String(error)}`);
+    }
+    count = Math.min(
+      MAX_WAVE_TRIANGLES,
+      new Uint32Array(countReadback.getMappedRange().slice(0))[0],
+    );
+    countReadback.unmap();
+    readbackMs = performance.now() - readbackStart;
   }
-  const count = Math.min(
-    MAX_WAVE_TRIANGLES,
-    new Uint32Array(countReadback.getMappedRange().slice(0))[0],
-  );
-  countReadback.unmap();
-  const readbackMs = performance.now() - readbackStart;
   let timestampTicks: bigint | null = null;
-  if (timestampQuerySet && timestampResolve && timestampReadback) {
+  if (verifyCount && timestampQuerySet && timestampResolve && timestampReadback) {
     const resolveEncoder = device.createCommandEncoder();
     resolveEncoder.resolveQuerySet(
       timestampQuerySet, 0, timestampCount, timestampResolve, 0,
@@ -515,6 +535,22 @@ export async function runPenroseCompute(
     format,
     usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
   });
+  let destroyed = false;
+  const destroyResources = () => {
+    if (destroyed) return;
+    destroyed = true;
+    params.destroy();
+    counts.forEach((buffer) => buffer.destroy());
+    tris.forEach((buffer) => buffer.destroy());
+    indirect.destroy();
+    dispatchArgs.forEach((buffer) => buffer.destroy());
+    countReadback.destroy();
+    drawUniforms.destroy();
+    validationTexture.destroy();
+    timestampQuerySet?.destroy();
+    timestampResolve?.destroy();
+    timestampReadback?.destroy();
+  };
 
   return {
     halfTileCount: count,
@@ -532,13 +568,17 @@ export async function runPenroseCompute(
       maxComputeWorkgroupsPerDimension: device.limits.maxComputeWorkgroupsPerDimension,
     },
     capacity: MAX_WAVE_TRIANGLES,
-    async draw({ width, height, panX, panY, zoom, rotation }) {
+    async drawBenchmark({ width, height, panX, panY, zoom, rotation }) {
       const submissionStart = performance.now();
       const theta = rotation * Math.PI / 180;
       device.queue.writeBuffer(drawUniforms, 0, new Float32Array([
         width, height, 0, 0,
-        panX, panY, 0, 0,
+        panX + origin.x, panY + origin.y, 0, 0,
         Math.cos(theta), Math.sin(theta), zoom, 0,
+        1, 0, 1, 0,
+        249 / 255, 250 / 255, 251 / 255, 1,
+        0.73, 0.86, 0.98, 1,
+        0.89, 0.76, 0.98, 1,
       ]));
       const encoder = device.createCommandEncoder();
       const currentTexture = validationTexture;
@@ -580,6 +620,7 @@ export async function runPenroseCompute(
         sampleBuffer.destroy();
         throw new Error(`Indirect draw readback failed: ${error instanceof Error ? error.message : String(error)}`);
       }
+
       const mapped = new Uint8Array(sampleBuffer.getMappedRange());
       let nonBackgroundPixels = 0;
       for (let y = 0; y < sampleHeight; y++) {
@@ -601,29 +642,83 @@ export async function runPenroseCompute(
         nonBackgroundPixels,
       };
     },
-    destroy() {
-      params.destroy();
-      counts.forEach((buffer) => buffer.destroy());
-      tris.forEach((buffer) => buffer.destroy());
-      indirect.destroy();
-      dispatchArgs.forEach((buffer) => buffer.destroy());
-      countReadback.destroy();
-      drawUniforms.destroy();
-      validationTexture.destroy();
-      timestampQuerySet?.destroy();
-      timestampResolve?.destroy();
-      timestampReadback?.destroy();
+    renderer: {
+      draw(options: RenderOptions) {
+        const theta = (options.rotation + (options.motion?.rotate ? options.motion.rotationPhase * 360 : 0)) * Math.PI / 180;
+        const width = canvas.clientWidth || canvas.width;
+        const height = canvas.clientHeight || canvas.height;
+        const grout = hexRgb(options.renderStyle.groutColor);
+        const color0 = cssColorRgb(sceneTileColor(
+          options, { vertices: [], center: { x: 0, y: 0 }, colorIndex: 0 },
+        ));
+        const color1 = cssColorRgb(sceneTileColor(
+          options, { vertices: [], center: { x: 0, y: 0 }, colorIndex: 1 },
+        ));
+        const grid = cssColorRgb(options.renderStyle.gridColor);
+        device.queue.writeBuffer(drawUniforms, 0, new Float32Array([
+          width, height, 0, 0,
+          options.panX + origin.x, options.panY + origin.y, 0, 0,
+          Math.cos(theta), Math.sin(theta), options.zoomLevel, 0,
+          options.renderStyle.gridVisible ? 1 : 0,
+          options.renderStyle.groutWidth,
+          options.renderStyle.gridWidth,
+          0,
+          grid[0], grid[1], grid[2], 1,
+          color0[0], color0[1], color0[2], 1,
+          color1[0], color1[1], color1[2], 1,
+        ]));
+        const encoder = device.createCommandEncoder();
+        const attachments: GPURenderPassColorAttachment[] = [{
+          view: context.getCurrentTexture().createView(),
+          clearValue: { r: grout[0], g: grout[1], b: grout[2], a: 1 },
+          loadOp: 'clear',
+          storeOp: 'store',
+        }];
+        const pass = encoder.beginRenderPass({ colorAttachments: attachments });
+        pass.setPipeline(drawPipeline);
+        pass.setBindGroup(0, drawBindGroup);
+        pass.drawIndirect(indirect, 0);
+        pass.end();
+        device.queue.submit([encoder.finish()]);
+      },
+      updateScene: () => { throw new Error('Penrose compute scenes must be regenerated.'); },
+      subscribeFailure: () => () => undefined,
+      capture: async () => null,
+      flush: async () => { await device.queue.onSubmittedWorkDone(); },
+      destroy: destroyResources,
+      failure: () => null,
     },
+    destroy: destroyResources,
   };
 }
 
-function encoderFinalize(
+function hexRgb(color: string): [number, number, number] {
+  return [1, 3, 5].map((offset) => parseInt(color.slice(offset, offset + 2), 16) / 255) as [number, number, number];
+}
+
+function cssColorRgb(color: string): [number, number, number] {
+  if (color.startsWith('#')) return hexRgb(color);
+  const match = /^hsl\(([-.\d]+),\s*([.\d]+)%,\s*([.\d]+)%\)$/.exec(color);
+  if (!match) throw new Error(`Unsupported GPU tile color: ${color}`);
+  const h = ((Number(match[1]) % 360) + 360) % 360 / 360;
+  const s = Number(match[2]) / 100;
+  const l = Number(match[3]) / 100;
+  const chroma = (1 - Math.abs(2 * l - 1)) * s;
+  const x = chroma * (1 - Math.abs((h * 6) % 2 - 1));
+  const m = l - chroma / 2;
+  const channels = h < 1 / 6 ? [chroma, x, 0] : h < 2 / 6 ? [x, chroma, 0]
+    : h < 3 / 6 ? [0, chroma, x] : h < 4 / 6 ? [0, x, chroma]
+    : h < 5 / 6 ? [x, 0, chroma] : [chroma, 0, x];
+  return channels.map((channel) => channel + m) as [number, number, number];
+}
+
+function appendFinalize(
+  encoder: GPUCommandEncoder,
   device: GPUDevice,
   pipeline: GPUComputePipeline,
   count: GPUBuffer,
   indirect: GPUBuffer,
-): GPUCommandEncoder {
-  const encoder = device.createCommandEncoder();
+): void {
   const bindGroup = device.createBindGroup({
     layout: pipeline.getBindGroupLayout(0),
     entries: [
@@ -636,5 +731,4 @@ function encoderFinalize(
   pass.setBindGroup(0, bindGroup);
   pass.dispatchWorkgroups(1);
   pass.end();
-  return encoder;
 }
