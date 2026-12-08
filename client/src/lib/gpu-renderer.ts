@@ -369,6 +369,9 @@ export function createWebGl2Renderer(
       }
       gl.bindVertexArray(null);
       if (capture) {
+        // Read the physical backing store, which differs from the CSS size at fractional scales.
+        const width = canvas.width;
+        const height = canvas.height;
         const source = new Uint8Array(width * height * 4);
         gl.readPixels(0, 0, width, height, gl.RGBA, gl.UNSIGNED_BYTE, source);
         capturedPixels = new Uint8ClampedArray(source);
@@ -729,6 +732,8 @@ export async function createWebGpuRenderer(
       }
       pass.end();
       if (capture) {
+        const width = canvas.width;
+        const height = canvas.height;
         const bytesPerRow = Math.ceil((width * 4) / 256) * 256;
         const readback = device.createBuffer({
           size: bytesPerRow * height,

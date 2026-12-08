@@ -15,6 +15,7 @@
     "test:watch": "vitest",
     "test:e2e": "node e2e/visual-check.mjs",
     "test:gpu-grid": "node e2e/gpu-grid.mjs",
+    "test:gpu-parity": "node e2e/gpu-parity.mjs",
     "test:worker": "node e2e/wallpaper-api.mjs",
     "inspect": "node scripts/inspect-tiling.mjs"
   },
