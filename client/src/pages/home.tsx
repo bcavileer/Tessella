@@ -525,9 +525,9 @@ export default function Home() {
               <dd className="break-words font-mono text-xs">{canvasState.rendererDetail ?? 'Canvas 2D'}</dd>
               <dt className="text-gray-500">Smoothing</dt>
               <dd>
-                {canvasState.renderer === 'canvas' || canvasState.renderer === 'webgl2'
-                  ? 'on'
-                  : 'off'}
+                {canvasState.renderer === 'webgpu'
+                  ? '4× MSAA (standard renderer); compute renderer: off'
+                  : canvasState.renderer === 'webgl2' ? 'requested' : 'on'}
               </dd>
               {canvasState.rendererFallback && (
                 <>

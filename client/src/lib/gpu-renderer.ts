@@ -4,6 +4,7 @@ import { Point } from '@/types/tiling';
 
 const VERTEX_FLOATS = 9;
 const VERTEX_BYTES = VERTEX_FLOATS * 4;
+const WEBGPU_SAMPLE_COUNT = 4;
 
 export interface GpuRenderer {
   draw(options: RenderOptions, capture?: boolean): void;
@@ -147,12 +148,13 @@ export function packScene(scene: SceneGeometry[], options: RenderOptions): Packe
           x: -(b.y - a.y) / length,
           y: (b.x - a.x) / length,
         };
-        writeVertex(lines, a, gridHsl, 0, 1, normal);
-        writeVertex(lines, b, gridHsl, 0, 1, normal);
-        writeVertex(lines, b, gridHsl, 0, 1, { x: -normal.x, y: -normal.y });
-        writeVertex(lines, a, gridHsl, 0, 1, normal);
-        writeVertex(lines, b, gridHsl, 0, 1, { x: -normal.x, y: -normal.y });
-        writeVertex(lines, a, gridHsl, 0, 1, { x: -normal.x, y: -normal.y });
+        // Grid quads interpolate the signed edge distance for coverage blending.
+        writeVertex(lines, a, gridHsl, 1, 1, normal);
+        writeVertex(lines, b, gridHsl, 1, 1, normal);
+        writeVertex(lines, b, gridHsl, -1, 1, { x: -normal.x, y: -normal.y });
+        writeVertex(lines, a, gridHsl, 1, 1, normal);
+        writeVertex(lines, b, gridHsl, -1, 1, { x: -normal.x, y: -normal.y });
+        writeVertex(lines, a, gridHsl, -1, 1, { x: -normal.x, y: -normal.y });
       }
     }
   }
@@ -166,11 +168,13 @@ export function packScene(scene: SceneGeometry[], options: RenderOptions): Packe
   };
 }
 
-export function gpuUniforms(options: RenderOptions, width: number, height: number): Float32Array {
+export function gpuUniforms(
+  options: RenderOptions, width: number, height: number, pixelRatio = 1,
+): Float32Array {
   const theta = (options.rotation + (options.motion?.rotate ? options.motion.rotationPhase * 360 : 0)) * Math.PI / 180;
   const colorMode = options.motion?.colors === 'staggered' ? 2 : options.motion?.colors === 'sync' ? 1 : 0;
   return new Float32Array([
-    width, height, 0, 0,
+    width, height, pixelRatio, 0,
     options.panX, options.panY, 0, 0,
     Math.cos(theta), Math.sin(theta), options.zoomLevel, options.motion?.colorPhase ?? 0,
     colorMode, options.renderStyle.gridVisible ? 1 : 0, options.renderStyle.gridWidth, 0,
@@ -197,7 +201,7 @@ out float primitiveKind;
 void main() {
   vec2 worldPosition = position;
   if (kind > 0.5) {
-    worldPosition += edgeNormal * (modes.z / (2.0 * transformData.z));
+    worldPosition += edgeNormal * ((modes.z * 0.5 + 1.0 / view.z) / transformData.z);
   }
   vec2 local = (worldPosition + camera.xy - view.xy * 0.5) * transformData.z;
   vec2 rotated = vec2(
@@ -236,11 +240,16 @@ in float tileOffset;
 in float primitiveKind;
 uniform vec4 transformData;
 uniform vec4 modes;
+uniform vec4 view;
 out vec4 outputColor;
 ${COLOR_FUNCTION_GLSL}
 void main() {
+  float lineDistance = tileOffset * (modes.z * 0.5 + 1.0 / view.z);
+  float pixelWidth = max(fwidth(lineDistance), 0.00001);
   if (primitiveKind > 0.5) {
-    outputColor = vec4(hslToRgb(tileHsl), 1.0);
+    float coverage = clamp((modes.z * 0.5 - lineDistance) / pixelWidth + 0.5, 0.0, 1.0)
+      - clamp((-modes.z * 0.5 - lineDistance) / pixelWidth + 0.5, 0.0, 1.0);
+    outputColor = vec4(hslToRgb(tileHsl), coverage);
     return;
   }
   float hue = tileHsl.x;
@@ -326,6 +335,8 @@ export function createWebGl2Renderer(
     modes: gl.getUniformLocation(program, 'modes'),
   };
   gl.viewport(0, 0, canvas.width, canvas.height);
+  gl.enable(gl.BLEND);
+  gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
   let capturedPixels: Uint8ClampedArray | null = null;
   let geometry = packed;
   let destroyed = false;
@@ -342,7 +353,7 @@ export function createWebGl2Renderer(
     environment: activeEnvironment,
     draw(options, capture = false) {
       if (destroyed) throw new Error('The WebGL2 renderer has been destroyed.');
-      const uniforms = gpuUniforms(options, width, height);
+      const uniforms = gpuUniforms(options, width, height, Math.min(canvas.width / width, canvas.height / height));
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.useProgram(program);
       gl.bindVertexArray(vertexArray);
@@ -430,7 +441,7 @@ struct VertexOutput {
 @vertex fn vertexMain(input: VertexInput) -> VertexOutput {
   var worldPosition = input.position;
   if (input.kind > 0.5) {
-    worldPosition += input.edgeNormal * (uniforms.modes.z / (2.0 * uniforms.transform.z));
+    worldPosition += input.edgeNormal * ((uniforms.modes.z * 0.5 + 1.0 / uniforms.view.z) / uniforms.transform.z);
   }
   let local = (worldPosition + uniforms.camera.xy - uniforms.view.xy * 0.5) * uniforms.transform.z;
   let rotated = vec2f(
@@ -471,8 +482,12 @@ fn hslToRgb(hsl: vec3f) -> vec3f {
   return rgb + vec3f(hsl.z - chroma * 0.5);
 }
 @fragment fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
+  let lineDistance = input.colorOffset * (uniforms.modes.z * 0.5 + 1.0 / uniforms.view.z);
+  let pixelWidth = max(fwidth(lineDistance), 0.00001);
   if (input.kind > 0.5) {
-    return vec4f(hslToRgb(input.hsl), 1.0);
+    let coverage = clamp((uniforms.modes.z * 0.5 - lineDistance) / pixelWidth + 0.5, 0.0, 1.0)
+      - clamp((-uniforms.modes.z * 0.5 - lineDistance) / pixelWidth + 0.5, 0.0, 1.0);
+    return vec4f(hslToRgb(input.hsl), coverage);
   }
   var hue = input.hsl.x;
   if (uniforms.modes.x > 0.5) {
@@ -563,6 +578,13 @@ function sharedWebGpuPipeline(
         { shaderLocation: 4, offset: 28, format: 'float32x2' },
       ] as GPUVertexAttribute[],
     };
+    const colorTarget: GPUColorTargetState = {
+      format,
+      blend: {
+        color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
+        alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+      },
+    };
     return device.createRenderPipelineAsync({
       layout: 'auto',
       vertex: {
@@ -570,8 +592,9 @@ function sharedWebGpuPipeline(
         entryPoint: 'vertexMain',
         buffers: [vertexLayout],
       },
-      fragment: { module, entryPoint: 'fragmentMain', targets: [{ format }] },
+      fragment: { module, entryPoint: 'fragmentMain', targets: [colorTarget] },
       primitive: { topology: 'triangle-list' },
+      multisample: { count: WEBGPU_SAMPLE_COUNT },
     });
   })().catch((error) => {
     pipelines?.delete(format);
@@ -653,6 +676,7 @@ export async function createWebGpuRenderer(
     layout: pipeline.getBindGroupLayout(0),
     entries: [{ binding: 0, resource: { buffer: uniformBuffer } }],
   });
+  let multisampleTexture: GPUTexture | null = null;
   let capturePromise: Promise<Uint8ClampedArray> | null = null;
   let destroyed = false;
   let geometry = packed;
@@ -669,15 +693,29 @@ export async function createWebGpuRenderer(
     environment,
     draw(options, capture = false) {
       if (destroyed) throw new Error('The WebGPU renderer has been destroyed.');
-      device.queue.writeBuffer(uniformBuffer, 0, gpuUniforms(options, width, height));
+      device.queue.writeBuffer(uniformBuffer, 0, gpuUniforms(
+        options, width, height, Math.min(canvas.width / width, canvas.height / height),
+      ));
       const encoder = device.createCommandEncoder();
       const currentTexture = context.getCurrentTexture();
+      if (!multisampleTexture ||
+          multisampleTexture.width !== currentTexture.width ||
+          multisampleTexture.height !== currentTexture.height) {
+        multisampleTexture?.destroy();
+        multisampleTexture = device.createTexture({
+          size: { width: currentTexture.width, height: currentTexture.height },
+          format,
+          sampleCount: WEBGPU_SAMPLE_COUNT,
+          usage: GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+      }
       const grout = hexRgb(options.renderStyle.groutColor);
       const colorAttachments: GPURenderPassColorAttachment[] = [{
-        view: currentTexture.createView(),
+        view: multisampleTexture.createView(),
+        resolveTarget: currentTexture.createView(),
         clearValue: { r: grout[0], g: grout[1], b: grout[2], a: 1 },
         loadOp: 'clear',
-        storeOp: 'store',
+        storeOp: 'discard',
       }];
       const pass = encoder.beginRenderPass({
         colorAttachments,
@@ -761,6 +799,7 @@ export async function createWebGpuRenderer(
       destroyed = true;
       unsubscribeFailures();
       failureListeners.clear();
+      multisampleTexture?.destroy();
       void device.queue.onSubmittedWorkDone().then(
         () => {
           vertexBuffer.destroy();

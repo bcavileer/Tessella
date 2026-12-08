@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { frameStatistics, pixelDifference } from '@/lib/gpu-benchmark';
-import { gpuUniforms, packScene, triangulatePolygon } from '@/lib/gpu-renderer';
+import { createWebGpuRenderer, gpuUniforms, packScene, triangulatePolygon } from '@/lib/gpu-renderer';
 import { polygonArea } from '@/lib/tilings/geometry';
 import { INITIAL_STATE } from '@/lib/permalink';
 
@@ -75,5 +75,82 @@ describe('GPU benchmark statistics', () => {
       100,
       100,
     )[14]).toBe(3.5);
+  });
+
+  it('resolves WebGPU multisampling for capture and recreates its attachment on resize', async () => {
+    const renderPass = {
+      setPipeline: vi.fn(), setBindGroup: vi.fn(), setVertexBuffer: vi.fn(),
+      draw: vi.fn(), end: vi.fn(),
+    };
+    const encoder = {
+      beginRenderPass: vi.fn(() => renderPass),
+      copyTextureToBuffer: vi.fn(),
+      finish: vi.fn(() => ({})),
+    };
+    const textures: { width: number; height: number; createView: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }[] = [];
+    const device = {
+      lost: new Promise(() => {}),
+      addEventListener: vi.fn(),
+      queue: { writeBuffer: vi.fn(), submit: vi.fn(), onSubmittedWorkDone: vi.fn(async () => {}) },
+      createShaderModule: vi.fn(() => ({ getCompilationInfo: async () => ({ messages: [] }) })),
+      createRenderPipelineAsync: vi.fn(async () => ({ getBindGroupLayout: () => ({}) })),
+      createBuffer: vi.fn(({ size }: { size: number }) => ({
+        size, destroy: vi.fn(), mapAsync: vi.fn(async () => {}),
+        getMappedRange: () => new ArrayBuffer(size), unmap: vi.fn(),
+      })),
+      createBindGroup: vi.fn(() => ({})),
+      createCommandEncoder: vi.fn(() => encoder),
+      createTexture: vi.fn(({ size }: { size: { width: number; height: number } }) => {
+        const texture = { ...size, createView: vi.fn(() => ({})), destroy: vi.fn() };
+        textures.push(texture);
+        return texture;
+      }),
+    };
+    const adapter = {
+      info: {}, features: new Set(), requestDevice: async () => device,
+    };
+    const swapTexture = { width: 100, height: 100, createView: vi.fn(() => ({})) };
+    const context = { configure: vi.fn(), getCurrentTexture: vi.fn(() => swapTexture) };
+    const canvas: HTMLCanvasElement = Object.assign(Object.create(null), {
+      width: 100, height: 100, getContext: vi.fn(() => context),
+    });
+    vi.stubGlobal('navigator', { gpu: {
+      requestAdapter: async () => adapter, getPreferredCanvasFormat: () => 'rgba8unorm',
+    } });
+    vi.stubGlobal('GPUTextureUsage', { RENDER_ATTACHMENT: 16, COPY_SRC: 1 });
+    vi.stubGlobal('GPUBufferUsage', { VERTEX: 1, COPY_DST: 2, UNIFORM: 4, MAP_READ: 8 });
+    vi.stubGlobal('GPUMapMode', { READ: 1 });
+    try {
+      const renderer = await createWebGpuRenderer(canvas, {
+        vertices: new Float32Array(9), triangleVertexCount: 0, lineVertexStart: 0, lineVertexCount: 0,
+      }, 100, 100, [], true, true);
+      expect(device.createRenderPipelineAsync).toHaveBeenCalledWith(
+        expect.objectContaining({ multisample: { count: 4 } }),
+      );
+      renderer.draw(INITIAL_STATE, true);
+      await renderer.capture();
+      expect(device.createTexture).toHaveBeenCalledWith(expect.objectContaining({
+        size: { width: 100, height: 100 }, sampleCount: 4,
+      }));
+      expect(encoder.beginRenderPass).toHaveBeenCalledWith(expect.objectContaining({
+        colorAttachments: [expect.objectContaining({ resolveTarget: expect.anything() })],
+      }));
+      expect(encoder.copyTextureToBuffer).toHaveBeenCalledWith(
+        { texture: swapTexture }, expect.anything(), { width: 100, height: 100 },
+      );
+      renderer.draw(INITIAL_STATE);
+      expect(device.createTexture).toHaveBeenCalledTimes(1);
+      swapTexture.width = 180;
+      swapTexture.height = 180;
+      renderer.draw(INITIAL_STATE);
+      expect(textures[0].destroy).toHaveBeenCalledOnce();
+      expect(device.createTexture).toHaveBeenLastCalledWith(expect.objectContaining({
+        size: { width: 180, height: 180 }, sampleCount: 4,
+      }));
+      renderer.destroy();
+      expect(textures[1].destroy).toHaveBeenCalledOnce();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
