@@ -311,7 +311,7 @@ export class InteractiveGpuRuntime {
             plan, penroseVariant, source, this.forced === 'webgpu', false,
           );
           renderer = computeResult.renderer;
-          computeTileCount = Math.ceil(computeResult.halfTileCount / 2);
+          computeTileCount = -1;
         } else {
           const cpu = prepareCpuGeometry();
           renderer = kind === 'webgpu'

@@ -160,10 +160,21 @@ export default function Home() {
     updateTilingState({ currentTiling: tiling });
   };
 
-  const handleCanvasStateChange = (newCanvasState: CanvasState, newMousePos: { x: number; y: number }) => {
-    setCanvasState(newCanvasState);
-    setMousePos(newMousePos);
-  };
+  const handleCanvasStateChange = useCallback((
+    newCanvasState: CanvasState,
+    newMousePos: { x: number; y: number },
+  ) => {
+    setCanvasState((previous) =>
+      JSON.stringify(previous) === JSON.stringify(newCanvasState)
+        ? previous
+        : newCanvasState
+    );
+    setMousePos((previous) =>
+      previous.x === newMousePos.x && previous.y === newMousePos.y
+        ? previous
+        : newMousePos
+    );
+  }, []);
 
   const handleFullscreen = useCallback(async () => {
     setFullscreenError(null);

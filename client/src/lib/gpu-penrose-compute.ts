@@ -1,6 +1,6 @@
 import { Bounds } from '@/lib/tilings/geometry';
 import { PenroseSubdivisionPlan, Tri } from '@/lib/tilings/penrose';
-import { GpuRenderer } from '@/lib/gpu-renderer';
+import { GpuRenderer, subscribeToWebGpuFailures } from '@/lib/gpu-renderer';
 import { RenderOptions, sceneTileColor } from '@/lib/tiling-algorithms';
 
 const TRI_BYTES = 28;
@@ -221,22 +221,44 @@ struct DrawUniforms {
   grout: vec4f,
   colors0: vec4f,
   colors1: vec4f,
+  palette: array<vec4f, 8>,
+  colorConfig: vec4f,
+  paletteConfig: vec4f,
 };
 struct VertexOut {
   @builtin(position) position: vec4f,
   @location(0) bary: vec3f,
   @location(1) @interpolate(flat) kind: u32,
+  @location(2) @interpolate(flat) colorOffset: f32,
+  @location(3) @interpolate(flat) center: vec2f,
+  @location(4) @interpolate(flat) hash: u32,
 };
 @group(0) @binding(0) var<storage, read> tris: array<HalfTri>;
 @group(0) @binding(1) var<uniform> uniforms: DrawUniforms;
+fn jsImul(a: u32, b: u32) -> u32 {
+  return a * b;
+}
+fn positionHash(p: vec2f) -> u32 {
+  let qx = bitcast<u32>(i32(round(round(p.x * 10000.0) / 10000.0 * 2.0)));
+  let qy = bitcast<u32>(i32(round(round(p.y * 10000.0) / 10000.0 * 2.0)));
+  var h = jsImul(qx, 73856093u) ^ jsImul(qy, 19349663u);
+  h = jsImul(h ^ (h >> 13u), 0x5bd1e995u);
+  return h ^ (h >> 15u);
+}
 @vertex fn vertexMain(@builtin(vertex_index) vertex: u32) -> VertexOut {
   let t = tris[vertex / 3u];
   let corner = vertex % 3u;
   var p = vec2f(t.ax, t.ay);
   if (corner == 1u) { p = vec2f(t.bx, t.by); }
   if (corner == 2u) { p = vec2f(t.cx, t.cy); }
-  if (corner == 0u && uniforms.style.y > 0.0) {
-    p = mix(p, vec2f(t.bx + t.cx, t.by + t.cy) * 0.5, uniforms.style.y);
+  let b = vec2f(t.bx, t.by);
+  let c = vec2f(t.cx, t.cy);
+  let seam = c - b;
+  let projection = b + seam * dot(vec2f(t.ax, t.ay) - b, seam) / max(dot(seam, seam), 0.000001);
+  let reflected = projection * 2.0 - vec2f(t.ax, t.ay);
+  let center = (vec2f(t.ax, t.ay) + b + c + reflected) * 0.25;
+  if (uniforms.style.w < 0.5 && uniforms.style.y > 0.0) {
+    p = mix(p, center, uniforms.style.y);
   }
   let local = (p + uniforms.camera.xy - uniforms.view.xy * 0.5) * uniforms.transform.z;
   let rotated = vec2f(
@@ -253,23 +275,98 @@ struct VertexOut {
   );
   out.bary = vec3f(f32(corner == 0u), f32(corner == 1u), f32(corner == 2u));
   out.kind = t.kind;
+  let worldCenter = center + uniforms.camera.zw;
+  let hash = positionHash(worldCenter);
+  out.hash = hash;
+  out.colorOffset = f32(hash) / 4294967295.0;
+  out.center = worldCenter;
   return out;
+}
+fn rgbToHsl(rgb: vec3f) -> vec3f {
+  let maxC = max(max(rgb.x, rgb.y), rgb.z);
+  let minC = min(min(rgb.x, rgb.y), rgb.z);
+  let delta = maxC - minC;
+  let lightness = (maxC + minC) * 0.5;
+  if (delta == 0.0) {
+    return vec3f(0.0, 0.0, lightness);
+  }
+  let saturation = delta / (1.0 - abs(2.0 * lightness - 1.0));
+  var hue = 0.0;
+  if (maxC == rgb.x) {
+    hue = (rgb.y - rgb.z) / delta / 6.0;
+  } else if (maxC == rgb.y) {
+    hue = ((rgb.z - rgb.x) / delta + 2.0) / 6.0;
+  } else {
+    hue = ((rgb.x - rgb.y) / delta + 4.0) / 6.0;
+  }
+  return vec3f(fract(hue), saturation, lightness);
+}
+fn hslToRgb(hsl: vec3f) -> vec3f {
+  let hue = fract(hsl.x);
+  let chroma = (1.0 - abs(2.0 * hsl.z - 1.0)) * hsl.y;
+  let x = chroma * (1.0 - abs(hue * 6.0 % 2.0 - 1.0));
+  var rgb: vec3f;
+  if (hue < 1.0 / 6.0) { rgb = vec3f(chroma, x, 0.0); }
+  else if (hue < 2.0 / 6.0) { rgb = vec3f(x, chroma, 0.0); }
+  else if (hue < 3.0 / 6.0) { rgb = vec3f(0.0, chroma, x); }
+  else if (hue < 4.0 / 6.0) { rgb = vec3f(0.0, x, chroma); }
+  else if (hue < 5.0 / 6.0) { rgb = vec3f(x, 0.0, chroma); }
+  else { rgb = vec3f(chroma, 0.0, x); }
+  return rgb + vec3f(hsl.z - chroma * 0.5);
+}
+fn paletteIndex(value: f32, count: u32) -> u32 {
+  return min(u32(floor(fract(value) * f32(count))), count - 1u);
+}
+fn baseTileColor(input: VertexOut) -> vec3f {
+  var rgb = select(uniforms.colors1, uniforms.colors0, input.kind == 0u).rgb;
+  if (uniforms.paletteConfig.x > 0.5) {
+    let count = max(2u, u32(uniforms.paletteConfig.w));
+    let mapping = uniforms.colorConfig.x;
+    var position = input.colorOffset;
+    if (mapping < 0.5) {
+      position = select(0.0, 1.0 / max(1.0, f32(count - 1u)), input.kind == 1u);
+    } else if (mapping > 1.5) {
+      let angle = uniforms.colorConfig.w;
+      position = fract(
+        (input.center.x * cos(angle) + input.center.y * sin(angle)) /
+        max(0.0001, uniforms.paletteConfig.z)
+      );
+    }
+    let gradient = uniforms.paletteConfig.y > 0.5;
+    if (gradient) {
+      let segment = position * f32(count - 1u);
+      let left = min(u32(floor(segment)), count - 2u);
+      rgb = mix(uniforms.palette[left].rgb, uniforms.palette[left + 1u].rgb, fract(segment));
+    } else {
+      if (mapping > 0.5 && mapping < 1.5) {
+        rgb = uniforms.palette[input.hash % count].rgb;
+      } else {
+        rgb = uniforms.palette[paletteIndex(position, count)].rgb;
+      }
+    }
+  }
+  return rgb;
 }
 @fragment fn fragmentMain(input: VertexOut) -> @location(0) vec4f {
   let edge = min(
     input.bary.y / max(fwidth(input.bary.y), 0.00001),
     input.bary.z / max(fwidth(input.bary.z), 0.00001),
   );
-  if (uniforms.style.x > 0.0 && edge < uniforms.style.z) {
-    if (uniforms.grout.w == 0.0) {
-      return vec4f(0.25, 0.29, 0.38, 1.0);
+  if (uniforms.style.w > 0.5) {
+    if (edge >= uniforms.style.z) {
+      discard;
     }
     return uniforms.grout;
   }
-  if (input.kind == 0u) {
-    return uniforms.colors0;
+  var hsl = rgbToHsl(baseTileColor(input));
+  if (uniforms.colorConfig.y > 0.5) {
+    let staggered = select(0.0, input.colorOffset, uniforms.colorConfig.y > 1.5);
+    hsl.x = fract(hsl.x + uniforms.colorConfig.z + staggered);
+    if (hsl.y == 0.0) {
+      hsl.z = clamp(hsl.z + 0.2 * sin(hsl.x * 6.283185307), 0.0, 1.0);
+    }
   }
-  return uniforms.colors1;
+  return vec4f(hslToRgb(hsl), 1.0);
 }
 `;
 
@@ -397,7 +494,7 @@ export async function runPenroseCompute(
   } = await pipelinesFor(device, format);
   const pipelineMs = performance.now() - pipelineStart;
   const drawUniforms = device.createBuffer({
-    size: 112,
+    size: 272,
     usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST,
   });
   const timestampQuerySupported =
@@ -536,9 +633,18 @@ export async function runPenroseCompute(
     usage: GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC,
   });
   let destroyed = false;
+  let failureMessage: string | null = null;
+  const failureListeners = new Set<(message: string) => void>();
+  const unsubscribeFailures = subscribeToWebGpuFailures(device, (message) => {
+    if (destroyed) return;
+    failureMessage = message;
+    failureListeners.forEach((listener) => listener(message));
+  });
   const destroyResources = () => {
     if (destroyed) return;
     destroyed = true;
+    unsubscribeFailures();
+    failureListeners.clear();
     params.destroy();
     counts.forEach((buffer) => buffer.destroy());
     tris.forEach((buffer) => buffer.destroy());
@@ -571,15 +677,19 @@ export async function runPenroseCompute(
     async drawBenchmark({ width, height, panX, panY, zoom, rotation }) {
       const submissionStart = performance.now();
       const theta = rotation * Math.PI / 180;
-      device.queue.writeBuffer(drawUniforms, 0, new Float32Array([
+      const uniformData = new Float32Array([
         width, height, 0, 0,
-        panX + origin.x, panY + origin.y, 0, 0,
+        panX + origin.x, panY + origin.y, origin.x, origin.y,
         Math.cos(theta), Math.sin(theta), zoom, 0,
         1, 0, 1, 0,
         249 / 255, 250 / 255, 251 / 255, 1,
         0.73, 0.86, 0.98, 1,
         0.89, 0.76, 0.98, 1,
-      ]));
+        ...Array(32).fill(0),
+        1, 0, 0, 2,
+        0, 0, 1, 2,
+      ]);
+      device.queue.writeBuffer(drawUniforms, 0, uniformData);
       const encoder = device.createCommandEncoder();
       const currentTexture = validationTexture;
       const attachments: GPURenderPassColorAttachment[] = [{
@@ -648,16 +758,25 @@ export async function runPenroseCompute(
         const width = canvas.clientWidth || canvas.width;
         const height = canvas.clientHeight || canvas.height;
         const grout = hexRgb(options.renderStyle.groutColor);
-        const color0 = cssColorRgb(sceneTileColor(
-          options, { vertices: [], center: { x: 0, y: 0 }, colorIndex: 0 },
+        const baseOptions = options.motion
+          ? { ...options, motion: { ...options.motion, colors: 'off' as const, colorPhase: 0 } }
+          : options;
+        const palette = options.colorScheme === 'custom' ? options.customPalette : null;
+        const color0 = cssColorRgb(palette ? '#000000' : sceneTileColor(
+          baseOptions, { vertices: [], center: { x: 0, y: 0 }, colorIndex: 0 },
         ));
-        const color1 = cssColorRgb(sceneTileColor(
-          options, { vertices: [], center: { x: 0, y: 0 }, colorIndex: 1 },
+        const color1 = cssColorRgb(palette ? '#000000' : sceneTileColor(
+          baseOptions, { vertices: [], center: { x: 0, y: 0 }, colorIndex: 1 },
         ));
         const grid = cssColorRgb(options.renderStyle.gridColor);
-        device.queue.writeBuffer(drawUniforms, 0, new Float32Array([
+        const paletteColors = palette?.colors.slice(0, 8).map(cssColorRgb) ?? [];
+        while (paletteColors.length < 8) paletteColors.push([0, 0, 0]);
+        const colorMode = options.motion?.colors === 'staggered' ? 2
+          : options.motion?.colors === 'sync' ? 1 : 0;
+        const mapping = palette?.mapping === 'tile' ? 1 : palette?.mapping === 'spatial' ? 2 : 0;
+        const uniformData = new Float32Array([
           width, height, 0, 0,
-          options.panX + origin.x, options.panY + origin.y, 0, 0,
+          options.panX + origin.x, options.panY + origin.y, origin.x, origin.y,
           Math.cos(theta), Math.sin(theta), options.zoomLevel, 0,
           options.renderStyle.gridVisible ? 1 : 0,
           options.renderStyle.groutWidth,
@@ -666,27 +785,49 @@ export async function runPenroseCompute(
           grid[0], grid[1], grid[2], 1,
           color0[0], color0[1], color0[2], 1,
           color1[0], color1[1], color1[2], 1,
-        ]));
-        const encoder = device.createCommandEncoder();
-        const attachments: GPURenderPassColorAttachment[] = [{
-          view: context.getCurrentTexture().createView(),
-          clearValue: { r: grout[0], g: grout[1], b: grout[2], a: 1 },
-          loadOp: 'clear',
-          storeOp: 'store',
-        }];
-        const pass = encoder.beginRenderPass({ colorAttachments: attachments });
-        pass.setPipeline(drawPipeline);
-        pass.setBindGroup(0, drawBindGroup);
-        pass.drawIndirect(indirect, 0);
-        pass.end();
-        device.queue.submit([encoder.finish()]);
+          ...paletteColors.flatMap((color) => [color[0], color[1], color[2], 1]),
+          mapping,
+          colorMode,
+          options.motion?.colorPhase ?? 0,
+          (palette?.angle ?? 0) * Math.PI / 180,
+          palette ? 1 : 0,
+          palette?.style === 'gradient' ? 1 : 0,
+          options.tileSize * (palette?.scale ?? 1),
+          palette?.colors.length ?? 2,
+        ]);
+        uniformData[15] = 0;
+        device.queue.writeBuffer(drawUniforms, 0, uniformData);
+        const drawPass = (gridPass: boolean) => {
+          if (gridPass) {
+            uniformData[15] = 1;
+            device.queue.writeBuffer(drawUniforms, 0, uniformData);
+          }
+          const encoder = device.createCommandEncoder();
+          const attachments: GPURenderPassColorAttachment[] = [{
+            view: context.getCurrentTexture().createView(),
+            clearValue: { r: grout[0], g: grout[1], b: grout[2], a: 1 },
+            loadOp: gridPass ? 'load' : 'clear',
+            storeOp: 'store',
+          }];
+          const pass = encoder.beginRenderPass({ colorAttachments: attachments });
+          pass.setPipeline(drawPipeline);
+          pass.setBindGroup(0, drawBindGroup);
+          pass.drawIndirect(indirect, 0);
+          pass.end();
+          device.queue.submit([encoder.finish()]);
+        };
+        drawPass(false);
+        if (options.renderStyle.gridVisible) drawPass(true);
       },
       updateScene: () => { throw new Error('Penrose compute scenes must be regenerated.'); },
-      subscribeFailure: () => () => undefined,
+      subscribeFailure: (listener) => {
+        failureListeners.add(listener);
+        return () => failureListeners.delete(listener);
+      },
       capture: async () => null,
       flush: async () => { await device.queue.onSubmittedWorkDone(); },
       destroy: destroyResources,
-      failure: () => null,
+      failure: () => failureMessage,
     },
     destroy: destroyResources,
   };

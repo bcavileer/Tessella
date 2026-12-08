@@ -586,7 +586,7 @@ export async function warmWebGpuRenderer(allowFallbackAdapter = true): Promise<v
   await sharedWebGpuPipeline(device, navigator.gpu.getPreferredCanvasFormat());
 }
 
-function subscribeToWebGpuFailures(
+export function subscribeToWebGpuFailures(
   device: GPUDevice,
   listener: (message: string) => void,
 ): () => void {
