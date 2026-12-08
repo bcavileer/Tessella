@@ -9,7 +9,7 @@ import { PWAInstallPrompt } from '@/components/pwa-install-prompt';
 import { TilingState, TilingType, CanvasState, MotionSettings, AnimationPhases } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Info, MousePointer, Maximize, Menu, X } from 'lucide-react';
+import { Info, MousePointer, Menu, X } from 'lucide-react';
 import tessellationBg from '@assets/tessella_header.webp';
 import tessellaLogo from '@assets/android-icon-96x96.png';
 import { getTiling } from '@/lib/tilings';
@@ -486,6 +486,7 @@ export default function Home() {
               isFullscreen={isFullscreen}
               fullscreenError={fullscreenError}
               onToggleFullscreen={handleFullscreen}
+              fullscreenButtonRef={fullscreenButtonRef}
             />
           </div>
         </main>
@@ -611,17 +612,6 @@ export default function Home() {
               onClick={() => setRendererDetailsOpen((open) => !open)}
             >
               <Info className="h-4 w-4" />
-            </Button>
-            <Button
-              ref={fullscreenButtonRef}
-              variant="ghost"
-              size="sm"
-              onClick={handleFullscreen}
-              className="fullscreen-btn ml-2 text-primary hover:text-primary-dark flex-shrink-0"
-              title="Toggle Fullscreen"
-              aria-label="Toggle Fullscreen"
-            >
-              <Maximize className="h-4 w-4" />
             </Button>
           </div>
         </div>

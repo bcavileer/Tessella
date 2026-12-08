@@ -294,6 +294,14 @@ async function main() {
     await page.waitForTimeout(600);
     check(!(await page.locator('aside').evaluate((sidebar) => sidebar.inert)), 'shown sidebar controls are available again');
     check(await canvasFitsContainer(page), 'canvas fits again when the sidebar is shown');
+    const viewControls = page.getByRole('group', { name: 'View controls' });
+    const viewLabels = await viewControls.locator('button').evaluateAll((buttons) =>
+      buttons.map((button) => button.getAttribute('aria-label')));
+    check(JSON.stringify(viewLabels) === JSON.stringify(['Zoom Out', 'Zoom In', 'Fit to Screen', 'Toggle Fullscreen']),
+      'view controls group zoom, fit and fullscreen in order');
+    check(await viewControls.getByTitle('Fit to Screen').locator('svg.lucide-crosshair').count() === 1 &&
+      await viewControls.getByTitle('Toggle Fullscreen').locator('svg.lucide-maximize').count() === 1,
+      'fit and fullscreen use distinct icons');
     await page.getByTitle('Toggle Fullscreen').click();
     await page.waitForTimeout(600);
     check(await page.evaluate(() => !!document.fullscreenElement), 'canvas enters fullscreen');

@@ -4,8 +4,10 @@ import { renderRotation, SceneGeometry, TilingRenderer } from '@/lib/tiling-algo
 import { advanceAnimationPhases, animationFrameInterval, nextAnimationFrameDeadline } from '@/lib/creative';
 import { AnimationPhases, TilingState, CanvasState } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
-import { ZoomIn, ZoomOut, Maximize, Minimize } from 'lucide-react';
+import { ZoomIn, ZoomOut, Crosshair, Maximize, Minimize } from 'lucide-react';
 import { InteractiveGpuRuntime, RendererSelection } from '@/lib/gpu-runtime';
+
+const viewControlClassName = 'border-slate-200/80 bg-white/80 text-slate-700 shadow-sm backdrop-blur-sm hover:bg-white hover:text-slate-950';
 
 interface TilingCanvasProps {
   tilingState: TilingState;
@@ -14,6 +16,7 @@ interface TilingCanvasProps {
   isFullscreen: boolean;
   fullscreenError: string | null;
   onToggleFullscreen: () => void;
+  fullscreenButtonRef: React.RefObject<HTMLButtonElement>;
   playing: boolean;
   animationPhaseRef: React.MutableRefObject<AnimationPhases>;
   onAnimationPhase: (phases: AnimationPhases) => void;
@@ -21,7 +24,7 @@ interface TilingCanvasProps {
   rendererSelection: RendererSelection;
 }
 
-export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, isFullscreen, fullscreenError, onToggleFullscreen, playing, animationPhaseRef, onAnimationPhase, onAnimationError, rendererSelection }: TilingCanvasProps) {
+export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, isFullscreen, fullscreenError, onToggleFullscreen, fullscreenButtonRef, playing, animationPhaseRef, onAnimationPhase, onAnimationError, rendererSelection }: TilingCanvasProps) {
   const { canvasRef, containerRef, size } = useCanvas();
   const webgpuCanvasRef = useRef<HTMLCanvasElement>(null);
   const webglCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -44,7 +47,6 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const [lastTouchDistance, setLastTouchDistance] = useState<number | null>(null);
   const [fullscreenControlsVisible, setFullscreenControlsVisible] = useState(true);
   const fullscreenControlsRef = useRef<HTMLDivElement>(null);
-  const exitFullscreenRef = useRef<HTMLButtonElement>(null);
   const fullscreenIdleTimerRef = useRef<NodeJS.Timeout>();
   const fullscreenControlsFocusedRef = useRef(false);
   const touchGestureRef = useRef<{ x: number; y: number; moved: boolean } | null>(null);
@@ -843,50 +845,49 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         onBlurCapture={handleControlBlur}
         data-fullscreen-overlay="true"
       >
-        <Button
-          variant="outline"
-          size="icon"
-          className="bg-white shadow-md"
-          onClick={handleZoomIn}
-          title="Zoom In"
-          aria-label="Zoom In"
-        >
-          <ZoomIn className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          className="bg-white shadow-md"
-          onClick={handleZoomOut}
-          title="Zoom Out"
-          aria-label="Zoom Out"
-        >
-          <ZoomOut className="h-4 w-4" />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          className="bg-white shadow-md"
-          onClick={handleFitToScreen}
-          title="Fit to Screen"
-          aria-label="Fit to Screen"
-        >
-          <Maximize className="h-4 w-4" />
-        </Button>
-        {isFullscreen && (
+        <div role="group" aria-label="View controls" className="flex items-center gap-1.5">
           <Button
-            ref={exitFullscreenRef}
             variant="outline"
-            size="sm"
-            className="bg-white shadow-md"
-            onClick={onToggleFullscreen}
-            title="Exit Fullscreen"
-            aria-label="Exit Fullscreen"
+            size="icon"
+            className={viewControlClassName}
+            onClick={handleZoomOut}
+            title="Zoom Out"
+            aria-label="Zoom Out"
           >
-            <Minimize className="h-4 w-4 mr-2" />
-            Exit Fullscreen
+            <ZoomOut className="h-4 w-4" />
           </Button>
-        )}
+          <Button
+            variant="outline"
+            size="icon"
+            className={viewControlClassName}
+            onClick={handleZoomIn}
+            title="Zoom In"
+            aria-label="Zoom In"
+          >
+            <ZoomIn className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="outline"
+            size="icon"
+            className={viewControlClassName}
+            onClick={handleFitToScreen}
+            title="Fit to Screen"
+            aria-label="Fit to Screen"
+          >
+            <Crosshair className="h-4 w-4" />
+          </Button>
+          <Button
+            ref={fullscreenButtonRef}
+            variant="outline"
+            size="icon"
+            className={viewControlClassName}
+            onClick={onToggleFullscreen}
+            title={isFullscreen ? 'Exit Fullscreen' : 'Toggle Fullscreen'}
+            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Toggle Fullscreen'}
+          >
+            {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+          </Button>
+        </div>
         {isFullscreen && fullscreenError && (
           <div role="alert" className="bg-white text-red-700 shadow-md rounded-md p-2 text-sm">
             Unable to change fullscreen: {fullscreenError}
