@@ -197,17 +197,57 @@ async function main() {
     const gpuHandoffMs = Date.now() - startupStart;
     await page.waitForTimeout(2200);
     const fpsLabel = await page.locator('.fps-value').innerText();
-    const capabilityHint = await page.evaluate(() => {
-      const value = localStorage.getItem('tessella.gpu-capability.v1');
-      return value ? JSON.parse(value) : null;
-    });
+    const autoSavedRenderer = await page.evaluate(() =>
+      localStorage.getItem('tessella.renderer.v1'));
     console.log('GPU startup:');
     check(firstCanvasMs < gpuHandoffMs, 'initial Canvas frame is visible before GPU handoff');
     check(gpuHandoffMs < 8000, `GPU handoff completes promptly (${gpuHandoffMs}ms)`);
     check(/^\d+ FPS$/.test(fpsLabel), `animation continues producing frames after handoff (${fpsLabel})`);
-    check(capabilityHint?.version === 1 &&
-      ['webgpu', 'webgl2'].includes(capabilityHint.renderer),
-    'successful GPU capability is stored as a versioned hint');
+    check(autoSavedRenderer === null,
+      'automatic renderer selection does not save a hidden preference');
+
+    const selectorUrl = new URL(baseUrl);
+    selectorUrl.search = 'tiling=hexagonal&renderer=webgl2';
+    await page.goto(selectorUrl.href, { waitUntil: 'domcontentloaded' });
+    const rendererSelect = page.getByLabel('Renderer', { exact: true });
+    await rendererSelect.waitFor();
+    await page.locator('canvas[aria-hidden="true"][data-active-renderer="true"]').waitFor({
+      state: 'attached', timeout: 10000,
+    });
+    check(await rendererSelect.inputValue() === 'webgl2',
+      'renderer selector reflects a URL-forced renderer');
+    check(await page.evaluate(() => localStorage.getItem('tessella.renderer.v1')) === null,
+      'URL forcing does not save a renderer preference');
+    await rendererSelect.selectOption('canvas');
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('canvas[data-active-renderer="true"]');
+      return canvas instanceof HTMLCanvasElement && canvas.getAttribute('aria-hidden') !== 'true';
+    });
+    check(new URL(page.url()).searchParams.get('renderer') === 'canvas',
+      'renderer selector updates the URL immediately');
+    check(await page.evaluate(() => localStorage.getItem('tessella.renderer.v1')) === 'canvas',
+      'renderer selector saves the explicit user choice');
+    await rendererSelect.selectOption('auto');
+    await page.waitForTimeout(100);
+    check(new URL(page.url()).searchParams.has('renderer') === false &&
+      await page.evaluate(() => localStorage.getItem('tessella.renderer.v1')) === null,
+      'Auto clears both the URL override and the saved choice');
+    const rendererDetails = page.getByRole('button', { name: 'Renderer details', exact: true });
+    await rendererDetails.click();
+    const rendererDetailsCard = page.getByRole('complementary', { name: 'Renderer details' });
+    await rendererDetailsCard.waitFor();
+    const rendererDetailsBounds = await rendererDetailsCard.boundingBox();
+    check(await rendererDetailsCard.isVisible() &&
+      rendererDetailsBounds.y + rendererDetailsBounds.height <= 900,
+    'renderer diagnostics open in a visible card above the status bar');
+    await page.getByRole('button', { name: 'Close renderer details' }).click();
+    check(await rendererDetailsCard.count() === 0,
+      'renderer diagnostics card can be closed');
+    await page.evaluate(() => {
+      const url = new URL(location.href);
+      url.searchParams.delete('renderer');
+      history.replaceState(history.state, '', url.href);
+    });
 
     const idleGpuLossUrl = new URL(baseUrl);
     idleGpuLossUrl.search = 'tiling=square&renderer=webgl2&playing=false';
@@ -979,6 +1019,18 @@ async function main() {
     check(await mobileControls.evaluate((button) => document.activeElement === button), 'close button dismisses drawer and restores focus');
     const mobileStatus = mobile.getByRole('button', { name: 'Status', exact: true });
     check(await mobileStatus.getAttribute('aria-expanded') === 'false', 'mobile status starts collapsed');
+    const mobileRendererDetails = mobile.getByRole('button', { name: 'Renderer details', exact: true });
+    check(await mobileRendererDetails.isVisible(),
+      'renderer diagnostics remain available while mobile status is collapsed');
+    await mobileRendererDetails.click();
+    const mobileDetailsCard = mobile.getByRole('complementary', { name: 'Renderer details' });
+    await mobileDetailsCard.waitFor();
+    check(await mobileDetailsCard.evaluate((card) => {
+      const bounds = card.getBoundingClientRect();
+      return bounds.left >= 0 && bounds.right <= innerWidth &&
+        bounds.top >= 0 && bounds.bottom <= innerHeight;
+    }), 'mobile renderer diagnostics fit in the viewport');
+    await mobile.getByRole('button', { name: 'Close renderer details' }).click();
     await mobileStatus.click();
     check(await mobile.getByRole('button', { name: 'Hide status' }).getAttribute('aria-expanded') === 'true' &&
       await mobile.locator('.render-time-display').isVisible(), 'mobile status details expand');

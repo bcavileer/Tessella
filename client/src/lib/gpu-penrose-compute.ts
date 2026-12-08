@@ -55,6 +55,7 @@ export interface PenroseComputeResult {
     nonBackgroundPixels: number;
   }>;
   renderer: GpuRenderer;
+  rendererDetail: string;
   destroy(): void;
 }
 
@@ -829,6 +830,10 @@ export async function runPenroseCompute(
       destroy: destroyResources,
       failure: () => failureMessage,
     },
+    rendererDetail: adapter.info.description
+      || adapter.info.architecture
+      || adapter.info.vendor
+      || 'WebGPU adapter',
     destroy: destroyResources,
   };
 }

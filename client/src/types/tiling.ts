@@ -101,6 +101,8 @@ export interface CanvasState {
   fps: number;
   renderer: 'webgpu' | 'webgl2' | 'canvas';
   rendererFallback: string | null;
+  rendererDetail: string | null;
+  tileCountAvailable: boolean;
 }
 
 export interface Point {

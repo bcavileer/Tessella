@@ -5,7 +5,7 @@ import { advanceAnimationPhases, animationFrameInterval, nextAnimationFrameDeadl
 import { AnimationPhases, TilingState, CanvasState } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import { ZoomIn, ZoomOut, Maximize, Minimize } from 'lucide-react';
-import { InteractiveGpuRuntime } from '@/lib/gpu-runtime';
+import { InteractiveGpuRuntime, RendererSelection } from '@/lib/gpu-runtime';
 
 interface TilingCanvasProps {
   tilingState: TilingState;
@@ -18,9 +18,10 @@ interface TilingCanvasProps {
   animationPhaseRef: React.MutableRefObject<AnimationPhases>;
   onAnimationPhase: (phases: AnimationPhases) => void;
   onAnimationError: (message: string) => void;
+  rendererSelection: RendererSelection;
 }
 
-export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, isFullscreen, fullscreenError, onToggleFullscreen, playing, animationPhaseRef, onAnimationPhase, onAnimationError }: TilingCanvasProps) {
+export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, isFullscreen, fullscreenError, onToggleFullscreen, playing, animationPhaseRef, onAnimationPhase, onAnimationError, rendererSelection }: TilingCanvasProps) {
   const { canvasRef, containerRef, size } = useCanvas();
   const webgpuCanvasRef = useRef<HTMLCanvasElement>(null);
   const webglCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -33,6 +34,8 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     fps: 0, // Start with 0 FPS to show idle state
     renderer: 'canvas',
     rendererFallback: null,
+    rendererDetail: null,
+    tileCountAvailable: true,
   });
   const [isRenderingActive, setIsRenderingActive] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
@@ -65,7 +68,13 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const gpuWarmupAfterPaintRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
   const activeRendererRef = useRef<CanvasState['renderer']>('canvas');
-  if (!gpuRuntimeRef.current) gpuRuntimeRef.current = new InteractiveGpuRuntime();
+  if (!gpuRuntimeRef.current) gpuRuntimeRef.current = new InteractiveGpuRuntime(rendererSelection);
+
+  useEffect(() => {
+    if (gpuRuntimeRef.current?.setRendererSelection(rendererSelection)) {
+      triggerRenderRef.current();
+    }
+  }, [rendererSelection]);
 
   const showFullscreenControls = useCallback(() => {
     if (!isFullscreen) return;
@@ -285,6 +294,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           ...prev,
           renderer: 'canvas',
           rendererFallback: runtime.fallbackReason(),
+          rendererDetail: null,
           width: canvas.width,
           height: canvas.height,
         }));
@@ -336,7 +346,9 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         ...prev,
         renderer: gpuResult.kind,
         rendererFallback: gpuResult.fallback,
+        rendererDetail: gpuResult.rendererDetail,
         tileCount: gpuResult.kind === 'canvas' ? prev.tileCount : gpuResult.tileCount,
+        tileCountAvailable: gpuResult.kind === 'canvas' ? prev.tileCountAvailable : gpuResult.tileCount >= 0,
         renderTime: gpuResult.renderTime,
         fps: gpuResult.kind === 'canvas' ? prev.fps : 60,
       }));
@@ -361,6 +373,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         ...prev,
         renderer: 'canvas',
         rendererFallback: message,
+        rendererDetail: null,
       }));
       triggerRenderRef.current();
     });
@@ -442,6 +455,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
               ...prev,
               renderer: 'canvas',
               rendererFallback: runtime.fallbackReason(),
+              rendererDetail: null,
             }));
           }
           if (!renderer) {
@@ -520,7 +534,9 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
             ...prev,
             renderer: gpuResult!.kind,
             rendererFallback: gpuResult!.fallback,
+            rendererDetail: gpuResult!.rendererDetail,
             tileCount: result.tileCount,
+            tileCountAvailable: result.tileCount >= 0,
             renderTime: result.renderTime,
             width: canvas.width,
             height: canvas.height,
@@ -542,9 +558,9 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           const fps = Math.round(frameCount * 1000 / (time - lastStatsUpdate));
           activeRendererRef.current = rendererKind;
           setCanvasState((prev) => ({
-            ...prev, tileCount: result.tileCount, renderTime: result.renderTime,
+            ...prev, tileCount: result.tileCount, tileCountAvailable: result.tileCount >= 0, renderTime: result.renderTime,
             fps, width: canvasRef.current?.width || 0, height: canvasRef.current?.height || 0,
-            renderer: rendererKind, rendererFallback,
+            renderer: rendererKind, rendererFallback, rendererDetail: gpuResult?.rendererDetail ?? null,
           }));
           frameCount = 0;
           lastStatsUpdate = time;

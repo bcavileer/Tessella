@@ -9,7 +9,7 @@ import { PWAInstallPrompt } from '@/components/pwa-install-prompt';
 import { TilingState, TilingType, CanvasState, MotionSettings, AnimationPhases } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import * as Dialog from '@radix-ui/react-dialog';
-import { MousePointer, Maximize, Menu, X } from 'lucide-react';
+import { Info, MousePointer, Maximize, Menu, X } from 'lucide-react';
 import tessellationBg from '@assets/tessella_header.webp';
 import tessellaLogo from '@assets/android-icon-96x96.png';
 import { getTiling } from '@/lib/tilings';
@@ -18,6 +18,11 @@ import { toast } from '@/hooks/use-toast';
 import { randomizeTiling } from '@/lib/randomize';
 import { renderTilingSvg } from '@/lib/tiling-svg';
 import { GpuBenchmark } from '@/components/gpu-benchmark';
+import {
+  readRendererSelection,
+  rememberRendererSelection,
+  RendererSelection,
+} from '@/lib/gpu-runtime';
 
 function warnInvalidLink(invalid: string[]) {
   if (invalid.length) {
@@ -52,14 +57,20 @@ export default function Home() {
     fps: 60,
     renderer: 'canvas',
     rendererFallback: null,
+    rendererDetail: null,
+    tileCountAvailable: true,
   });
   const [mousePos, setMousePos] = useState({ x: 0, y: 0 });
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 639px)').matches);
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
   const [statusExpanded, setStatusExpanded] = useState(false);
+  const [rendererDetailsOpen, setRendererDetailsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState<string | null>(null);
+  const [rendererSelection, setRendererSelection] = useState<RendererSelection>(
+    () => readRendererSelection(),
+  );
   const canvasWrapperRef = useRef<HTMLDivElement>(null);
   const sidebarRef = useRef<HTMLElement>(null);
   const mobileControlsButtonRef = useRef<HTMLButtonElement>(null);
@@ -119,6 +130,15 @@ export default function Home() {
 
   const updateTilingState = (updates: Partial<TilingState>) => {
     setTilingState(prev => ({ ...prev, ...updates }));
+  };
+
+  const changeRenderer = (selection: RendererSelection) => {
+    const url = new URL(window.location.href);
+    if (selection === 'auto') url.searchParams.delete('renderer');
+    else url.searchParams.set('renderer', selection);
+    window.history.replaceState(window.history.state, '', url);
+    rememberRendererSelection(selection);
+    setRendererSelection(selection);
   };
 
   const currentFrame = (): TilingState => ({
@@ -446,14 +466,6 @@ export default function Home() {
             <div className="order-2 sm:order-none flex flex-wrap items-center gap-2 sm:gap-3">
               <TilingAbout tilingState={tilingState} />
               <TilingInspector tilingState={tilingState} />
-              <div className="hidden sm:block text-sm text-gray-500">
-                <span className="font-mono">Scale: {Math.round(tilingState.zoomLevel * 100)}%</span>
-              </div>
-              
-              <div className="hidden sm:flex items-center space-x-1">
-                <div className="w-2 h-2 bg-green-500 rounded-full"></div>
-                <span className="text-xs text-gray-500">Ready</span>
-              </div>
             </div>
           </div>
 
@@ -467,6 +479,7 @@ export default function Home() {
               animationPhaseRef={animationPhaseRef}
               onAnimationPhase={setDisplayedPhase}
               onAnimationError={handleAnimationError}
+              rendererSelection={rendererSelection}
               isFullscreen={isFullscreen}
               fullscreenError={fullscreenError}
               onToggleFullscreen={handleFullscreen}
@@ -481,8 +494,52 @@ export default function Home() {
           sidebarCollapsed ? 'left-0' : 'left-0 sm:left-72 lg:left-80'
         }`}
       >
-        <div className="status-bar-content bg-white/90 backdrop-blur-sm rounded-lg shadow-md border border-gray-200 p-2 sm:p-3 pointer-events-auto">
-          <div className="status-bar-inner flex flex-wrap items-center gap-2 lg:gap-6 text-sm">
+        {rendererDetailsOpen && (
+          <aside
+            id="renderer-details"
+            aria-label="Renderer details"
+            className="pointer-events-auto absolute bottom-full left-1/2 mb-2 w-[min(24rem,calc(100vw-2rem))] -translate-x-1/2 rounded-lg border border-gray-200 bg-white p-4 text-sm shadow-lg"
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="font-medium text-gray-900">Renderer details</h3>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-7 w-7"
+                aria-label="Close renderer details"
+                onClick={() => setRendererDetailsOpen(false)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
+              <dt className="text-gray-500">Selected</dt>
+              <dd className="font-mono uppercase">{rendererSelection}</dd>
+              <dt className="text-gray-500">Actual</dt>
+              <dd className="font-mono uppercase">{canvasState.renderer}</dd>
+              <dt className="text-gray-500">Display scale</dt>
+              <dd className="font-mono">{window.devicePixelRatio.toFixed(2)}×</dd>
+              <dt className="text-gray-500">Canvas pixels</dt>
+              <dd className="font-mono">{canvasState.width} × {canvasState.height}</dd>
+              <dt className="text-gray-500">GPU</dt>
+              <dd className="break-words font-mono text-xs">{canvasState.rendererDetail ?? 'Canvas 2D'}</dd>
+              <dt className="text-gray-500">Smoothing</dt>
+              <dd>
+                {canvasState.renderer === 'canvas' || canvasState.renderer === 'webgl2'
+                  ? 'on'
+                  : 'off'}
+              </dd>
+              {canvasState.rendererFallback && (
+                <>
+                  <dt className="text-gray-500">Fallback</dt>
+                  <dd className="break-words text-xs">{canvasState.rendererFallback}</dd>
+                </>
+              )}
+            </dl>
+          </aside>
+        )}
+        <div className="status-bar-content max-w-full bg-white/90 backdrop-blur-sm rounded-lg shadow-md border border-gray-200 p-2 pointer-events-auto">
+          <div className="status-bar-inner flex min-w-0 items-center text-sm">
             <Button
               variant="ghost"
               size="sm"
@@ -493,8 +550,8 @@ export default function Home() {
             >
               {statusExpanded ? 'Hide status' : 'Status'}
             </Button>
-            <div id="canvas-status-details" className={`${statusExpanded ? 'flex' : 'hidden'} sm:flex flex-wrap items-center gap-2 lg:gap-6`}>
-              <div className="status-primary-section flex flex-wrap items-center gap-4 lg:gap-6">
+            <div id="canvas-status-details" className={`${statusExpanded ? 'flex' : 'hidden'} min-w-0 overflow-x-auto sm:flex items-center whitespace-nowrap divide-x divide-gray-200`}>
+              <div className="status-primary-section flex items-center gap-3 px-3">
                 <span className="coordinates-display text-gray-600 flex items-center">
                   <MousePointer className="h-3 w-3 mr-1.5" />
                   <span className="coordinate-values font-mono">x: {mousePos.x}, y: {mousePos.y}</span>
@@ -504,15 +561,33 @@ export default function Home() {
                   <span className="scale-value font-mono">{Math.round(tilingState.zoomLevel * 100)}%</span>
                 </span>
               </div>
-              <div className="status-secondary-section flex flex-wrap items-center gap-4 lg:gap-6">
+              <div className="status-secondary-section flex items-center gap-3 px-3">
                 <span className="render-time-display text-gray-600 flex items-center">
                   <span className="mr-1">Render:</span>
                   <span className="render-time-value font-mono">{Math.round(canvasState.renderTime)}ms</span>
                 </span>
-                <span className="text-gray-600 font-mono uppercase text-xs" title={canvasState.rendererFallback ?? undefined}>
-                  {canvasState.renderer}
-                  {canvasState.rendererFallback ? ' fallback' : ''}
-                </span>
+                <label className="flex items-center gap-1.5 text-gray-600">
+                  <span className="sr-only">Renderer</span>
+                  <select
+                    aria-label="Renderer"
+                    value={rendererSelection}
+                    onChange={(event) => changeRenderer(event.target.value as RendererSelection)}
+                    className="h-8 rounded-md border border-gray-200 bg-white px-2 font-mono text-xs uppercase"
+                  >
+                    <option value="auto">Auto</option>
+                    <option value="webgpu">WebGPU</option>
+                    <option value="webgl2">WebGL2</option>
+                    <option value="canvas">Canvas</option>
+                  </select>
+                  {(
+                    canvasState.rendererFallback ||
+                    (rendererSelection === 'auto' && canvasState.renderer !== 'webgpu')
+                  ) && (
+                    <span className="font-mono text-[10px] text-gray-500">
+                      {canvasState.rendererFallback ? `${canvasState.renderer} fallback` : canvasState.renderer}
+                    </span>
+                  )}
+                </label>
                 <span className="fps-display text-gray-600 flex items-center">
                   <span className={`fps-indicator w-2 h-2 rounded-full mr-1.5 ${
                     canvasState.fps === 0 ? 'bg-gray-400' : 'bg-green-500'
@@ -524,11 +599,22 @@ export default function Home() {
               </div>
             </div>
             <Button
+              variant="ghost"
+              size="icon"
+              className="ml-1 h-8 w-8 flex-shrink-0"
+              aria-label="Renderer details"
+              aria-expanded={rendererDetailsOpen}
+              aria-controls="renderer-details"
+              onClick={() => setRendererDetailsOpen((open) => !open)}
+            >
+              <Info className="h-4 w-4" />
+            </Button>
+            <Button
               ref={fullscreenButtonRef}
               variant="ghost"
               size="sm"
               onClick={handleFullscreen}
-              className="fullscreen-btn text-primary hover:text-primary-dark flex-shrink-0"
+              className="fullscreen-btn ml-2 text-primary hover:text-primary-dark flex-shrink-0"
               title="Toggle Fullscreen"
               aria-label="Toggle Fullscreen"
             >

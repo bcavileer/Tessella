@@ -1,6 +1,7 @@
 import {
   createWebGl2Renderer,
   createWebGpuRenderer,
+  GpuEnvironment,
   GpuRenderer,
   packScene,
   warmWebGpuRenderer,
@@ -12,6 +13,7 @@ import { planPenroseSubdivision } from '@/lib/tilings/penrose';
 import { runPenroseCompute } from '@/lib/gpu-penrose-compute';
 
 export type InteractiveRendererKind = 'webgpu' | 'webgl2' | 'canvas';
+export type RendererSelection = InteractiveRendererKind | 'auto';
 type GpuKind = Exclude<InteractiveRendererKind, 'canvas'>;
 type WarmStatus = 'ready' | 'fallback' | 'stale';
 
@@ -23,6 +25,7 @@ export interface GpuRuntimeResult {
   stale: boolean;
   diagnostics: string[];
   fallback: string | null;
+  rendererDetail: string | null;
 }
 
 interface ActiveGpu {
@@ -35,11 +38,34 @@ interface ActiveGpu {
   panY: number;
   tileCount: number;
   computed: boolean;
+  rendererDetail: string | null;
 }
 
 function requestedRenderer(search = window.location.search): InteractiveRendererKind | null {
   const value = new URLSearchParams(search).get('renderer');
   return value === 'webgpu' || value === 'webgl2' || value === 'canvas' ? value : null;
+}
+
+const RENDERER_PREFERENCE_KEY = 'tessella.renderer.v1';
+
+export function readRendererSelection(search = window.location.search): RendererSelection {
+  const requested = requestedRenderer(search);
+  if (requested) return requested;
+  try {
+    const saved = localStorage.getItem(RENDERER_PREFERENCE_KEY);
+    return saved === 'webgpu' || saved === 'webgl2' || saved === 'canvas' ? saved : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+
+export function rememberRendererSelection(selection: RendererSelection): void {
+  try {
+    if (selection === 'auto') localStorage.removeItem(RENDERER_PREFERENCE_KEY);
+    else localStorage.setItem(RENDERER_PREFERENCE_KEY, selection);
+  } catch {
+    // The saved renderer is an optional preference and must not affect rendering.
+  }
 }
 
 function geometryKey(type: TilingType, options: RenderOptions): string {
@@ -69,61 +95,12 @@ function panFits(active: ActiveGpu, options: RenderOptions, width: number, heigh
   return Math.abs(dx) <= width * 0.7 && Math.abs(dy) <= height * 0.7;
 }
 
-const CAPABILITY_CACHE_KEY = 'tessella.gpu-capability.v1';
-const CAPABILITY_CACHE_MAX_AGE = 7 * 24 * 60 * 60 * 1000;
-
-function readPreferredRenderer(): GpuKind | null {
-  try {
-    const raw = localStorage.getItem(CAPABILITY_CACHE_KEY);
-    if (!raw) return null;
-    const cached = JSON.parse(raw) as {
-      version?: number;
-      userAgent?: string;
-      renderer?: InteractiveRendererKind;
-      savedAt?: number;
-    };
-    if (
-      cached.version !== 1 ||
-      cached.userAgent !== navigator.userAgent ||
-      typeof cached.savedAt !== 'number' ||
-      Date.now() - cached.savedAt > CAPABILITY_CACHE_MAX_AGE
-    ) return null;
-    return cached.renderer === 'webgpu' || cached.renderer === 'webgl2'
-      ? cached.renderer
-      : null;
-  } catch {
-    return null;
-  }
-}
-
-function rememberPreferredRenderer(renderer: GpuKind): void {
-  try {
-    localStorage.setItem(CAPABILITY_CACHE_KEY, JSON.stringify({
-      version: 1,
-      userAgent: navigator.userAgent,
-      renderer,
-      savedAt: Date.now(),
-    }));
-  } catch {
-    // Capability caching is an optimization and must not affect rendering.
-  }
-}
-
-function forgetPreferredRenderer(): void {
-  try {
-    localStorage.removeItem(CAPABILITY_CACHE_KEY);
-  } catch {
-    // Capability caching is an optimization and must not affect rendering.
-  }
-}
-
 export class InteractiveGpuRuntime {
   private active: ActiveGpu | null = null;
   private diagnostics: string[] = [];
   private fallback: string | null = null;
-  private forced = requestedRenderer();
+  private forced: InteractiveRendererKind | null;
   private disabled = new Set<GpuKind>();
-  private preferred = this.forced && this.forced !== 'canvas' ? this.forced : readPreferredRenderer();
   private width = 0;
   private height = 0;
   private ratio = 1;
@@ -131,6 +108,21 @@ export class InteractiveGpuRuntime {
   private preparationIdentity: string | null = null;
   private preparationGeneration = 0;
   private failureHandler: ((message: string) => void) | null = null;
+
+  constructor(selection: RendererSelection = readRendererSelection()) {
+    this.forced = selection === 'auto' ? null : selection;
+  }
+
+  setRendererSelection(selection: RendererSelection): boolean {
+    const forced = selection === 'auto' ? null : selection;
+    if (forced === this.forced) return false;
+    this.preparationGeneration++;
+    this.forced = forced;
+    this.disabled.clear();
+    this.fallback = null;
+    this.destroyGpu();
+    return true;
+  }
 
   setFailureHandler(handler: ((message: string) => void) | null): void {
     this.failureHandler = handler;
@@ -186,6 +178,7 @@ export class InteractiveGpuRuntime {
         stale: false,
         diagnostics: [...this.diagnostics],
         fallback: this.fallback,
+        rendererDetail: this.active.rendererDetail,
       };
     } catch (error) {
       const message = `${this.active.kind} rendering failed: ${error instanceof Error ? error.message : String(error)}`;
@@ -195,10 +188,6 @@ export class InteractiveGpuRuntime {
       this.destroyGpu();
       if (this.forced !== failedKind) {
         this.disabled.add(failedKind);
-        if (this.preferred === failedKind) {
-          this.preferred = null;
-          forgetPreferredRenderer();
-        }
         return this.render(type, options, width, height, ratio, surfaces);
       }
       return this.canvasResult(start, true);
@@ -263,9 +252,7 @@ export class InteractiveGpuRuntime {
     surfaces: Record<GpuKind, HTMLCanvasElement>,
     generation: number,
   ): Promise<void> {
-    const fallbackCandidates: GpuKind[] = this.preferred === 'webgl2'
-      ? ['webgl2', 'webgpu']
-      : ['webgpu', 'webgl2'];
+    const fallbackCandidates: GpuKind[] = ['webgpu', 'webgl2'];
     const candidates: GpuKind[] = (this.forced
       ? [this.forced as GpuKind]
       : fallbackCandidates
@@ -288,15 +275,13 @@ export class InteractiveGpuRuntime {
       this.active.panX = options.panX;
       this.active.panY = options.panY;
       this.active.tileCount = cpu.scene.length;
-      this.preferred = this.active.kind;
-      rememberPreferredRenderer(this.active.kind);
       return;
     }
     this.destroyGpu();
     for (const kind of candidates) {
       const source = surfaces[kind];
       try {
-        let renderer: GpuRenderer;
+        let renderer: GpuRenderer & { environment?: Partial<GpuEnvironment> };
         let computeTileCount: number | null = null;
         let computeResult: Awaited<ReturnType<typeof runPenroseCompute>> | null = null;
         const penroseVariant = type === 'penrose' && options.patternParams?.penroseType !== 'P1'
@@ -322,6 +307,14 @@ export class InteractiveGpuRuntime {
           renderer.destroy();
           return;
         }
+        const environment = renderer.environment ?? {};
+        const rendererDetail = kind === 'webgl2'
+          ? environment.webgl2Renderer ?? environment.webgl2Vendor ?? 'WebGL2 adapter'
+          : computeResult?.rendererDetail
+            ?? environment.webgpuDescription
+            ?? environment.webgpuArchitecture
+            ?? environment.webgpuVendor
+            ?? 'WebGPU adapter';
         const active: ActiveGpu = {
           kind,
           canvas: source,
@@ -332,22 +325,17 @@ export class InteractiveGpuRuntime {
           panY: options.panY,
           tileCount: computeTileCount ?? scene!.length,
           computed: Boolean(computeResult),
+          rendererDetail,
         };
         active.unsubscribeFailure = renderer.subscribeFailure((message) => {
           if (this.active !== active) return;
           this.diagnostics.push(message);
           this.fallback = message;
           this.disabled.add(active.kind);
-          if (this.preferred === active.kind) {
-            this.preferred = null;
-            forgetPreferredRenderer();
-          }
           this.destroyGpu();
           this.failureHandler?.(message);
         });
         this.active = active;
-        this.preferred = kind;
-        rememberPreferredRenderer(kind);
         return;
       } catch (error) {
         if (generation !== this.preparationGeneration) return;
@@ -355,10 +343,6 @@ export class InteractiveGpuRuntime {
         this.diagnostics.push(message);
         this.fallback = message;
         this.disabled.add(kind);
-        if (this.preferred === kind) {
-          this.preferred = null;
-          forgetPreferredRenderer();
-        }
       }
     }
   }
@@ -372,6 +356,7 @@ export class InteractiveGpuRuntime {
       stale: false,
       diagnostics: [...this.diagnostics],
       fallback: this.fallback,
+      rendererDetail: null,
     };
   }
 
@@ -384,6 +369,7 @@ export class InteractiveGpuRuntime {
       stale: true,
       diagnostics: [...this.diagnostics],
       fallback: this.fallback,
+      rendererDetail: null,
     };
   }
 
