@@ -125,7 +125,7 @@ export default function Home() {
   }, [tilingState]);
 
   const handleCopyLink = async () => {
-    const url = writePermalink(new URL(window.location.href), currentFrame());
+    const url = writePermalink(new URL(window.location.href), tilingState);
     window.history.replaceState(window.history.state, '', url);
     try {
       await navigator.clipboard.writeText(url.href);
@@ -140,10 +140,6 @@ export default function Home() {
   };
 
   const changeRenderer = (selection: RendererSelection) => {
-    const url = new URL(window.location.href);
-    if (selection === 'auto') url.searchParams.delete('renderer');
-    else url.searchParams.set('renderer', selection);
-    window.history.replaceState(window.history.state, '', url);
     rememberRendererSelection(selection);
     setRendererSelection(selection);
   };

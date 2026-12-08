@@ -94,7 +94,7 @@ export function AnimationControls({ motion, playing, onChange, onPlayingChange }
         {playing ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
         {playing ? 'Pause animation' : 'Play animation'}
       </Button>
-      <p className="text-xs text-gray-500">Animation starts only when you press Play. Shared links open paused.</p>
+      <p className="text-xs text-gray-500">Shared links retain playback settings but start at the default animation position.</p>
     </div>
   );
 }

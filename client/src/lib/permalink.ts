@@ -1,6 +1,6 @@
 import { AnimationSpeed, ColorScheme, PatternParameters, RenderStyle, TilingState, TilingType } from '@/types/tiling';
-import { TILING_REGISTRY } from '@/lib/tilings';
-import { DEFAULT_MOTION, DEFAULT_PALETTE, isCustomPalette, isMotionSettings, normalizeMotionSettings } from '@/lib/creative';
+import { getTiling, TILING_REGISTRY } from '@/lib/tilings';
+import { DEFAULT_MOTION, DEFAULT_PALETTE, isCustomPalette, isMotionSettings } from '@/lib/creative';
 
 export const INITIAL_STATE: TilingState = {
   currentTiling: 'hexagonal',
@@ -80,13 +80,17 @@ export function readPermalink(search: string): { state: TilingState; invalid: st
     return fallback;
   }
 
-  function structured<T>(key: string, fallback: T, isValid: (value: unknown) => value is T): T {
+  function structured<T extends object>(key: string, fallback: T, isValid: (value: unknown) => boolean, excluded: string[] = []): T {
     const raw = value(key);
     if (raw === null) return fallback;
     if (raw.length <= 512) {
       try {
         const parsed: unknown = JSON.parse(raw);
-        if (isValid(parsed)) return parsed;
+        if (typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) &&
+            Object.keys(parsed).every((field) => Object.hasOwn(fallback, field) && !excluded.includes(field))) {
+          const merged = { ...fallback, ...parsed };
+          if (isValid(merged)) return merged;
+        }
       } catch (error) {
         if (!(error instanceof SyntaxError)) throw error;
       }
@@ -95,6 +99,7 @@ export function readPermalink(search: string): { state: TilingState; invalid: st
     return fallback;
   }
 
+  const currentTiling = choice('tiling', tilings, INITIAL_STATE.currentTiling);
   const defaults = INITIAL_STATE.patternParams;
   const patternParams: PatternParameters = {
     truncationLevel: number('truncationLevel', defaults.truncationLevel!, 0, 1),
@@ -107,13 +112,13 @@ export function readPermalink(search: string): { state: TilingState; invalid: st
   return {
     state: {
       ...INITIAL_STATE,
-      currentTiling: choice('tiling', tilings, INITIAL_STATE.currentTiling),
+      currentTiling,
       zoomLevel: number('zoom', INITIAL_STATE.zoomLevel, 0.1, 5),
       panX: number('panX', INITIAL_STATE.panX, -1e9, 1e9),
       panY: number('panY', INITIAL_STATE.panY, -1e9, 1e9),
       colorScheme: choice('colorScheme', allColorSchemes, INITIAL_STATE.colorScheme),
       customPalette: structured('customPalette', INITIAL_STATE.customPalette, isCustomPalette),
-      motion: normalizeMotionSettings(structured('motion', INITIAL_STATE.motion, isMotionSettings)),
+      motion: structured('motion', INITIAL_STATE.motion, isMotionSettings, ['version', 'rotationPhase', 'colorPhase']),
       playing: choice('playing', ['true', 'false'], 'false') === 'true',
       renderStyle: structured('renderStyle', INITIAL_STATE.renderStyle, isRenderStyle),
       animationSpeed: choice('animationSpeed', speeds, INITIAL_STATE.animationSpeed),
@@ -127,28 +132,41 @@ export function readPermalink(search: string): { state: TilingState; invalid: st
 
 export function writePermalink(url: URL, state: TilingState): URL {
   const result = new URL(url);
+  result.searchParams.delete('renderer');
   const values = {
-    tiling: state.currentTiling,
-    zoom: state.zoomLevel,
-    panX: state.panX,
-    panY: state.panY,
-    colorScheme: state.colorScheme,
-    animationSpeed: state.animationSpeed,
-    playing: state.playing,
-    tileSize: state.tileSize,
-    rotation: state.rotation,
-    ...state.patternParams,
+    tiling: [state.currentTiling, INITIAL_STATE.currentTiling],
+    zoom: [state.zoomLevel, INITIAL_STATE.zoomLevel],
+    panX: [state.panX, INITIAL_STATE.panX],
+    panY: [state.panY, INITIAL_STATE.panY],
+    colorScheme: [state.colorScheme, INITIAL_STATE.colorScheme],
+    animationSpeed: [state.animationSpeed, INITIAL_STATE.animationSpeed],
+    playing: [state.playing, INITIAL_STATE.playing],
+    tileSize: [state.tileSize, INITIAL_STATE.tileSize],
+    rotation: [state.rotation, INITIAL_STATE.rotation],
   };
-  for (const [key, value] of Object.entries(values)) {
-    if (value !== undefined) result.searchParams.set(key, String(value));
+  for (const [key, [value, fallback]] of Object.entries(values)) {
+    if (value === fallback) result.searchParams.delete(key);
+    else result.searchParams.set(key, String(value));
+  }
+  const activeKeys = new Set(getTiling(state.currentTiling).controls.map((control) => control.key));
+  for (const key of Object.keys(INITIAL_STATE.patternParams) as (keyof PatternParameters)[]) {
+    const value = state.patternParams[key];
+    if (!activeKeys.has(key) || value === undefined || value === INITIAL_STATE.patternParams[key]) {
+      result.searchParams.delete(key);
+    } else {
+      result.searchParams.set(key, String(value));
+    }
   }
   for (const [key, value, fallback] of [
     ['customPalette', state.customPalette, DEFAULT_PALETTE],
     ['motion', state.motion, DEFAULT_MOTION],
     ['renderStyle', state.renderStyle, INITIAL_STATE.renderStyle],
   ] as const) {
-    if (JSON.stringify(value) === JSON.stringify(fallback)) result.searchParams.delete(key);
-    else result.searchParams.set(key, JSON.stringify(value));
+    const differences = Object.fromEntries(Object.entries(value).filter(([field, item]) =>
+      field !== 'version' && field !== 'rotationPhase' && field !== 'colorPhase' &&
+      JSON.stringify(item) !== JSON.stringify(fallback[field as keyof typeof fallback])));
+    if (Object.keys(differences).length === 0) result.searchParams.delete(key);
+    else result.searchParams.set(key, JSON.stringify(differences));
   }
   return result;
 }

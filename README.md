@@ -80,26 +80,25 @@ zoom in, increase tile size or reduce detail to make rendering cheaper.
 ### Sharing a view
 
 The address bar updates as you change the tiling. Use **Copy Link** in Export & Share
-or copy the address directly. Links include the selected tiling, view (including
-pan), appearance and pattern settings; the visible area can differ with the
-recipient's window size. Browser back and forward restore link settings.
-Unrecognized query parameters are preserved. Invalid supported values are
-reported and replaced with defaults.
+or copy the address directly. Copy Link synchronizes pending changes and copies
+the address shown. Links include nondefault view, appearance, animation and
+current-pattern settings; the default view needs no query parameters. Settings
+for other patterns are retained locally while the app is open but not shared.
+The visible area can differ with the recipient's window size. Browser back and
+forward restore link settings. Unrecognized query parameters are preserved;
+invalid supported values are reported and replaced with defaults. Pan values
+outside ±1 billion world units are discarded when a link is opened.
 
-**Copy Link** captures the currently displayed animation frame; the recipient
-sees it paused. The address bar does not change on every animation frame, so
-copying it directly while playback is running may restore an earlier frame.
-PNG, JPG and SVG exports are still images of the current frame, not videos.
+Renderer selection is a local preference, not part of a link. Links preserve
+playback and animation settings, but not the animation position: an animation
+starts at its default position when opened. PNG, JPG and SVG exports are still
+images of the current frame, not videos.
 
-Parameters are `tiling`, `zoom` (0.1–5), `panX` and `panY` (world coordinates,
-−1,000,000,000–1,000,000,000), `colorScheme`, `showGridLines` (`true` or
-`false`), `customPalette`, `motion`, `animationSpeed`, `tileSize` (10–100), `rotation` (0–360),
-`tileSpacing` (0–0.4), `truncationLevel` (0–1), `triangleType`,
-`hexOrientation`, `penroseType`, `iterations` (integer 1–7), and
-`snubChirality`. Select values correspond to the available controls.
-`customPalette` and `motion` are versioned JSON values, each limited to 512
-characters; use the controls and Copy Link to construct them. Older shared-motion
-links restore with rotation and color timing linked.
+Parameters include `tiling`, `zoom`, `panX`, `panY`, `colorScheme`,
+`customPalette`, `renderStyle`, `motion`, `playing`, `animationSpeed`, `tileSize`,
+`rotation`, and the current pattern's options. Structured settings are JSON
+objects containing only changed values; use the controls and Copy Link to
+construct them.
 
 ## Development
 

@@ -41,16 +41,9 @@ interface ActiveGpu {
   rendererDetail: string | null;
 }
 
-function requestedRenderer(search = window.location.search): InteractiveRendererKind | null {
-  const value = new URLSearchParams(search).get('renderer');
-  return value === 'webgpu' || value === 'webgl2' || value === 'canvas' ? value : null;
-}
-
 const RENDERER_PREFERENCE_KEY = 'tessella.renderer.v1';
 
-export function readRendererSelection(search = window.location.search): RendererSelection {
-  const requested = requestedRenderer(search);
-  if (requested) return requested;
+export function readRendererSelection(): RendererSelection {
   try {
     const saved = localStorage.getItem(RENDERER_PREFERENCE_KEY);
     return saved === 'webgpu' || saved === 'webgl2' || saved === 'canvas' ? saved : 'auto';

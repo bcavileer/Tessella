@@ -30,6 +30,7 @@ async function capture(browser, ratio, tiling, renderer) {
     viewport: { width: 900, height: 600 }, deviceScaleFactor: ratio,
   });
   const page = await context.newPage();
+  await page.addInitScript((selection) => localStorage.setItem('tessella.renderer.v1', selection), renderer);
   const errors = [];
   page.on('console', (message) => {
     if (message.type() === 'error') errors.push(message.text());
@@ -38,7 +39,7 @@ async function capture(browser, ratio, tiling, renderer) {
   try {
     const target = new URL(base);
     target.search = new URLSearchParams({
-      tiling, renderer, tileSize: '40', zoom: '1',
+      tiling, tileSize: '40', zoom: '1',
       renderStyle: JSON.stringify({
         groutColor: '#f9fafb', groutWidth: 0, gridVisible: true, gridColor: '#000000', gridWidth: 1,
       }),

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { INITIAL_STATE, isRenderStyle, readPermalink, writePermalink } from '@/lib/permalink';
 
 describe('permalinks', () => {
-  it('round-trips the complete view while preserving unrelated URL parts', () => {
+  it('round-trips the current view while preserving unrelated URL parts', () => {
     const state = {
       ...INITIAL_STATE,
       currentTiling: 'penrose' as const,
@@ -34,7 +34,13 @@ describe('permalinks', () => {
     expect(url.pathname).toBe('/Tessella/');
     expect(url.searchParams.get('other')).toBe('keep');
     expect(url.hash).toBe('#section');
-    expect(readPermalink(url.search)).toEqual({ state, invalid: [] });
+    expect(readPermalink(url.search)).toEqual({
+      state: {
+        ...state,
+        patternParams: { ...INITIAL_STATE.patternParams, penroseType: 'P1', iterations: 3 },
+      },
+      invalid: [],
+    });
   });
 
   it('reports invalid, duplicate, non-finite, and out-of-range values independently', () => {
@@ -50,9 +56,17 @@ describe('permalinks', () => {
   it('accepts defaults and the full zoom range used by the canvas', () => {
     expect(readPermalink('').state).toEqual(INITIAL_STATE);
     expect(readPermalink('?zoom=5').state.zoomLevel).toBe(5);
+    expect(writePermalink(new URL('https://example.com/'), INITIAL_STATE).search).toBe('');
   });
 
-  it('round-trips bounded custom palette and motion settings', () => {
+  it('discards pan values outside the supported range and reports them', () => {
+    const result = readPermalink('?panX=1000000001&panY=-1000000000');
+    expect(result.invalid).toEqual(['panX']);
+    expect(result.state.panX).toBe(0);
+    expect(result.state.panY).toBe(-1e9);
+  });
+
+  it('round-trips custom palette and motion without animation positions', () => {
     const state = {
       ...INITIAL_STATE,
       colorScheme: 'custom' as const,
@@ -61,27 +75,47 @@ describe('permalinks', () => {
         rotationPhase: 0.25, colorPhase: 0.5, rotationSpeed: 2, colorSpeed: 0.1 },
     };
     const url = writePermalink(new URL('https://example.com/'), state);
-    expect(readPermalink(url.search)).toEqual({ state, invalid: [] });
+    expect(readPermalink(url.search)).toEqual({
+      state: { ...state, motion: { ...state.motion, rotationPhase: 0, colorPhase: 0 } },
+      invalid: [],
+    });
+    expect(JSON.parse(url.searchParams.get('motion')!)).not.toHaveProperty('rotationPhase');
+    expect(JSON.parse(url.searchParams.get('motion')!)).not.toHaveProperty('colorPhase');
   });
 
   it('round-trips very slow animation and rejects speeds below the minimum', () => {
     const state = { ...INITIAL_STATE, motion: { ...INITIAL_STATE.motion, rotationSpeed: 0.0001 } };
     const url = writePermalink(new URL('https://example.com/'), state);
     expect(readPermalink(url.search)).toEqual({ state, invalid: [] });
-    const invalid = new URLSearchParams({ motion: JSON.stringify({ ...state.motion, rotationSpeed: 0.00009 }) });
+    const invalid = new URLSearchParams({ motion: JSON.stringify({ rotationSpeed: 0.00009 }) });
     expect(readPermalink(invalid.toString()).invalid).toEqual(['motion']);
   });
 
-  it('restores legacy shared timing and rejects inconsistent linked timing', () => {
-    const legacy = { version: 1, rotate: true, colors: 'sync', speed: 0.1, phase: 0.25 };
-    const result = readPermalink(new URLSearchParams({ motion: JSON.stringify(legacy) }).toString());
-    expect(result.invalid).toEqual([]);
-    expect(result.state.motion).toEqual({
-      version: 2, rotate: true, colors: 'sync', linked: true,
-      rotationSpeed: 0.1, colorSpeed: 0.1, rotationPhase: 0.25, colorPhase: 0.25,
-    });
-    const inconsistent = { ...result.state.motion, colorPhase: 0.5 };
+  it('rejects inconsistent linked timing', () => {
+    const inconsistent = { linked: true, rotationSpeed: 0.1 };
     expect(readPermalink(new URLSearchParams({ motion: JSON.stringify(inconsistent) }).toString()).invalid).toEqual(['motion']);
+  });
+
+  it('omits inactive pattern settings and deletes stale or reset parameters', () => {
+    const state = {
+      ...INITIAL_STATE,
+      patternParams: { ...INITIAL_STATE.patternParams, hexOrientation: 'flat' as const, penroseType: 'P2' as const },
+      renderStyle: { ...INITIAL_STATE.renderStyle, gridWidth: 2 },
+    };
+    const url = writePermalink(new URL('https://example.com/?renderer=canvas&zoom=3&penroseType=P2&other=keep#top'), state);
+    expect(url.searchParams.get('hexOrientation')).toBe('flat');
+    expect(JSON.parse(url.searchParams.get('renderStyle')!)).toEqual({ gridWidth: 2 });
+    expect(url.searchParams.has('penroseType')).toBe(false);
+    expect(url.searchParams.has('zoom')).toBe(false);
+    expect(url.searchParams.has('renderer')).toBe(false);
+    expect(url.searchParams.get('other')).toBe('keep');
+    expect(url.hash).toBe('#top');
+  });
+
+  it.each(['snub-square', 'snub-hexagonal'] as const)('shares handedness for %s', (tiling) => {
+    const state = { ...INITIAL_STATE, currentTiling: tiling, patternParams: { ...INITIAL_STATE.patternParams, snubChirality: 'left' as const } };
+    const url = writePermalink(new URL('https://example.com/'), state);
+    expect(readPermalink(url.search).state.patternParams.snubChirality).toBe('left');
   });
 
   it('rejects invalid and oversized custom settings without losing valid settings', () => {

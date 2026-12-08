@@ -13,7 +13,8 @@ try {
   if (!address || typeof address === 'string') throw new Error('Vite did not provide a TCP port.');
   browser = await chromium.launch({ args: ['--enable-unsafe-swiftshader'] });
   const page = await browser.newPage();
-  await page.goto(`http://127.0.0.1:${address.port}/?renderer=canvas`);
+  await page.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
+  await page.goto(`http://127.0.0.1:${address.port}/`);
   const results = await page.evaluate(async () => {
     const { TilingRenderer, generateGeometry } = await import('/src/lib/tiling-algorithms.ts');
     const { createWebGl2Renderer, packScene } = await import('/src/lib/gpu-renderer.ts');

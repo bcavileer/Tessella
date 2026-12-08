@@ -25,7 +25,6 @@ const baseUrl = new URL(configuredBase);
 function testUrl(search = '') {
   const result = new URL(baseUrl);
   result.search = search;
-  result.searchParams.set('renderer', 'canvas');
   return result.href;
 }
 const BASE_URL = testUrl();
@@ -180,6 +179,7 @@ async function main() {
     page.on('pageerror', (e) => pageErrors.push(e.message));
     const gpuStartupUrl = new URL(baseUrl);
     gpuStartupUrl.search = 'tiling=penrose&zoom=0.980381327158157&panX=-30.431933984647575&panY=4153.787526725287&colorScheme=monochrome&tileSize=40&rotation=0&penroseType=P3&iterations=4&renderStyle=%7B%22groutColor%22%3A%22%23082f49%22%2C%22groutWidth%22%3A0.12%2C%22gridVisible%22%3Atrue%2C%22gridColor%22%3A%22%23fb23f3%22%2C%22gridWidth%22%3A1.25%7D&motion=%7B%22version%22%3A2%2C%22rotate%22%3Atrue%2C%22colors%22%3A%22staggered%22%2C%22linked%22%3Afalse%2C%22rotationSpeed%22%3A0.01824%2C%22colorSpeed%22%3A1%2C%22rotationPhase%22%3A0.5562286060499996%2C%22colorPhase%22%3A0.7760308333333326%7D&playing=true';
+    gpuStartupUrl.searchParams.set('motion', JSON.stringify({ rotate: true, colors: 'staggered', rotationSpeed: 0.01824 }));
     const startupStart = Date.now();
     await page.goto(gpuStartupUrl.href, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => {
@@ -211,25 +211,20 @@ async function main() {
 
     const selectorUrl = new URL(baseUrl);
     selectorUrl.search = 'tiling=hexagonal&renderer=webgl2';
+    await page.evaluate(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
     await page.goto(selectorUrl.href, { waitUntil: 'domcontentloaded' });
     await page.getByRole('button', { name: 'Diagnostics' }).click();
     const rendererSelect = page.getByLabel('Renderer', { exact: true });
     await rendererSelect.waitFor();
-    await page.locator('canvas[aria-hidden="true"][data-active-renderer="true"]').waitFor({
-      state: 'attached', timeout: 10000,
-    });
-    check(await rendererSelect.inputValue() === 'webgl2',
-      'renderer selector reflects a URL-forced renderer');
-    check(await page.evaluate(() => localStorage.getItem('tessella.renderer.v1')) === null,
-      'URL forcing does not save a renderer preference');
-    await rendererSelect.selectOption('canvas');
+    check(await rendererSelect.inputValue() === 'canvas', 'renderer URL cannot override local preference');
+    await rendererSelect.selectOption('webgl2');
     await page.waitForFunction(() => {
       const canvas = document.querySelector('canvas[data-active-renderer="true"]');
-      return canvas instanceof HTMLCanvasElement && canvas.getAttribute('aria-hidden') !== 'true';
+      return canvas instanceof HTMLCanvasElement && canvas.getAttribute('aria-hidden') === 'true';
     });
-    check(new URL(page.url()).searchParams.get('renderer') === 'canvas',
-      'renderer selector updates the URL immediately');
-    check(await page.evaluate(() => localStorage.getItem('tessella.renderer.v1')) === 'canvas',
+    await page.waitForFunction(() => !new URLSearchParams(location.search).has('renderer'));
+    check(!new URL(page.url()).searchParams.has('renderer'), 'renderer choice is absent from the URL');
+    check(await page.evaluate(() => localStorage.getItem('tessella.renderer.v1')) === 'webgl2',
       'renderer selector saves the explicit user choice');
     await rendererSelect.selectOption('auto');
     await page.waitForTimeout(100);
@@ -255,7 +250,8 @@ async function main() {
     });
 
     const idleGpuLossUrl = new URL(baseUrl);
-    idleGpuLossUrl.search = 'tiling=square&renderer=webgl2&playing=false';
+    idleGpuLossUrl.search = 'tiling=square';
+    await page.evaluate(() => localStorage.setItem('tessella.renderer.v1', 'webgl2'));
     await page.goto(idleGpuLossUrl.href, { waitUntil: 'domcontentloaded' });
     await page.locator('canvas[aria-hidden="true"][data-active-renderer="true"]').waitFor({
       state: 'attached', timeout: 10000,
@@ -288,8 +284,10 @@ async function main() {
     check(await page.getByRole('button', { name: 'Diagnostics' }).evaluate((button) =>
       document.activeElement === button), 'Escape closes diagnostics and restores focus');
 
+    await page.evaluate(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
     await page.goto(BASE_URL, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1500);
+    check(new URL(page.url()).search === '', 'default view leaves the URL empty');
 
     console.log('Sidebar and fullscreen:');
     check(await pageFitsViewport(page), 'page does not scroll vertically');
@@ -414,10 +412,17 @@ async function main() {
     await page.screenshot({ path: path.join(OUT, 'share-link.png') });
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     check(new URL(copied).searchParams.get('other') === 'keep', 'copy preserves unrelated parameters');
+    check(copied === page.url(), 'Copy Link matches the address bar');
     await page.goto(copied, { waitUntil: 'networkidle' });
     await page.waitForTimeout(1200);
     const restoredCanvas = await page.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     check(originalCanvas === restoredCanvas, 'copied link restores the same canvas at the same viewport size');
+    await page.getByTitle('Zoom In').click();
+    await page.getByRole('button', { name: 'Copy Link' }).click();
+    const immediateCopy = await page.evaluate(() => navigator.clipboard.readText());
+    check(immediateCopy === page.url() &&
+      Math.abs(Number(new URL(immediateCopy).searchParams.get('zoom')) - 1.8) < 1e-10,
+    'Copy Link synchronizes a just-changed view with the address');
     await page.evaluate(() => {
       history.pushState(null, '', '?tiling=square');
       window.dispatchEvent(new PopStateEvent('popstate'));
@@ -540,14 +545,14 @@ async function main() {
       const p = new URLSearchParams(location.search);
       return { tiling: p.get('tiling'), zoom: p.get('zoom'), panX: p.get('panX'), panY: p.get('panY') };
     });
-    check(afterRandomize.tiling === 'hexagonal' && afterRandomize.zoom === viewBeforeRandomize.zoom &&
+    check(afterRandomize.tiling === null && afterRandomize.zoom === viewBeforeRandomize.zoom &&
       afterRandomize.panX === viewBeforeRandomize.panX && afterRandomize.panY === viewBeforeRandomize.panY,
     'Randomize retains the tiling and view');
     await page.getByRole('button', { name: 'Reset View' }).click();
     await page.waitForTimeout(400);
     check(await page.evaluate(() => {
       const p = new URLSearchParams(location.search);
-      return p.get('zoom') === '1' && p.get('panX') === '0' && p.get('panY') === '0' && p.get('rotation') === '0';
+      return !p.has('zoom') && !p.has('panX') && !p.has('panY') && !p.has('rotation');
     }), 'Reset View restores the view');
     check(await page.getByRole('slider', { name: 'Tile Size' }).getAttribute('aria-valuenow') === tileSize,
       'Reset View preserves tile size');
@@ -728,6 +733,7 @@ async function main() {
 
     console.log('Penrose tiles remain stable across buffer regeneration:');
     const stablePan = await browser.newPage({ viewport: { width: 1100, height: 740 } });
+    await stablePan.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
     stablePan.on('pageerror', (e) => pageErrors.push(e.message));
     for (const variant of ['P2', 'P3']) {
       await stablePan.goto(testUrl(`tiling=penrose&penroseType=${variant}&iterations=4&zoom=1`), { waitUntil: 'networkidle' });
@@ -793,6 +799,7 @@ async function main() {
       permissions: ['clipboard-read', 'clipboard-write'],
       reducedMotion: 'reduce',
     });
+    await creative.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
     creative.on('pageerror', (e) => pageErrors.push(e.message));
     await creative.goto(testUrl('tiling=penrose&penroseType=P3&iterations=4'), { waitUntil: 'networkidle' });
     await creative.getByRole('combobox', { name: 'Color Scheme' }).click();
@@ -916,10 +923,8 @@ async function main() {
     }, { frame: pngFrame, png: animatedPng });
     check(pngMatches, 'PNG exports the exact current animation frame');
     await creative.getByRole('dialog', { name: 'Export Pattern' }).waitFor({ state: 'hidden' });
-    const sharedFrame = await creative.evaluate(() => {
-      const frame = document.querySelector('canvas[data-active-renderer="true"]').toDataURL();
+    await creative.evaluate(() => {
       Array.from(document.querySelectorAll('button')).find((button) => button.textContent.trim() === 'Copy Link').click();
-      return frame;
     });
     await creative.waitForTimeout(200);
     const creativeLink = await creative.evaluate(() => navigator.clipboard.readText());
@@ -927,8 +932,9 @@ async function main() {
     const sharedMotion = JSON.parse(creativeUrl.searchParams.get('motion'));
     check(JSON.parse(creativeUrl.searchParams.get('customPalette')).colors[0] === '#123456' &&
       sharedMotion.rotationSpeed === 0.0001 && sharedMotion.colorSpeed === 3 &&
-      sharedMotion.colorPhase > sharedMotion.rotationPhase && sharedMotion.rotationPhase > 0,
-    'sharing captures independent speeds and current phases');
+      !('colorPhase' in sharedMotion) && !('rotationPhase' in sharedMotion) &&
+      creativeLink === creative.url(),
+    'sharing captures speeds but not phases and copies the address');
     await creative.goto(creativeLink, { waitUntil: 'networkidle' });
     await creative.waitForTimeout(300);
     check(new URL(creative.url()).searchParams.get('playing') === 'true',
@@ -951,8 +957,7 @@ async function main() {
       await creative.getByText('Speed: 3×').isVisible(), 'animation retains its 3× maximum speed');
     await creative.waitForFunction(() => {
       const motion = JSON.parse(new URLSearchParams(location.search).get('motion'));
-      return motion.linked && motion.rotationSpeed === 3 && motion.colorSpeed === 3 &&
-        motion.rotationPhase === motion.colorPhase;
+      return motion.linked && motion.rotationSpeed === 3 && motion.colorSpeed === 3;
     });
     await creative.getByRole('checkbox', { name: 'Link rotation and color timing' }).uncheck();
     check(await creative.getByRole('slider', { name: 'Rotation speed' }).isVisible() &&
@@ -965,13 +970,11 @@ async function main() {
     await rotationPhase.press('ArrowRight');
     await colorPhase.focus();
     await colorPhase.press('End');
-    const separatePhases = await creative.waitForFunction(() => {
-      const motion = JSON.parse(new URLSearchParams(location.search).get('motion'));
-      return !motion.linked && motion.rotationPhase === 0.01 && motion.colorPhase === 1;
-    });
-    check(await separatePhases.jsonValue(), 'rotation and color phases can be adjusted independently');
+    check(await rotationPhase.getAttribute('aria-valuenow') === '0.01' &&
+      await colorPhase.getAttribute('aria-valuenow') === '1', 'rotation and color phases can be adjusted independently');
     await creative.close();
     const denseAnimation = await browser.newPage({ viewport: { width: 1100, height: 740 } });
+    await denseAnimation.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
     await denseAnimation.addInitScript(() => {
       const fillRect = CanvasRenderingContext2D.prototype.fillRect;
       CanvasRenderingContext2D.prototype.fillRect = function (...args) {
@@ -1003,6 +1006,7 @@ async function main() {
 
     console.log('Mobile and high-DPI layout:');
     const mobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
+    await mobile.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
     mobile.on('pageerror', (e) => pageErrors.push(e.message));
     await mobile.goto(BASE_URL, { waitUntil: 'networkidle' });
     await mobile.waitForTimeout(800);
@@ -1177,6 +1181,7 @@ async function main() {
       'pinch gesture zooms the mobile canvas');
     await touch.detach();
     const landscape = await browser.newPage({ viewport: { width: 568, height: 320 }, deviceScaleFactor: 2, reducedMotion: 'reduce' });
+    await landscape.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
     await landscape.goto(BASE_URL, { waitUntil: 'networkidle' });
     check(await pageFitsViewport(landscape) && await canvasFitsContainer(landscape) &&
       await landscape.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.getBoundingClientRect().height > 0) &&
@@ -1197,6 +1202,7 @@ async function main() {
     check(await landscape.getByRole('dialog', { name: 'Controls' }).isVisible(), 'landscape export returns to the drawer');
     await landscape.close();
     const largeText = await browser.newPage({ viewport: { width: 320, height: 844 } });
+    await largeText.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
     await largeText.goto(BASE_URL, { waitUntil: 'networkidle' });
     await largeText.addStyleTag({ content: 'html { font-size: 32px; }' });
     check(await largeText.locator('.tessella-toolbar').evaluate((toolbar) =>
@@ -1232,7 +1238,8 @@ async function main() {
     await mobile.close();
 
     const creativeMobile = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
-    const mobileMotion = JSON.stringify({ version: 1, rotate: true, colors: 'staggered', speed: 1, phase: 0.25 });
+    await creativeMobile.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
+    const mobileMotion = JSON.stringify({ rotate: true, colors: 'staggered' });
     await creativeMobile.goto(testUrl(`tiling=penrose&penroseType=P3&iterations=4&motion=${encodeURIComponent(mobileMotion)}`),
       { waitUntil: 'networkidle' });
     await creativeMobile.waitForTimeout(600);
@@ -1256,6 +1263,7 @@ async function main() {
     await creativeMobile.close();
 
     const highDpi = await browser.newPage({ viewport: { width: 1400, height: 900 }, deviceScaleFactor: 2 });
+    await highDpi.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
     highDpi.on('pageerror', (e) => pageErrors.push(e.message));
     await highDpi.goto(BASE_URL, { waitUntil: 'networkidle' });
     await highDpi.waitForTimeout(800);
