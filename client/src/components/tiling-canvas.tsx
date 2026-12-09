@@ -2,7 +2,15 @@ import { useEffect, useRef, useState, useCallback } from 'react';
 import { useCanvas } from '@/hooks/use-canvas';
 import { containsGeometryBounds, generateGeometry, geometryVisibleBounds, panDeltaToScreen, renderRotation, rotatePoint, SceneGeometry, TilingRenderer } from '@/lib/tiling-algorithms';
 import { Bounds } from '@/lib/tilings/geometry';
-import { advanceAnimationPhases, animationFrameInterval, nextAnimationFrameDeadline } from '@/lib/creative';
+import {
+  advanceAnimationPhases,
+  animationFrameInterval,
+  CANVAS_FRAME_INTERVAL,
+  displayRefreshInterval,
+  gpuFrameInterval,
+  nextAnimationFrameDeadline,
+  nextRefreshAlignedDeadline,
+} from '@/lib/creative';
 import { AnimationPhases, TilingState, CanvasState } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import { ZoomIn, ZoomOut, Crosshair, Maximize, Minimize } from 'lucide-react';
@@ -432,7 +440,10 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     let disposed = false;
     let previousTime: number | null = null;
     let nextDraw: number | null = null;
-    let frameInterval = 1000 / 30;
+    let frameInterval = CANVAS_FRAME_INTERVAL;
+    let minimumInterval = CANVAS_FRAME_INTERVAL;
+    let lastCallback: number | null = null;
+    const callbackGaps: number[] = [];
     let lastPhaseUpdate = 0;
     let lastStatsUpdate: number | null = null;
     let frameCount = 0;
@@ -447,8 +458,16 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     const draw = async (time: number) => {
       if (disposed || document.hidden) return;
       performanceCapture.callback(time);
+      if (lastCallback !== null) {
+        callbackGaps.push(time - lastCallback);
+        if (callbackGaps.length > 30) callbackGaps.shift();
+      }
+      lastCallback = time;
+      const refresh = displayRefreshInterval(callbackGaps);
       if (previousTime === null) previousTime = time;
-      const deadline = nextAnimationFrameDeadline(time, nextDraw ?? time, frameInterval);
+      const deadline = minimumInterval < CANVAS_FRAME_INTERVAL && refresh
+        ? nextRefreshAlignedDeadline(time, nextDraw ?? time, frameInterval, refresh)
+        : nextAnimationFrameDeadline(time, nextDraw ?? time, frameInterval);
       if (deadline === null) {
         frame = requestAnimationFrame(draw);
         return;
@@ -558,8 +577,15 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
             });
           }
         }
+        const minimum = rendererKind === 'canvas' ? CANVAS_FRAME_INTERVAL : gpuFrameInterval(refresh);
+        if (Math.abs(minimum - minimumInterval) > 0.5 && performanceCapture.isRecording()) {
+          performanceCapture.event('frame-pacing', {
+            detail: { renderer: rendererKind, targetMs: minimum, refreshMs: refresh },
+          });
+        }
+        minimumInterval = minimum;
         const interval = animationFrameInterval(
-          frameInterval, performance.now() - frameStart, preparedFrame,
+          frameInterval, performance.now() - frameStart, preparedFrame, minimum,
         );
         if (!disposed && !document.hidden && performanceCapture.isRecording()) {
           performanceCapture.submission(submissionStart);
