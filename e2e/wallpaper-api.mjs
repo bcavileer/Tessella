@@ -24,6 +24,11 @@ const check = (condition, label) => {
 async function request(path, ip = '192.0.2.1', options = {}) {
   return fetch(`${base}${path}`, { ...options, headers: { 'CF-Connecting-IP': ip } });
 }
+async function requireOk(response) {
+  if (!response.ok) {
+    throw new Error(`Request failed (${response.status}): ${await response.text()}`);
+  }
+}
 
 try {
   let ready = false;
@@ -60,6 +65,7 @@ try {
   'inspection endpoint applies pattern-specific parameters');
 
   const vector = await request('/wallpaper?format=svg&width=300&height=200&tiling=square&rotation=45&tileSpacing=0.2&showGridLines=false');
+  await requireOk(vector);
   const svg = await vector.text();
   const info = await page.evaluate((text) => {
     const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
@@ -80,24 +86,17 @@ try {
   const creativeParams = new URLSearchParams({
     format: 'svg', width: '300', height: '200', tiling: 'square', colorScheme: 'custom',
     customPalette: JSON.stringify({ version: 1, colors: ['#ff0000', '#0000ff'], style: 'gradient', mapping: 'spatial', angle: 0, scale: 8 }),
-    motion: JSON.stringify({ version: 1, rotate: true, colors: 'sync', speed: 0.0001, phase: 0.25 }),
+    motion: JSON.stringify({ rotate: true, colors: 'sync', rotationSpeed: 0.0001, colorSpeed: 2 }),
   });
   const creativeResponse = await request(`/wallpaper?${creativeParams}`, '192.0.2.90');
+  await requireOk(creativeResponse);
   const creativeSvg = await creativeResponse.text();
-  check(creativeResponse.ok && creativeSvg.includes('rotate(90)') && /fill="#[0-9a-f]{6}"/i.test(creativeSvg),
-    'wallpaper renders a legacy shared-motion animation frame');
-  const independentParams = new URLSearchParams(creativeParams);
-  independentParams.set('motion', JSON.stringify({
-    version: 2, rotate: true, colors: 'sync', linked: false,
-    rotationSpeed: 0.0001, colorSpeed: 2, rotationPhase: 0.25, colorPhase: 0.5,
-  }));
-  const independentResponse = await request(`/wallpaper?${independentParams}`, '192.0.2.93');
-  const independentSvg = await independentResponse.text();
-  check(independentResponse.ok && independentSvg.includes('rotate(90)') && independentSvg !== creativeSvg,
-    'wallpaper renders independent rotation and color phases');
+  check(creativeSvg.includes('rotate(0)') && /fill="#[0-9a-f]{6}"/i.test(creativeSvg),
+    'wallpaper renders a custom palette with phase-free motion settings');
   const creativePngParams = new URLSearchParams(creativeParams);
   creativePngParams.set('format', 'png');
   const creativePng = await request(`/wallpaper?${creativePngParams}`, '192.0.2.92');
+  await requireOk(creativePng);
   const creativePngData = Buffer.from(await creativePng.arrayBuffer()).toString('base64');
   const creativeMatch = await page.evaluate(async ({ svgText, pngData }) => {
     const url = URL.createObjectURL(new Blob([svgText], { type: 'image/svg+xml' }));
@@ -125,13 +124,16 @@ try {
       URL.revokeObjectURL(url);
     }
   }, { svgText: creativeSvg, pngData: creativePngData });
-  check(creativePng.ok && creativeMatch > 0.9, 'custom animated PNG matches the Worker SVG');
+  check(creativeMatch > 0.9, 'custom palette PNG matches the Worker SVG');
   creativeParams.set('customPalette', JSON.stringify({ version: 1, colors: ['red', '#0000ff'], style: 'gradient', mapping: 'spatial', angle: 0, scale: 8 }));
-  check((await request(`/wallpaper?${creativeParams}`, '192.0.2.91')).status === 400,
+  const invalidPalette = await request(`/wallpaper?${creativeParams}`, '192.0.2.91');
+  const invalidPaletteBody = await invalidPalette.json();
+  check(invalidPalette.status === 400 && invalidPaletteBody.error === 'Invalid parameters: customPalette',
     'wallpaper rejects invalid custom palette settings');
 
   for (const format of ['png', 'jpeg']) {
     const response = await request(`/wallpaper?format=${format}&width=300&height=200&tiling=square&rotation=45&tileSpacing=0.2&showGridLines=false`, '192.0.2.7');
+    await requireOk(response);
     const bytes = Buffer.from(await response.arrayBuffer());
     const type = format === 'png' ? 'image/png' : 'image/jpeg';
     const match = await page.evaluate(async ({ svgText, data, type }) => {
@@ -165,6 +167,7 @@ try {
 
   for (const format of ['png', 'jpeg']) {
     const response = await request(`/wallpaper?format=${format}&width=3840&height=2160`);
+    await requireOk(response);
     const bytes = Buffer.from(await response.arrayBuffer());
     const type = format === 'png' ? 'image/png' : 'image/jpeg';
     const image = await page.evaluate(async ({ data, type }) => {
@@ -217,6 +220,7 @@ try {
       `${variant} Worker SVG retains overlapping tile geometry and colors when panned (${comparison.count}/${comparison.secondCount} tiles)`);
   }
   const detailed = await request('/wallpaper?tiling=penrose&penroseType=P1&iterations=7&width=3840&height=2160&format=jpeg', '192.0.2.6');
+  await requireOk(detailed);
   const detailedBytes = Buffer.from(await detailed.arrayBuffer());
   const detailedSize = await page.evaluate(async (data) => {
     const bitmap = await createImageBitmap(await (await fetch(`data:image/jpeg;base64,${data}`)).blob());

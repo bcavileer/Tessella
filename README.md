@@ -216,9 +216,9 @@ to 3840 pixels per side and 8,294,400 pixels total. Extremely dense views and
 pan positions outside ±10,000 are rejected to limit work. Requests are limited
 to approximately 10 per minute per client per Cloudflare location; the limit
 is not a global spending cap. Successful responses are cached for one hour.
-The local Worker supports custom palettes and still animation frames; the
-deployed Worker will support these settings only after a separately approved
-deployment.
+The local Worker supports custom palettes and phase-free animation settings;
+wallpapers use the default animation position. The deployed Worker will support
+these settings only after a separately approved deployment.
 
 The test API is deployed at `https://tessella-wallpaper.bcavileer.workers.dev`:
 
