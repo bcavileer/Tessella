@@ -5,7 +5,7 @@
  * plus key interactions: pattern parameter changes re-render, far panning
  * never blanks the canvas, and deep zoom-out still fills the viewport.
  *
- * Usage: npm run test:e2e   (screenshots land in e2e/screenshots/)
+ * Usage: npm run test:e2e
  * To reuse a running server: E2E_BASE_URL=http://localhost:5000/ npm run test:e2e
  */
 import { spawn } from 'child_process';
@@ -16,9 +16,6 @@ import { stripVTControlCharacters } from 'util';
 import { chromium } from 'playwright';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const OUT = path.join(__dirname, 'screenshots');
-fs.mkdirSync(OUT, { recursive: true });
-
 const PORT = process.env.PORT || 5000;
 const configuredBase = process.env.E2E_BASE_URL || `http://localhost:${PORT}/`;
 const baseUrl = new URL(configuredBase);
@@ -294,7 +291,6 @@ async function main() {
     check(await rendererDetailsCard.isVisible() &&
       rendererDetailsBounds.y + rendererDetailsBounds.height <= 900,
     'renderer diagnostics open in a visible dialog');
-    await page.screenshot({ path: path.join(OUT, 'diagnostics-desktop.png') });
     await rendererDetailsCard.getByRole('button', { name: 'Close', exact: true }).click();
     await rendererDetailsCard.waitFor({ state: 'hidden' });
     check(!(await rendererDetailsCard.isVisible()), 'renderer diagnostics dialog can be closed');
@@ -359,7 +355,6 @@ async function main() {
     check(await canvasFitsContainer(page), 'canvas fills the expanded area when the sidebar is hidden');
     check(await pageFitsViewport(page), 'page remains within viewport with sidebar hidden');
     check((await canvasStats(page)).coloredFraction > 0.5, 'expanded canvas is rendered');
-    await page.screenshot({ path: path.join(OUT, 'sidebar-collapsed.png') });
     await page.getByTitle('Show Sidebar').click();
     await page.waitForTimeout(600);
     check(!(await page.locator('aside').evaluate((sidebar) => sidebar.inert)), 'shown sidebar controls are available again');
@@ -374,7 +369,6 @@ async function main() {
       'fit and fullscreen use distinct icons');
     check(await viewControls.getByLabel('Zoom level 100%').isVisible(), 'zoom level is visible beside view controls');
     check(await page.locator('.canvas-status-bar').count() === 0, 'floating status bar is removed');
-    await page.screenshot({ path: path.join(OUT, 'view-controls-desktop.png') });
     await viewControls.getByTitle('Zoom In').click();
     check(await viewControls.getByLabel('Zoom level 120%').isVisible(), 'zoom level updates after zooming');
     await viewControls.getByTitle('Fit to Screen').click();
@@ -411,7 +405,6 @@ async function main() {
       getComputedStyle(canvas).cursor === 'none'), 'fullscreen cursor remains hidden while panning after idle');
     await page.mouse.up();
     await page.mouse.move(30, 30);
-    await page.screenshot({ path: path.join(OUT, 'fullscreen.png') });
     await page.evaluate(() => {
       document.exitFullscreen = () => Promise.reject(new Error('Exit denied for test'));
     });
@@ -466,7 +459,6 @@ async function main() {
     await page.waitForTimeout(1200);
     const originalCanvas = await page.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     await page.getByRole('button', { name: 'Copy Link' }).click();
-    await page.screenshot({ path: path.join(OUT, 'share-link.png') });
     const copied = await page.evaluate(() => navigator.clipboard.readText());
     check(new URL(copied).searchParams.get('other') === 'keep', 'copy preserves unrelated parameters');
     check(copied === page.url(), 'Copy Link matches the address bar');
@@ -552,7 +544,6 @@ async function main() {
     }, beforePivotSwitch);
     check(switchMatch > 0.99, `changing rotation center preserves the view (${Math.round(switchMatch * 100)}% sampled pixels)`);
     check(new URL(rotationPage.url()).searchParams.get('rotationCenter') === 'view', 'nondefault rotation center is shared');
-    await rotationPage.screenshot({ path: path.join(OUT, 'rotation-center.png') });
     await checkRotationSvg('view-centered');
     const sharedPivot = rotationPage.url();
     const beforeReload = await rotationPage.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
@@ -855,8 +846,6 @@ async function main() {
     for (const name of PATTERNS) {
       await selectPattern(page, name);
       const stats = await canvasStats(page);
-      const slug = name.toLowerCase().replace(/\s+/g, '-');
-      await page.screenshot({ path: path.join(OUT, `${slug}.png`) });
       check(
         stats && stats.coloredFraction > 0.5,
         `${name} renders (${Math.round((stats?.coloredFraction ?? 0) * 100)}% coverage)`
@@ -887,7 +876,7 @@ async function main() {
     await page.waitForTimeout(300);
     await page.getByRole('option', { name: /flat/i }).first().click();
     await page.waitForTimeout(1200);
-    const after = await page.screenshot({ path: path.join(OUT, 'hex-flat.png') });
+    const after = await page.screenshot();
     check(!before.equals(after), 'hex orientation change updates the canvas');
 
     console.log('Far panning never blanks the canvas:');
@@ -904,7 +893,6 @@ async function main() {
     }
     await page.waitForTimeout(800);
     const panStats = await canvasStats(page);
-    await page.screenshot({ path: path.join(OUT, 'pan-far.png') });
     check(
       panStats.coloredFraction > 0.5,
       `canvas still filled after far pan (${Math.round(panStats.coloredFraction * 100)}%)`
@@ -961,7 +949,6 @@ async function main() {
     for (let i = 0; i < 40; i++) await page.keyboard.press('ArrowLeft');
     await page.waitForTimeout(1500);
     const zoomStats = await canvasStats(page);
-    await page.screenshot({ path: path.join(OUT, 'zoom-out.png') });
     check(
       zoomStats.coloredFraction > 0.5,
       `viewport filled at minimum zoom (${Math.round(zoomStats.coloredFraction * 100)}%)`
@@ -1202,7 +1189,6 @@ async function main() {
       'single mobile toolbar leaves more vertical space for the canvas');
     const mobileControls = mobile.getByRole('button', { name: 'Controls', exact: true });
     check(await mobileControls.getAttribute('aria-expanded') === 'false', 'mobile controls start closed');
-    await mobile.screenshot({ path: path.join(OUT, 'mobile-canvas.png') });
     const uncoveredCanvas = await mobile.screenshot({ clip: { x: 335, y: 400, width: 30, height: 30 } });
     await mobileControls.click();
     const drawer = mobile.getByRole('dialog', { name: 'Controls' });
@@ -1224,7 +1210,6 @@ async function main() {
     check(await drawer.getByRole('button', { name: 'Randomize Pattern & Colors' }).evaluate(
       (button) => button.scrollWidth <= button.clientWidth
     ), 'randomize button text fits the mobile sidebar');
-    await mobile.screenshot({ path: path.join(OUT, 'mobile-controls.png') });
     const canvasBeforeColorChange = await mobile.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     await drawer.getByRole('combobox', { name: 'Color Scheme' }).click();
     await mobile.getByRole('option', { name: 'Rainbow' }).click();
@@ -1274,7 +1259,6 @@ async function main() {
     check(await mobileDetailsCard.getByLabel('Renderer', { exact: true }).isVisible(),
       'mobile diagnostics include renderer selection');
     await mobile.waitForTimeout(300);
-    await mobile.screenshot({ path: path.join(OUT, 'diagnostics-mobile.png') });
     await mobileDetailsCard.getByRole('button', { name: 'Close', exact: true }).click();
     check(await mobileRendererDetails.evaluate((button) => document.activeElement === button),
       'mobile diagnostics restore focus');
@@ -1286,7 +1270,6 @@ async function main() {
       return bounds.left >= 0 && bounds.right <= innerWidth && bounds.top >= 0 && bounds.bottom <= innerHeight;
     }), 'About fits within the mobile viewport');
     await mobile.waitForTimeout(300);
-    await mobile.screenshot({ path: path.join(OUT, 'about-mobile.png') });
     await mobile.keyboard.press('Escape');
     check(await canvasFitsContainer(mobile), 'mobile canvas fills its container after closing the drawer');
     check((await canvasStats(mobile)).coloredFraction > 0.5, 'mobile high-DPI canvas is rendered');
@@ -1368,7 +1351,6 @@ async function main() {
     'short landscape layout fits the viewport and keeps the canvas visible');
     await landscape.getByRole('button', { name: 'Controls', exact: true }).click();
     check(await landscape.getByRole('dialog', { name: 'Controls' }).isVisible(), 'drawer opens with reduced motion');
-    await landscape.screenshot({ path: path.join(OUT, 'mobile-landscape.png') });
     await landscape.getByRole('dialog', { name: 'Controls' }).getByRole('button', { name: 'Export Image' }).click();
     const landscapeExport = landscape.getByRole('dialog', { name: 'Export Pattern' });
     await landscapeExport.waitFor();

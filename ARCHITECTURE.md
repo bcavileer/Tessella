@@ -60,7 +60,7 @@ prove full-plane coverage or aperiodic matching rules):
 
 ### Testing
 - **Unit tests (Vitest)**: `npm test` — numeric geometry validation for every tiling: Monte-Carlo coverage (no gaps, no overlaps), edge-to-edge matching, substitution-rule area/angle conservation.
-- **Visual smoke tests (Playwright)**: `npm run test:e2e` — boots the dev server, renders all nine patterns, and asserts the canvas stays filled through parameter changes, far panning, and deep zoom-out. Screenshots are written to `e2e/screenshots/`.
+- **Visual smoke tests (Playwright)**: `npm run test:e2e` — boots the dev server, renders all patterns, and asserts the canvas stays filled through parameter changes, far panning, and deep zoom-out.
 
 ### Geometry inspection
 `client/src/lib/tilings/inspection.ts` provides deterministic, versioned JSON
