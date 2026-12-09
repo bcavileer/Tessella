@@ -87,9 +87,19 @@ async function canvasStats(page) {
 
 async function selectPattern(page, name) {
   const picker = page.getByRole('button', { name: /^Pattern:/ });
+  const alreadySelected = await picker.getByText(name, { exact: true }).count() > 0;
+  const canvas = page.locator('canvas[data-active-renderer="true"]');
+  const previous = alreadySelected ? null : await canvas.evaluate((element) => element.toDataURL());
   if (await picker.getAttribute('aria-expanded') === 'false') await picker.click();
   await page.getByRole('button', { name: new RegExp(`^${name}`, 'i') }).first().click();
-  await page.waitForTimeout(900);
+  if (previous !== null) await waitForCanvasChange(page, previous);
+}
+
+async function waitForCanvasChange(page, previous) {
+  await page.waitForFunction((before) => {
+    const canvas = document.querySelector('canvas[data-active-renderer="true"]');
+    return canvas instanceof HTMLCanvasElement && canvas.toDataURL() !== before;
+  }, previous, { polling: 100, timeout: 10000 });
 }
 
 async function canvasFitsContainer(page) {
@@ -872,14 +882,12 @@ async function main() {
 
     console.log('Pattern parameter changes re-render:');
     await selectPattern(page, 'Hexagonal Tiling');
-    const before = await page.screenshot();
+    const before = await page.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     const combo = page.getByRole('combobox').first();
     await combo.click();
-    await page.waitForTimeout(300);
     await page.getByRole('option', { name: /flat/i }).first().click();
-    await page.waitForTimeout(1200);
-    const after = await page.screenshot();
-    check(!before.equals(after), 'hex orientation change updates the canvas');
+    await waitForCanvasChange(page, before);
+    check(true, 'hex orientation change updates the canvas');
 
     console.log('Far panning never blanks the canvas:');
     const canvas = page.locator('canvas[data-active-renderer="true"]');
