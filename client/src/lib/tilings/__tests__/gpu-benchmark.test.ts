@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { frameStatistics, pixelDifference } from '@/lib/gpu-benchmark';
-import { createWebGpuRenderer, gpuUniforms, packScene, triangulatePolygon } from '@/lib/gpu-renderer';
+import { createWebGpuRenderer, gpuUniforms, packScene, triangulatePolygon, visibleDrawRuns } from '@/lib/gpu-renderer';
+import { generateGeometry } from '@/lib/tiling-algorithms';
 import { polygonArea } from '@/lib/tilings/geometry';
 import { INITIAL_STATE } from '@/lib/permalink';
 import { sampleGpuRender } from '@/lib/gpu-timing';
@@ -132,6 +133,7 @@ describe('GPU benchmark statistics', () => {
     try {
       const renderer = await createWebGpuRenderer(canvas, {
         vertices: new Float32Array(6), triangleVertexCount: 0, edges: new Float32Array(0), edgeCount: 0,
+        chunkBounds: new Float64Array(0), chunkRanges: new Uint32Array(0),
       }, 100, 100, [], true, true);
       expect(device.createRenderPipelineAsync).toHaveBeenCalledWith(
         expect.objectContaining({ multisample: { count: 4 } }),
@@ -164,10 +166,11 @@ describe('GPU benchmark statistics', () => {
       vi.mocked(sampleGpuRender).mockReturnValueOnce(timing as never);
       renderer.updateScene({
         vertices: new Float32Array(6), triangleVertexCount: 0, edges: new Float32Array(4), edgeCount: 1,
+        chunkBounds: new Float64Array([0, 0, 1, 1]), chunkRanges: new Uint32Array([0, 0, 0, 1]),
       });
       encoder.beginRenderPass.mockClear();
       renderer.draw(INITIAL_STATE);
-      expect(sampleGpuRender).toHaveBeenLastCalledWith(device, 'standard-render', ['fill', 'lines']);
+      expect(sampleGpuRender).toHaveBeenLastCalledWith(device, 'standard-render', ['fill', 'lines'], expect.objectContaining({ drawnEdges: 1 }));
       const [fillPass, linePass] = encoder.beginRenderPass.mock.calls.map(([descriptor]) => descriptor) as unknown as GPURenderPassDescriptor[];
       const [fillTarget] = fillPass.colorAttachments as GPURenderPassColorAttachment[];
       const [lineTarget] = linePass.colorAttachments as GPURenderPassColorAttachment[];
@@ -175,12 +178,62 @@ describe('GPU benchmark statistics', () => {
       expect(fillTarget.resolveTarget).toBeUndefined();
       expect(lineTarget).toMatchObject({ view: fillTarget.view, loadOp: 'load', storeOp: 'discard', resolveTarget: expect.anything() });
       expect([fillPass.timestampWrites, linePass.timestampWrites]).toEqual([{ index: 0 }, { index: 1 }]);
-      expect(renderPass.draw).toHaveBeenLastCalledWith(6, 1);
+      expect(renderPass.draw).toHaveBeenLastCalledWith(6, 1, 0, 0);
       expect(timing.resolve).toHaveBeenCalledOnce();
       renderer.destroy();
       expect(textures[1].destroy).toHaveBeenCalledOnce();
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('packs tiles into chunks that bound their geometry and skips only off-screen chunks', () => {
+    const state = {
+      ...INITIAL_STATE, currentTiling: 'truncated-square' as const, zoomLevel: 0.4, panX: 300, panY: -120,
+      motion: { ...INITIAL_STATE.motion, rotate: true, rotationPhase: 0 },
+    };
+    const width = 400;
+    const height = 300;
+    const packed = packScene(generateGeometry('truncated-square', state, width, height, width * 0.75, height * 0.75), state);
+    const { chunkBounds: bounds, chunkRanges: ranges } = packed;
+    expect(ranges.length / 4).toBeGreaterThan(16);
+    let nextVertex = 0;
+    let nextEdge = 0;
+    for (let r = 0; r < ranges.length; r += 4) {
+      expect([ranges[r], ranges[r + 2]]).toEqual([nextVertex, nextEdge]);
+      nextVertex += ranges[r + 1];
+      nextEdge += ranges[r + 3];
+      for (let v = ranges[r]; v < ranges[r] + ranges[r + 1]; v++) {
+        const x = packed.vertices[v * 6];
+        const y = packed.vertices[v * 6 + 1];
+        expect(x >= Math.fround(bounds[r]) - 1e-3 && x <= Math.fround(bounds[r + 2]) + 1e-3).toBe(true);
+        expect(y >= Math.fround(bounds[r + 1]) - 1e-3 && y <= Math.fround(bounds[r + 3]) + 1e-3).toBe(true);
+      }
+    }
+    expect([nextVertex, nextEdge]).toEqual([packed.triangleVertexCount, packed.edgeCount]);
+
+    for (const [rotationCenter, phase, rotation] of [['pattern', 0.1, 0], ['pattern', 0.37, 25], ['view', 0.62, 0]] as const) {
+      const frame = { ...state, rotationCenter, rotation, motion: { ...state.motion, rotationPhase: phase } };
+      const runs = visibleDrawRuns(packed, frame, width, height);
+      const drawn = new Uint8Array(packed.triangleVertexCount);
+      for (const run of runs) drawn.fill(1, run.firstVertex, run.firstVertex + run.vertexCount);
+      const uniforms = gpuUniforms(frame, width, height);
+      const [panX, panY] = [uniforms[4], uniforms[5]];
+      const [cos, sin, zoom] = [uniforms[8], uniforms[9], uniforms[10]];
+      let onScreen = 0;
+      for (let v = 0; v < packed.triangleVertexCount; v++) {
+        const dx = packed.vertices[v * 6] + panX - width / 2;
+        const dy = packed.vertices[v * 6 + 1] + panY - height / 2;
+        const x = (dx * cos - dy * sin) * zoom + width / 2;
+        const y = (dx * sin + dy * cos) * zoom + height / 2;
+        if (x < 0 || x > width || y < 0 || y > height) continue;
+        onScreen++;
+        expect(drawn[v]).toBe(1);
+      }
+      const drawnCount = runs.reduce((sum, run) => sum + run.vertexCount, 0);
+      expect(onScreen).toBeGreaterThan(0);
+      expect(drawnCount).toBeLessThan(packed.triangleVertexCount * 0.5);
+    }
+    expect(visibleDrawRuns(packed, { ...state, panX: 1e6 }, width, height)).toEqual([]);
   });
 });

@@ -29,6 +29,10 @@ export interface PackedScene {
   /** Grid edges: start.xy, end.xy per instance. */
   edges: Float32Array;
   edgeCount: number;
+  /** World bounds per spatial chunk: minX, minY, maxX, maxY. */
+  chunkBounds: Float64Array;
+  /** Per chunk: firstVertex, vertexCount, firstEdge, edgeCount. Chunks are stored in buffer order. */
+  chunkRanges: Uint32Array;
 }
 
 export function packedSceneBytes(packed: PackedScene): number {
@@ -42,7 +46,89 @@ function drawRanges(packed: PackedScene): DrawRanges {
   return {
     triangleVertexCount: packed.triangleVertexCount,
     edgeCount: packed.edgeCount,
+    chunkBounds: packed.chunkBounds,
+    chunkRanges: packed.chunkRanges,
   };
+}
+
+export interface DrawRun {
+  firstVertex: number;
+  vertexCount: number;
+  firstEdge: number;
+  edgeCount: number;
+}
+
+/**
+ * Returns merged runs of chunks that overlap the viewport for this frame.
+ * Uses the shader transform and a separating-axis test on both rectangles.
+ */
+export function visibleDrawRuns(
+  geometry: DrawRanges, options: RenderOptions, width: number, height: number,
+): DrawRun[] {
+  const theta = (options.rotation + (options.motion?.rotate ? options.motion.rotationPhase * 360 : 0)) * Math.PI / 180;
+  const cos = Math.cos(theta);
+  const sin = Math.sin(theta);
+  const pan = effectivePan(options);
+  const zoom = options.zoomLevel;
+  // Covers half the widest line quad plus antialiasing in CSS pixels.
+  const pad = options.renderStyle.gridWidth + 4;
+  const cx = width / 2;
+  const cy = height / 2;
+  let viewMinX = Infinity;
+  let viewMinY = Infinity;
+  let viewMaxX = -Infinity;
+  let viewMaxY = -Infinity;
+  for (const [sx, sy] of [[-pad, -pad], [width + pad, -pad], [width + pad, height + pad], [-pad, height + pad]]) {
+    const dx = (sx - cx) / zoom;
+    const dy = (sy - cy) / zoom;
+    const x = dx * cos + dy * sin + cx - pan.x;
+    const y = -dx * sin + dy * cos + cy - pan.y;
+    viewMinX = Math.min(viewMinX, x);
+    viewMinY = Math.min(viewMinY, y);
+    viewMaxX = Math.max(viewMaxX, x);
+    viewMaxY = Math.max(viewMaxY, y);
+  }
+  const { chunkBounds: bounds, chunkRanges: ranges } = geometry;
+  const runs: DrawRun[] = [];
+  let open: DrawRun | null = null;
+  for (let chunk = 0; chunk * 4 < ranges.length; chunk++) {
+    const r = chunk * 4;
+    if (ranges[r + 1] === 0 && ranges[r + 3] === 0) continue;
+    const minX = bounds[r];
+    const minY = bounds[r + 1];
+    const maxX = bounds[r + 2];
+    const maxY = bounds[r + 3];
+    let visible = minX <= viewMaxX && maxX >= viewMinX && minY <= viewMaxY && maxY >= viewMinY;
+    if (visible) {
+      let screenMinX = Infinity;
+      let screenMinY = Infinity;
+      let screenMaxX = -Infinity;
+      let screenMaxY = -Infinity;
+      for (const [wx, wy] of [[minX, minY], [maxX, minY], [maxX, maxY], [minX, maxY]]) {
+        const dx = wx - cx + pan.x;
+        const dy = wy - cy + pan.y;
+        const x = (dx * cos - dy * sin) * zoom + cx;
+        const y = (dx * sin + dy * cos) * zoom + cy;
+        screenMinX = Math.min(screenMinX, x);
+        screenMinY = Math.min(screenMinY, y);
+        screenMaxX = Math.max(screenMaxX, x);
+        screenMaxY = Math.max(screenMaxY, y);
+      }
+      visible = screenMinX <= width + pad && screenMaxX >= -pad && screenMinY <= height + pad && screenMaxY >= -pad;
+    }
+    if (!visible) {
+      open = null;
+      continue;
+    }
+    if (open) {
+      open.vertexCount += ranges[r + 1];
+      open.edgeCount += ranges[r + 3];
+    } else {
+      open = { firstVertex: ranges[r], vertexCount: ranges[r + 1], firstEdge: ranges[r + 2], edgeCount: ranges[r + 3] };
+      runs.push(open);
+    }
+  }
+  return runs;
 }
 
 export interface GpuEnvironment {
@@ -164,7 +250,11 @@ function gridEdgeCount(points: Point[]): number {
   return count;
 }
 
+const MAX_CHUNKS_PER_AXIS = 32;
+const TILES_PER_CHUNK = 64;
+
 // Sizes the output first so large scenes never build intermediate JavaScript number arrays.
+// Tiles are grouped into spatial chunks so renderers can skip off-screen geometry.
 export function packScene(scene: SceneGeometry[], options: RenderOptions): PackedScene {
   const started = performanceCapture.isRecording() ? performance.now() : null;
   const staticOptions: RenderOptions = options.motion
@@ -172,25 +262,75 @@ export function packScene(scene: SceneGeometry[], options: RenderOptions): Packe
     : options;
   const gridVisible = options.renderStyle.gridVisible;
 
+  let sceneMinX = Infinity;
+  let sceneMinY = Infinity;
+  let sceneMaxX = -Infinity;
+  let sceneMaxY = -Infinity;
+  for (const { tile } of scene) {
+    sceneMinX = Math.min(sceneMinX, tile.center.x);
+    sceneMinY = Math.min(sceneMinY, tile.center.y);
+    sceneMaxX = Math.max(sceneMaxX, tile.center.x);
+    sceneMaxY = Math.max(sceneMaxY, tile.center.y);
+  }
+  const perAxis = Math.max(1, Math.min(MAX_CHUNKS_PER_AXIS, Math.ceil(Math.sqrt(scene.length / TILES_PER_CHUNK))));
+  const chunkCount = perAxis * perAxis;
+  const cellWidth = (sceneMaxX - sceneMinX) / perAxis || 1;
+  const cellHeight = (sceneMaxY - sceneMinY) / perAxis || 1;
+  const chunkOf = new Uint16Array(scene.length);
+  const chunkBounds = new Float64Array(chunkCount * 4);
+  for (let chunk = 0; chunk < chunkCount; chunk++) {
+    chunkBounds.set([Infinity, Infinity, -Infinity, -Infinity], chunk * 4);
+  }
+  const chunkRanges = new Uint32Array(chunkCount * 4);
+
   let triangleVertexCount = 0;
   let edgeCount = 0;
-  for (const { tile, vertices } of scene) {
-    triangleVertexCount += polygonTriangleCount(vertices) * 3;
-    if (gridVisible) edgeCount += gridEdgeCount(tile.vertices);
+  scene.forEach(({ tile, vertices }, index) => {
+    const column = Math.min(perAxis - 1, Math.floor((tile.center.x - sceneMinX) / cellWidth));
+    const row = Math.min(perAxis - 1, Math.floor((tile.center.y - sceneMinY) / cellHeight));
+    const chunk = row * perAxis + column;
+    chunkOf[index] = chunk;
+    const b = chunk * 4;
+    // Original tile outlines bound both grout-shrunk fills and grid lines.
+    for (const point of tile.vertices) {
+      if (point.x < chunkBounds[b]) chunkBounds[b] = point.x;
+      if (point.y < chunkBounds[b + 1]) chunkBounds[b + 1] = point.y;
+      if (point.x > chunkBounds[b + 2]) chunkBounds[b + 2] = point.x;
+      if (point.y > chunkBounds[b + 3]) chunkBounds[b + 3] = point.y;
+    }
+    const tileVertices = polygonTriangleCount(vertices) * 3;
+    const tileEdges = gridVisible ? gridEdgeCount(tile.vertices) : 0;
+    chunkRanges[b + 1] += tileVertices;
+    chunkRanges[b + 3] += tileEdges;
+    triangleVertexCount += tileVertices;
+    edgeCount += tileEdges;
+  });
+  const vertexCursor = new Uint32Array(chunkCount);
+  const edgeCursor = new Uint32Array(chunkCount);
+  for (let chunk = 0, vertex = 0, edge = 0; chunk < chunkCount; chunk++) {
+    const b = chunk * 4;
+    chunkRanges[b] = vertex;
+    chunkRanges[b + 2] = edge;
+    vertexCursor[chunk] = vertex * VERTEX_FLOATS;
+    edgeCursor[chunk] = edge * EDGE_FLOATS;
+    vertex += chunkRanges[b + 1];
+    edge += chunkRanges[b + 3];
   }
 
   const output = new Float32Array(triangleVertexCount * VERTEX_FLOATS);
   // Shared edges stay duplicated (once per tile) so antialiased lines blend exactly as before.
   const edges = new Float32Array(edgeCount * EDGE_FLOATS);
-  let filled = 0;
-  let edgeOffset = 0;
-  for (const { tile, vertices } of scene) {
+  scene.forEach(({ tile, vertices }, index) => {
+    const chunk = chunkOf[index];
     const hsl = rgbToHsl(sceneTileColor(staticOptions, tile));
     const colorOffset = positionHash(tile.center) / 0x100000000;
+    let filled = vertexCursor[chunk];
     for (const triangle of triangulatePolygon(vertices)) {
       for (const point of triangle) filled = writeVertex(output, filled, point.x, point.y, hsl, colorOffset);
     }
+    vertexCursor[chunk] = filled;
     if (gridVisible) {
+      let edgeOffset = edgeCursor[chunk];
       for (let i = 0; i < tile.vertices.length; i++) {
         const a = tile.vertices[i];
         const b = tile.vertices[(i + 1) % tile.vertices.length];
@@ -201,18 +341,23 @@ export function packScene(scene: SceneGeometry[], options: RenderOptions): Packe
         edges[edgeOffset + 3] = b.y;
         edgeOffset += EDGE_FLOATS;
       }
+      edgeCursor[chunk] = edgeOffset;
+    }
+  });
+  for (let chunk = 0; chunk < chunkCount; chunk++) {
+    const b = chunk * 4;
+    if (vertexCursor[chunk] !== (chunkRanges[b] + chunkRanges[b + 1]) * VERTEX_FLOATS ||
+        edgeCursor[chunk] !== (chunkRanges[b + 2] + chunkRanges[b + 3]) * EDGE_FLOATS) {
+      throw new Error('GPU scene packing wrote an unexpected number of vertices.');
     }
   }
-  if (filled !== output.length || edgeOffset !== edges.length) {
-    throw new Error('GPU scene packing wrote an unexpected number of vertices.');
-  }
 
-  const result = { vertices: output, triangleVertexCount, edges, edgeCount };
+  const result = { vertices: output, triangleVertexCount, edges, edgeCount, chunkBounds, chunkRanges };
   if (started !== null) performanceCapture.event('geometry-packing', {
     durationMs: performance.now() - started,
     detail: {
       thread: 'main', tiles: scene.length, bytes: packedSceneBytes(result),
-      triangleVertices: result.triangleVertexCount, gridEdges: result.edgeCount,
+      triangleVertices: result.triangleVertexCount, gridEdges: result.edgeCount, chunks: chunkCount,
     },
   }, performance.timeOrigin + started);
   return result;
@@ -471,13 +616,23 @@ export function createWebGl2Renderer(
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.useProgram(program);
       setUniforms(gl, fillUniforms, uniforms);
+      const runs = visibleDrawRuns(geometry, options, width, height);
       gl.bindVertexArray(vertexArray);
-      gl.drawArrays(gl.TRIANGLES, 0, geometry.triangleVertexCount);
+      for (const run of runs) {
+        if (run.vertexCount) gl.drawArrays(gl.TRIANGLES, run.firstVertex, run.vertexCount);
+      }
       if (options.renderStyle.gridVisible && geometry.edgeCount) {
         gl.useProgram(lineProgram);
         setUniforms(gl, lineUniforms, uniforms);
         gl.bindVertexArray(lineVertexArray);
-        gl.drawArraysInstanced(gl.TRIANGLES, 0, EDGE_QUAD_VERTICES, geometry.edgeCount);
+        gl.bindBuffer(gl.ARRAY_BUFFER, edgeBuffer);
+        // WebGL2 has no base instance, so each run re-points the instanced attribute.
+        for (const run of runs) {
+          if (!run.edgeCount) continue;
+          gl.vertexAttribPointer(0, 4, gl.FLOAT, false, EDGE_BYTES, run.firstEdge * EDGE_BYTES);
+          gl.drawArraysInstanced(gl.TRIANGLES, 0, EDGE_QUAD_VERTICES, run.edgeCount);
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, null);
       }
       gl.bindVertexArray(null);
       if (capture) {
@@ -903,7 +1058,12 @@ export async function createWebGpuRenderer(
       const msaaView = multisampleTexture.createView();
       const clearValue = { r: grout[0], g: grout[1], b: grout[2], a: 1 };
       const drawLines = options.renderStyle.gridVisible && geometry.edgeCount > 0;
-      const timing = sampleGpuRender(device, 'standard-render', drawLines ? ['fill', 'lines'] : ['fill']);
+      const runs = visibleDrawRuns(geometry, options, width, height);
+      const timing = sampleGpuRender(device, 'standard-render', drawLines ? ['fill', 'lines'] : ['fill'], {
+        drawnTriangleVertices: runs.reduce((sum, run) => sum + run.vertexCount, 0),
+        drawnEdges: drawLines ? runs.reduce((sum, run) => sum + run.edgeCount, 0) : 0,
+        drawRuns: runs.length,
+      });
       try {
         // Sampled frames split fill and lines into two timed passes; the multisample
         // contents are stored between them so the resolved image is unchanged.
@@ -918,7 +1078,9 @@ export async function createWebGpuRenderer(
         pass.setPipeline(pipelines.fill);
         pass.setBindGroup(0, fillBindGroup);
         pass.setVertexBuffer(0, vertexBuffer);
-        pass.draw(geometry.triangleVertexCount);
+        for (const run of runs) {
+          if (run.vertexCount) pass.draw(run.vertexCount, 1, run.firstVertex);
+        }
         if (split && timing) {
           pass.end();
           pass = encoder.beginRenderPass({
@@ -932,7 +1094,9 @@ export async function createWebGpuRenderer(
           pass.setPipeline(pipelines.line);
           pass.setBindGroup(0, lineBindGroup);
           pass.setVertexBuffer(0, edgeBuffer);
-          pass.draw(EDGE_QUAD_VERTICES, geometry.edgeCount);
+          for (const run of runs) {
+            if (run.edgeCount) pass.draw(EDGE_QUAD_VERTICES, run.edgeCount, 0, run.firstEdge);
+          }
         }
         pass.end();
         timing?.resolve(encoder);

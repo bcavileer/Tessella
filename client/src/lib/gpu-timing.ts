@@ -14,7 +14,7 @@ export interface GpuTimingSample {
 
 // With several pass names, each pass is timed separately and the total spans all of them.
 export function sampleGpuRender(
-  device: GPUDevice, label: string, passNames: readonly string[] = [],
+  device: GPUDevice, label: string, passNames: readonly string[] = [], detail: Record<string, number> = {},
 ): GpuTimingSample | null {
   const passCount = Math.max(1, passNames.length);
   const queryCount = passCount * 2;
@@ -53,7 +53,7 @@ export function sampleGpuRender(
     resolve?.destroy();
     readback?.destroy();
     pending--;
-    performanceCapture.gpuFinish(session, label, null, error instanceof Error ? error.message : String(error));
+    performanceCapture.gpuFinish(session, label, null, error instanceof Error ? error.message : String(error), undefined, detail);
     return null;
   }
   const querySet = queries;
@@ -86,14 +86,14 @@ export function sampleGpuRender(
         const passes = passNames.length ? Object.fromEntries(passNames.map((name, i) => [name, span(i * 2, i * 2 + 1)])) : undefined;
         const ordered = duration !== null && (!passes || Object.values(passes).every((value) => value !== null));
         performanceCapture.gpuFinish(
-          session, label, ordered ? duration : null, ordered ? undefined : 'Timestamp order was invalid.', passes,
+          session, label, ordered ? duration : null, ordered ? undefined : 'Timestamp order was invalid.', passes, detail,
         );
       }).catch((error: unknown) => {
-        performanceCapture.gpuFinish(session, label, null, error instanceof Error ? error.message : String(error));
+        performanceCapture.gpuFinish(session, label, null, error instanceof Error ? error.message : String(error), undefined, detail);
       }).finally(cleanup);
     },
     cancel(error) {
-      performanceCapture.gpuFinish(session, label, null, error instanceof Error ? error.message : String(error));
+      performanceCapture.gpuFinish(session, label, null, error instanceof Error ? error.message : String(error), undefined, detail);
       cleanup();
     },
   };

@@ -24,5 +24,7 @@ self.addEventListener('message', (event: MessageEvent<GeometryRequest>) => {
     visibleTiles: countVisibleTiles(scene, options, width, height),
     sentEpoch: performance.timeOrigin + performance.now(),
   } : null;
-  self.postMessage({ packed, tileCount: scene.length, timings }, { transfer: [packed.vertices.buffer, packed.edges.buffer] });
+  self.postMessage({ packed, tileCount: scene.length, timings }, {
+    transfer: [packed.vertices.buffer, packed.edges.buffer, packed.chunkBounds.buffer, packed.chunkRanges.buffer],
+  });
 });

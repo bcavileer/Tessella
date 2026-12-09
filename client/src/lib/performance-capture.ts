@@ -256,7 +256,7 @@ class PerformanceCapture {
 
   gpuFinish(
     session: number, kind: string, durationMs: number | null, error?: string,
-    passes?: Record<string, number | null>,
+    passes?: Record<string, number | null>, extra: Record<string, number> = {},
   ): void {
     if (session !== this.session) return;
     this.gpuPending = Math.max(0, this.gpuPending - 1);
@@ -266,6 +266,7 @@ class PerformanceCapture {
     this.event('gpu-timestamp', { durationMs: durationMs ?? undefined, detail: {
       pass: kind, error: error ?? null,
       ...Object.fromEntries(Object.entries(passes ?? {}).map(([name, value]) => [`${name}Ms`, value])),
+      ...extra,
     } });
   }
 
