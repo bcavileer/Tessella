@@ -629,6 +629,21 @@ async function main() {
 
     console.log('Controls and export:');
     await selectPattern(page, 'Hexagonal Tiling');
+    const zoomValue = () => page.getByRole('slider', { name: 'Zoom Level', exact: true }).getAttribute('aria-valuenow').then(Number);
+    const wheelCanvas = page.locator('canvas[tabindex="-1"]');
+    const initialWheelZoom = await zoomValue();
+    await wheelCanvas.dispatchEvent('wheel', { deltaY: -100 });
+    await page.waitForFunction((value) => Number(document.querySelector('[aria-label="Zoom Level"]')?.getAttribute('aria-valuenow')) > value, initialWheelZoom);
+    check(Math.abs(await zoomValue() - initialWheelZoom * 1.1) < 1e-6, 'plain wheel zooms over the canvas');
+    const plainWheelZoom = await zoomValue();
+    await wheelCanvas.dispatchEvent('wheel', { deltaY: 100, ctrlKey: true });
+    await page.waitForFunction((value) => Number(document.querySelector('[aria-label="Zoom Level"]')?.getAttribute('aria-valuenow')) < value, plainWheelZoom);
+    check(Math.abs(await zoomValue() - plainWheelZoom * 0.9) < 1e-6, 'Ctrl+wheel retains the same zoom direction');
+    const beforeHorizontalWheel = await zoomValue();
+    await wheelCanvas.dispatchEvent('wheel', { deltaX: 100, deltaY: 0 });
+    await page.locator('aside').dispatchEvent('wheel', { deltaY: -100 });
+    check(await zoomValue() === beforeHorizontalWheel, 'horizontal and sidebar wheel events do not zoom the canvas');
+    await page.getByRole('button', { name: 'Reset View', exact: true }).click();
     check(await page.getByRole('heading', { name: 'Pattern Options' }).isVisible(), 'pattern options appear for adjustable patterns');
     const zoom = page.getByRole('slider', { name: 'Zoom Level' });
     await zoom.focus();

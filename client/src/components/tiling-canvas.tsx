@@ -726,7 +726,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     const canvas = canvasRef.current;
     if (!canvas) return;
     const handleWheel = (event: WheelEvent) => {
-      if (!event.ctrlKey) return;
+      if (event.deltaY === 0) return;
       event.preventDefault();
       const delta = event.deltaY > 0 ? 0.9 : 1.1;
       onStateChange({
