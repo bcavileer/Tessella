@@ -87,6 +87,21 @@ describe('GPU benchmark statistics', () => {
     )[14]).toBe(3.5);
   });
 
+  it('packs each shared grid edge once, despite floating-point noise', () => {
+    const square = (x: number, noise: number) => {
+      const vertices = [
+        { x, y: 0 }, { x: x + 10 + noise, y: 0 }, { x: x + 10 - noise, y: 10 }, { x, y: 10 },
+      ];
+      return { tile: { center: { x: x + 5, y: 5 }, vertices }, vertices };
+    };
+    const options = { ...INITIAL_STATE, renderStyle: { ...INITIAL_STATE.renderStyle, gridVisible: true } };
+    const packed = packScene([square(0, 1e-9), square(10, 0)], options);
+    expect(packed.edgeCount).toBe(7);
+    const totalEdges = Array.from({ length: packed.chunkRanges.length / 4 }, (_, chunk) => packed.chunkRanges[chunk * 4 + 3])
+      .reduce((sum, count) => sum + count, 0);
+    expect(totalEdges).toBe(7);
+  });
+
   it('resolves WebGPU multisampling for capture and recreates its attachment on resize', async () => {
     const renderPass = {
       setPipeline: vi.fn(), setBindGroup: vi.fn(), setVertexBuffer: vi.fn(),

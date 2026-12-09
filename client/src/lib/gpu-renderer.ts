@@ -240,14 +240,56 @@ function polygonTriangleCount(points: Point[]): number {
   return Math.abs(signedArea(points)) < 1e-8 ? 0 : points.length - 2;
 }
 
-function gridEdgeCount(points: Point[]): number {
-  let count = 0;
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i];
-    const b = points[(i + 1) % points.length];
-    if (Math.hypot(b.x - a.x, b.y - a.y) !== 0) count++;
+// Shared tile edges are drawn once. Endpoints are snapped to this grid to match neighbours;
+// a missed match only draws that edge twice, as every edge was before.
+const EDGE_KEY_SCALE = 256;
+const EDGE_KEY_LIMIT = 2 ** 31 - 1;
+
+class EdgeSet {
+  private readonly slots: Int32Array;
+  private readonly keys: Int32Array;
+  private readonly mask: number;
+  private size = 0;
+
+  constructor(capacity: number) {
+    let slots = 16;
+    while (slots < capacity * 2) slots *= 2;
+    this.slots = new Int32Array(slots).fill(-1);
+    this.keys = new Int32Array(Math.max(1, capacity) * 4);
+    this.mask = slots - 1;
   }
-  return count;
+
+  /** Returns true the first time an undirected edge is seen. */
+  add(a: Point, b: Point): boolean {
+    let ax = Math.round(a.x * EDGE_KEY_SCALE);
+    let ay = Math.round(a.y * EDGE_KEY_SCALE);
+    let bx = Math.round(b.x * EDGE_KEY_SCALE);
+    let by = Math.round(b.y * EDGE_KEY_SCALE);
+    if (Math.max(Math.abs(ax), Math.abs(ay), Math.abs(bx), Math.abs(by)) > EDGE_KEY_LIMIT) return true;
+    if (bx < ax || (bx === ax && by < ay)) {
+      [ax, bx] = [bx, ax];
+      [ay, by] = [by, ay];
+    }
+    let hash = Math.imul(ax, 0x9e3779b1) ^ Math.imul(ay, 0x85ebca77) ^
+      Math.imul(bx, 0xc2b2ae3d) ^ Math.imul(by, 0x27d4eb2f);
+    hash = Math.imul(hash ^ (hash >>> 15), 0x2c1b3c6d);
+    let slot = (hash ^ (hash >>> 13)) & this.mask;
+    const keys = this.keys;
+    for (;;) {
+      const index = this.slots[slot];
+      if (index < 0) break;
+      const k = index * 4;
+      if (keys[k] === ax && keys[k + 1] === ay && keys[k + 2] === bx && keys[k + 3] === by) return false;
+      slot = (slot + 1) & this.mask;
+    }
+    const k = this.size * 4;
+    keys[k] = ax;
+    keys[k + 1] = ay;
+    keys[k + 2] = bx;
+    keys[k + 3] = by;
+    this.slots[slot] = this.size++;
+    return true;
+  }
 }
 
 const MAX_CHUNKS_PER_AXIS = 32;
@@ -283,6 +325,13 @@ export function packScene(scene: SceneGeometry[], options: RenderOptions): Packe
   }
   const chunkRanges = new Uint32Array(chunkCount * 4);
 
+  let edgeCapacity = 0;
+  if (gridVisible) for (const { tile } of scene) edgeCapacity += tile.vertices.length;
+  const edgeSet = gridVisible ? new EdgeSet(edgeCapacity) : null;
+  // One flag per tile edge, in packing order: whether this tile owns (draws) the edge.
+  const ownedEdges = new Uint8Array(edgeCapacity);
+  let edgeSlot = 0;
+
   let triangleVertexCount = 0;
   let edgeCount = 0;
   scene.forEach(({ tile, vertices }, index) => {
@@ -299,7 +348,16 @@ export function packScene(scene: SceneGeometry[], options: RenderOptions): Packe
       if (point.y > chunkBounds[b + 3]) chunkBounds[b + 3] = point.y;
     }
     const tileVertices = polygonTriangleCount(vertices) * 3;
-    const tileEdges = gridVisible ? gridEdgeCount(tile.vertices) : 0;
+    let tileEdges = 0;
+    if (edgeSet) {
+      for (let i = 0; i < tile.vertices.length; i++, edgeSlot++) {
+        const a = tile.vertices[i];
+        const b = tile.vertices[(i + 1) % tile.vertices.length];
+        if (Math.hypot(b.x - a.x, b.y - a.y) === 0 || !edgeSet.add(a, b)) continue;
+        ownedEdges[edgeSlot] = 1;
+        tileEdges++;
+      }
+    }
     chunkRanges[b + 1] += tileVertices;
     chunkRanges[b + 3] += tileEdges;
     triangleVertexCount += tileVertices;
@@ -318,8 +376,8 @@ export function packScene(scene: SceneGeometry[], options: RenderOptions): Packe
   }
 
   const output = new Float32Array(triangleVertexCount * VERTEX_FLOATS);
-  // Shared edges stay duplicated (once per tile) so antialiased lines blend exactly as before.
   const edges = new Float32Array(edgeCount * EDGE_FLOATS);
+  edgeSlot = 0;
   scene.forEach(({ tile, vertices }, index) => {
     const chunk = chunkOf[index];
     const hsl = rgbToHsl(sceneTileColor(staticOptions, tile));
@@ -331,10 +389,10 @@ export function packScene(scene: SceneGeometry[], options: RenderOptions): Packe
     vertexCursor[chunk] = filled;
     if (gridVisible) {
       let edgeOffset = edgeCursor[chunk];
-      for (let i = 0; i < tile.vertices.length; i++) {
+      for (let i = 0; i < tile.vertices.length; i++, edgeSlot++) {
+        if (!ownedEdges[edgeSlot]) continue;
         const a = tile.vertices[i];
         const b = tile.vertices[(i + 1) % tile.vertices.length];
-        if (Math.hypot(b.x - a.x, b.y - a.y) === 0) continue;
         edges[edgeOffset] = a.x;
         edges[edgeOffset + 1] = a.y;
         edges[edgeOffset + 2] = b.x;
@@ -484,7 +542,8 @@ void main() {
   float pixelWidth = max(fwidth(lineDistance), 0.00001);
   float coverage = clamp((modes.z * 0.5 - lineDistance) / pixelWidth + 0.5, 0.0, 1.0)
     - clamp((-modes.z * 0.5 - lineDistance) / pixelWidth + 0.5, 0.0, 1.0);
-  outputColor = vec4(hslToRgb(gridColor.xyz), coverage);
+  // Each shared edge is drawn once; match the coverage of the two overlapping strokes Canvas draws.
+  outputColor = vec4(hslToRgb(gridColor.xyz), coverage * (2.0 - coverage));
 }`;
 
 function compileShader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
@@ -774,7 +833,8 @@ fn hslToRgb(hsl: vec3f) -> vec3f {
   let pixelWidth = max(fwidth(lineDistance), 0.00001);
   let coverage = clamp((uniforms.modes.z * 0.5 - lineDistance) / pixelWidth + 0.5, 0.0, 1.0)
     - clamp((-uniforms.modes.z * 0.5 - lineDistance) / pixelWidth + 0.5, 0.0, 1.0);
-  return vec4f(hslToRgb(uniforms.gridColor.xyz), coverage);
+  // Each shared edge is drawn once; match the coverage of the two overlapping strokes Canvas draws.
+  return vec4f(hslToRgb(uniforms.gridColor.xyz), coverage * (2.0 - coverage));
 }
 @fragment fn fragmentMain(input: VertexOutput) -> @location(0) vec4f {
   var hue = input.hsl.x;
