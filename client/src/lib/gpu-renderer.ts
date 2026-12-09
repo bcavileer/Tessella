@@ -900,24 +900,35 @@ export async function createWebGpuRenderer(
         });
       }
       const grout = hexRgb(options.renderStyle.groutColor);
-      const colorAttachments: GPURenderPassColorAttachment[] = [{
-        view: multisampleTexture.createView(),
-        resolveTarget: currentTexture.createView(),
-        clearValue: { r: grout[0], g: grout[1], b: grout[2], a: 1 },
-        loadOp: 'clear',
-        storeOp: 'discard',
-      }];
-      const timing = sampleGpuRender(device, 'standard-render');
+      const msaaView = multisampleTexture.createView();
+      const clearValue = { r: grout[0], g: grout[1], b: grout[2], a: 1 };
+      const drawLines = options.renderStyle.gridVisible && geometry.edgeCount > 0;
+      const timing = sampleGpuRender(device, 'standard-render', drawLines ? ['fill', 'lines'] : ['fill']);
       try {
-        const pass = encoder.beginRenderPass({
-          colorAttachments,
-          ...(timing ? { timestampWrites: timing.timestampWrites } : {}),
+        // Sampled frames split fill and lines into two timed passes; the multisample
+        // contents are stored between them so the resolved image is unchanged.
+        const split = timing !== null && drawLines;
+        const fillAttachment: GPURenderPassColorAttachment = split
+          ? { view: msaaView, clearValue, loadOp: 'clear', storeOp: 'store' }
+          : { view: msaaView, resolveTarget: currentTexture.createView(), clearValue, loadOp: 'clear', storeOp: 'discard' };
+        let pass = encoder.beginRenderPass({
+          colorAttachments: [fillAttachment],
+          ...(timing ? { timestampWrites: timing.passWrites(0) } : {}),
         });
         pass.setPipeline(pipelines.fill);
         pass.setBindGroup(0, fillBindGroup);
         pass.setVertexBuffer(0, vertexBuffer);
         pass.draw(geometry.triangleVertexCount);
-        if (options.renderStyle.gridVisible && geometry.edgeCount) {
+        if (split && timing) {
+          pass.end();
+          pass = encoder.beginRenderPass({
+            colorAttachments: [{
+              view: msaaView, resolveTarget: currentTexture.createView(), loadOp: 'load', storeOp: 'discard',
+            } satisfies GPURenderPassColorAttachment],
+            timestampWrites: timing.passWrites(1),
+          });
+        }
+        if (drawLines) {
           pass.setPipeline(pipelines.line);
           pass.setBindGroup(0, lineBindGroup);
           pass.setVertexBuffer(0, edgeBuffer);

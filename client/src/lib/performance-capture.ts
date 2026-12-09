@@ -254,13 +254,19 @@ class PerformanceCapture {
     if (this.isRecording()) this.gpuUnsupported++;
   }
 
-  gpuFinish(session: number, kind: string, durationMs: number | null, error?: string): void {
+  gpuFinish(
+    session: number, kind: string, durationMs: number | null, error?: string,
+    passes?: Record<string, number | null>,
+  ): void {
     if (session !== this.session) return;
     this.gpuPending = Math.max(0, this.gpuPending - 1);
     if (!this.isRecording()) return;
     if (durationMs !== null) this.gpuRecorded++;
     else this.gpuFailed++;
-    this.event('gpu-timestamp', { durationMs: durationMs ?? undefined, detail: { pass: kind, error: error ?? null } });
+    this.event('gpu-timestamp', { durationMs: durationMs ?? undefined, detail: {
+      pass: kind, error: error ?? null,
+      ...Object.fromEntries(Object.entries(passes ?? {}).map(([name, value]) => [`${name}Ms`, value])),
+    } });
   }
 
   async stop(reason: Exclude<CaptureReport['stopReason'], 'checkpoint'> = 'manual'): Promise<void> {

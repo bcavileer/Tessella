@@ -3,6 +3,9 @@ import { frameStatistics, pixelDifference } from '@/lib/gpu-benchmark';
 import { createWebGpuRenderer, gpuUniforms, packScene, triangulatePolygon } from '@/lib/gpu-renderer';
 import { polygonArea } from '@/lib/tilings/geometry';
 import { INITIAL_STATE } from '@/lib/permalink';
+import { sampleGpuRender } from '@/lib/gpu-timing';
+
+vi.mock('@/lib/gpu-timing', () => ({ sampleGpuRender: vi.fn(() => null) }));
 
 describe('GPU benchmark statistics', () => {
   it('computes stable percentiles and FPS from whole frames', () => {
@@ -153,6 +156,27 @@ describe('GPU benchmark statistics', () => {
       expect(device.createTexture).toHaveBeenLastCalledWith(expect.objectContaining({
         size: { width: 180, height: 180 }, sampleCount: 4,
       }));
+
+      const timing = {
+        timestampWrites: {}, passWrites: vi.fn((index: number) => ({ index })),
+        resolve: vi.fn(), read: vi.fn(), cancel: vi.fn(),
+      };
+      vi.mocked(sampleGpuRender).mockReturnValueOnce(timing as never);
+      renderer.updateScene({
+        vertices: new Float32Array(6), triangleVertexCount: 0, edges: new Float32Array(4), edgeCount: 1,
+      });
+      encoder.beginRenderPass.mockClear();
+      renderer.draw(INITIAL_STATE);
+      expect(sampleGpuRender).toHaveBeenLastCalledWith(device, 'standard-render', ['fill', 'lines']);
+      const [fillPass, linePass] = encoder.beginRenderPass.mock.calls.map(([descriptor]) => descriptor) as unknown as GPURenderPassDescriptor[];
+      const [fillTarget] = fillPass.colorAttachments as GPURenderPassColorAttachment[];
+      const [lineTarget] = linePass.colorAttachments as GPURenderPassColorAttachment[];
+      expect(fillTarget).toMatchObject({ loadOp: 'clear', storeOp: 'store' });
+      expect(fillTarget.resolveTarget).toBeUndefined();
+      expect(lineTarget).toMatchObject({ view: fillTarget.view, loadOp: 'load', storeOp: 'discard', resolveTarget: expect.anything() });
+      expect([fillPass.timestampWrites, linePass.timestampWrites]).toEqual([{ index: 0 }, { index: 1 }]);
+      expect(renderPass.draw).toHaveBeenLastCalledWith(6, 1);
+      expect(timing.resolve).toHaveBeenCalledOnce();
       renderer.destroy();
       expect(textures[1].destroy).toHaveBeenCalledOnce();
     } finally {

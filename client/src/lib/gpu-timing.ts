@@ -6,12 +6,19 @@ let pending = 0;
 
 export interface GpuTimingSample {
   timestampWrites: GPURenderPassTimestampWrites;
+  passWrites(index: number): GPURenderPassTimestampWrites;
   resolve(encoder: GPUCommandEncoder): void;
   read(): void;
   cancel(error: unknown): void;
 }
 
-export function sampleGpuRender(device: GPUDevice, label: string): GpuTimingSample | null {
+// With several pass names, each pass is timed separately and the total spans all of them.
+export function sampleGpuRender(
+  device: GPUDevice, label: string, passNames: readonly string[] = [],
+): GpuTimingSample | null {
+  const passCount = Math.max(1, passNames.length);
+  const queryCount = passCount * 2;
+  const bytes = queryCount * 8;
   if (!performanceCapture.isRecording()) return null;
   const currentSession = performanceCapture.recordingSession();
   if (currentSession !== lastSession) {
@@ -38,9 +45,9 @@ export function sampleGpuRender(device: GPUDevice, label: string): GpuTimingSamp
   let resolve: GPUBuffer | undefined;
   let readback: GPUBuffer | undefined;
   try {
-    queries = device.createQuerySet({ type: 'timestamp', count: 2 });
-    resolve = device.createBuffer({ size: 16, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
-    readback = device.createBuffer({ size: 16, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
+    queries = device.createQuerySet({ type: 'timestamp', count: queryCount });
+    resolve = device.createBuffer({ size: bytes, usage: GPUBufferUsage.QUERY_RESOLVE | GPUBufferUsage.COPY_SRC });
+    readback = device.createBuffer({ size: bytes, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
   } catch (error) {
     queries?.destroy();
     resolve?.destroy();
@@ -58,18 +65,29 @@ export function sampleGpuRender(device: GPUDevice, label: string): GpuTimingSamp
     readbackBuffer.destroy();
     pending--;
   };
+  const passWrites = (index: number): GPURenderPassTimestampWrites => ({
+    querySet, beginningOfPassWriteIndex: index * 2, endOfPassWriteIndex: index * 2 + 1,
+  });
   return {
-    timestampWrites: { querySet, beginningOfPassWriteIndex: 0, endOfPassWriteIndex: 1 },
+    timestampWrites: passWrites(0),
+    passWrites,
     resolve(encoder) {
-      encoder.resolveQuerySet(querySet, 0, 2, resolveBuffer, 0);
-      encoder.copyBufferToBuffer(resolveBuffer, 0, readbackBuffer, 0, 16);
+      encoder.resolveQuerySet(querySet, 0, queryCount, resolveBuffer, 0);
+      encoder.copyBufferToBuffer(resolveBuffer, 0, readbackBuffer, 0, bytes);
     },
     read() {
       void readbackBuffer.mapAsync(GPUMapMode.READ).then(() => {
-        const values = new BigUint64Array(readbackBuffer.getMappedRange());
-        const duration = values[1] >= values[0] ? Number(values[1] - values[0]) / 1e6 : null;
+        const values = new BigUint64Array(readbackBuffer.getMappedRange().slice(0));
         readbackBuffer.unmap();
-        performanceCapture.gpuFinish(session, label, duration, duration === null ? 'Timestamp order was invalid.' : undefined);
+        const span = (begin: number, end: number) => values[end] >= values[begin]
+          ? Number(values[end] - values[begin]) / 1e6
+          : null;
+        const duration = span(0, queryCount - 1);
+        const passes = passNames.length ? Object.fromEntries(passNames.map((name, i) => [name, span(i * 2, i * 2 + 1)])) : undefined;
+        const ordered = duration !== null && (!passes || Object.values(passes).every((value) => value !== null));
+        performanceCapture.gpuFinish(
+          session, label, ordered ? duration : null, ordered ? undefined : 'Timestamp order was invalid.', passes,
+        );
       }).catch((error: unknown) => {
         performanceCapture.gpuFinish(session, label, null, error instanceof Error ? error.message : String(error));
       }).finally(cleanup);

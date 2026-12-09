@@ -153,4 +153,31 @@ describe('interactive performance capture', () => {
       expect.objectContaining({ kind: 'gpu-timestamp', durationMs: 2 }),
     );
   });
+
+  it('reports each timed pass and the span across them', async () => {
+    vi.stubGlobal('GPUBufferUsage', { QUERY_RESOLVE: 1, COPY_SRC: 2, COPY_DST: 4, MAP_READ: 8 });
+    vi.stubGlobal('GPUMapMode', { READ: 1 });
+    performanceCapture.start();
+    vi.advanceTimersByTime(1000);
+    const querySet = { destroy: vi.fn() };
+    const values = new BigUint64Array([1_000_000n, 3_000_000n, 3_500_000n, 6_000_000n]);
+    const buffer = {
+      destroy: vi.fn(), mapAsync: vi.fn(async () => {}), getMappedRange: () => values.buffer, unmap: vi.fn(),
+    };
+    const device = {
+      features: new Set(['timestamp-query']), createQuerySet: vi.fn(() => querySet), createBuffer: vi.fn(() => buffer),
+    } as unknown as GPUDevice;
+    const sample = sampleGpuRender(device, 'render', ['fill', 'lines'])!;
+    expect(device.createQuerySet).toHaveBeenCalledWith({ type: 'timestamp', count: 4 });
+    expect(sample.passWrites(1)).toEqual({ querySet, beginningOfPassWriteIndex: 2, endOfPassWriteIndex: 3 });
+    const encoder = { resolveQuerySet: vi.fn(), copyBufferToBuffer: vi.fn() } as unknown as GPUCommandEncoder;
+    sample.resolve(encoder);
+    expect(encoder.resolveQuerySet).toHaveBeenCalledWith(querySet, 0, 4, buffer, 0);
+    sample.read();
+    await vi.waitFor(() => expect(querySet.destroy).toHaveBeenCalled());
+    await performanceCapture.stop();
+    expect(performanceCapture.getState().report!.events).toContainEqual(expect.objectContaining({
+      kind: 'gpu-timestamp', durationMs: 5, detail: { pass: 'render', error: null, fillMs: 2, linesMs: 2.5 },
+    }));
+  });
 });

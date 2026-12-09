@@ -8,7 +8,7 @@ import {
   packScene,
   warmWebGpuRenderer,
 } from '@/lib/gpu-renderer';
-import { containsGeometryBounds, generateGeometry, geometryVisibleBounds, panDeltaToScreen, penroseAnimationDetailArea, RenderOptions } from '@/lib/tiling-algorithms';
+import { containsGeometryBounds, countVisibleTiles, generateGeometry, geometryVisibleBounds, panDeltaToScreen, penroseAnimationDetailArea, RenderOptions } from '@/lib/tiling-algorithms';
 import { TilingType } from '@/types/tiling';
 import { geometryGenerationBounds } from '@/lib/tiling-algorithms';
 import { planPenroseSubdivision } from '@/lib/tilings/penrose';
@@ -65,6 +65,12 @@ export function rememberRendererSelection(selection: RendererSelection): void {
   } catch {
     // The saved renderer is an optional preference and must not affect rendering.
   }
+}
+
+function recordCoverage(generation: number, tiles: number, visibleTiles: number): void {
+  performanceCapture.event('geometry-coverage', {
+    detail: { generation, tiles, visibleTiles, visibleFraction: tiles ? visibleTiles / tiles : 0 },
+  });
 }
 
 function geometryKey(type: TilingType, options: RenderOptions): string {
@@ -315,9 +321,13 @@ export class InteractiveGpuRuntime {
     if (generation !== this.preparationGeneration) return;
     if (this.active && !this.active.computed && candidates.includes(this.active.kind)) {
       const active = this.active;
-      const cpu = options.rotationCenter === 'pattern' && options.motion?.rotate
+      const useWorker = options.rotationCenter === 'pattern' && options.motion?.rotate;
+      const cpu = useWorker
         ? await this.prepareGeometryInWorker(type, options, width, height, generation)
         : { packed: prepareCpuGeometry().packed, tileCount: scene!.length };
+      if (!useWorker && performanceCapture.isRecording()) {
+        recordCoverage(generation, scene!.length, countVisibleTiles(scene!, options, width, height));
+      }
       if (!cpu || generation !== this.preparationGeneration || this.active !== active) return;
       const installStart = performanceCapture.isRecording() ? performance.now() : null;
       active.renderer.updateScene(cpu.packed);
@@ -464,7 +474,10 @@ export class InteractiveGpuRuntime {
       this.geometryWorkers.add(cancel);
       worker.onmessage = (event: MessageEvent<{
         packed: PackedScene; tileCount: number;
-        timings: { generationEpoch: number; generationMs: number; packingEpoch: number; packingMs: number; sentEpoch: number } | null;
+        timings: {
+          generationEpoch: number; generationMs: number; packingEpoch: number; packingMs: number;
+          visibleTiles: number; sentEpoch: number;
+        } | null;
       }>) => {
         const { timings, tileCount, packed } = event.data;
         if (timings && session === performanceCapture.recordingSession()) {
@@ -477,6 +490,7 @@ export class InteractiveGpuRuntime {
               triangleVertices: packed.triangleVertexCount, gridEdges: packed.edgeCount,
             },
           }, timings.packingEpoch);
+          recordCoverage(generation, tileCount, timings.visibleTiles);
           performanceCapture.event('worker-transfer', {
             durationMs: Math.max(0, performance.timeOrigin + performance.now() - timings.sentEpoch),
             detail: { generation, bytes: packedSceneBytes(packed) },

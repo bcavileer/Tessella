@@ -117,6 +117,30 @@ export function containsGeometryBounds(outer: Bounds, inner: Bounds): boolean {
     inner.minY >= outer.minY && inner.maxY <= outer.maxY;
 }
 
+// Counts tiles whose bounding circle overlaps the current frame's viewport.
+export function countVisibleTiles(
+  scene: SceneGeometry[], options: RenderOptions, viewWidth: number, viewHeight: number,
+): number {
+  const theta = (renderRotation(options) * Math.PI) / 180;
+  const cos = Math.cos(theta);
+  const sin = Math.sin(theta);
+  const pan = effectivePan(options);
+  const cx = viewWidth / 2;
+  const cy = viewHeight / 2;
+  const zoom = options.zoomLevel;
+  let visible = 0;
+  for (const { tile } of scene) {
+    const box = bbox(tile.vertices);
+    const radius = Math.hypot(box.maxX - box.minX, box.maxY - box.minY) / 2 * zoom;
+    const dx = (box.minX + box.maxX) / 2 - cx + pan.x;
+    const dy = (box.minY + box.maxY) / 2 - cy + pan.y;
+    const x = (dx * cos - dy * sin) * zoom + cx;
+    const y = (dx * sin + dy * cos) * zoom + cy;
+    if (x + radius >= 0 && x - radius <= viewWidth && y + radius >= 0 && y - radius <= viewHeight) visible++;
+  }
+  return visible;
+}
+
 function penroseReferenceBounds(options: RenderOptions, width: number, height: number): Bounds {
   const pan = effectivePan(options);
   const buffered = computeWorldBounds(width, height, width * 0.75, height * 0.75,

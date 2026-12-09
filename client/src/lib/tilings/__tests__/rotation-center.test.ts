@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { INITIAL_STATE, readPermalink, writePermalink } from '@/lib/permalink';
 import {
   containsGeometryBounds,
+  countVisibleTiles,
   effectivePan,
   generateGeometry,
   geometryVisibleBounds,
@@ -67,5 +68,20 @@ describe('rotation center', () => {
     const reference = new Set(still);
     expect(rotated.length).toBe(still.length);
     expect(rotated.filter((tile) => !reference.has(tile)).slice(0, 1)).toEqual([]);
+  });
+
+  it('counts tiles overlapping the current rotated viewport', () => {
+    const square = (x: number, y: number) => {
+      const vertices = [
+        { x: x - 5, y: y - 5 }, { x: x + 5, y: y - 5 }, { x: x + 5, y: y + 5 }, { x: x - 5, y: y + 5 },
+      ];
+      return { tile: { vertices, center: { x, y } }, vertices } as Parameters<typeof countVisibleTiles>[0][number];
+    };
+    const scene = [square(100, 50), square(203, 50), square(400, 50), square(100, -30)];
+    const state = { ...INITIAL_STATE, zoomLevel: 1, panX: 0, panY: 0, rotation: 0, rotationCenter: 'view' as const };
+    expect(countVisibleTiles(scene, state, 200, 100)).toBe(2);
+    // A quarter turn brings the tile above the view onto its right-hand side.
+    expect(countVisibleTiles(scene, { ...state, rotation: 90 }, 200, 100)).toBe(2);
+    expect(countVisibleTiles([square(100, -30)], { ...state, rotation: 90 }, 200, 100)).toBe(1);
   });
 });

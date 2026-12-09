@@ -1,5 +1,5 @@
 import { packScene } from './gpu-renderer';
-import { generateGeometry, RenderOptions } from './tiling-algorithms';
+import { countVisibleTiles, generateGeometry, RenderOptions } from './tiling-algorithms';
 import { TilingType } from '@/types/tiling';
 
 interface GeometryRequest {
@@ -21,6 +21,7 @@ self.addEventListener('message', (event: MessageEvent<GeometryRequest>) => {
     generationMs: packingStart - generationStart,
     packingEpoch: performance.timeOrigin + packingStart,
     packingMs: performance.now() - packingStart,
+    visibleTiles: countVisibleTiles(scene, options, width, height),
     sentEpoch: performance.timeOrigin + performance.now(),
   } : null;
   self.postMessage({ packed, tileCount: scene.length, timings }, { transfer: [packed.vertices.buffer, packed.edges.buffer] });
