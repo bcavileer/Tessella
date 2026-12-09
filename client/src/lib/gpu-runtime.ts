@@ -8,10 +8,11 @@ import {
   packScene,
   warmWebGpuRenderer,
 } from '@/lib/gpu-renderer';
-import { containsGeometryBounds, countVisibleTiles, generateGeometry, geometryVisibleBounds, panDeltaToScreen, penroseAnimationDetailArea, RenderOptions } from '@/lib/tiling-algorithms';
+import { containsGeometryBounds, generateGeometry, geometryDetailBounds, geometryDetailSize, geometryVisibleBounds, RenderOptions } from '@/lib/tiling-algorithms';
 import { TilingType } from '@/types/tiling';
 import { geometryGenerationBounds } from '@/lib/tiling-algorithms';
 import { planPenroseSubdivision } from '@/lib/tilings/penrose';
+import { p1SeedSteps } from '@/lib/tilings/penrose-p1';
 import { runPenroseCompute } from '@/lib/gpu-penrose-compute';
 import { Bounds } from '@/lib/tilings/geometry';
 import { performanceCapture } from './performance-capture';
@@ -74,10 +75,13 @@ function recordCoverage(generation: number, tiles: number, visibleTiles: number)
   });
 }
 
-function geometryKey(type: TilingType, options: RenderOptions): string {
+function geometryKey(type: TilingType, options: RenderOptions, width: number, height: number): string {
   return JSON.stringify({
     type,
-    zoomLevel: options.zoomLevel,
+    detailSize: geometryDetailSize(type, options, width, height),
+    p1Seed: type === 'penrose' && options.patternParams?.penroseType === 'P1'
+      ? p1SeedSteps(geometryDetailBounds(type, options, width, height), geometryDetailSize(type, options, width, height))
+      : undefined,
     tileSize: options.tileSize,
     rotation: options.rotation,
     rotationCenter: options.rotationCenter,
@@ -92,9 +96,9 @@ function geometryKey(type: TilingType, options: RenderOptions): string {
   });
 }
 
-function panFits(active: ActiveGpu, options: RenderOptions, width: number, height: number): boolean {
-  const delta = panDeltaToScreen({ x: options.panX - active.panX, y: options.panY - active.panY }, options);
-  return Math.abs(delta.x) <= width * 0.7 && Math.abs(delta.y) <= height * 0.7;
+function viewBounds(type: TilingType, options: RenderOptions, width: number, height: number): Bounds {
+  const pad = options.renderStyle.gridVisible ? options.renderStyle.gridWidth + 4 : 2;
+  return geometryVisibleBounds(type, options, width, height, pad, pad);
 }
 
 export class InteractiveGpuRuntime {
@@ -108,6 +112,8 @@ export class InteractiveGpuRuntime {
   private ratio = 1;
   private preparation: Promise<void> | null = null;
   private preparationIdentity: string | null = null;
+  private preparationKey: string | null = null;
+  private preparationBounds: Bounds | null = null;
   private preparationGeneration = 0;
   private geometryWorkers = new Set<() => void>();
   private failureHandler: ((message: string) => void) | null = null;
@@ -156,10 +162,8 @@ export class InteractiveGpuRuntime {
     if (this.forced === 'canvas' || !this.active || this.width !== width ||
         this.height !== height || this.ratio !== ratio ||
         this.active.renderer.failure()) return false;
-    if (this.active.geometryKey !== geometryKey(type, options)) return false;
-    return options.rotationCenter === 'pattern' && options.motion?.rotate
-      ? containsGeometryBounds(this.active.geometryBounds, geometryVisibleBounds(type, options, width, height))
-      : panFits(this.active, options, width, height);
+    if (this.active.geometryKey !== geometryKey(type, options, width, height)) return false;
+    return containsGeometryBounds(this.active.geometryBounds, viewBounds(type, options, width, height));
   }
 
   async render(
@@ -175,7 +179,9 @@ export class InteractiveGpuRuntime {
     const prepared = !this.isReady(type, options, width, height, ratio);
     const active = this.active;
     const backgroundGeometry = options.rotationCenter === 'pattern' && options.motion?.rotate &&
-      active && !active.computed && active.geometryKey === geometryKey(type, options) &&
+      active && !active.computed && active.geometryKey === geometryKey(type, options, width, height) &&
+      !(type === 'penrose' && options.patternParams?.penroseType === 'P1') &&
+      containsGeometryBounds(active.geometryBounds, viewBounds(type, options, width, height)) &&
       this.width === width && this.height === height && this.ratio === ratio && !active.renderer.failure();
     if (backgroundGeometry) {
       const upcoming = geometryVisibleBounds(type, options, width, height, width * 0.25, height * 0.25);
@@ -238,10 +244,12 @@ export class InteractiveGpuRuntime {
     this.updateViewport(width, height, ratio);
     if (!prefetch && this.isReady(type, options, width, height, ratio)) return 'ready';
 
-    const key = geometryKey(type, options);
+    const key = geometryKey(type, options, width, height);
     const bounds = geometryVisibleBounds(type, options, width, height, width * 0.75, height * 0.75);
     const identity = JSON.stringify({ key, bounds, width, height, ratio });
-    if (this.preparation && this.preparationIdentity === identity) {
+    if (this.preparation && (this.preparationIdentity === identity ||
+        (this.preparationKey === key && this.preparationBounds &&
+          containsGeometryBounds(this.preparationBounds, viewBounds(type, options, width, height))))) {
       const generation = this.preparationGeneration;
       await this.preparation;
       return generation !== this.preparationGeneration
@@ -257,6 +265,8 @@ export class InteractiveGpuRuntime {
     );
     this.preparation = preparation;
     this.preparationIdentity = identity;
+    this.preparationKey = key;
+    this.preparationBounds = bounds;
     try {
       await preparation;
       const status = generation !== this.preparationGeneration
@@ -277,6 +287,8 @@ export class InteractiveGpuRuntime {
       if (this.preparation === preparation) {
         this.preparation = null;
         this.preparationIdentity = null;
+        this.preparationKey = null;
+        this.preparationBounds = null;
       }
     }
   }
@@ -320,10 +332,11 @@ export class InteractiveGpuRuntime {
       return { scene, packed };
     };
     let startupGeometry: Promise<{ packed: PackedScene; tileCount: number } | null> | null = null;
-    // The first scene is built off the main thread; a broken worker still falls back to building it here.
+    // A broken worker still falls back to main-thread generation, with diagnostics.
     const prepareStartupGeometry = () => startupGeometry ??= this.prepareGeometryInWorker(
       type, options, width, height, generation,
     ).catch((error) => {
+      if (this.active) throw error;
       this.diagnostics.push(error instanceof Error ? error.message : String(error));
       const cpu = prepareCpuGeometry();
       return { packed: cpu.packed, tileCount: cpu.scene.length };
@@ -331,13 +344,7 @@ export class InteractiveGpuRuntime {
     if (generation !== this.preparationGeneration) return;
     if (this.active && !this.active.computed && candidates.includes(this.active.kind)) {
       const active = this.active;
-      const useWorker = options.rotationCenter === 'pattern' && options.motion?.rotate;
-      const cpu = useWorker
-        ? await this.prepareGeometryInWorker(type, options, width, height, generation)
-        : { packed: prepareCpuGeometry().packed, tileCount: scene!.length };
-      if (!useWorker && performanceCapture.isRecording()) {
-        recordCoverage(generation, scene!.length, countVisibleTiles(scene!, options, width, height));
-      }
+      const cpu = await prepareStartupGeometry();
       if (!cpu || generation !== this.preparationGeneration || this.active !== active) return;
       const installStart = performanceCapture.isRecording() ? performance.now() : null;
       active.renderer.updateScene(cpu.packed);
@@ -351,7 +358,7 @@ export class InteractiveGpuRuntime {
       active.tileCount = cpu.tileCount;
       return;
     }
-    this.destroyGpu('full-rebuild');
+    const previous = this.active;
     for (const kind of candidates) {
       const source = surfaces[kind];
       const captureSession = performanceCapture.recordingSession();
@@ -365,9 +372,10 @@ export class InteractiveGpuRuntime {
           : null;
         if (kind === 'webgpu' && penroseVariant) {
           const bounds = geometryGenerationBounds(type, options, width, height, width * 0.75, height * 0.75);
+          const detail = geometryDetailBounds(type, options, width, height);
           const plan = planPenroseSubdivision(
             bounds, options.tileSize, options.patternParams ?? {}, penroseVariant,
-            penroseAnimationDetailArea(type, options, width, height),
+            (detail.maxX - detail.minX) * (detail.maxY - detail.minY),
           );
           computeResult = await runPenroseCompute(
             plan, penroseVariant, source, this.forced === 'webgpu', false,
@@ -420,6 +428,8 @@ export class InteractiveGpuRuntime {
           this.destroyGpu('gpu-failure', message);
           this.failureHandler?.(message);
         });
+        previous?.unsubscribeFailure();
+        previous?.renderer.destroy();
         this.active = active;
         return;
       } catch (error) {
@@ -436,6 +446,7 @@ export class InteractiveGpuRuntime {
         this.disabled.add(kind);
       }
     }
+    if (this.active === previous) this.destroyGpu('full-rebuild-failure');
   }
 
   private canvasResult(start: number, prepared: boolean): GpuRuntimeResult {

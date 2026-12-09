@@ -9,7 +9,8 @@ import { Bounds } from './geometry';
 export type TileGenerator = (
   bounds: Bounds,
   tileSize: number,
-  params: PatternParameters
+  params: PatternParameters,
+  detailBounds?: Bounds
 ) => Tile[];
 
 /** Declarative description of one pattern-specific control. */

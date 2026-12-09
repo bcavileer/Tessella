@@ -2,6 +2,7 @@ import { PatternParameters, Point, Tile } from '@/types/tiling';
 import { Bounds, bbox, boundsIntersect, expandBounds, makeTile } from './geometry';
 import { TilingEntry } from './types';
 import { generateP1 } from './penrose-p1';
+import { adaptiveTileSize, PENROSE_TILE_BUDGET } from './detail';
 
 const PHI = (1 + Math.sqrt(5)) / 2;
 
@@ -170,8 +171,6 @@ function prune(tris: Tri[], bounds: Bounds): Tri[] {
   return tris.filter((t) => boundsIntersect(triBBox(t), bounds));
 }
 
-const MAX_TILE_BUDGET = 30000;
-
 export function generatePenroseHalves(
   bounds: Bounds,
   tileSize: number,
@@ -208,8 +207,8 @@ export function planPenroseSubdivision(
 
   // Cap effective detail so extreme zoom-outs stay within the tile budget.
   const area = detailArea ?? (bounds.maxX - bounds.minX) * (bounds.maxY - bounds.minY);
-  const minEdge = Math.sqrt(area / MAX_TILE_BUDGET);
-  edge = Math.max(edge, minEdge);
+  const minEdge = Math.sqrt(area / PENROSE_TILE_BUDGET);
+  edge = adaptiveTileSize(edge, minEdge);
 
   // Retain both halves of tiles crossing the requested bounds.
   const paddedBounds = expandBounds(bounds, 3 * edge);
@@ -244,7 +243,7 @@ export function generatePenrose(
   detailArea?: number,
 ): Tile[] {
   if (params.penroseType === 'P1') {
-    return generateP1(bounds, tileSize, params.iterations ?? 4);
+    return generateP1(bounds, tileSize, params.iterations ?? 4, detailArea);
   }
   const variant = params.penroseType === 'P2' ? 'P2' : 'P3';
   const { tris, edge } = generatePenroseHalves(bounds, tileSize, params, variant, detailArea);
@@ -284,5 +283,9 @@ export const penroseTiling: TilingEntry = {
       format: (v) => `${v} (higher = finer tiles)`,
     },
   ],
-  generate: generatePenrose,
+  generate: (bounds, tileSize, params, detailBounds) => generatePenrose(
+    bounds, tileSize, params, detailBounds
+      ? (detailBounds.maxX - detailBounds.minX) * (detailBounds.maxY - detailBounds.minY)
+      : undefined,
+  ),
 };

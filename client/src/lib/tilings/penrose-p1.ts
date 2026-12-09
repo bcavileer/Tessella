@@ -1,5 +1,6 @@
 import { Point, Tile } from '@/types/tiling';
 import { Bounds, bbox, boundsIntersect, makeTile } from './geometry';
+import { adaptiveTileSize, PENROSE_TILE_BUDGET } from './detail';
 
 /**
  * Penrose P1 (pentagon / star / boat / diamond) tiling via the Tilings
@@ -219,32 +220,31 @@ function expandOnce(tiles: P1Tile[], bounds: Bounds): P1Tile[] {
   return dedupAndFilter(out);
 }
 
-const MAX_TILE_BUDGET = 30000;
 const TYPE_COLOR: Record<P1Type, number> = { pent: 0, star: 1, boat: 2, diamond: 3 };
+
+export function p1SeedSteps(bounds: Bounds, edge: number): number {
+  const radius = Math.max(
+    Math.hypot(bounds.minX, bounds.minY), Math.hypot(bounds.maxX, bounds.minY),
+    Math.hypot(bounds.minX, bounds.maxY), Math.hypot(bounds.maxX, bounds.maxY),
+  );
+  return Math.max(1, Math.ceil(Math.log(2.2 * radius / edge) / Math.log(LAMBDA)));
+}
 
 export function generateP1(
   bounds: Bounds,
   tileSize: number,
-  detail: number
+  detail: number,
+  detailArea?: number,
 ): Tile[] {
   // Target edge length, shifted by the detail slider (one slider step = φ).
   let edge = tileSize * Math.pow(PHI, 4 - Math.round(detail));
-  const area = (bounds.maxX - bounds.minX) * (bounds.maxY - bounds.minY);
-  const minEdge = Math.sqrt(area / MAX_TILE_BUDGET);
-  edge = Math.max(edge, minEdge);
+  const area = detailArea ?? (bounds.maxX - bounds.minX) * (bounds.maxY - bounds.minY);
+  const minEdge = Math.sqrt(area / PENROSE_TILE_BUDGET);
+  edge = adaptiveTileSize(edge, minEdge);
 
-  const coverRadius = Math.max(
-    Math.hypot(bounds.minX, bounds.minY),
-    Math.hypot(bounds.maxX, bounds.minY),
-    Math.hypot(bounds.minX, bounds.maxY),
-    Math.hypot(bounds.maxX, bounds.maxY)
-  );
   // The seed star's own interior is guaranteed covered; its inscribed
   // disk has radius ~0.5·s.
-  const steps = Math.max(
-    1,
-    Math.ceil(Math.log((2.2 * coverRadius) / edge) / Math.log(LAMBDA))
-  );
+  const steps = p1SeedSteps(bounds, edge);
   const seedScale = edge * Math.pow(LAMBDA, steps);
 
   let tiles: P1Tile[] = [

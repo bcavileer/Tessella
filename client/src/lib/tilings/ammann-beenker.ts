@@ -1,6 +1,7 @@
-import { Point, Tile } from '@/types/tiling';
+import { PatternParameters, Point, Tile } from '@/types/tiling';
 import { Bounds, boundsIntersect, bbox, makeTile } from './geometry';
 import { TilingEntry } from './types';
+import { adaptiveTileSize, AMMANN_MAX_LINES } from './detail';
 
 /**
  * Ammann–Beenker octagonal quasicrystal tiling via de Bruijn's multigrid
@@ -19,20 +20,15 @@ const DIRS: Point[] = [0, 1, 2, 3].map((k) => ({
 // intersections.
 const GAMMA = [0.1801, 0.2204, 0.3403, 0.2602];
 
-const MAX_LINES_PER_GRID = 160;
-
-function generate(bounds: Bounds, tileSize: number): Tile[] {
+function generate(bounds: Bounds, tileSize: number, _params: PatternParameters, detailBounds = bounds): Tile[] {
   // Work in units of the tile edge length. The dual map roughly doubles
   // distances (sum of projections over 4 unit directions), so the grid-space
   // region needed is about half the world-space region.
-  let s = tileSize;
-  const spanX = (bounds.maxX - bounds.minX) / 2;
-  const spanY = (bounds.maxY - bounds.minY) / 2;
+  const spanX = (detailBounds.maxX - detailBounds.minX) / 2;
+  const spanY = (detailBounds.maxY - detailBounds.minY) / 2;
   const span = Math.max(spanX, spanY);
   // Degrade gracefully at extreme zoom-outs by enlarging tiles.
-  if (span / s > MAX_LINES_PER_GRID) {
-    s = span / MAX_LINES_PER_GRID;
-  }
+  const s = adaptiveTileSize(tileSize, span / AMMANN_MAX_LINES);
 
   const region = {
     minX: bounds.minX / (2 * s) - 2,

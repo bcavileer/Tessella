@@ -3,7 +3,7 @@ import { RenderStyle } from '@/types/tiling';
 import { getTiling } from './tilings';
 import { Bounds, bbox, boundsIntersect, centroid } from './tilings/geometry';
 import { customTileColor, cycleTileColor, positionHash } from './creative';
-import { generatePenrose } from './tilings/penrose';
+import { adaptiveTileSize, AMMANN_MAX_LINES, PENROSE_TILE_BUDGET } from './tilings/detail';
 
 let geometryObserver: ((type: TilingType, tiles: number, start: number, duration: number) => void) | null = null;
 
@@ -82,10 +82,10 @@ export function generateGeometry(
 ): SceneGeometry[] {
   const started = geometryObserver ? performance.now() : null;
   const generationBounds = geometryGenerationBounds(type, options, viewWidth, viewHeight, padX, padY);
-  const detailArea = penroseAnimationDetailArea(type, options, viewWidth, viewHeight);
-  const tiles = detailArea === undefined
-    ? getTiling(type).generate(generationBounds, options.tileSize, options.patternParams ?? {})
-    : generatePenrose(generationBounds, options.tileSize, options.patternParams ?? {}, detailArea);
+  const detailBounds = geometryDetailBounds(type, options, viewWidth, viewHeight);
+  const tiles = getTiling(type).generate(
+    generationBounds, options.tileSize, options.patternParams ?? {}, detailBounds,
+  );
   if (started !== null) geometryObserver?.(type, tiles.length, started, performance.now() - started);
   const spacing = Math.max(0, Math.min(0.9, options.renderStyle.groutWidth));
   const bounds = geometryVisibleBounds(type, options, viewWidth, viewHeight, padX, padY);
@@ -115,6 +115,29 @@ export function geometryVisibleBounds(
 export function containsGeometryBounds(outer: Bounds, inner: Bounds): boolean {
   return inner.minX >= outer.minX && inner.maxX <= outer.maxX &&
     inner.minY >= outer.minY && inner.maxY <= outer.maxY;
+}
+
+export function geometryDetailBounds(
+  type: TilingType, options: RenderOptions, width: number, height: number,
+): Bounds {
+  if (type === 'penrose' && options.patternParams?.penroseType !== 'P1') {
+    return penroseReferenceBounds(options, width, height);
+  }
+  return geometryVisibleBounds(type, options, width, height, width * 0.75, height * 0.75);
+}
+
+export function geometryDetailSize(
+  type: TilingType, options: RenderOptions, width: number, height: number,
+): number {
+  if (type !== 'penrose' && type !== 'ammann-beenker') return options.tileSize;
+  const bounds = geometryDetailBounds(type, options, width, height);
+  const spanX = bounds.maxX - bounds.minX;
+  const spanY = bounds.maxY - bounds.minY;
+  if (type === 'ammann-beenker') {
+    return adaptiveTileSize(options.tileSize, Math.max(spanX, spanY) / (2 * AMMANN_MAX_LINES));
+  }
+  const base = options.tileSize * ((1 + Math.sqrt(5)) / 2) ** (4 - Math.round(options.patternParams?.iterations ?? 4));
+  return adaptiveTileSize(base, Math.sqrt(spanX * spanY / PENROSE_TILE_BUDGET));
 }
 
 // Counts tiles whose bounding circle overlaps the current frame's viewport.
@@ -175,10 +198,9 @@ export function geometryGenerationBounds(
 ): Bounds {
   const bounds = geometryVisibleBounds(type, options, viewWidth, viewHeight, padX, padY);
   let generationBounds = bounds;
-  if (type === 'penrose' && options.patternParams?.penroseType !== 'P1') {
-    // Keep the area-based detail adjustment consistent when changing buffers
-    // for animation or exporting a current frame.
-    const reference = penroseReferenceBounds(options, viewWidth, viewHeight);
+  if (type === 'penrose') {
+    // Keep detail and seed coverage consistent across renderers and exports.
+    const reference = geometryDetailBounds(type, options, viewWidth, viewHeight);
     generationBounds = {
       minX: Math.min(bounds.minX, reference.minX),
       minY: Math.min(bounds.minY, reference.minY),

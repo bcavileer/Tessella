@@ -603,7 +603,7 @@ async function main() {
         }
       };
     });
-    await rebuildPage.goto(testUrl(`tiling=truncated-square&truncationLevel=0.3&panX=1200&panY=-500&zoom=0.5&motion=${encodeURIComponent(JSON.stringify({ rotate: true, rotationSpeed: 3 }))}&playing=true`), { waitUntil: 'domcontentloaded' });
+    await rebuildPage.goto(testUrl(`tiling=truncated-square&truncationLevel=0.3&panX=1200&panY=-500&zoom=0.5&motion=${encodeURIComponent(JSON.stringify({ rotate: true, rotationSpeed: 0.3 }))}&playing=true`), { waitUntil: 'domcontentloaded' });
     const gpuCanvas = rebuildPage.locator('canvas[data-active-renderer="true"][aria-hidden="true"]');
     await gpuCanvas.waitFor({ state: 'attached', timeout: 60000 });
     const startupJobs = await rebuildPage.evaluate(() => window.completedGeometryJobs);
@@ -613,7 +613,7 @@ async function main() {
     await rebuildPage.waitForTimeout(500);
     const duringRebuild = await gpuCanvas.screenshot();
     check(!beforeRebuild.equals(duringRebuild) && await rebuildPage.evaluate((jobs) => window.completedGeometryJobs === jobs, startupJobs),
-      'GPU animation keeps moving while geometry preparation is delayed');
+      'GPU animation keeps moving within covered bounds while geometry preparation is delayed');
     await rebuildPage.evaluate(() => window.pendingGeometryJobs.shift()());
     await rebuildPage.waitForFunction((jobs) => window.completedGeometryJobs > jobs, startupJobs);
     check(await gpuCanvas.count() === 1, 'GPU renderer remains active after the geometry rebuild');
