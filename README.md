@@ -90,6 +90,8 @@ For pattern-centered GPU animation, upcoming geometry is prepared in the
 background. Animation continues while the cached geometry covers the view.
 Otherwise, the last complete frame remains visible until replacement geometry
 is ready.
+Standard GPU scene generation and packing run in a worker; packing reuses
+bounded color conversions without changing the packed geometry or grid edges.
 
 ### Sharing a view
 

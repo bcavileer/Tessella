@@ -183,10 +183,15 @@ export function triangulatePolygon(points: Point[]): [Point, Point, Point][] {
       const b = points[current];
       const c = points[next];
       if (orientation * cross(a, b, c) <= 1e-8) continue;
-      if (remaining.some((index) =>
-        index !== previous && index !== current && index !== next &&
-        pointInTriangle(points[index], a, b, c, orientation)
-      )) continue;
+      let containsPoint = false;
+      for (const index of remaining) {
+        if (index !== previous && index !== current && index !== next &&
+            pointInTriangle(points[index], a, b, c, orientation)) {
+          containsPoint = true;
+          break;
+        }
+      }
+      if (containsPoint) continue;
       triangles.push([a, b, c]);
       remaining.splice(i, 1);
       clipped = true;
@@ -380,10 +385,17 @@ export function packScene(
 
   const output = new Float32Array(triangleVertexCount * VERTEX_FLOATS);
   const edges = new Float32Array(edgeCount * EDGE_FLOATS);
+  const colors = new Map<string, [number, number, number]>();
   edgeSlot = 0;
   scene.forEach(({ tile, vertices }, index) => {
     const chunk = chunkOf[index];
-    const hsl = rgbToHsl(sceneTileColor(staticOptions, tile));
+    const color = sceneTileColor(staticOptions, tile);
+    let hsl = colors.get(color);
+    if (!hsl) {
+      hsl = rgbToHsl(color);
+      // Bound cache growth for spatial gradients with many distinct colors.
+      if (colors.size < 256) colors.set(color, hsl);
+    }
     const colorOffset = positionHash(tile.center) / 0x100000000;
     let filled = vertexCursor[chunk];
     for (const triangle of triangulatePolygon(vertices)) {
