@@ -451,6 +451,8 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     let scene: SceneGeometry[] | undefined;
     let sceneBounds: Bounds | undefined;
     let warmupScheduled = false;
+    let warmupPending = false;
+    let holdStart: number | null = null;
     let gpuHandoff = false;
     let warmupFrame = 0;
     let warmupFrameAfterPaint = 0;
@@ -471,6 +473,17 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       if (deadline === null) {
         frame = requestAnimationFrame(draw);
         return;
+      }
+      // While the GPU warms up, keep the first Canvas frame still instead of animating expensive Canvas frames.
+      if (warmupPending && holdStart !== null) {
+        previousTime = time;
+        nextDraw = deadline;
+        frame = requestAnimationFrame(draw);
+        return;
+      }
+      if (holdStart !== null) {
+        performanceCapture.event('startup-hold', { durationMs: performance.now() - holdStart });
+        holdStart = null;
       }
       const elapsed = time - previousTime;
       previousTime = time;
@@ -555,6 +568,8 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           result = renderCanvasFrame();
           if (runtime.canAttemptGpu() && !warmupScheduled) {
             warmupScheduled = true;
+            warmupPending = true;
+            holdStart = performance.now();
             warmupFrame = requestAnimationFrame(() => {
               warmupFrameAfterPaint = requestAnimationFrame(() => {
                 void runtime.warm(
@@ -572,6 +587,8 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
                   if (!disposed) onAnimationError(
                     error instanceof Error ? error.message : 'GPU preparation failed.',
                   );
+                }).finally(() => {
+                  warmupPending = false;
                 });
               });
             });

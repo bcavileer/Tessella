@@ -318,6 +318,15 @@ export class InteractiveGpuRuntime {
       packed ??= packScene(scene, options);
       return { scene, packed };
     };
+    let startupGeometry: Promise<{ packed: PackedScene; tileCount: number } | null> | null = null;
+    // The first scene is built off the main thread; a broken worker still falls back to building it here.
+    const prepareStartupGeometry = () => startupGeometry ??= this.prepareGeometryInWorker(
+      type, options, width, height, generation,
+    ).catch((error) => {
+      this.diagnostics.push(error instanceof Error ? error.message : String(error));
+      const cpu = prepareCpuGeometry();
+      return { packed: cpu.packed, tileCount: cpu.scene.length };
+    });
     if (generation !== this.preparationGeneration) return;
     if (this.active && !this.active.computed && candidates.includes(this.active.kind)) {
       const active = this.active;
@@ -348,7 +357,7 @@ export class InteractiveGpuRuntime {
       const initializationStart = captureSession === null ? null : performance.now();
       try {
         let renderer: GpuRenderer & { environment?: Partial<GpuEnvironment> };
-        let computeTileCount: number | null = null;
+        let tileCount = -1;
         let computeResult: Awaited<ReturnType<typeof runPenroseCompute>> | null = null;
         const penroseVariant = type === 'penrose' && options.patternParams?.penroseType !== 'P1'
           ? (options.patternParams?.penroseType === 'P2' ? 'P2' : 'P3')
@@ -363,9 +372,10 @@ export class InteractiveGpuRuntime {
             plan, penroseVariant, source, this.forced === 'webgpu', false,
           );
           renderer = computeResult.renderer;
-          computeTileCount = -1;
         } else {
-          const cpu = prepareCpuGeometry();
+          const cpu = await prepareStartupGeometry();
+          if (!cpu || generation !== this.preparationGeneration) return;
+          tileCount = cpu.tileCount;
           renderer = kind === 'webgpu'
             ? await createWebGpuRenderer(source, cpu.packed, width, height, this.diagnostics, false)
             : createWebGl2Renderer(source, cpu.packed, width, height);
@@ -397,7 +407,7 @@ export class InteractiveGpuRuntime {
           geometryBounds: geometryVisibleBounds(type, options, width, height, width * 0.75, height * 0.75),
           panX: options.panX,
           panY: options.panY,
-          tileCount: computeTileCount ?? scene!.length,
+          tileCount,
           computed: Boolean(computeResult),
           rendererDetail,
         };

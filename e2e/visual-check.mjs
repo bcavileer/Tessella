@@ -586,6 +586,7 @@ async function main() {
       window.pendingGeometryJobs = [];
       window.completedGeometryJobs = 0;
       window.failGeometryJob = false;
+      window.passGeometryJobs = 1;
       window.Worker = class extends OriginalWorker {
         constructor(...args) {
           super(...args);
@@ -593,6 +594,10 @@ async function main() {
         }
         postMessage(message) {
           if (window.failGeometryJob) throw new Error('Simulated geometry worker failure');
+          if (window.passGeometryJobs > 0) {
+            window.passGeometryJobs--;
+            return super.postMessage(message);
+          }
           window.pendingGeometryJobs.push(() => super.postMessage(message));
         }
       };
@@ -600,14 +605,16 @@ async function main() {
     await rebuildPage.goto(testUrl(`tiling=truncated-square&truncationLevel=0.3&panX=1200&panY=-500&zoom=0.5&motion=${encodeURIComponent(JSON.stringify({ rotate: true, rotationSpeed: 3 }))}&playing=true`), { waitUntil: 'domcontentloaded' });
     const gpuCanvas = rebuildPage.locator('canvas[data-active-renderer="true"][aria-hidden="true"]');
     await gpuCanvas.waitFor({ state: 'attached', timeout: 60000 });
+    const startupJobs = await rebuildPage.evaluate(() => window.completedGeometryJobs);
+    check(startupJobs === 1, 'the first GPU scene is prepared in the geometry worker');
     await rebuildPage.waitForFunction(() => window.pendingGeometryJobs.length > 0);
     const beforeRebuild = await gpuCanvas.screenshot();
     await rebuildPage.waitForTimeout(500);
     const duringRebuild = await gpuCanvas.screenshot();
-    check(!beforeRebuild.equals(duringRebuild) && await rebuildPage.evaluate(() => window.completedGeometryJobs === 0),
+    check(!beforeRebuild.equals(duringRebuild) && await rebuildPage.evaluate((jobs) => window.completedGeometryJobs === jobs, startupJobs),
       'GPU animation keeps moving while geometry preparation is delayed');
     await rebuildPage.evaluate(() => window.pendingGeometryJobs.shift()());
-    await rebuildPage.waitForFunction(() => window.completedGeometryJobs > 0);
+    await rebuildPage.waitForFunction((jobs) => window.completedGeometryJobs > jobs, startupJobs);
     check(await gpuCanvas.count() === 1, 'GPU renderer remains active after the geometry rebuild');
     await rebuildPage.evaluate(() => {
       window.failGeometryJob = true;
