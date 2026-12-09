@@ -1086,7 +1086,6 @@ export async function createWebGpuRenderer(
   const fillBindGroup = bindGroupFor(pipelines.fill);
   const lineBindGroup = bindGroupFor(pipelines.line);
   let multisampleTexture: GPUTexture | null = null;
-  let unsplitNextSample = false;
   let capturePromise: Promise<Uint8ClampedArray> | null = null;
   let destroyed = false;
   let geometry = drawRanges(packed);
@@ -1124,20 +1123,15 @@ export async function createWebGpuRenderer(
       const clearValue = { r: grout[0], g: grout[1], b: grout[2], a: 1 };
       const drawLines = options.renderStyle.gridVisible && geometry.edgeCount > 0;
       const runs = visibleDrawRuns(geometry, options, width, height);
-      const splitNextSample = drawLines && !unsplitNextSample;
-      const timing = sampleGpuRender(device, 'standard-render', splitNextSample ? ['fill', 'lines'] : drawLines ? ['frame'] : ['fill'], {
+      const timing = sampleGpuRender(device, 'standard-render', drawLines ? ['fill', 'lines'] : ['fill'], {
         drawnTriangleVertices: runs.reduce((sum, run) => sum + run.vertexCount, 0),
         drawnEdges: drawLines ? runs.reduce((sum, run) => sum + run.edgeCount, 0) : 0,
         drawRuns: runs.length,
-        split: splitNextSample ? 1 : 0,
       });
-      // Timed frames alternate between split and unsplit timing, so the cost of splitting
-      // itself can be compared with how normal frames are drawn.
-      if (timing && drawLines) unsplitNextSample = !unsplitNextSample;
       try {
-        // Split samples time fill and lines as separate passes; the multisample
+        // Sampled frames split fill and lines into two timed passes; the multisample
         // contents are stored between them so the resolved image is unchanged.
-        const split = timing !== null && splitNextSample;
+        const split = timing !== null && drawLines;
         const fillAttachment: GPURenderPassColorAttachment = split
           ? { view: msaaView, clearValue, loadOp: 'clear', storeOp: 'store' }
           : { view: msaaView, resolveTarget: currentTexture.createView(), clearValue, loadOp: 'clear', storeOp: 'discard' };

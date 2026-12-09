@@ -186,7 +186,7 @@ describe('GPU benchmark statistics', () => {
       });
       encoder.beginRenderPass.mockClear();
       renderer.draw(INITIAL_STATE);
-      expect(sampleGpuRender).toHaveBeenLastCalledWith(device, 'standard-render', ['fill', 'lines'], expect.objectContaining({ drawnEdges: 1, split: 1 }));
+      expect(sampleGpuRender).toHaveBeenLastCalledWith(device, 'standard-render', ['fill', 'lines'], expect.objectContaining({ drawnEdges: 1 }));
       const [fillPass, linePass] = encoder.beginRenderPass.mock.calls.map(([descriptor]) => descriptor) as unknown as GPURenderPassDescriptor[];
       const [fillTarget] = fillPass.colorAttachments as GPURenderPassColorAttachment[];
       const [lineTarget] = linePass.colorAttachments as GPURenderPassColorAttachment[];
@@ -199,11 +199,8 @@ describe('GPU benchmark statistics', () => {
       vi.mocked(sampleGpuRender).mockReturnValueOnce(timing as never);
       encoder.beginRenderPass.mockClear();
       renderer.draw(INITIAL_STATE);
-      expect(sampleGpuRender).toHaveBeenLastCalledWith(device, 'standard-render', ['frame'], expect.objectContaining({ split: 0 }));
-      const [framePass] = encoder.beginRenderPass.mock.calls.map(([descriptor]) => descriptor) as unknown as GPURenderPassDescriptor[];
-      expect(encoder.beginRenderPass).toHaveBeenCalledOnce();
-      expect(framePass.colorAttachments).toEqual([expect.objectContaining({ loadOp: 'clear', storeOp: 'discard', resolveTarget: expect.anything() })]);
-      expect(framePass.timestampWrites).toEqual({ index: 0 });
+      expect(sampleGpuRender).toHaveBeenLastCalledWith(device, 'standard-render', ['fill', 'lines'], expect.objectContaining({ drawnEdges: 1 }));
+      expect(encoder.beginRenderPass).toHaveBeenCalledTimes(2);
       expect(timing.resolve).toHaveBeenCalledTimes(2);
       renderer.destroy();
       expect(textures[1].destroy).toHaveBeenCalledOnce();
