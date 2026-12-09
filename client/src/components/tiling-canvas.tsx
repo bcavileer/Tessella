@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button';
 import { ZoomIn, ZoomOut, Crosshair, Maximize, Minimize } from 'lucide-react';
 import { InteractiveGpuRuntime, RendererSelection } from '@/lib/gpu-runtime';
 import { performanceCapture } from '@/lib/performance-capture';
+import { gpuExperiments } from '@/lib/gpu-experiments';
 
 const viewControlClassName = 'border-slate-200/80 bg-white/80 text-slate-700 shadow-sm backdrop-blur-sm hover:bg-white hover:text-slate-950';
 
@@ -594,10 +595,13 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
             });
           }
         }
-        const minimum = rendererKind === 'canvas' ? CANVAS_FRAME_INTERVAL : gpuFrameInterval(refresh);
+        // ?uncapped=1 draws GPU frames on every display refresh so the GPU stays busy at full clock.
+        const minimum = rendererKind === 'canvas'
+          ? CANVAS_FRAME_INTERVAL
+          : gpuExperiments.uncapped ? 1 : gpuFrameInterval(refresh);
         if (Math.abs(minimum - minimumInterval) > 0.5 && performanceCapture.isRecording()) {
           performanceCapture.event('frame-pacing', {
-            detail: { renderer: rendererKind, targetMs: minimum, refreshMs: refresh },
+            detail: { renderer: rendererKind, targetMs: minimum, refreshMs: refresh, uncapped: gpuExperiments.uncapped ? 1 : 0 },
           });
         }
         minimumInterval = minimum;

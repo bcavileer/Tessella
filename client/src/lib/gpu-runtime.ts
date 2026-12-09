@@ -15,6 +15,7 @@ import { planPenroseSubdivision } from '@/lib/tilings/penrose';
 import { runPenroseCompute } from '@/lib/gpu-penrose-compute';
 import { Bounds } from '@/lib/tilings/geometry';
 import { performanceCapture } from './performance-capture';
+import { gpuExperiments } from './gpu-experiments';
 
 export type InteractiveRendererKind = 'webgpu' | 'webgl2' | 'canvas';
 export type RendererSelection = InteractiveRendererKind | 'auto';
@@ -498,6 +499,7 @@ export class InteractiveGpuRuntime {
             durationMs: timings.packingMs, detail: {
               generation, thread: 'worker', tiles: tileCount, bytes: packedSceneBytes(packed),
               triangleVertices: packed.triangleVertexCount, gridEdges: packed.edgeCount,
+              gridDedup: gpuExperiments.gridDedup ? 1 : 0,
             },
           }, timings.packingEpoch);
           recordCoverage(generation, tileCount, timings.visibleTiles);
@@ -524,7 +526,7 @@ export class InteractiveGpuRuntime {
         reject(new Error('GPU geometry preparation returned an unreadable message.'));
       };
       try {
-        worker.postMessage({ type, options, width, height, measure });
+        worker.postMessage({ type, options, width, height, measure, gridDedup: gpuExperiments.gridDedup });
       } catch (error) {
         finish();
         reject(error);

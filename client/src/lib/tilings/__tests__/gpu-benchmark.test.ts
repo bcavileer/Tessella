@@ -100,6 +100,7 @@ describe('GPU benchmark statistics', () => {
     const totalEdges = Array.from({ length: packed.chunkRanges.length / 4 }, (_, chunk) => packed.chunkRanges[chunk * 4 + 3])
       .reduce((sum, count) => sum + count, 0);
     expect(totalEdges).toBe(7);
+    expect(packScene([square(0, 1e-9), square(10, 0)], options, false).edgeCount).toBe(8);
   });
 
   it('resolves WebGPU multisampling for capture and recreates its attachment on resize', async () => {
@@ -185,7 +186,7 @@ describe('GPU benchmark statistics', () => {
       });
       encoder.beginRenderPass.mockClear();
       renderer.draw(INITIAL_STATE);
-      expect(sampleGpuRender).toHaveBeenLastCalledWith(device, 'standard-render', ['fill', 'lines'], expect.objectContaining({ drawnEdges: 1 }));
+      expect(sampleGpuRender).toHaveBeenLastCalledWith(device, 'standard-render', ['fill', 'lines'], expect.objectContaining({ drawnEdges: 1, split: 1 }));
       const [fillPass, linePass] = encoder.beginRenderPass.mock.calls.map(([descriptor]) => descriptor) as unknown as GPURenderPassDescriptor[];
       const [fillTarget] = fillPass.colorAttachments as GPURenderPassColorAttachment[];
       const [lineTarget] = linePass.colorAttachments as GPURenderPassColorAttachment[];
@@ -194,7 +195,16 @@ describe('GPU benchmark statistics', () => {
       expect(lineTarget).toMatchObject({ view: fillTarget.view, loadOp: 'load', storeOp: 'discard', resolveTarget: expect.anything() });
       expect([fillPass.timestampWrites, linePass.timestampWrites]).toEqual([{ index: 0 }, { index: 1 }]);
       expect(renderPass.draw).toHaveBeenLastCalledWith(6, 1, 0, 0);
-      expect(timing.resolve).toHaveBeenCalledOnce();
+
+      vi.mocked(sampleGpuRender).mockReturnValueOnce(timing as never);
+      encoder.beginRenderPass.mockClear();
+      renderer.draw(INITIAL_STATE);
+      expect(sampleGpuRender).toHaveBeenLastCalledWith(device, 'standard-render', ['frame'], expect.objectContaining({ split: 0 }));
+      const [framePass] = encoder.beginRenderPass.mock.calls.map(([descriptor]) => descriptor) as unknown as GPURenderPassDescriptor[];
+      expect(encoder.beginRenderPass).toHaveBeenCalledOnce();
+      expect(framePass.colorAttachments).toEqual([expect.objectContaining({ loadOp: 'clear', storeOp: 'discard', resolveTarget: expect.anything() })]);
+      expect(framePass.timestampWrites).toEqual({ index: 0 });
+      expect(timing.resolve).toHaveBeenCalledTimes(2);
       renderer.destroy();
       expect(textures[1].destroy).toHaveBeenCalledOnce();
     } finally {

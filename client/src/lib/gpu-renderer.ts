@@ -3,6 +3,7 @@ import { SceneGeometry, RenderOptions, effectivePan, sceneTileColor } from '@/li
 import { Point } from '@/types/tiling';
 import { performanceCapture } from './performance-capture';
 import { sampleGpuRender } from './gpu-timing';
+import { gpuExperiments } from './gpu-experiments';
 
 const VERTEX_FLOATS = 6;
 const VERTEX_BYTES = VERTEX_FLOATS * 4;
@@ -297,7 +298,9 @@ const TILES_PER_CHUNK = 64;
 
 // Sizes the output first so large scenes never build intermediate JavaScript number arrays.
 // Tiles are grouped into spatial chunks so renderers can skip off-screen geometry.
-export function packScene(scene: SceneGeometry[], options: RenderOptions): PackedScene {
+export function packScene(
+  scene: SceneGeometry[], options: RenderOptions, gridDedup = gpuExperiments.gridDedup,
+): PackedScene {
   const started = performanceCapture.isRecording() ? performance.now() : null;
   const staticOptions: RenderOptions = options.motion
     ? { ...options, motion: { ...options.motion, colors: 'off', colorPhase: 0 } }
@@ -327,7 +330,7 @@ export function packScene(scene: SceneGeometry[], options: RenderOptions): Packe
 
   let edgeCapacity = 0;
   if (gridVisible) for (const { tile } of scene) edgeCapacity += tile.vertices.length;
-  const edgeSet = gridVisible ? new EdgeSet(edgeCapacity) : null;
+  const edgeSet = gridVisible ? new EdgeSet(gridDedup ? edgeCapacity : 0) : null;
   // One flag per tile edge, in packing order: whether this tile owns (draws) the edge.
   const ownedEdges = new Uint8Array(edgeCapacity);
   let edgeSlot = 0;
@@ -353,7 +356,7 @@ export function packScene(scene: SceneGeometry[], options: RenderOptions): Packe
       for (let i = 0; i < tile.vertices.length; i++, edgeSlot++) {
         const a = tile.vertices[i];
         const b = tile.vertices[(i + 1) % tile.vertices.length];
-        if (Math.hypot(b.x - a.x, b.y - a.y) === 0 || !edgeSet.add(a, b)) continue;
+        if (Math.hypot(b.x - a.x, b.y - a.y) === 0 || (gridDedup && !edgeSet.add(a, b))) continue;
         ownedEdges[edgeSlot] = 1;
         tileEdges++;
       }
@@ -416,6 +419,7 @@ export function packScene(scene: SceneGeometry[], options: RenderOptions): Packe
     detail: {
       thread: 'main', tiles: scene.length, bytes: packedSceneBytes(result),
       triangleVertices: result.triangleVertexCount, gridEdges: result.edgeCount, chunks: chunkCount,
+      gridDedup: gridDedup ? 1 : 0,
     },
   }, performance.timeOrigin + started);
   return result;
@@ -1082,6 +1086,7 @@ export async function createWebGpuRenderer(
   const fillBindGroup = bindGroupFor(pipelines.fill);
   const lineBindGroup = bindGroupFor(pipelines.line);
   let multisampleTexture: GPUTexture | null = null;
+  let unsplitNextSample = false;
   let capturePromise: Promise<Uint8ClampedArray> | null = null;
   let destroyed = false;
   let geometry = drawRanges(packed);
@@ -1119,15 +1124,20 @@ export async function createWebGpuRenderer(
       const clearValue = { r: grout[0], g: grout[1], b: grout[2], a: 1 };
       const drawLines = options.renderStyle.gridVisible && geometry.edgeCount > 0;
       const runs = visibleDrawRuns(geometry, options, width, height);
-      const timing = sampleGpuRender(device, 'standard-render', drawLines ? ['fill', 'lines'] : ['fill'], {
+      const splitNextSample = drawLines && !unsplitNextSample;
+      const timing = sampleGpuRender(device, 'standard-render', splitNextSample ? ['fill', 'lines'] : drawLines ? ['frame'] : ['fill'], {
         drawnTriangleVertices: runs.reduce((sum, run) => sum + run.vertexCount, 0),
         drawnEdges: drawLines ? runs.reduce((sum, run) => sum + run.edgeCount, 0) : 0,
         drawRuns: runs.length,
+        split: splitNextSample ? 1 : 0,
       });
+      // Timed frames alternate between split and unsplit timing, so the cost of splitting
+      // itself can be compared with how normal frames are drawn.
+      if (timing && drawLines) unsplitNextSample = !unsplitNextSample;
       try {
-        // Sampled frames split fill and lines into two timed passes; the multisample
+        // Split samples time fill and lines as separate passes; the multisample
         // contents are stored between them so the resolved image is unchanged.
-        const split = timing !== null && drawLines;
+        const split = timing !== null && splitNextSample;
         const fillAttachment: GPURenderPassColorAttachment = split
           ? { view: msaaView, clearValue, loadOp: 'clear', storeOp: 'store' }
           : { view: msaaView, resolveTarget: currentTexture.createView(), clearValue, loadOp: 'clear', storeOp: 'discard' };

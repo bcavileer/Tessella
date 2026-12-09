@@ -1,5 +1,6 @@
 import { CanvasState, TilingState } from '@/types/tiling';
 import { setGeometryObserver } from './tiling-algorithms';
+import { gpuExperiments } from './gpu-experiments';
 
 const CAPTURE_MS = 60_000;
 const CHECKPOINT_MS = 10_000;
@@ -183,7 +184,7 @@ class PerformanceCapture {
       rendererSelection: renderer, actualRenderer: canvas.renderer, rendererDetail: canvas.rendererDetail,
       fallback: canvas.rendererFallback, width: canvas.width, height: canvas.height,
       tileCount: canvas.tileCount, tileCountAvailable: canvas.tileCountAvailable,
-      visible: !document.hidden,
+      visible: !document.hidden, experiments: gpuExperiments,
     };
     const serialized = JSON.stringify(data);
     if (serialized !== this.lastContext) {
