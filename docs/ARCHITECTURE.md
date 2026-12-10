@@ -12,7 +12,9 @@ P2/P3 use Robinson half-triangle substitution and merge halves into full tiles.
 Their world-space scale depends on tile size and detail, not zoom. A reusable,
 cancellable Worker prepares interactive geometry. WebGPU or WebGL2 can render
 fills, Canvas composes the grid, and Canvas is the fallback. Experimental GPU
-subdivision is not the interactive geometry path.
+subdivision is not the interactive geometry path. For GPU-composited frames,
+Canvas skips groups of grid strokes only when their bounds are outside the
+staging canvas; visible strokes retain their original order.
 
 Grout exposes background between shrunken fills; grid overlays the original
 boundaries at screen-constant width. Canvas, GPU, SVG, permalink and applicable

@@ -14,6 +14,84 @@ try {
   browser = await chromium.launch({
     args: ['--enable-unsafe-swiftshader', '--enable-unsafe-webgpu', '--enable-features=Vulkan'],
   });
+  {
+    const page = await browser.newPage();
+    await page.goto(base);
+    const comparisons = await page.evaluate(async () => {
+      const { INITIAL_STATE } = await import('/src/lib/permalink.ts');
+      const { effectivePan, generateGeometry, renderRotation, TilingRenderer } = await import('/src/lib/tiling-algorithms.ts');
+      const results = [];
+      for (const [variant, ratio, rotation, pan, gridWidth] of [
+        ['P2', 1, 37, 250, 0.75], ['P3', 2, 73, -1e9, 2],
+        ['P2', 0.5, 137, 123, 2], ['P3', 1, 37, 250, 2],
+      ]) {
+        const width = 400, height = 300, pad = 8;
+        const options = {
+          ...INITIAL_STATE, zoomLevel: 0.38, rotation, panX: pan, panY: -pan,
+          patternParams: { ...INITIAL_STATE.patternParams, penroseType: variant, iterations: 6 },
+          renderStyle: { ...INITIAL_STATE.renderStyle, gridVisible: true, gridWidth },
+        };
+        const scene = generateGeometry('penrose', options, width, height, pad, pad);
+        const canvas = document.createElement('canvas');
+        canvas.width = (width + 2 * pad) * ratio;
+        canvas.height = (height + 2 * pad) * ratio;
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        const reset = () => {
+          ctx.setTransform(1, 0, 0, 1, 0, 0);
+          ctx.fillStyle = '#fff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+        };
+        reset();
+        const origin = scene[0]?.tile.center ?? { x: 0, y: 0 };
+        const panOffset = effectivePan(options);
+        ctx.save();
+        ctx.translate(pad + width / 2, pad + height / 2);
+        ctx.rotate(renderRotation(options) * Math.PI / 180);
+        ctx.scale(options.zoomLevel, options.zoomLevel);
+        ctx.translate(panOffset.x - width / 2 + origin.x, panOffset.y - height / 2 + origin.y);
+        ctx.strokeStyle = options.renderStyle.gridColor;
+        ctx.lineWidth = gridWidth / options.zoomLevel;
+        for (const { tile } of scene) {
+          ctx.beginPath();
+          ctx.moveTo(tile.vertices[0].x - origin.x, tile.vertices[0].y - origin.y);
+          for (const point of tile.vertices.slice(1)) ctx.lineTo(point.x - origin.x, point.y - origin.y);
+          ctx.closePath();
+          ctx.stroke();
+        }
+        ctx.restore();
+        const expected = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let strokes = 0;
+        const stroke = ctx.stroke.bind(ctx);
+        ctx.stroke = (...args) => { strokes++; return stroke(...args); };
+        const renderer = new TilingRenderer(ctx, width, height, pad, pad);
+        for (const reused of [false, true]) {
+          reset();
+          strokes = 0;
+          const result = await renderer.renderGeometryAsync(scene, options, () => true, true);
+          const actual = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+          let changed = 0, max = 0;
+          for (let i = 0; i < actual.length; i += 4) {
+            let worst = 0;
+            for (let c = 0; c < 4; c++) worst = Math.max(worst, Math.abs(actual[i + c] - expected[i + c]));
+            if (worst) changed++;
+            max = Math.max(max, worst);
+          }
+          results.push({ variant, ratio, reused, tiles: scene.length, strokes, changed, max,
+            pixels: canvas.width * canvas.height, rendered: result !== null });
+        }
+      }
+      return results;
+    });
+    for (const comparison of comparisons) {
+      assert.ok(comparison.rendered && comparison.tiles > 0, `grid comparison rendered: ${JSON.stringify(comparison)}`);
+      // Repeated Canvas rasterization can vary slightly even without culling.
+      assert.ok(comparison.max <= 8 && comparison.changed / comparison.pixels < 0.01,
+        `culled grid matches reference: ${JSON.stringify(comparison)}`);
+    }
+    assert.ok(comparisons.some(({ strokes, tiles }) => strokes < tiles), 'grid culling skips off-screen strokes');
+    await page.close();
+  }
   for (const [variant, panX, panY, ratio, rotation, gridWidth] of [
     ['P2', 0, 0, 1, 0, 0.75], ['P3', 0, 0, 1, 0, 0.75],
     ['P2', -1000000000, -1000000000, 1, 0, 0.75], ['P3', -1000000000, -1000000000, 1, 0, 0.75],
