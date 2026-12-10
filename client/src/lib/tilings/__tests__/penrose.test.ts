@@ -3,12 +3,13 @@ import { DEFAULT_MOTION, DEFAULT_PALETTE } from '@/lib/creative';
 import { generateScene, sceneTileColor } from '@/lib/tiling-algorithms';
 import { INITIAL_STATE } from '@/lib/permalink';
 import { Tile } from '@/types/tiling';
-import { Bounds } from '../geometry';
+import { bbox, Bounds, boundsIntersect } from '../geometry';
 import { polygonArea, pointInPolygon } from '../geometry';
 import {
   generatePenroseHalves,
   initialWheel,
   mergeHalves,
+  mergeAndFilter,
   penroseTiling,
   planPenroseSubdivision,
   subdivideP2,
@@ -137,7 +138,35 @@ function interiorTiles(tiles: Tile[], bounds: Bounds): Tile[] {
 }
 
 describe('Penrose tilings', () => {
+  it('preserves reference seam ordering, unmatched halves and filtered output', () => {
+    const seam = (x: number, apexY: number, type: 0 | 1) => ({
+      type, a: { x, y: apexY }, b: { x, y: 0 }, c: { x: x + 1, y: 0 },
+    });
+    const tris = [
+      seam(0, 1, 0), seam(0, -1, 0),
+      seam(3, 1, 0), seam(3, -1, 1),
+      seam(6, 1, 0), seam(6, -1, 0), seam(6, 2, 0),
+      seam(9, 1, 1), seam(30, 1, 0), seam(30, -1, 0),
+    ];
+    const bounds = { minX: -1, minY: -2, maxX: 12, maxY: 2 };
+    const reference = mergeHalves(tris, 0.01).filter((tile) => boundsIntersect(bbox(tile.vertices), bounds));
+    expect(mergeAndFilter(tris, 0.01, bounds)).toEqual(reference);
+    expect(reference.some((tile) => tile.vertices.length === 4)).toBe(true);
+    expect(reference.filter((tile) => tile.vertices.length === 3)).toHaveLength(6);
+  });
   for (const variant of ['P3', 'P2'] as const) {
+    it(`${variant} retains the reference merge order and metadata after filtering`, () => {
+      for (const bounds of [
+        { minX: -300, minY: -200, maxX: 300, maxY: 200 },
+        { minX: 1000000, minY: -1000000, maxX: 1000400, maxY: -999700 },
+      ]) {
+        const params = { penroseType: variant, iterations: 4 };
+        const { tris, edge } = generatePenroseHalves(bounds, 40, params, variant);
+        const expected = mergeHalves(tris, edge / 100)
+          .filter((tile) => boundsIntersect(bbox(tile.vertices), bounds));
+        expect(penroseTiling.generate(bounds, 40, params)).toEqual(expected);
+      }
+    });
     it(`${variant} covers the plane without gaps or overlaps`, () => {
       const tiles = penroseTiling.generate(BOUNDS, 40, {
         penroseType: variant,
@@ -235,6 +264,21 @@ describe('Penrose tilings', () => {
       expect(colors(1.5, 0, 800, 600)).toEqual(original);
       expect(colors(1, 45, 800, 600)).toEqual(original);
       expect(colors(1, 0, 900, 700)).toEqual(original);
+    });
+
+    it(`${variant} preserves interior tiles across the former adaptive zoom boundary`, () => {
+      const options = {
+        ...INITIAL_STATE,
+        patternParams: { penroseType: variant, iterations: 4 },
+      };
+      const core = { minX: 100, minY: 100, maxX: 700, maxY: 500 };
+      const tilesAt = (zoomLevel: number) => generateScene(
+        'penrose', { ...options, zoomLevel }, 800, 600,
+      ).filter(({ tile }) => interiorTiles([tile], core).length)
+        .map(({ tile }) => tileKey(tile)).sort();
+      const before = tilesAt(0.2507);
+      expect(before.length).toBeGreaterThan(50);
+      expect(tilesAt(0.2508)).toEqual(before);
     });
   }
 

@@ -112,6 +112,18 @@ export function geometryVisibleBounds(
     : computeWorldBounds(viewWidth, viewHeight, padX, padY, options.zoomLevel, pan.x, pan.y, theta);
 }
 
+export function geometryFrameBounds(
+  options: RenderOptions,
+  viewWidth: number,
+  viewHeight: number,
+  padX = 0,
+  padY = 0,
+): Bounds {
+  const pan = effectivePan(options);
+  return computeWorldBounds(viewWidth, viewHeight, padX, padY, options.zoomLevel,
+    pan.x, pan.y, renderRotation(options) * Math.PI / 180);
+}
+
 export function containsGeometryBounds(outer: Bounds, inner: Bounds): boolean {
   return inner.minX >= outer.minX && inner.maxX <= outer.maxX &&
     inner.minY >= outer.minY && inner.maxY <= outer.maxY;
@@ -137,6 +149,7 @@ export function geometryDetailSize(
     return adaptiveTileSize(options.tileSize, Math.max(spanX, spanY) / (2 * AMMANN_MAX_LINES));
   }
   const base = options.tileSize * ((1 + Math.sqrt(5)) / 2) ** (4 - Math.round(options.patternParams?.iterations ?? 4));
+  if (options.patternParams?.penroseType !== 'P1') return base;
   return adaptiveTileSize(base, Math.sqrt(spanX * spanY / PENROSE_TILE_BUDGET));
 }
 
@@ -178,16 +191,6 @@ function penroseReferenceBounds(options: RenderOptions, width: number, height: n
   };
 }
 
-export function penroseAnimationDetailArea(
-  type: TilingType, options: RenderOptions, width: number, height: number,
-): number | undefined {
-  if (type !== 'penrose' || options.patternParams?.penroseType === 'P1' ||
-      options.rotationCenter !== 'pattern' || !options.motion?.rotate) return undefined;
-  // Extra animated coverage must not change the area-based Penrose detail.
-  const reference = penroseReferenceBounds(options, width, height);
-  return (reference.maxX - reference.minX) * (reference.maxY - reference.minY);
-}
-
 export function geometryGenerationBounds(
   type: TilingType,
   options: RenderOptions,
@@ -198,7 +201,7 @@ export function geometryGenerationBounds(
 ): Bounds {
   const bounds = geometryVisibleBounds(type, options, viewWidth, viewHeight, padX, padY);
   let generationBounds = bounds;
-  if (type === 'penrose') {
+  if (type === 'penrose' && options.patternParams?.penroseType === 'P1') {
     // Keep detail and seed coverage consistent across renderers and exports.
     const reference = geometryDetailBounds(type, options, viewWidth, viewHeight);
     generationBounds = {
@@ -354,6 +357,67 @@ export class TilingRenderer {
 
     const renderTime = performance.now() - startTime;
     return { tileCount: drawn, renderTime };
+  }
+
+  public async renderGeometryAsync(
+    scene: SceneGeometry[],
+    options: RenderOptions,
+    isCurrent: () => boolean,
+    gridOnly = false,
+  ): Promise<{ tileCount: number; renderTime: number } | null> {
+    const startTime = performance.now();
+    const { zoomLevel: zoom } = options;
+    const pan = effectivePan(options);
+    const cx = this.viewWidth / 2;
+    const cy = this.viewHeight / 2;
+    const origin = scene[0]?.tile.center ?? { x: 0, y: 0 };
+    if (!gridOnly) {
+      this.ctx.fillStyle = options.renderStyle.groutColor;
+      this.ctx.fillRect(0, 0, this.viewWidth + 2 * this.padX, this.viewHeight + 2 * this.padY);
+    }
+    this.ctx.save();
+    try {
+      this.ctx.translate(this.padX + cx, this.padY + cy);
+      this.ctx.rotate(renderRotation(options) * Math.PI / 180);
+      this.ctx.scale(zoom, zoom);
+      this.ctx.translate(pan.x - cx + origin.x, pan.y - cy + origin.y);
+      let sliceStart = performance.now();
+      const yieldIfNeeded = async (): Promise<boolean> => {
+        await new Promise<void>((resolve) => setTimeout(resolve, 0));
+        sliceStart = performance.now();
+        return isCurrent();
+      };
+      if (!gridOnly) {
+        for (let i = 0; i < scene.length; i++) {
+          if ((i & 127) === 0 && (!isCurrent() ||
+              (performance.now() - sliceStart >= 8 && !await yieldIfNeeded()))) return null;
+          const { tile, vertices } = scene[i];
+          this.ctx.beginPath();
+          this.ctx.moveTo(vertices[0].x - origin.x, vertices[0].y - origin.y);
+          for (let j = 1; j < vertices.length; j++) this.ctx.lineTo(vertices[j].x - origin.x, vertices[j].y - origin.y);
+          this.ctx.closePath();
+          this.ctx.fillStyle = sceneTileColor(options, tile);
+          this.ctx.fill();
+        }
+      }
+      if (options.renderStyle.gridVisible) {
+        this.ctx.strokeStyle = options.renderStyle.gridColor;
+        this.ctx.lineWidth = options.renderStyle.gridWidth / zoom;
+        for (let i = 0; i < scene.length; i++) {
+          if ((i & 127) === 0 && (!isCurrent() ||
+              (performance.now() - sliceStart >= 8 && !await yieldIfNeeded()))) return null;
+          const { vertices } = scene[i].tile;
+          this.ctx.beginPath();
+          this.ctx.moveTo(vertices[0].x - origin.x, vertices[0].y - origin.y);
+          for (let j = 1; j < vertices.length; j++) this.ctx.lineTo(vertices[j].x - origin.x, vertices[j].y - origin.y);
+          this.ctx.closePath();
+          this.ctx.stroke();
+        }
+      }
+      return { tileCount: scene.length, renderTime: performance.now() - startTime };
+    } finally {
+      this.ctx.restore();
+    }
   }
 
 }

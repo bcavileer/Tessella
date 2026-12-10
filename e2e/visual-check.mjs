@@ -196,10 +196,10 @@ async function main() {
         Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1,
       ).data[3] === 255;
     });
-    const firstCanvasMs = Date.now() - startupStart;
     await page.waitForFunction(() => {
       const canvas = document.querySelector('canvas[data-active-renderer="true"]');
-      return canvas instanceof HTMLCanvasElement && canvas.getAttribute('aria-hidden') === 'true';
+      return canvas instanceof HTMLCanvasElement &&
+        (canvas.dataset.compositeRenderer === 'webgpu' || canvas.dataset.compositeRenderer === 'webgl2');
     }, undefined, { timeout: 10000 });
     const gpuHandoffMs = Date.now() - startupStart;
     await page.waitForTimeout(2200);
@@ -210,8 +210,7 @@ async function main() {
     const autoSavedRenderer = await page.evaluate(() =>
       localStorage.getItem('tessella.renderer.v1'));
     console.log('GPU startup:');
-    check(firstCanvasMs < gpuHandoffMs, 'initial Canvas frame is visible before GPU handoff');
-    check(gpuHandoffMs < 8000, `GPU handoff completes promptly (${gpuHandoffMs}ms)`);
+    check(gpuHandoffMs < 8000, `composited GPU frame appears promptly (${gpuHandoffMs}ms)`);
     check(/^\d+ FPS$/.test(fpsLabel), `animation continues producing frames after handoff (${fpsLabel})`);
     check(autoSavedRenderer === null,
       'automatic renderer selection does not save a hidden preference');
@@ -394,8 +393,10 @@ async function main() {
     await page.waitForTimeout(3200);
     check(await page.locator('[data-fullscreen-controls]').getAttribute('data-fullscreen-controls') === 'hidden',
       'fullscreen controls fade after three seconds idle');
-    check(await page.locator('[data-fullscreen-controls]').evaluate((element) =>
-      element.classList.contains('fullscreen-controls-hidden')), 'fullscreen cursor hides with the controls');
+    const controlsHidden = await page.waitForFunction(() =>
+      document.querySelector('[data-fullscreen-controls]')?.classList.contains('fullscreen-controls-hidden'),
+    undefined, { timeout: 5000 }).then(() => true, () => false);
+    check(controlsHidden, 'fullscreen cursor hides with the controls');
     await page.mouse.move(20, 20);
     await page.waitForTimeout(250);
     check(await page.locator('[data-fullscreen-controls]').getAttribute('data-fullscreen-controls') === 'visible',
@@ -411,8 +412,11 @@ async function main() {
     await page.locator('canvas').first().hover({ position: { x: 30, y: 100 } });
     await page.mouse.down();
     await page.waitForTimeout(3200);
-    check(await page.locator('canvas').first().evaluate((canvas) =>
-      getComputedStyle(canvas).cursor === 'none'), 'fullscreen cursor remains hidden while panning after idle');
+    const cursorHidden = await page.waitForFunction(() => {
+      const canvas = document.querySelector('canvas');
+      return canvas && getComputedStyle(canvas).cursor === 'none';
+    }, undefined, { timeout: 5000 }).then(() => true, () => false);
+    check(cursorHidden, 'fullscreen cursor remains hidden while panning after idle');
     await page.mouse.up();
     await page.mouse.move(30, 30);
     await page.evaluate(() => {

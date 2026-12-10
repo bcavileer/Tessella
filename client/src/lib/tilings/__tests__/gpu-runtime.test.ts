@@ -1,10 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InteractiveGpuRuntime } from '@/lib/gpu-runtime';
 import { createWebGl2Renderer, packScene } from '@/lib/gpu-renderer';
-import { generateGeometry, geometryDetailSize, geometryVisibleBounds, RenderOptions } from '@/lib/tiling-algorithms';
+import { generateGeometry, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions } from '@/lib/tiling-algorithms';
 import { bbox, boundsIntersect } from '@/lib/tilings/geometry';
 import { INITIAL_STATE } from '@/lib/permalink';
 import { TilingType } from '@/types/tiling';
+import { encodeGeometry } from '@/lib/geometry-transfer';
 
 vi.mock('@/lib/gpu-renderer', async (importOriginal) => {
   const original = await importOriginal<typeof import('@/lib/gpu-renderer')>();
@@ -12,7 +13,7 @@ vi.mock('@/lib/gpu-renderer', async (importOriginal) => {
     ...original,
     createWebGl2Renderer: vi.fn(() => ({
       draw: vi.fn(), updateScene: vi.fn(), destroy: vi.fn(), failure: () => null,
-      subscribeFailure: () => () => {}, capture: async () => null, flush: async () => {},
+      subscribeFailure: () => () => {}, capture: async () => new Uint8ClampedArray(width * height * 4), flush: async () => {},
     })),
   };
 });
@@ -25,19 +26,31 @@ const surfaces = {
 };
 let requests: number;
 let delayed: (() => void)[] | null;
+let created: number;
+let terminated: number;
+let malformed: boolean;
 
 beforeEach(() => {
   vi.clearAllMocks();
   requests = 0;
   delayed = null;
+  created = 0;
+  terminated = 0;
+  malformed = false;
   vi.stubGlobal('Worker', class {
     onmessage: ((event: MessageEvent) => void) | null = null;
-    terminate() {}
-    postMessage({ type, options }: { type: TilingType; options: RenderOptions }) {
+    constructor() { created++; }
+    terminate() { terminated++; }
+    postMessage({ type, options, includeScene, padX, padY }: {
+      type: TilingType; options: RenderOptions; includeScene?: boolean; padX: number; padY: number;
+    }) {
       requests++;
-      const scene = generateGeometry(type, options, width, height, width * 0.75, height * 0.75);
+      const scene = generateGeometry(type, options, width, height, padX, padY);
       const finish = () => this.onmessage?.(new MessageEvent('message', {
-        data: { packed: packScene(scene, options), tileCount: scene.length, timings: null },
+        data: { packed: packScene(scene, options), tileCount: scene.length, timings: null,
+          geometry: includeScene ? (malformed
+            ? { values: new Float64Array([3, 0, 0, NaN]), colors: [null] }
+            : encodeGeometry(scene)) : null },
       }));
       if (delayed) delayed.push(finish);
       else queueMicrotask(finish);
@@ -48,7 +61,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('GPU scene reuse', () => {
-  it.each(['square', 'truncated-square', 'penrose', 'ammann-beenker'] as const)(
+  it.each(['square', 'truncated-square', 'ammann-beenker'] as const)(
     'reuses %s geometry for zoom changes within coverage and detail',
     async (type) => {
       const runtime = new InteractiveGpuRuntime('webgl2');
@@ -120,6 +133,34 @@ describe('GPU scene reuse', () => {
     expect(runtime.isReady('square', options, width, height, 1)).toBe(false);
   });
 
+  it('reuses an idle Worker for a new P3 view and terminates it on disposal', async () => {
+    const runtime = new InteractiveGpuRuntime('webgl2');
+    const options = { ...INITIAL_STATE, patternParams: { penroseType: 'P3' as const, iterations: 4 } };
+    await runtime.render('penrose', options, width, height, 1, surfaces);
+    await runtime.render('penrose', { ...options, panX: 5000 }, width, height, 1, surfaces);
+    expect(created).toBe(1);
+    expect(requests).toBe(2);
+    runtime.destroy();
+    expect(terminated).toBe(1);
+  });
+
+  it('rejects malformed P3 transfer without replacing the active scene and recovers', async () => {
+    const runtime = new InteractiveGpuRuntime('webgl2');
+    const options = { ...INITIAL_STATE, patternParams: { penroseType: 'P3' as const, iterations: 4 } };
+    await runtime.render('penrose', options, width, height, 1, surfaces);
+    const renderer = vi.mocked(createWebGl2Renderer).mock.results[0].value;
+    malformed = true;
+    await expect(runtime.render('penrose', { ...options, panX: 5000 }, width, height, 1, surfaces))
+      .rejects.toThrow('Invalid geometry');
+    expect(renderer.updateScene).not.toHaveBeenCalled();
+    expect(renderer.destroy).not.toHaveBeenCalled();
+    malformed = false;
+    await runtime.render('penrose', { ...options, panX: 5000 }, width, height, 1, surfaces);
+    expect(createWebGl2Renderer).toHaveBeenCalledTimes(2);
+    expect(renderer.destroy).toHaveBeenCalledOnce();
+    runtime.destroy();
+  });
+
   it('does not reuse P1 geometry when its covering seed changes', async () => {
     const runtime = new InteractiveGpuRuntime('webgl2');
     const options = { ...INITIAL_STATE, zoomLevel: 0.5,
@@ -129,11 +170,11 @@ describe('GPU scene reuse', () => {
     expect(runtime.isReady('penrose', { ...options, zoomLevel: 0.25 }, width, height, 1)).toBe(false);
   });
 
-  it('reuses adaptive detail within a level and rebuilds at the next level', async () => {
+  it('keeps P3 detail fixed across zoom changes within coverage', async () => {
     const runtime = new InteractiveGpuRuntime('webgl2');
-    const options = { ...INITIAL_STATE, zoomLevel: 0.2,
-      patternParams: { penroseType: 'P3' as const, iterations: 7 } };
-    const near = { ...options, zoomLevel: 0.202 };
+    const options = { ...INITIAL_STATE, zoomLevel: 0.25,
+      patternParams: { penroseType: 'P3' as const, iterations: 4 } };
+    const near = { ...options, zoomLevel: 0.251 };
     expect(geometryDetailSize('penrose', near, width, height))
       .toBe(geometryDetailSize('penrose', options, width, height));
     await runtime.render('penrose', options, width, height, 1, surfaces);
@@ -141,14 +182,53 @@ describe('GPU scene reuse', () => {
     expect(requests).toBe(1);
     const changed = { ...options, zoomLevel: 0.3 };
     expect(geometryDetailSize('penrose', changed, width, height))
-      .not.toBe(geometryDetailSize('penrose', options, width, height));
+      .toBe(geometryDetailSize('penrose', options, width, height));
     await runtime.render('penrose', changed, width, height, 1, surfaces);
-    expect(requests).toBe(2);
+    expect(requests).toBe(1);
   });
+
+  it.each([
+    ['P2', 0], ['P2', 200], ['P3', 0], ['P3', 200],
+  ] as const)(
+    'reuses covered %s geometry while rotating with pan %i',
+    async (variant, panX) => {
+      const runtime = new InteractiveGpuRuntime('webgl2');
+      const options = {
+        ...INITIAL_STATE,
+        zoomLevel: 0.5,
+        panX,
+        patternParams: { penroseType: variant, iterations: 4 },
+        motion: { ...INITIAL_STATE.motion, rotate: true, rotationPhase: 0 },
+      };
+      await runtime.render('penrose', options, width, height, 1, surfaces);
+      const pad = options.renderStyle.gridWidth + 4;
+      const initialScene = generateGeometry('penrose', options, width, height, pad, pad);
+      const visibleKeys = (scene: typeof initialScene, next: RenderOptions) => {
+        const bounds = geometryFrameBounds(next, width, height, pad, pad);
+        return scene.filter(({ tile }) => boundsIntersect(bbox(tile.vertices), bounds))
+          .map(({ tile }) => tile.vertices.map(({ x, y }) => `${Math.round(x * 1e4)},${Math.round(y * 1e4)}`).sort().join(';'))
+          .sort();
+      };
+      for (const rotationPhase of [0.005, 0.01, 0.02]) {
+        const next = { ...options, motion: { ...options.motion, rotationPhase } };
+        expect(runtime.isReady('penrose', next, width, height, 1)).toBe(true);
+        expect((await runtime.render('penrose', next, width, height, 1, surfaces)).prepared).toBe(false);
+        expect(visibleKeys(initialScene, next)).toEqual(
+          visibleKeys(generateGeometry('penrose', next, width, height, pad, pad), next),
+        );
+      }
+      expect(requests).toBe(1);
+      await runtime.render('penrose', { ...options, panX: 5000 }, width, height, 1, surfaces);
+      expect(requests).toBe(2);
+      await runtime.render('penrose', { ...options, tileSize: 50 }, width, height, 1, surfaces);
+      expect(requests).toBe(3);
+      runtime.destroy();
+    },
+  );
 
   it.each(['P1', 'P2', 'P3'] as const)('selects %s detail independently of renderer padding', (variant) => {
     const options = { ...INITIAL_STATE, zoomLevel: 0.2,
-      patternParams: { penroseType: variant, iterations: variant === 'P1' ? 4 : 7 } };
+      patternParams: { penroseType: variant, iterations: 4 } };
     const view = geometryVisibleBounds('penrose', options, width, height);
     const keys = (padding: number) => generateGeometry(
       'penrose', options, width, height, width * padding, height * padding,

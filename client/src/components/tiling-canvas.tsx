@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useCanvas } from '@/hooks/use-canvas';
-import { containsGeometryBounds, generateGeometry, geometryVisibleBounds, panDeltaToScreen, renderRotation, rotatePoint, SceneGeometry, TilingRenderer } from '@/lib/tiling-algorithms';
+import { containsGeometryBounds, generateGeometry, geometryFrameBounds, geometryVisibleBounds, panDeltaToScreen, renderRotation, rotatePoint, SceneGeometry, TilingRenderer } from '@/lib/tiling-algorithms';
 import { Bounds } from '@/lib/tilings/geometry';
 import {
   advanceAnimationPhases,
@@ -20,10 +20,18 @@ import { gpuExperiments } from '@/lib/gpu-experiments';
 
 const viewControlClassName = 'border-slate-200/80 bg-white/80 text-slate-700 shadow-sm backdrop-blur-sm hover:bg-white hover:text-slate-950';
 
+export interface DisplayedPenroseFrame {
+  frame: TilingState;
+  scene: SceneGeometry[];
+  width: number;
+  height: number;
+}
+
 interface TilingCanvasProps {
   tilingState: TilingState;
   onStateChange: (updates: Partial<TilingState>) => void;
   onCanvasStateChange?: (canvasState: CanvasState) => void;
+  onDisplayedPenroseFrame: (frame: DisplayedPenroseFrame | null) => void;
   isFullscreen: boolean;
   fullscreenError: string | null;
   onToggleFullscreen: () => void;
@@ -35,7 +43,7 @@ interface TilingCanvasProps {
   rendererSelection: RendererSelection;
 }
 
-export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, isFullscreen, fullscreenError, onToggleFullscreen, fullscreenButtonRef, playing, animationPhaseRef, onAnimationPhase, onAnimationError, rendererSelection }: TilingCanvasProps) {
+export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, onDisplayedPenroseFrame, isFullscreen, fullscreenError, onToggleFullscreen, fullscreenButtonRef, playing, animationPhaseRef, onAnimationPhase, onAnimationError, rendererSelection }: TilingCanvasProps) {
   const { canvasRef, containerRef, size } = useCanvas();
   const webgpuCanvasRef = useRef<HTMLCanvasElement>(null);
   const webglCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -52,6 +60,9 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     tileCountAvailable: true,
   });
   const [isRenderingActive, setIsRenderingActive] = useState(false);
+  const [compositeVisible, setCompositeVisible] = useState(false);
+  const [penroseError, setPenroseError] = useState<string | null>(null);
+  const [penroseBuilding, setPenroseBuilding] = useState(false);
   const [isPanning, setIsPanning] = useState(false);
   const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
   const [lastTouchDistance, setLastTouchDistance] = useState<number | null>(null);
@@ -80,6 +91,10 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const gpuWarmupAfterPaintRef = useRef<number | null>(null);
   const mountedRef = useRef(true);
   const activeRendererRef = useRef<CanvasState['renderer']>('canvas');
+  const compositeVisibleRef = useRef(false);
+  const penroseRequestRef = useRef(0);
+  const penroseRunningRef = useRef(false);
+  const penroseSceneRef = useRef<{ key: string; bounds: Bounds; scene: SceneGeometry[] } | null>(null);
   const setActiveRenderer = (kind: CanvasState['renderer'], reason: string) => {
     const previous = activeRendererRef.current;
     activeRendererRef.current = kind;
@@ -291,6 +306,89 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     }, 500);
   }, []);
 
+  const renderPenroseFrame = useCallback(async (options: TilingState, request: number) => {
+    const canvas = canvasRef.current;
+    const runtime = gpuRuntimeRef.current;
+    const webgpu = webgpuCanvasRef.current;
+    const webgl2 = webglCanvasRef.current;
+    if (!canvas || !runtime || !webgpu || !webgl2) throw new Error('The rendering canvas is unavailable.');
+    const current = () => mountedRef.current && penroseRequestRef.current === request;
+    const start = performance.now();
+    const result = await runtime.render('penrose', options, size.width, size.height, size.ratio, { webgpu, webgl2 });
+    if (!current() || result.stale) return false;
+    let scene = result.scene;
+    if (result.kind === 'canvas') {
+      const pad = options.renderStyle.gridVisible ? options.renderStyle.gridWidth + 4 : 2;
+      const needed = geometryFrameBounds(options, size.width, size.height, pad, pad);
+      const key = JSON.stringify({
+        tileSize: options.tileSize,
+        patternParams: options.patternParams,
+        groutWidth: options.renderStyle.groutWidth,
+      });
+      const cached = penroseSceneRef.current;
+      if (cached?.key === key && containsGeometryBounds(cached.bounds, needed)) {
+        scene = cached.scene;
+      } else {
+        scene = await runtime.prepareCanvasScene('penrose', options, size.width, size.height) ?? undefined;
+        if (!current() || !scene) return false;
+        penroseSceneRef.current = {
+          key,
+          bounds: geometryVisibleBounds('penrose', options, size.width, size.height, pad, pad),
+          scene,
+        };
+      }
+    }
+    if (!scene) throw new Error('P2/P3 geometry is unavailable.');
+    const buildTime = performance.now() - start;
+    const stage = document.createElement('canvas');
+    stage.width = canvas.width;
+    stage.height = canvas.height;
+    const context = stage.getContext('2d');
+    if (!context) throw new Error('The staging canvas is unavailable.');
+    if (result.pixels) {
+      context.putImageData(new ImageData(result.pixels, stage.width, stage.height), 0, 0);
+    }
+    context.setTransform(size.ratio, 0, 0, size.ratio, 0, 0);
+    const renderer = new TilingRenderer(context, size.width, size.height);
+    const drawn = await renderer.renderGeometryAsync(scene, options, current, Boolean(result.pixels));
+    if (!drawn || !current()) return false;
+    const visible = canvas.getContext('2d');
+    if (!visible) throw new Error('The display canvas is unavailable.');
+    visible.setTransform(1, 0, 0, 1, 0, 0);
+    visible.clearRect(0, 0, canvas.width, canvas.height);
+    visible.drawImage(stage, 0, 0);
+    onDisplayedPenroseFrame({ frame: options, scene, width: size.width, height: size.height });
+    compositeVisibleRef.current = true;
+    setCompositeVisible(true);
+    setActiveRenderer(result.kind, 'penrose-composite');
+    setCanvasState((prev) => ({
+      ...prev,
+      renderer: result.kind,
+      rendererFallback: result.fallback,
+      rendererDetail: result.rendererDetail,
+      tileCount: scene.length,
+      tileCountAvailable: true,
+      renderTime: drawn.renderTime,
+      fps: options.playing ? prev.fps : 0,
+      buildTime,
+      geometryBuildTime: runtime.geometryBuildTime() ?? undefined,
+      frameTime: performance.now() - start,
+      width: canvas.width,
+      height: canvas.height,
+    }));
+    setPenroseError(null);
+    return true;
+  }, [canvasRef, size, onDisplayedPenroseFrame]);
+
+  const clearPenroseFrame = useCallback(() => {
+    if (!compositeVisibleRef.current) return;
+    compositeVisibleRef.current = false;
+    setCompositeVisible(false);
+    penroseSceneRef.current = null;
+    gpuRuntimeRef.current?.releasePenroseScene();
+    onDisplayedPenroseFrame(null);
+  }, [onDisplayedPenroseFrame]);
+
   // Main render function that decides whether to re-render buffer or just blit
   const renderTiling = useCallback(() => {
     if (!size.width || !size.height) return;
@@ -304,6 +402,34 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       const canvas = canvasRef.current;
       const runtime = gpuRuntimeRef.current;
       if (!canvas || !runtime) return;
+      if (tilingState.currentTiling === 'penrose' && tilingState.patternParams.penroseType !== 'P1') {
+        const request = ++penroseRequestRef.current;
+        penroseRunningRef.current = true;
+        setPenroseBuilding(true);
+        try {
+          await renderPenroseFrame(tilingState, request);
+        } catch (error) {
+          if (penroseRequestRef.current === request) {
+            setPenroseError(error instanceof Error ? error.message : String(error));
+          }
+        } finally {
+          if (penroseRequestRef.current === request) {
+            penroseRunningRef.current = false;
+            setPenroseBuilding(false);
+          }
+        }
+        return;
+      }
+      penroseRequestRef.current++;
+      if (penroseRunningRef.current) {
+        penroseRunningRef.current = false;
+        runtime.cancelPreparation();
+        setPenroseBuilding(false);
+      }
+      setPenroseError(null);
+      setCanvasState((prev) => prev.buildTime === undefined ? prev : {
+        ...prev, buildTime: undefined, geometryBuildTime: undefined, frameTime: undefined,
+      });
       if (
         runtime.canAttemptGpu() &&
         !runtime.isReady(tilingState.currentTiling, tilingState, size.width, size.height, size.ratio) &&
@@ -314,6 +440,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           renderToBuffer();
           blitToScreen();
         }
+        clearPenroseFrame();
         setActiveRenderer('canvas', 'gpu-not-ready');
         setCanvasState((prev) => ({
           ...prev,
@@ -371,6 +498,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           blitToScreen();
         }
       }
+      clearPenroseFrame();
       setActiveRenderer(gpuResult.kind, 'static-render');
       setCanvasState((prev) => ({
         ...prev,
@@ -385,7 +513,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       setIdleState();
     };
     void render();
-  }, [tilingState, needsBufferUpdate, renderToBuffer, blitToScreen, setIdleState, size, canvasRef]);
+  }, [tilingState, needsBufferUpdate, renderToBuffer, blitToScreen, setIdleState, size, canvasRef, renderPenroseFrame, clearPenroseFrame]);
 
   // Simple render call
   const triggerRender = useCallback(() => {
@@ -491,6 +619,48 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       nextDraw = deadline;
       const phases = advanceAnimationPhases(animationPhaseRef.current, tilingState.motion, elapsed);
       const options = { ...tilingState, motion: { ...tilingState.motion, ...phases } };
+      if (options.currentTiling === 'penrose' && options.patternParams.penroseType !== 'P1') {
+        const request = ++penroseRequestRef.current;
+        penroseRunningRef.current = true;
+        setPenroseBuilding(true);
+        try {
+          const rendered = await renderPenroseFrame(options, request);
+          if (disposed || !rendered) return;
+          animationPhaseRef.current = phases;
+          if (time - lastPhaseUpdate >= 250) {
+            onAnimationPhase(phases);
+            lastPhaseUpdate = time;
+          }
+          frameCount++;
+          if (lastStatsUpdate === null) lastStatsUpdate = time;
+          if (time - lastStatsUpdate >= 1000) {
+            const fps = Math.round(frameCount * 1000 / (time - lastStatsUpdate));
+            setCanvasState((prev) => ({ ...prev, fps }));
+            frameCount = 0;
+            lastStatsUpdate = time;
+          }
+        } catch (error) {
+          if (!disposed) onAnimationError(error instanceof Error ? error.message : 'Animation rendering failed.');
+          return;
+        } finally {
+          if (!disposed && penroseRequestRef.current === request) {
+            penroseRunningRef.current = false;
+            setPenroseBuilding(false);
+          }
+        }
+        if (!disposed) frame = requestAnimationFrame(draw);
+        return;
+      }
+      if (penroseRunningRef.current) {
+        penroseRequestRef.current++;
+        penroseRunningRef.current = false;
+        gpuRuntimeRef.current?.cancelPreparation();
+        setPenroseBuilding(false);
+      }
+      setPenroseError(null);
+      setCanvasState((prev) => prev.buildTime === undefined ? prev : {
+        ...prev, buildTime: undefined, geometryBuildTime: undefined, frameTime: undefined,
+      });
       try {
         const frameStart = performance.now();
         const canvas = canvasRef.current;
@@ -595,6 +765,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
             });
           }
         }
+        clearPenroseFrame();
         // ?uncapped=1 draws GPU frames on every display refresh so the GPU stays busy at full clock.
         const minimum = rendererKind === 'canvas'
           ? CANVAS_FRAME_INTERVAL
@@ -671,12 +842,18 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     return () => {
       performanceCapture.resetFrameIntervals();
       disposed = true;
+      if (tilingState.currentTiling === 'penrose' && tilingState.patternParams.penroseType !== 'P1') {
+        penroseRequestRef.current++;
+        gpuRuntimeRef.current?.cancelPreparation();
+        penroseRunningRef.current = false;
+        setPenroseBuilding(false);
+      }
       cancelAnimationFrame(frame);
       cancelAnimationFrame(warmupFrame);
       cancelAnimationFrame(warmupFrameAfterPaint);
       document.removeEventListener('visibilitychange', onVisibilityChange);
     };
-  }, [playing, tilingState, size, bufferPadRatio, initOffscreenCanvas, blitToScreen, canvasRef, animationPhaseRef, onAnimationPhase, onAnimationError]);
+  }, [playing, tilingState, size, bufferPadRatio, initOffscreenCanvas, blitToScreen, canvasRef, animationPhaseRef, onAnimationPhase, onAnimationError, renderPenroseFrame, clearPenroseFrame]);
 
   // Notify parent of canvas state changes
   useEffect(() => {
@@ -888,14 +1065,15 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
-        data-active-renderer={canvasState.renderer === 'canvas' ? 'true' : undefined}
+        data-active-renderer={compositeVisible || canvasState.renderer === 'canvas' ? 'true' : undefined}
+        data-composite-renderer={compositeVisible ? canvasState.renderer : undefined}
       />
       <canvas
         ref={webgpuCanvasRef}
         className={`tiling-canvas absolute inset-0 w-full h-full pointer-events-none ${
-          canvasState.renderer === 'webgpu' ? 'block' : 'hidden'
+          canvasState.renderer === 'webgpu' && !compositeVisible ? 'block' : 'hidden'
         }`}
-        data-active-renderer={canvasState.renderer === 'webgpu' ? 'true' : undefined}
+        data-active-renderer={canvasState.renderer === 'webgpu' && !compositeVisible ? 'true' : undefined}
         aria-hidden="true"
         width={Math.round(size.width * size.ratio)}
         height={Math.round(size.height * size.ratio)}
@@ -903,13 +1081,29 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       <canvas
         ref={webglCanvasRef}
         className={`tiling-canvas absolute inset-0 w-full h-full pointer-events-none ${
-          canvasState.renderer === 'webgl2' ? 'block' : 'hidden'
+          canvasState.renderer === 'webgl2' && !compositeVisible ? 'block' : 'hidden'
         }`}
-        data-active-renderer={canvasState.renderer === 'webgl2' ? 'true' : undefined}
+        data-active-renderer={canvasState.renderer === 'webgl2' && !compositeVisible ? 'true' : undefined}
         aria-hidden="true"
         width={Math.round(size.width * size.ratio)}
         height={Math.round(size.height * size.ratio)}
       />
+
+      {(penroseBuilding || penroseError) && (
+        <div role="status" className="absolute bottom-4 left-4 rounded bg-white/90 p-2 text-sm text-slate-800 shadow">
+          {penroseError ? `Rendering failed: ${penroseError}. The previous frame is retained when available.` : 'Building P2/P3 frame…'}
+          {penroseBuilding && (
+            <Button variant="outline" size="sm" onClick={() => {
+              penroseRequestRef.current++;
+              gpuRuntimeRef.current?.cancelPreparation();
+              penroseRunningRef.current = false;
+              setPenroseBuilding(false);
+              setPenroseError('Rendering cancelled');
+              if (playing) onAnimationError('Rendering cancelled.');
+            }}>Cancel</Button>
+          )}
+        </div>
+      )}
       
       {/* Overlay Controls */}
       <div

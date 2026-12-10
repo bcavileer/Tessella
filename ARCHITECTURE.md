@@ -35,8 +35,8 @@ This is a full-stack TypeScript web application that allows users to create and 
 - **Smart Rendering**: Separates expensive tile computation from fast pixel copying operations
 - **Idle Detection**: Automatic FPS counter reset to 0 after 500ms of inactivity with visual indicator
 - **Static rendering**: Blits are throttled to at most 60 FPS
-- **Viewport-Driven Generation**: The renderer computes the visible world-space bounds (zoom/rotation aware) and generators produce tiles covering that area; aperiodic tilings may reduce detail at extreme zoom-out to limit work.
-- **Penrose P2/P3 bounds**: Nested, rotated subdivision wheels preserve the world-space patch as bounds change at the same effective detail. Rendering uses consistent buffered and rotation-covering bounds so selecting animation or exporting the current view does not change the area-based detail adjustment. That adjustment is an estimate, not a hard tile-count limit.
+- **Viewport-Driven Generation**: The renderer computes visible world-space bounds (zoom/rotation aware). P1 and Ammann-Beenker can adapt detail; P2/P3 retain a fixed tile scale.
+- **Penrose P2/P3**: Nested rotated wheels use consistent seed coverage while pruning to the requested bounds. A reusable, cancellable Worker prepares Float64 scene geometry; GPU fills use camera-relative coordinates and Canvas composes the grid into a staged frame. Canvas can render the same scene without a GPU. Interactive P2/P3 does not use experimental GPU subdivision.
 
 ## Key Components
 

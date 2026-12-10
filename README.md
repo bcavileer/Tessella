@@ -72,26 +72,24 @@ only if it was playing before.
 By default, Pattern center moves with the pattern when panning; View center
 keeps rotation centered on the canvas. Switching preserves the current view.
 
-Penrose P2/P3 use a stable world-space patch while panning and resizing at the
-same effective detail. Very large views can reduce detail to limit generation
-work, changing the patch.
-Adaptive Penrose and Ammann-Beenker detail changes in discrete levels rather
-than continuously with zoom. GPU scenes are reused while their detail and
-world-space coverage still fit the view; zoom remains a sharp shader transform.
-P1 also rebuilds when its covering seed changes. Canvas redraws vector geometry
-instead of stretching a cached image.
+Penrose P2/P3 use a fixed world-space tile scale set by tile size and detail,
+not zoom. Panning, zooming and resizing therefore do not intentionally replace
+the patch. P1 and Ammann-Beenker still adapt detail for large views; P1 also
+rebuilds when its covering seed changes.
 
-Playback caches geometry and uses one viewport-sized buffer, not a full set of
-pre-rendered frames. It targets up to 30 frames per second and reduces the
-frame rate when rendering is expensive, while keeping animation timing based on
-elapsed time. Very dense scenes can still make the interface less responsive;
-zoom in, increase tile size or reduce detail to make rendering cheaper.
-For pattern-centered GPU animation, upcoming geometry is prepared in the
-background. Animation continues while the cached geometry covers the view.
-Otherwise, the last complete frame remains visible until replacement geometry
-is ready.
-Standard GPU scene generation and packing run in a worker; packing reuses
-bounded color conversions without changing the packed geometry or grid edges.
+P2/P3 geometry is built in a reusable Worker. WebGPU and WebGL2 render fills,
+then Canvas draws the grid; Canvas also provides a fallback when a GPU renderer
+is unavailable. A complete frame is staged before presentation. While a frame
+is building, **Cancel** stops it and retains the previous frame when available.
+Custom-size P2/P3 exports can also be cancelled. Dense views can use substantial
+time and memory; zoom in, increase tile size, or reduce detail to make them
+cheaper. Browser or GPU allocation failure can still terminate a tab.
+
+Diagnostics show the last P2/P3 geometry build and transfer, preparation,
+Canvas composition and whole-frame elapsed times, plus the tile count. These
+are elapsed measurements with different boundaries, not GPU timestamps or
+presented-frame latency. The separate GPU-compute benchmark remains an
+experiment and is not used to generate interactive P2/P3 geometry.
 
 ### Sharing a view
 

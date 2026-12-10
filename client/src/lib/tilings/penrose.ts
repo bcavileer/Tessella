@@ -2,7 +2,6 @@ import { PatternParameters, Point, Tile } from '@/types/tiling';
 import { Bounds, bbox, boundsIntersect, expandBounds, makeTile } from './geometry';
 import { TilingEntry } from './types';
 import { generateP1 } from './penrose-p1';
-import { adaptiveTileSize, PENROSE_TILE_BUDGET } from './detail';
 
 const PHI = (1 + Math.sqrt(5)) / 2;
 
@@ -166,9 +165,48 @@ export function initialWheel(radius: number, variant: 'P2' | 'P3', rotation = 0)
   return tris;
 }
 
-/** Keep only triangles whose bounding box intersects the target bounds. */
-function prune(tris: Tri[], bounds: Bounds): Tri[] {
-  return tris.filter((t) => boundsIntersect(triBBox(t), bounds));
+function subdivideAndPrune(tris: Tri[], bounds: Bounds, variant: 'P2' | 'P3'): Tri[] {
+  const subdivide = variant === 'P3' ? subdivideP3 : subdivideP2;
+  const result: Tri[] = [];
+  for (const tri of tris) {
+    for (const child of subdivide([tri])) {
+      if (boundsIntersect(triBBox(child), bounds)) result.push(child);
+    }
+  }
+  return result;
+}
+
+export function mergeAndFilter(tris: Tri[], epsilon: number, bounds: Bounds): Tile[] {
+  const bySeam = new Map<string, number | [number, number]>();
+  const used = new Uint8Array(tris.length);
+  for (let i = 0; i < tris.length; i++) {
+    const t = tris[i];
+    const k1 = keyOf(t.b, epsilon);
+    const k2 = keyOf(t.c, epsilon);
+    const key = k1 < k2 ? `${k1}|${k2}` : `${k2}|${k1}`;
+    const previous = bySeam.get(key);
+    if (previous === undefined) bySeam.set(key, i);
+    else if (typeof previous === 'number' && previous >= 0) bySeam.set(key, [previous, i]);
+    else bySeam.set(key, -1);
+  }
+  const tiles: Tile[] = [];
+  bySeam.forEach((pair) => {
+    if (!Array.isArray(pair)) return;
+    const first = tris[pair[0]];
+    const second = tris[pair[1]];
+    if (first.type !== second.type) return;
+    used[pair[0]] = 1;
+    used[pair[1]] = 1;
+    const vertices = [first.a, first.b, second.a, first.c];
+    if (boundsIntersect(bbox(vertices), bounds)) tiles.push(makeTile(vertices, first.type));
+  });
+  for (let i = 0; i < tris.length; i++) {
+    if (used[i]) continue;
+    const t = tris[i];
+    const vertices = [t.a, t.b, t.c];
+    if (boundsIntersect(bbox(vertices), bounds)) tiles.push(makeTile(vertices, t.type));
+  }
+  return tiles;
 }
 
 export function generatePenroseHalves(
@@ -176,13 +214,12 @@ export function generatePenroseHalves(
   tileSize: number,
   params: PatternParameters,
   variant: 'P2' | 'P3',
-  detailArea?: number,
+  seedBounds?: Bounds,
 ): { tris: Tri[]; edge: number } {
-  const plan = planPenroseSubdivision(bounds, tileSize, params, variant, detailArea);
+  const plan = planPenroseSubdivision(bounds, tileSize, params, variant, seedBounds);
   let tris = plan.initial;
-  const subdivide = variant === 'P3' ? subdivideP3 : subdivideP2;
   for (let i = 0; i < plan.steps; i++) {
-    tris = prune(subdivide(tris), plan.paddedBounds);
+    tris = subdivideAndPrune(tris, plan.paddedBounds, variant);
   }
   return { tris, edge: plan.edge };
 }
@@ -199,26 +236,26 @@ export function planPenroseSubdivision(
   tileSize: number,
   params: PatternParameters,
   variant: 'P2' | 'P3',
-  detailArea?: number,
+  seedBounds?: Bounds,
 ): PenroseSubdivisionPlan {
   const detail = Math.round(params.iterations ?? 4);
   // Detail slider shifts the target edge length relative to tileSize.
-  let edge = tileSize * Math.pow(PHI, 4 - detail);
-
-  // Cap effective detail so extreme zoom-outs stay within the tile budget.
-  const area = detailArea ?? (bounds.maxX - bounds.minX) * (bounds.maxY - bounds.minY);
-  const minEdge = Math.sqrt(area / PENROSE_TILE_BUDGET);
-  edge = adaptiveTileSize(edge, minEdge);
+  const edge = tileSize * Math.pow(PHI, 4 - detail);
 
   // Retain both halves of tiles crossing the requested bounds.
   const paddedBounds = expandBounds(bounds, 3 * edge);
   // Wheels two levels apart nest after a 36° rotation. Fix the final scale
   // and alternate their orientation so larger wheels extend the same patch.
+  const seed = seedBounds ? expandBounds(seedBounds, 3 * edge) : paddedBounds;
   const coverRadius = Math.max(
     Math.hypot(paddedBounds.minX, paddedBounds.minY),
     Math.hypot(paddedBounds.maxX, paddedBounds.minY),
     Math.hypot(paddedBounds.minX, paddedBounds.maxY),
-    Math.hypot(paddedBounds.maxX, paddedBounds.maxY)
+    Math.hypot(paddedBounds.maxX, paddedBounds.maxY),
+    Math.hypot(seed.minX, seed.minY),
+    Math.hypot(seed.maxX, seed.minY),
+    Math.hypot(seed.minX, seed.maxY),
+    Math.hypot(seed.maxX, seed.maxY)
   );
   let steps = Math.max(
     1,
@@ -241,14 +278,14 @@ export function generatePenrose(
   tileSize: number,
   params: PatternParameters,
   detailArea?: number,
+  seedBounds?: Bounds,
 ): Tile[] {
   if (params.penroseType === 'P1') {
     return generateP1(bounds, tileSize, params.iterations ?? 4, detailArea);
   }
   const variant = params.penroseType === 'P2' ? 'P2' : 'P3';
-  const { tris, edge } = generatePenroseHalves(bounds, tileSize, params, variant, detailArea);
-  return mergeHalves(tris, edge / 100)
-    .filter((tile) => boundsIntersect(bbox(tile.vertices), bounds));
+  const { tris, edge } = generatePenroseHalves(bounds, tileSize, params, variant, seedBounds);
+  return mergeAndFilter(tris, edge / 100, bounds);
 }
 
 export const penroseTiling: TilingEntry = {
@@ -287,5 +324,6 @@ export const penroseTiling: TilingEntry = {
     bounds, tileSize, params, detailBounds
       ? (detailBounds.maxX - detailBounds.minX) * (detailBounds.maxY - detailBounds.minY)
       : undefined,
+    detailBounds,
   ),
 };

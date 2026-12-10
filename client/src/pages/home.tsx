@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
-import { TilingCanvas } from '@/components/tiling-canvas';
+import { DisplayedPenroseFrame, TilingCanvas } from '@/components/tiling-canvas';
 import { TilingSidebar } from '@/components/tiling-sidebar';
 import { TilingControls } from '@/components/tiling-controls';
 import { PatternControls } from '@/components/pattern-controls';
@@ -24,14 +24,15 @@ import { getTiling } from '@/lib/tilings';
 import { readPermalink, writePermalink } from '@/lib/permalink';
 import { toast } from '@/hooks/use-toast';
 import { randomizeTiling } from '@/lib/randomize';
-import { renderTilingSvg } from '@/lib/tiling-svg';
-import { panForRotationCenter } from '@/lib/tiling-algorithms';
+import { renderPenroseSvg, renderTilingSvg } from '@/lib/tiling-svg';
+import { panForRotationCenter, TilingRenderer } from '@/lib/tiling-algorithms';
 import { GpuBenchmark } from '@/components/gpu-benchmark';
 import { GpuParity } from '@/components/gpu-parity';
 import { performanceCapture } from '@/lib/performance-capture';
 import {
   readRendererSelection,
   rememberRendererSelection,
+  InteractiveGpuRuntime,
   RendererSelection,
 } from '@/lib/gpu-runtime';
 
@@ -87,6 +88,19 @@ export default function Home() {
   const desktopSidebarButtonRef = useRef<HTMLButtonElement>(null);
   const fullscreenButtonRef = useRef<HTMLButtonElement>(null);
   const wasFullscreenRef = useRef(false);
+  const displayedPenroseFrame = useRef<DisplayedPenroseFrame | null>(null);
+  const exportRuntime = useRef<InteractiveGpuRuntime | null>(null);
+  const exportRequest = useRef(0);
+  const [exporting, setExporting] = useState(false);
+
+  const rememberPenroseFrame = useCallback((frame: DisplayedPenroseFrame | null) => {
+    displayedPenroseFrame.current = frame;
+  }, []);
+
+  useEffect(() => () => {
+    exportRequest.current++;
+    exportRuntime.current?.destroy();
+  }, []);
 
   useEffect(() => {
     performanceCapture.context(tilingState, rendererSelection, canvasState);
@@ -276,65 +290,93 @@ export default function Home() {
 
   const handleExportImage = async (options: { format: 'png' | 'jpg' | 'svg'; quality?: number; width: number; height: number; useCurrentCanvas: boolean }) => {
     const { format, quality = 0.9, width, height, useCurrentCanvas } = options;
-    const currentCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-active-renderer="true"]');
-    if (!currentCanvas) return;
-
-    const currentTilingDef = getTiling(tilingState.currentTiling);
-    const frame = currentFrame();
-    const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
-    const filename = `tessella-${currentTilingDef?.name || tilingState.currentTiling}-${timestamp}`;
-
-    if (format === 'svg') {
-      // For SVG export, create vector version
-      await exportAsSVG(filename, width, height, useCurrentCanvas, frame);
-    } else {
-      // Create a new canvas at the specified dimensions
-      const exportCanvas = document.createElement('canvas');
-      exportCanvas.width = width;
-      exportCanvas.height = height;
-      const exportCtx = exportCanvas.getContext('2d');
-      if (!exportCtx) return;
-
-      // Render the tiling at the export dimensions and wait for completion
-      if (useCurrentCanvas) {
-        exportCtx.drawImage(currentCanvas, 0, 0);
-      } else {
-        await renderTilingForExport(exportCtx, width, height, frame);
+    const request = ++exportRequest.current;
+    exportRuntime.current?.destroy();
+    const runtime = new InteractiveGpuRuntime('canvas');
+    exportRuntime.current = runtime;
+    const isCurrent = () => exportRequest.current === request;
+    setExporting(true);
+    try {
+      const currentCanvas = document.querySelector<HTMLCanvasElement>('canvas[data-active-renderer="true"]');
+      if (!currentCanvas) throw new Error('The displayed canvas is unavailable.');
+      if (useCurrentCanvas && tilingState.currentTiling === 'penrose' &&
+          tilingState.patternParams.penroseType !== 'P1' && !currentCanvas.dataset.compositeRenderer) {
+        throw new Error('A complete P2/P3 frame has not been displayed yet.');
       }
-
-      // Download the image
-      const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+      const displayed = useCurrentCanvas && currentCanvas.dataset.compositeRenderer
+        ? displayedPenroseFrame.current : null;
+      if (useCurrentCanvas && currentCanvas.dataset.compositeRenderer && !displayed) {
+        throw new Error('The displayed P2/P3 frame is unavailable.');
+      }
+      const frame = displayed?.frame ?? currentFrame();
+      const isPenrose = frame.currentTiling === 'penrose' && frame.patternParams.penroseType !== 'P1';
+      const currentTilingDef = getTiling(frame.currentTiling);
+      const timestamp = new Date().toISOString().slice(0, 19).replace(/:/g, '-');
+      const filename = `tessella-${currentTilingDef?.name || frame.currentTiling}-${timestamp}`;
+      let blob: Blob;
+      if (format === 'svg') {
+        let svg: string | null;
+        if (isPenrose) {
+          const scene = displayed?.scene ?? await runtime.prepareCanvasScene('penrose', frame, width, height);
+          if (!isCurrent()) return;
+          if (!scene) throw new Error('Export geometry is unavailable.');
+          svg = await renderPenroseSvg(scene, frame, width, height,
+            displayed?.width ?? width, displayed?.height ?? height, isCurrent);
+        } else {
+          const rect = currentCanvas.getBoundingClientRect();
+          svg = renderTilingSvg(frame.currentTiling, frame, width, height,
+            useCurrentCanvas ? rect.width : width, useCurrentCanvas ? rect.height : height,
+            useCurrentCanvas && !frame.motion.rotate && frame.motion.colors === 'off' ? 0.75 : 0);
+        }
+        if (!isCurrent()) return;
+        if (svg === null) throw new Error('SVG export was interrupted.');
+        blob = new Blob([svg], { type: 'image/svg+xml' });
+      } else {
+        const exportCanvas = document.createElement('canvas');
+        exportCanvas.width = width;
+        exportCanvas.height = height;
+        const ctx = exportCanvas.getContext('2d');
+        if (!ctx || exportCanvas.width !== width || exportCanvas.height !== height) {
+          throw new Error('The export canvas is unavailable at the requested size.');
+        }
+        if (useCurrentCanvas) {
+          ctx.drawImage(currentCanvas, 0, 0);
+        } else if (isPenrose) {
+          const scene = await runtime.prepareCanvasScene('penrose', frame, width, height);
+          if (!isCurrent()) return;
+          if (!scene) throw new Error('Export geometry is unavailable.');
+          const rendered = await new TilingRenderer(ctx, width, height).renderGeometryAsync(scene, frame, isCurrent);
+          if (!isCurrent()) return;
+          if (!rendered) throw new Error('Image export was interrupted.');
+        } else {
+          new TilingRenderer(ctx, width, height).renderTiling(frame.currentTiling, frame);
+        }
+        const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
+        const encoded = await new Promise<Blob | null>((resolve) => exportCanvas.toBlob(resolve, mimeType, quality));
+        if (!isCurrent()) return;
+        if (!encoded) throw new Error('The browser could not encode the export image.');
+        blob = encoded;
+      }
+      if (!isCurrent()) return;
       const link = document.createElement('a');
+      const url = URL.createObjectURL(blob);
       link.download = `${filename}.${format}`;
-      link.href = exportCanvas.toDataURL(mimeType, quality);
+      link.href = url;
       link.click();
+      URL.revokeObjectURL(url);
+    } catch (error) {
+      if (isCurrent()) toast({
+        variant: 'destructive',
+        title: 'Export failed',
+        description: error instanceof Error ? error.message : String(error),
+      });
+    } finally {
+      runtime.destroy();
+      if (isCurrent()) {
+        exportRuntime.current = null;
+        setExporting(false);
+      }
     }
-  };
-
-  const renderTilingForExport = async (ctx: CanvasRenderingContext2D, width: number, height: number, frame: TilingState) => {
-    // Import the TilingRenderer class to render at custom dimensions
-    const { TilingRenderer } = await import('@/lib/tiling-algorithms');
-    const renderer = new TilingRenderer(ctx, width, height);
-    renderer.renderTiling(
-      frame.currentTiling,
-      frame
-    );
-  };
-
-  const exportAsSVG = async (filename: string, width: number, height: number, useCurrentCanvas: boolean, frame: TilingState) => {
-    const canvas = document.querySelector<HTMLCanvasElement>('canvas[data-active-renderer="true"]');
-    if (!canvas) return;
-    const rect = canvas.getBoundingClientRect();
-    const svgString = renderTilingSvg(frame.currentTiling, frame, width, height,
-      useCurrentCanvas ? rect.width : width,
-      useCurrentCanvas ? rect.height : height,
-      useCurrentCanvas && !frame.motion.rotate && frame.motion.colors === 'off' ? 0.75 : 0);
-    const blob = new Blob([svgString], { type: 'image/svg+xml' });
-    const link = document.createElement('a');
-    link.download = `${filename}.svg`;
-    link.href = URL.createObjectURL(blob);
-    link.click();
-    URL.revokeObjectURL(link.href);
   };
 
   const handleResetView = () => {
@@ -383,6 +425,16 @@ export default function Home() {
 
   return (
     <div className="tessella-app h-screen h-[100dvh] bg-gray-50 flex flex-col">
+      {exporting && <div role="status" className="fixed bottom-4 right-4 z-50 rounded bg-white p-2 text-sm shadow">
+        Preparing export…
+        <Button variant="outline" size="sm" onClick={() => {
+          exportRequest.current++;
+          exportRuntime.current?.destroy();
+          exportRuntime.current = null;
+          setExporting(false);
+          toast({ title: 'Export cancelled' });
+        }}>Cancel export</Button>
+      </div>}
       {benchmarkMode && <GpuBenchmark />}
       {parityMode && <GpuParity />}
       {/* Header */}
@@ -529,7 +581,17 @@ export default function Home() {
                     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
                       <dt className="text-gray-500">Actual renderer</dt>
                       <dd className="font-mono uppercase">{canvasState.renderer}</dd>
-                      <dt className="text-gray-500">Render time</dt>
+                      {canvasState.buildTime !== undefined && <>
+                        <dt className="text-gray-500">Last geometry build and transfer</dt>
+                        <dd className="font-mono">{canvasState.geometryBuildTime === undefined ? 'Unavailable' : `${Math.round(canvasState.geometryBuildTime)} ms`}</dd>
+                        <dt className="text-gray-500">Frame elapsed (includes preparation)</dt>
+                        <dd className="font-mono">{canvasState.frameTime === undefined ? 'Unavailable' : `${Math.round(canvasState.frameTime)} ms`}</dd>
+                        <dt className="text-gray-500">Preparation (includes GPU capture when used)</dt>
+                        <dd className="font-mono">{Math.round(canvasState.buildTime)} ms</dd>
+                      </>}
+                      <dt className="text-gray-500">Tile count</dt>
+                      <dd className="font-mono">{canvasState.tileCountAvailable ? canvasState.tileCount.toLocaleString() : 'Unavailable'}</dd>
+                      <dt className="text-gray-500">{canvasState.buildTime !== undefined ? 'Canvas composition' : 'Render time'}</dt>
                       <dd className="font-mono">{Math.round(canvasState.renderTime)} ms</dd>
                       <dt className="text-gray-500">Frame rate</dt>
                       <dd className="fps-value font-mono">{canvasState.fps === 0 ? 'Idle' : `${canvasState.fps} FPS`}</dd>
@@ -592,6 +654,7 @@ export default function Home() {
               tilingState={tilingState}
               onStateChange={updateTilingState}
               onCanvasStateChange={handleCanvasStateChange}
+              onDisplayedPenroseFrame={rememberPenroseFrame}
               playing={playing}
               animationPhaseRef={animationPhaseRef}
               onAnimationPhase={setDisplayedPhase}

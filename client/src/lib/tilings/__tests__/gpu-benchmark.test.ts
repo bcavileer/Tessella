@@ -39,6 +39,24 @@ describe('GPU benchmark statistics', () => {
     expect(area).toBeCloseTo(polygonArea(polygon), 8);
   });
 
+  it('packs and triangulates tiles relative to a far world origin', () => {
+    const origin = { x: 1e9, y: -1e9 };
+    const vertices = [
+      { x: origin.x, y: origin.y },
+      { x: origin.x + 4, y: origin.y },
+      { x: origin.x + 4, y: origin.y + 2 },
+      { x: origin.x, y: origin.y + 2 },
+    ];
+    const scene = [{ tile: { vertices, center: { x: origin.x + 2, y: origin.y + 1 } }, vertices }];
+    const packed = packScene(scene, INITIAL_STATE, false, origin);
+    expect(triangulatePolygon(vertices)).toHaveLength(2);
+    expect(packed.triangleVertexCount).toBe(6);
+    expect(Math.max(...Array.from(packed.vertices).filter((_, i) => i % 6 < 2).map(Math.abs))).toBeLessThanOrEqual(4);
+    const uniforms = gpuUniforms({ ...INITIAL_STATE, panX: -origin.x, panY: -origin.y }, 100, 100, 1, origin);
+    expect(uniforms[4]).toBe(0);
+    expect(uniforms[5]).toBe(0);
+  });
+
   it('separates minor color rounding from meaningful pixel differences', () => {
     const reference = new Uint8ClampedArray([10, 20, 30, 255, 100, 100, 100, 255]);
     const pixels = new Uint8ClampedArray([11, 22, 31, 255, 110, 100, 100, 255]);

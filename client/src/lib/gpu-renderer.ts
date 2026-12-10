@@ -24,6 +24,7 @@ export interface GpuRenderer {
 }
 
 export interface PackedScene {
+  origin?: Point;
   /** Fill triangles: position.xy, hsl, colorOffset per vertex. */
   vertices: Float32Array;
   triangleVertexCount: number;
@@ -49,6 +50,7 @@ function drawRanges(packed: PackedScene): DrawRanges {
     edgeCount: packed.edgeCount,
     chunkBounds: packed.chunkBounds,
     chunkRanges: packed.chunkRanges,
+    origin: packed.origin,
   };
 }
 
@@ -144,10 +146,11 @@ export interface GpuEnvironment {
 
 function signedArea(points: Point[]): number {
   let area = 0;
+  const origin = points[0];
   for (let i = 0; i < points.length; i++) {
     const a = points[i];
     const b = points[(i + 1) % points.length];
-    area += a.x * b.y - b.x * a.y;
+    area += (a.x - origin.x) * (b.y - origin.y) - (b.x - origin.x) * (a.y - origin.y);
   }
   return area / 2;
 }
@@ -305,6 +308,7 @@ const TILES_PER_CHUNK = 64;
 // Tiles are grouped into spatial chunks so renderers can skip off-screen geometry.
 export function packScene(
   scene: SceneGeometry[], options: RenderOptions, gridDedup = gpuExperiments.gridDedup,
+  origin: Point = { x: 0, y: 0 },
 ): PackedScene {
   const started = performanceCapture.isRecording() ? performance.now() : null;
   const staticOptions: RenderOptions = options.motion
@@ -399,7 +403,7 @@ export function packScene(
     const colorOffset = positionHash(tile.center) / 0x100000000;
     let filled = vertexCursor[chunk];
     for (const triangle of triangulatePolygon(vertices)) {
-      for (const point of triangle) filled = writeVertex(output, filled, point.x, point.y, hsl, colorOffset);
+      for (const point of triangle) filled = writeVertex(output, filled, point.x - origin.x, point.y - origin.y, hsl, colorOffset);
     }
     vertexCursor[chunk] = filled;
     if (gridVisible) {
@@ -408,10 +412,10 @@ export function packScene(
         if (!ownedEdges[edgeSlot]) continue;
         const a = tile.vertices[i];
         const b = tile.vertices[(i + 1) % tile.vertices.length];
-        edges[edgeOffset] = a.x;
-        edges[edgeOffset + 1] = a.y;
-        edges[edgeOffset + 2] = b.x;
-        edges[edgeOffset + 3] = b.y;
+        edges[edgeOffset] = a.x - origin.x;
+        edges[edgeOffset + 1] = a.y - origin.y;
+        edges[edgeOffset + 2] = b.x - origin.x;
+        edges[edgeOffset + 3] = b.y - origin.y;
         edgeOffset += EDGE_FLOATS;
       }
       edgeCursor[chunk] = edgeOffset;
@@ -425,7 +429,7 @@ export function packScene(
     }
   }
 
-  const result = { vertices: output, triangleVertexCount, edges, edgeCount, chunkBounds, chunkRanges };
+  const result = { vertices: output, triangleVertexCount, edges, edgeCount, chunkBounds, chunkRanges, origin };
   if (started !== null) performanceCapture.event('geometry-packing', {
     durationMs: performance.now() - started,
     detail: {
@@ -438,7 +442,7 @@ export function packScene(
 }
 
 export function gpuUniforms(
-  options: RenderOptions, width: number, height: number, pixelRatio = 1,
+  options: RenderOptions, width: number, height: number, pixelRatio = 1, origin: Point = { x: 0, y: 0 },
 ): Float32Array {
   const theta = (options.rotation + (options.motion?.rotate ? options.motion.rotationPhase * 360 : 0)) * Math.PI / 180;
   const pan = effectivePan(options);
@@ -446,7 +450,7 @@ export function gpuUniforms(
   const gridHsl = rgbToHsl(options.renderStyle.gridColor);
   return new Float32Array([
     width, height, pixelRatio, 0,
-    pan.x, pan.y, 0, 0,
+    pan.x + origin.x, pan.y + origin.y, 0, 0,
     Math.cos(theta), Math.sin(theta), options.zoomLevel, options.motion?.colorPhase ?? 0,
     colorMode, options.renderStyle.gridVisible ? 1 : 0, options.renderStyle.gridWidth, 0,
     gridHsl[0], gridHsl[1], gridHsl[2], 0,
@@ -685,7 +689,7 @@ export function createWebGl2Renderer(
     environment: activeEnvironment,
     draw(options, capture = false) {
       if (destroyed) throw new Error('The WebGL2 renderer has been destroyed.');
-      const uniforms = gpuUniforms(options, width, height, Math.min(canvas.width / width, canvas.height / height));
+      const uniforms = gpuUniforms(options, width, height, Math.min(canvas.width / width, canvas.height / height), geometry.origin);
       gl.viewport(0, 0, canvas.width, canvas.height);
       gl.clearColor(...hexRgb(options.renderStyle.groutColor), 1);
       gl.clear(gl.COLOR_BUFFER_BIT);
@@ -1115,7 +1119,7 @@ export async function createWebGpuRenderer(
     draw(options, capture = false) {
       if (destroyed) throw new Error('The WebGPU renderer has been destroyed.');
       device.queue.writeBuffer(uniformBuffer, 0, gpuUniforms(
-        options, width, height, Math.min(canvas.width / width, canvas.height / height),
+        options, width, height, Math.min(canvas.width / width, canvas.height / height), geometry.origin,
       ));
       const encoder = device.createCommandEncoder();
       const currentTexture = context.getCurrentTexture();
@@ -1192,28 +1196,33 @@ export async function createWebGpuRenderer(
           device.queue.submit([encoder.finish()]);
           timing?.read();
           capturePromise = (async () => {
-            await readback.mapAsync(GPUMapMode.READ);
-            const mapped = new Uint8Array(readback.getMappedRange());
-            const result = new Uint8ClampedArray(width * height * 4);
-            for (let y = 0; y < height; y++) {
-              const input = y * bytesPerRow;
-              const output = y * width * 4;
-              for (let x = 0; x < width; x++) {
-                const source = input + x * 4;
-                const target = output + x * 4;
-                if (format === 'bgra8unorm') {
-                  result[target] = mapped[source + 2];
-                  result[target + 1] = mapped[source + 1];
-                  result[target + 2] = mapped[source];
-                  result[target + 3] = mapped[source + 3];
-                } else {
-                  result.set(mapped.subarray(source, source + 4), target);
+            let mappedBuffer = false;
+            try {
+              await readback.mapAsync(GPUMapMode.READ);
+              mappedBuffer = true;
+              const mapped = new Uint8Array(readback.getMappedRange());
+              const result = new Uint8ClampedArray(width * height * 4);
+              for (let y = 0; y < height; y++) {
+                const input = y * bytesPerRow;
+                const output = y * width * 4;
+                for (let x = 0; x < width; x++) {
+                  const source = input + x * 4;
+                  const target = output + x * 4;
+                  if (format === 'bgra8unorm') {
+                    result[target] = mapped[source + 2];
+                    result[target + 1] = mapped[source + 1];
+                    result[target + 2] = mapped[source];
+                    result[target + 3] = mapped[source + 3];
+                  } else {
+                    result.set(mapped.subarray(source, source + 4), target);
+                  }
                 }
               }
+              return result;
+            } finally {
+              if (mappedBuffer) readback.unmap();
+              readback.destroy();
             }
-            readback.unmap();
-            readback.destroy();
-            return result;
           })();
           return;
         }

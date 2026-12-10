@@ -8,15 +8,13 @@ import {
   packScene,
   warmWebGpuRenderer,
 } from '@/lib/gpu-renderer';
-import { containsGeometryBounds, generateGeometry, geometryDetailBounds, geometryDetailSize, geometryVisibleBounds, RenderOptions } from '@/lib/tiling-algorithms';
+import { containsGeometryBounds, generateGeometry, geometryDetailBounds, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions, SceneGeometry } from '@/lib/tiling-algorithms';
 import { TilingType } from '@/types/tiling';
-import { geometryGenerationBounds } from '@/lib/tiling-algorithms';
-import { planPenroseSubdivision } from '@/lib/tilings/penrose';
 import { p1SeedSteps } from '@/lib/tilings/penrose-p1';
-import { runPenroseCompute } from '@/lib/gpu-penrose-compute';
 import { Bounds } from '@/lib/tilings/geometry';
 import { performanceCapture } from './performance-capture';
 import { gpuExperiments } from './gpu-experiments';
+import { decodeGeometryAsync, TransferredGeometry } from './geometry-transfer';
 
 export type InteractiveRendererKind = 'webgpu' | 'webgl2' | 'canvas';
 export type RendererSelection = InteractiveRendererKind | 'auto';
@@ -33,6 +31,8 @@ export interface GpuRuntimeResult {
   fallback: string | null;
   rendererDetail: string | null;
   submissionStart?: number;
+  scene?: SceneGeometry[];
+  pixels?: Uint8ClampedArray;
 }
 
 interface ActiveGpu {
@@ -45,7 +45,7 @@ interface ActiveGpu {
   panX: number;
   panY: number;
   tileCount: number;
-  computed: boolean;
+  scene: SceneGeometry[] | null;
   rendererDetail: string | null;
 }
 
@@ -98,7 +98,21 @@ function geometryKey(type: TilingType, options: RenderOptions, width: number, he
 
 function viewBounds(type: TilingType, options: RenderOptions, width: number, height: number): Bounds {
   const pad = options.renderStyle.gridVisible ? options.renderStyle.gridWidth + 4 : 2;
-  return geometryVisibleBounds(type, options, width, height, pad, pad);
+  return isPenroseP23(type, options)
+    ? geometryFrameBounds(options, width, height, pad, pad)
+    : geometryVisibleBounds(type, options, width, height, pad, pad);
+}
+
+function isPenroseP23(type: TilingType, options: RenderOptions): boolean {
+  return type === 'penrose' && options.patternParams?.penroseType !== 'P1';
+}
+
+function geometryPadding(type: TilingType, options: RenderOptions, width: number, height: number): [number, number] {
+  if (isPenroseP23(type, options)) {
+    const pad = options.renderStyle.gridVisible ? options.renderStyle.gridWidth + 4 : 2;
+    return [pad, pad];
+  }
+  return [width * 0.75, height * 0.75];
 }
 
 export class InteractiveGpuRuntime {
@@ -116,6 +130,9 @@ export class InteractiveGpuRuntime {
   private preparationBounds: Bounds | null = null;
   private preparationGeneration = 0;
   private geometryWorkers = new Set<() => void>();
+  private idleGeometryWorker: Worker | null = null;
+  private lastPenroseScene: { identity: string; scene: SceneGeometry[] } | null = null;
+  private lastGeometryBuildMs: number | null = null;
   private failureHandler: ((message: string) => void) | null = null;
 
   constructor(selection: RendererSelection = readRendererSelection()) {
@@ -127,6 +144,8 @@ export class InteractiveGpuRuntime {
     if (forced === this.forced) return false;
     this.preparationGeneration++;
     this.cancelGeometryWorkers();
+    this.idleGeometryWorker?.terminate();
+    this.idleGeometryWorker = null;
     this.forced = forced;
     this.disabled.clear();
     this.fallback = null;
@@ -179,7 +198,8 @@ export class InteractiveGpuRuntime {
     const prepared = !this.isReady(type, options, width, height, ratio);
     const active = this.active;
     const backgroundGeometry = options.rotationCenter === 'pattern' && options.motion?.rotate &&
-      active && !active.computed && active.geometryKey === geometryKey(type, options, width, height) &&
+      !isPenroseP23(type, options) &&
+      active && active.geometryKey === geometryKey(type, options, width, height) &&
       !(type === 'penrose' && options.patternParams?.penroseType === 'P1') &&
       containsGeometryBounds(active.geometryBounds, viewBounds(type, options, width, height)) &&
       this.width === width && this.height === height && this.ratio === ratio && !active.renderer.failure();
@@ -203,25 +223,38 @@ export class InteractiveGpuRuntime {
     if (warmStatus === 'stale') return this.staleResult();
     if (!this.active) return this.canvasResult(start, prepared);
 
+    const drawActive = this.active;
+    const drawGeneration = this.preparationGeneration;
     try {
       const drawStart = performance.now();
-      this.active.renderer.draw(options);
+      const composite = isPenroseP23(type, options);
+      const drawOptions = composite
+        ? { ...options, renderStyle: { ...options.renderStyle, gridVisible: false } }
+        : options;
+      drawActive.renderer.draw(drawOptions, composite);
+      const pixels = composite ? await drawActive.renderer.capture() : null;
+      if (drawGeneration !== this.preparationGeneration || this.active !== drawActive) return this.staleResult();
+      if (composite && (!pixels || !drawActive.scene)) {
+        throw new Error('GPU fill capture or P2/P3 scene is unavailable.');
+      }
       return {
-        kind: this.active.kind,
-        tileCount: this.active.tileCount,
+        kind: drawActive.kind,
+        tileCount: drawActive.tileCount,
         renderTime: performance.now() - drawStart,
         submissionStart: drawStart,
         prepared: backgroundGeometry ? false : prepared,
         stale: false,
         diagnostics: [...this.diagnostics],
         fallback: this.fallback,
-        rendererDetail: this.active.rendererDetail,
+        rendererDetail: drawActive.rendererDetail,
+        ...(pixels && drawActive.scene ? { pixels, scene: drawActive.scene } : {}),
       };
     } catch (error) {
-      const message = `${this.active.kind} rendering failed: ${error instanceof Error ? error.message : String(error)}`;
+      if (drawGeneration !== this.preparationGeneration || this.active !== drawActive) return this.staleResult();
+      const message = `${drawActive.kind} rendering failed: ${error instanceof Error ? error.message : String(error)}`;
       this.diagnostics.push(message);
       this.fallback = message;
-      const failedKind = this.active.kind;
+      const failedKind = drawActive.kind;
       this.destroyGpu('render-failure', message);
       if (this.forced !== failedKind) {
         this.disabled.add(failedKind);
@@ -245,7 +278,8 @@ export class InteractiveGpuRuntime {
     if (!prefetch && this.isReady(type, options, width, height, ratio)) return 'ready';
 
     const key = geometryKey(type, options, width, height);
-    const bounds = geometryVisibleBounds(type, options, width, height, width * 0.75, height * 0.75);
+    const [padX, padY] = geometryPadding(type, options, width, height);
+    const bounds = geometryVisibleBounds(type, options, width, height, padX, padY);
     const identity = JSON.stringify({ key, bounds, width, height, ratio });
     if (this.preparation && (this.preparationIdentity === identity ||
         (this.preparationKey === key && this.preparationBounds &&
@@ -331,64 +365,51 @@ export class InteractiveGpuRuntime {
       packed ??= packScene(scene, options);
       return { scene, packed };
     };
-    let startupGeometry: Promise<{ packed: PackedScene; tileCount: number } | null> | null = null;
+    let startupGeometry: Promise<{ packed: PackedScene | null; tileCount: number; scene: SceneGeometry[] | null } | null> | null = null;
     // A broken worker still falls back to main-thread generation, with diagnostics.
     const prepareStartupGeometry = () => startupGeometry ??= this.prepareGeometryInWorker(
-      type, options, width, height, generation,
+      type, options, width, height, generation, isPenroseP23(type, options),
     ).catch((error) => {
-      if (this.active) throw error;
+      if (this.active || isPenroseP23(type, options)) throw error;
       this.diagnostics.push(error instanceof Error ? error.message : String(error));
       const cpu = prepareCpuGeometry();
-      return { packed: cpu.packed, tileCount: cpu.scene.length };
+      return { packed: cpu.packed, tileCount: cpu.scene.length, scene: null };
     });
     if (generation !== this.preparationGeneration) return;
-    if (this.active && !this.active.computed && candidates.includes(this.active.kind)) {
+    if (this.active && candidates.includes(this.active.kind) && !isPenroseP23(type, options)) {
       const active = this.active;
       const cpu = await prepareStartupGeometry();
       if (!cpu || generation !== this.preparationGeneration || this.active !== active) return;
+      if (!cpu.packed) throw new Error('GPU geometry packing is unavailable.');
       const installStart = performanceCapture.isRecording() ? performance.now() : null;
       active.renderer.updateScene(cpu.packed);
       if (installStart !== null) performanceCapture.event('geometry-install', {
         durationMs: performance.now() - installStart, detail: { generation, bytes: packedSceneBytes(cpu.packed), renderer: active.kind },
       }, performance.timeOrigin + installStart);
       active.geometryKey = key;
-      active.geometryBounds = geometryVisibleBounds(type, options, width, height, width * 0.75, height * 0.75);
+      active.geometryBounds = geometryVisibleBounds(type, options, width, height, ...geometryPadding(type, options, width, height));
       active.panX = options.panX;
       active.panY = options.panY;
       active.tileCount = cpu.tileCount;
+      active.scene = cpu.scene;
       return;
     }
     const previous = this.active;
+    if (isPenroseP23(type, options)) await prepareStartupGeometry();
     for (const kind of candidates) {
       const source = surfaces[kind];
       const captureSession = performanceCapture.recordingSession();
       const initializationStart = captureSession === null ? null : performance.now();
       try {
         let renderer: GpuRenderer & { environment?: Partial<GpuEnvironment> };
-        let tileCount = -1;
-        let computeResult: Awaited<ReturnType<typeof runPenroseCompute>> | null = null;
-        const penroseVariant = type === 'penrose' && options.patternParams?.penroseType !== 'P1'
-          ? (options.patternParams?.penroseType === 'P2' ? 'P2' : 'P3')
-          : null;
-        if (kind === 'webgpu' && penroseVariant) {
-          const bounds = geometryGenerationBounds(type, options, width, height, width * 0.75, height * 0.75);
-          const detail = geometryDetailBounds(type, options, width, height);
-          const plan = planPenroseSubdivision(
-            bounds, options.tileSize, options.patternParams ?? {}, penroseVariant,
-            (detail.maxX - detail.minX) * (detail.maxY - detail.minY),
-          );
-          computeResult = await runPenroseCompute(
-            plan, penroseVariant, source, this.forced === 'webgpu', false,
-          );
-          renderer = computeResult.renderer;
-        } else {
-          const cpu = await prepareStartupGeometry();
-          if (!cpu || generation !== this.preparationGeneration) return;
-          tileCount = cpu.tileCount;
-          renderer = kind === 'webgpu'
-            ? await createWebGpuRenderer(source, cpu.packed, width, height, this.diagnostics, false)
-            : createWebGl2Renderer(source, cpu.packed, width, height);
-        }
+        const cpu = await prepareStartupGeometry();
+        if (!cpu || generation !== this.preparationGeneration) return;
+        if (!cpu.packed) throw new Error('GPU geometry packing is unavailable.');
+        const tileCount = cpu.tileCount;
+        renderer = kind === 'webgpu'
+          ? await createWebGpuRenderer(source, cpu.packed, width, height, this.diagnostics,
+            this.forced === 'webgpu' && isPenroseP23(type, options), isPenroseP23(type, options))
+          : createWebGl2Renderer(source, cpu.packed, width, height);
         if (initializationStart !== null && captureSession === performanceCapture.recordingSession()) {
           performanceCapture.event('renderer-initialization', {
             durationMs: performance.now() - initializationStart,
@@ -402,8 +423,7 @@ export class InteractiveGpuRuntime {
         const environment = renderer.environment ?? {};
         const rendererDetail = kind === 'webgl2'
           ? environment.webgl2Renderer || environment.webgl2Vendor || 'WebGL2 adapter'
-          : computeResult?.rendererDetail
-            || environment.webgpuDescription
+          : environment.webgpuDescription
             || environment.webgpuArchitecture
             || environment.webgpuVendor
             || 'WebGPU adapter (details unavailable)';
@@ -413,11 +433,11 @@ export class InteractiveGpuRuntime {
           renderer,
           unsubscribeFailure: () => undefined,
           geometryKey: key,
-          geometryBounds: geometryVisibleBounds(type, options, width, height, width * 0.75, height * 0.75),
+          geometryBounds: geometryVisibleBounds(type, options, width, height, ...geometryPadding(type, options, width, height)),
           panX: options.panX,
           panY: options.panY,
           tileCount,
-          computed: Boolean(computeResult),
+          scene: cpu.scene,
           rendererDetail,
         };
         active.unsubscribeFailure = renderer.subscribeFailure((message) => {
@@ -477,32 +497,43 @@ export class InteractiveGpuRuntime {
 
   private prepareGeometryInWorker(
     type: TilingType, options: RenderOptions, width: number, height: number, generation: number,
-  ): Promise<{ packed: PackedScene; tileCount: number } | null> {
+    includeScene = false, sceneOnly = false,
+  ): Promise<{ packed: PackedScene | null; tileCount: number; scene: SceneGeometry[] | null } | null> {
     return new Promise((resolve, reject) => {
-      const worker = new Worker(new URL('./gpu-geometry-worker.ts', import.meta.url), { type: 'module' });
+      const worker = this.idleGeometryWorker ?? new Worker(new URL('./gpu-geometry-worker.ts', import.meta.url), { type: 'module' });
+      this.idleGeometryWorker = null;
       const session = performanceCapture.recordingSession();
+      const requestStart = performance.now();
       const measure = session !== null;
       const requestedEpoch = measure ? performance.timeOrigin + performance.now() : 0;
       if (measure) performanceCapture.event('worker-start', { detail: { generation } }, requestedEpoch);
-      const finish = () => {
+      let finished = false;
+      const finish = (reuse: boolean) => {
+        if (finished) return;
+        finished = true;
         this.geometryWorkers.delete(cancel);
-        worker.terminate();
+        worker.onmessage = null;
+        worker.onerror = null;
+        worker.onmessageerror = null;
+        if (reuse) this.idleGeometryWorker = worker;
+        else worker.terminate();
       };
       const cancel = () => {
         if (measure && session === performanceCapture.recordingSession()) performanceCapture.event('worker-cancelled', { detail: { generation } });
-        finish();
+        finish(false);
         resolve(null);
       };
       this.geometryWorkers.add(cancel);
-      worker.onmessage = (event: MessageEvent<{
-        packed: PackedScene; tileCount: number;
+      worker.onmessage = async (event: MessageEvent<{
+        packed: PackedScene | null; tileCount: number; geometry?: TransferredGeometry | null;
         timings: {
           generationEpoch: number; generationMs: number; packingEpoch: number; packingMs: number;
           visibleTiles: number; sentEpoch: number;
         } | null;
       }>) => {
         const { timings, tileCount, packed } = event.data;
-        if (timings && session === performanceCapture.recordingSession()) {
+        const receiptMs = performance.now() - requestStart;
+        if (timings && packed && session === performanceCapture.recordingSession()) {
           performanceCapture.event('geometry-generation', {
             durationMs: timings.generationMs, detail: { generation, thread: 'worker', scope: 'scene preparation', tiling: type, tiles: tileCount },
           }, timings.generationEpoch);
@@ -519,27 +550,44 @@ export class InteractiveGpuRuntime {
             detail: { generation, bytes: packedSceneBytes(packed) },
           }, timings.sentEpoch);
         }
-        finish();
-        resolve(event.data);
+        try {
+          const scene = includeScene && event.data.geometry
+            ? await decodeGeometryAsync(event.data.geometry, () => !finished)
+            : null;
+          if (finished) return;
+          if (includeScene && (!scene || scene.length !== tileCount)) {
+            throw new Error('GPU geometry preparation returned invalid scene data.');
+          }
+          if (scene && isPenroseP23(type, options)) {
+            this.lastPenroseScene = { identity: JSON.stringify({ type, options, width, height }), scene };
+            this.lastGeometryBuildMs = receiptMs;
+          }
+          finish(true);
+          resolve({ packed, tileCount, scene });
+        } catch (error) {
+          finish(false);
+          reject(error);
+        }
       };
       worker.onerror = (event) => {
         if (measure && session === performanceCapture.recordingSession()) {
           performanceCapture.event('worker-error', { detail: { generation, message: event.message } });
         }
-        finish();
+        finish(false);
         reject(new Error(`GPU geometry preparation failed: ${event.message}`));
       };
       worker.onmessageerror = () => {
         if (measure && session === performanceCapture.recordingSession()) {
           performanceCapture.event('worker-error', { detail: { generation, message: 'Unreadable worker message' } });
         }
-        finish();
+        finish(false);
         reject(new Error('GPU geometry preparation returned an unreadable message.'));
       };
       try {
-        worker.postMessage({ type, options, width, height, measure, gridDedup: gpuExperiments.gridDedup });
+        const [padX, padY] = geometryPadding(type, options, width, height);
+        worker.postMessage({ type, options, width, height, measure, gridDedup: gpuExperiments.gridDedup, includeScene, sceneOnly, padX, padY });
       } catch (error) {
-        finish();
+        finish(false);
         reject(error);
       }
     });
@@ -547,6 +595,31 @@ export class InteractiveGpuRuntime {
 
   private cancelGeometryWorkers(): void {
     this.geometryWorkers.forEach((cancel) => cancel());
+  }
+
+  async prepareCanvasScene(
+    type: TilingType, options: RenderOptions, width: number, height: number,
+  ): Promise<SceneGeometry[] | null> {
+    const identity = JSON.stringify({ type, options, width, height });
+    if (this.lastPenroseScene?.identity === identity) return this.lastPenroseScene.scene;
+    const generation = ++this.preparationGeneration;
+    this.cancelGeometryWorkers();
+    const result = await this.prepareGeometryInWorker(type, options, width, height, generation, true, true);
+    return generation === this.preparationGeneration ? result?.scene ?? null : null;
+  }
+
+  cancelPreparation(): void {
+    this.preparationGeneration++;
+    this.cancelGeometryWorkers();
+  }
+
+  geometryBuildTime(): number | null {
+    return this.lastGeometryBuildMs;
+  }
+
+  releasePenroseScene(): void {
+    this.lastPenroseScene = null;
+    this.lastGeometryBuildMs = null;
   }
 
   private destroyGpu(reason: string, message: string | null = null, extra: Record<string, number> = {}): void {
@@ -563,6 +636,9 @@ export class InteractiveGpuRuntime {
   destroy(): void {
     this.preparationGeneration++;
     this.cancelGeometryWorkers();
+    this.idleGeometryWorker?.terminate();
+    this.idleGeometryWorker = null;
+    this.lastPenroseScene = null;
     this.destroyGpu('unmount');
   }
 }

@@ -16,8 +16,17 @@ export function useCanvas() {
       const width = Math.round(rect.width * ratio);
       const height = Math.round(rect.height * ratio);
       if (canvas.width !== width || canvas.height !== height) {
+        const previous = canvas.dataset.compositeRenderer ? document.createElement('canvas') : null;
+        if (previous) {
+          previous.width = canvas.width;
+          previous.height = canvas.height;
+          if (previous.width && previous.height) previous.getContext('2d')?.drawImage(canvas, 0, 0);
+        }
         canvas.width = width;
         canvas.height = height;
+        if (previous?.width && previous.height) {
+          canvas.getContext('2d')?.drawImage(previous, 0, 0, width, height);
+        }
       }
       setSize((prev) =>
         prev.width === rect.width && prev.height === rect.height && prev.ratio === ratio
