@@ -84,6 +84,12 @@ const education: Record<TilingType, Education> = {
     tryThis: 'Change the handedness and compare the direction of the pattern.',
     source: semiregular,
   },
+  rhombitrihexagonal: {
+    overview: 'Triangles, squares and hexagons repeat in a sixfold arrangement.',
+    detail: 'At every vertex the cyclic order is 3.4.6.4: triangle, square, hexagon, square. The geometry comes from Tessella’s exact Lean generator.',
+    tryThis: 'Follow one shared vertex and identify the triangle, square, hexagon and second square.',
+    source: semiregular,
+  },
   penrose: {
     overview: 'Roger Penrose discovered families of tilings that can form ordered patterns without repeating on a regular grid.',
     detail: 'Matching rules govern how tiles meet and are essential to the mathematical aperiodicity of Penrose tilings. The golden ratio, approximately 1.618, appears in their geometry and substitution rules. A finite on-screen patch does not by itself establish aperiodicity.',

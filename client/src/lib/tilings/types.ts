@@ -11,7 +11,7 @@ export type TileGenerator = (
   tileSize: number,
   params: PatternParameters,
   detailBounds?: Bounds
-) => Tile[];
+) => Tile[] | Promise<Tile[]>;
 
 /** Declarative description of one pattern-specific control. */
 export type ParamControl =

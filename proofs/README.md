@@ -54,12 +54,13 @@ project pins Lean VIR v4.36.0, matching this Lean toolchain. Publish the runtime
 program and manifest assets with:
 
 ```sh
-lake exe publish_tessella_wasm OUTPUT_DIRECTORY
+node ../scripts/ensure-lean-assets.mjs
 ```
 
-The browser publishes the VIR runtime and IR package; it does not compile
-WebAssembly on the client. Cloudflare Workers must import the runtime `.wasm`
-module statically rather than constructing it from fetched bytes.
+The script publishes the VIR runtime and IR package under the gitignored
+`generated/lean-vir` directory. Vite serves those files in development and
+copies them into production output; Cloudflare Workers bundle a static runtime
+module and package bytes from the same generated directory.
 
 This experiment proves regular edge lengths and angles, reverse edge partners
 in a surrounding exact patch, and the exact coordinate interpretation. It does

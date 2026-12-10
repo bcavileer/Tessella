@@ -9,6 +9,7 @@ import { elongatedTriangularTiling } from './elongated-triangular';
 import { snubHexagonalTiling } from './snub-hexagonal';
 import { truncatedHexagonalTiling } from './truncated-hexagonal';
 import { snubSquareTiling } from './snub-square';
+import { rhombitrihexagonalTiling } from './rhombitrihexagonal';
 import { penroseTiling } from './penrose';
 import { ammannBeenkerTiling } from './ammann-beenker';
 
@@ -26,6 +27,7 @@ export const TILING_REGISTRY: TilingEntry[] = [
   snubHexagonalTiling,
   truncatedHexagonalTiling,
   snubSquareTiling,
+  rhombitrihexagonalTiling,
   penroseTiling,
   ammannBeenkerTiling,
 ];

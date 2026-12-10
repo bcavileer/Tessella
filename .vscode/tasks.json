@@ -21,7 +21,7 @@
     {
       "label": "Dev: Worker",
       "type": "shell",
-      "command": "npx wrangler dev --local",
+      "command": "npm run dev:worker",
       "isBackground": true,
       "problemMatcher": {
         "owner": "wrangler",
@@ -138,12 +138,9 @@
       }
     },
     {
-      "label": "Lean: Publish WASM Assets",
+      "label": "Lean: Ensure WASM Assets",
       "type": "shell",
-      "command": "lake exe publish_tessella_wasm ../tmp/lean-wasm",
-      "options": {
-        "cwd": "${workspaceFolder}/proofs"
-      }
+      "command": "npm run ensure:lean"
     },
     {
       "label": "Build: Production",

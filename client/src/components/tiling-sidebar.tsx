@@ -32,6 +32,7 @@ const TILING_ICONS: Record<TilingType, React.ComponentType<{ className?: string 
   "snub-hexagonal": Hexagon,
   "truncated-hexagonal": Circle,
   "snub-square": Star,
+  rhombitrihexagonal: Hexagon,
   penrose: Sparkles,
   "ammann-beenker": Grid2X2,
 };

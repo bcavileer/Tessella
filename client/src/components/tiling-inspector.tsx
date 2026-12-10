@@ -28,23 +28,28 @@ export function TilingInspector({ tilingState }: { tilingState: TilingState }) {
     setCopyError(null);
     setCopyStatus(null);
     setReport(null);
-    try {
-      const { tileSize, currentTiling, patternParams } = tilingState;
-      setReport(inspectTiling(
-        currentTiling,
-        {
-          minX: -tileSize * 4,
-          minY: -tileSize * 3,
-          maxX: tileSize * 4,
-          maxY: tileSize * 3,
-        },
-        tileSize,
-        patternParams,
-        128
-      ));
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : 'Geometry inspection failed.');
-    }
+    let current = true;
+    void (async () => {
+      try {
+        const { tileSize, currentTiling, patternParams } = tilingState;
+        const next = await inspectTiling(
+          currentTiling,
+          {
+            minX: -tileSize * 4,
+            minY: -tileSize * 3,
+            maxX: tileSize * 4,
+            maxY: tileSize * 3,
+          },
+          tileSize,
+          patternParams,
+          128
+        );
+        if (current) setReport(next);
+      } catch (cause) {
+        if (current) setError(cause instanceof Error ? cause.message : 'Geometry inspection failed.');
+      }
+    })();
+    return () => { current = false; };
   }, [open, tilingState.currentTiling, tilingState.patternParams, tilingState.tileSize]);
 
   const copyReport = async () => {

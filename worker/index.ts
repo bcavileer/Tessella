@@ -5,6 +5,7 @@ import { readPermalink } from '../client/src/lib/permalink';
 import { renderTilingSvg } from '../client/src/lib/tiling-svg';
 import { renderRotation } from '../client/src/lib/tiling-algorithms';
 import { inspectTiling } from '../client/src/lib/tilings/inspection';
+import { useLeanWorkerHost } from './lean-geometry';
 
 interface Env {
   RATE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
@@ -22,6 +23,7 @@ const inspectionParameters = new Set([
   'hexOrientation', 'penroseType', 'iterations', 'snubChirality',
 ]);
 let initialized: Promise<void> | undefined;
+useLeanWorkerHost();
 
 function initialize(): Promise<void> {
   if (!initialized) {
@@ -89,7 +91,7 @@ export default {
       const cached = await cache.match(request);
       if (cached) return cached;
       try {
-        const report = inspectTiling(
+        const report = await inspectTiling(
           state.currentTiling,
           { minX: -width / 2, minY: -height / 2, maxX: width / 2, maxY: height / 2 },
           state.tileSize,
@@ -153,7 +155,7 @@ export default {
     if (cached) return cached;
 
     try {
-      const svg = renderTilingSvg(state.currentTiling, state, width, height);
+      const svg = await renderTilingSvg(state.currentTiling, state, width, height);
       let body: BodyInit;
       let contentType: string;
       if (format === 'svg') {

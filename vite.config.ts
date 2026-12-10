@@ -4,6 +4,7 @@ import path from "path";
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
+import { leanAssetsPlugin } from "./vite-lean-assets.ts";
 
 function benchmarkRecorder() {
   return {
@@ -172,7 +173,7 @@ function performanceRecorder() {
 }
 
 export default defineConfig({
-  plugins: [react(), benchmarkRecorder(), performanceRecorder()],
+  plugins: [react(), benchmarkRecorder(), performanceRecorder(), leanAssetsPlugin(import.meta.dirname)],
   define: {
     "import.meta.env.VITE_APP_VERSION": JSON.stringify(
       JSON.parse(readFileSync(path.resolve(import.meta.dirname, "package.json"), "utf8")).version,

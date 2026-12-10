@@ -65,13 +65,15 @@ if (process.argv.includes('--help')) {
       logLevel: 'error',
       server: { middlewareMode: true },
     });
-    const [{ readPermalink }, { inspectTiling }] = await Promise.all([
+    const [{ readPermalink }, { inspectTiling }, { useLeanNodeHost }] = await Promise.all([
       server.ssrLoadModule('/src/lib/permalink.ts'),
       server.ssrLoadModule('/src/lib/tilings/inspection.ts'),
+      server.ssrLoadModule('/src/lib/lean-geometry-node.ts'),
     ]);
+    useLeanNodeHost();
     const { state, invalid } = readPermalink(`?${query.toString()}`);
     if (invalid.length) throw new RangeError(`Invalid settings: ${invalid.join(', ')}`);
-    const report = inspectTiling(
+    const report = await inspectTiling(
       state.currentTiling,
       { minX: -width / 2, minY: -height / 2, maxX: width / 2, maxY: height / 2 },
       state.tileSize,

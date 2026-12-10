@@ -7,3 +7,4 @@ vite.config.ts.*
 e2e/screenshots/
 .wrangler/
 tmp/
+generated/

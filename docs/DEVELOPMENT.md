@@ -27,20 +27,21 @@ To reuse a running Vite server, set
 The [development container](../.devcontainer/devcontainer.json) installs the
 project dependencies, Chromium and the [Lean proof project](../proofs/README.md).
 Its Lean setup also resolves and builds the pinned Lean VIR resource pack.
-Run `npx wrangler dev --local` for the separate Worker.
+Run `npm run dev:worker` for the separate Worker. Deploy it with
+`npm run deploy:worker`; both commands ensure generated Lean VIR assets first.
 
 VS Code tasks cover TypeScript, unit and browser tests, GPU checks, Worker
-tests, production builds and Lean verification. The `Lean: Publish WASM Assets`
-task writes disposable Lean VIR assets under `tmp/lean-wasm`; they are build
-artifacts and are not committed. The Playwright MCP server is intended for
-interactive browser inspection, while the scripted `e2e/` checks remain the
-repeatable CI path. Context7 supplies current library documentation; Lean LSP
-handles goals, diagnostics, tactics and theorem verification.
+tests, production builds and Lean verification. The `Lean: Ensure WASM Assets`
+task writes disposable Lean VIR assets under `generated/lean-vir`; they are
+gitignored build artifacts and are not committed. The Playwright MCP server is
+intended for interactive browser inspection, while the scripted `e2e/` checks
+remain the repeatable CI path. Context7 supplies current library documentation;
+Lean LSP handles goals, diagnostics, tactics and theorem verification.
 
 ## Adding a tiling
 
-Create a `TilingEntry` with a pure `(bounds, tileSize, params) → Tile[]`
-generator and register it in
+Create a `TilingEntry` with a pure `(bounds, tileSize, params) → Tile[] |
+Promise<Tile[]>` generator and register it in
 [`client/src/lib/tilings/index.ts`](../client/src/lib/tilings/index.ts).
 Add geometry tests and check the relevant controls, rendering and export paths.
 
