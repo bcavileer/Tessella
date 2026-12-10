@@ -13,6 +13,9 @@ require lean_vir from git
 lean_lib TessellaProofs
 
 @[default_target]
+lean_lib TessellaComplex
+
+@[default_target]
 lean_lib TessellaExact
 
 lean_lib TessellaWasm where

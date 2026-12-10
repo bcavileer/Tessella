@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+check_axioms() {
+  local theorem=$1
+  local module=$2
+  local output
+  local axioms
+  local unexpected
+
+  output="$(printf 'import %s\n#print axioms %s\n' "$module" "$theorem" |
+    lake env lean --stdin)"
+  printf '%s\n' "$output"
+  if [[ "$output" == *"does not depend on any axioms"* ]]; then
+    return
+  fi
+
+  axioms="$(printf '%s\n' "$output" |
+    tr '\n' ' ' |
+    sed -n 's/.*depends on axioms: \[\([^]]*\)\].*/\1/p' |
+    tr ',' '\n' |
+    sed 's/^ *//;s/ *$//' |
+    sed '/^$/d')"
+  unexpected="$(printf '%s\n' "$axioms" |
+    grep -vE '^(propext|Classical\.choice|Quot\.sound)$' || true)"
+  if [[ -n "$unexpected" ]]; then
+    printf 'Non-standard axioms in %s:\n%s\n' "$theorem" "$unexpected" >&2
+    exit 1
+  fi
+}
+
+check_axioms \
+  TessellaProofs.p2_kept_half_has_exactly_one_retained_partner \
+  TessellaProofs.WheelEdges
+check_axioms \
+  TessellaComplex.ExactP2.generateHalves_correspond \
+  TessellaComplex.ExactP2
