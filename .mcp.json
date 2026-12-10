@@ -1,0 +1,30 @@
+{
+	"mcpServers": {
+		"lean-lsp": {
+			"type": "stdio",
+			"command": "uvx",
+			"args": [
+				"lean-lsp-mcp",
+				"--lean-project-path",
+				"/workspaces/Tessella/proofs"
+			],
+			"tools": [
+				"*"
+			]
+		},
+		"playwright": {
+			"type": "stdio",
+			"command": "npx",
+			"args": [
+				"-y",
+				"@playwright/mcp@latest",
+				"--browser",
+				"chromium",
+				"--headless"
+			],
+			"tools": [
+				"*"
+			]
+		}
+	}
+}
