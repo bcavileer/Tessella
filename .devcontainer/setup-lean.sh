@@ -16,3 +16,4 @@ sh "$elan_installer" -y --default-toolchain leanprover/lean4:v4.36.0
 cd proofs
 sh get-mathlib-cache.sh
 "$HOME/.elan/bin/lake" build
+"$HOME/.elan/bin/lake" build TessellaWasmResources

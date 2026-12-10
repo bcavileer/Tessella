@@ -1,7 +1,7 @@
 # Lean experiments
 
-This isolated Lean 4.36 project uses Mathlib for small exact geometry proofs.
-It is not part of the browser or Worker runtime.
+This isolated Lean 4.36 project combines exact geometry proofs with a Lean VIR
+experiment that exports a proved generator for JavaScript hosts.
 
 ## First experiment
 
@@ -22,6 +22,8 @@ subdivision branch, matching rules, or coverage of the plane.
   `TessellaProofs/Plane.lean` has the shared point and area definitions.
 - `TessellaExact` is for exact integer models. It imports nothing from
   Mathlib, so it builds without compiling Mathlib.
+- `TessellaWasm` exports the exact 3.4.6.4 generator as Lean IR for the Lean VIR
+  WebAssembly interpreter.
 
 ## Build
 
@@ -29,6 +31,36 @@ From this directory, run:
 
 ```sh
 sh get-mathlib-cache.sh   # download prebuilt Mathlib; re-run after adding a Mathlib import
-lake build                # everything
+lake build                # default proof libraries
 lake build TessellaExact  # only the Mathlib-free library
+lake build TessellaWasmResources
 ```
+
+## Lean-to-WebAssembly experiment
+
+`TessellaExact/Q3.lean` and `TessellaExact/Rhombitrihexagonal.lean` define the
+exact 3.4.6.4 generator. Coordinates use integer pairs representing
+`(a + b * sqrt 3) / 2`. The exact library proves regular edge lengths and
+angles, and that every base-cell edge has a reversed partner in the adjacent
+cells.
+
+`TessellaProofs/Q3Real.lean` proves that the exact coordinate mapping preserves
+arithmetic and is injective as real numbers. Selected algebraic steps use
+`grind`; finite coordinate checks use kernel-checked simplification and
+`decide`.
+
+`TessellaWasm/Generator.lean` exports that same generator to Lean VIR. The
+project pins Lean VIR v4.36.0, matching this Lean toolchain. Publish the runtime,
+program and manifest assets with:
+
+```sh
+lake exe publish_tessella_wasm OUTPUT_DIRECTORY
+```
+
+The browser publishes the VIR runtime and IR package; it does not compile
+WebAssembly on the client. Cloudflare Workers must import the runtime `.wasm`
+module statically rather than constructing it from fetched bytes.
+
+This experiment proves regular edge lengths and angles, reverse edge partners
+in a surrounding exact patch, and the exact coordinate interpretation. It does
+not yet prove the vertex configuration or complete coverage of the plane.

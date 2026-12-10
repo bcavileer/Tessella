@@ -26,7 +26,16 @@ To reuse a running Vite server, set
 
 The [development container](../.devcontainer/devcontainer.json) installs the
 project dependencies, Chromium and the [Lean proof project](../proofs/README.md).
+Its Lean setup also resolves and builds the pinned Lean VIR resource pack.
 Run `npx wrangler dev --local` for the separate Worker.
+
+VS Code tasks cover TypeScript, unit and browser tests, GPU checks, Worker
+tests, production builds and Lean verification. The `Lean: Publish WASM Assets`
+task writes disposable Lean VIR assets under `tmp/lean-wasm`; they are build
+artifacts and are not committed. The Playwright MCP server is intended for
+interactive browser inspection, while the scripted `e2e/` checks remain the
+repeatable CI path. Context7 supplies current library documentation; Lean LSP
+handles goals, diagnostics, tactics and theorem verification.
 
 ## Adding a tiling
 

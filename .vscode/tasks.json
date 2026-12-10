@@ -122,9 +122,25 @@
       }
     },
     {
+      "label": "Lean: WASM Resources",
+      "type": "shell",
+      "command": "lake build TessellaWasmResources",
+      "options": {
+        "cwd": "${workspaceFolder}/proofs"
+      }
+    },
+    {
       "label": "Lean: Refresh Mathlib Cache",
       "type": "shell",
       "command": "sh get-mathlib-cache.sh",
+      "options": {
+        "cwd": "${workspaceFolder}/proofs"
+      }
+    },
+    {
+      "label": "Lean: Publish WASM Assets",
+      "type": "shell",
+      "command": "lake exe publish_tessella_wasm ../tmp/lean-wasm",
       "options": {
         "cwd": "${workspaceFolder}/proofs"
       }
@@ -140,6 +156,7 @@
       "dependsOn": [
         "Verify: Core",
         "Lean: Build",
+        "Lean: WASM Resources",
         "Build: Production"
       ],
       "problemMatcher": []
