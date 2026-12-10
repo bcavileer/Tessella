@@ -3,7 +3,7 @@ import { DEFAULT_MOTION, DEFAULT_PALETTE } from '@/lib/creative';
 import { generateScene, sceneTileColor } from '@/lib/tiling-algorithms';
 import { INITIAL_STATE } from '@/lib/permalink';
 import { Tile } from '@/types/tiling';
-import { bbox, Bounds, boundsIntersect } from '../geometry';
+import { bbox, Bounds, boundsIntersect, expandBounds } from '../geometry';
 import { polygonArea, pointInPolygon } from '../geometry';
 import {
   generatePenroseHalves,
@@ -15,7 +15,7 @@ import {
   subdivideP2,
   subdivideP3,
 } from '../penrose';
-import { anglesMatch, checkCoverage, polygonAngles } from './helpers';
+import { anglesMatch, checkCoverage, checkEdgeToEdge, polygonAngles } from './helpers';
 
 const ACUTE = [36, 72, 72];
 const GNOMON = [36, 36, 108];
@@ -71,6 +71,34 @@ const gnomonParent = {
 };
 
 describe('Penrose substitution rules', () => {
+  it('uses the child vertices and ordering modeled by the Lean proofs', () => {
+    const a = { x: 2, y: -3 }, b = { x: 7, y: 1 }, c = { x: -1, y: 6 };
+    const t = 1 / PHI;
+    const lerp = (p: typeof a, q: typeof a) => ({
+      x: p.x + (q.x - p.x) * t,
+      y: p.y + (q.y - p.y) * t,
+    });
+    const ab = lerp(a, b), ba = lerp(b, a), bc = lerp(b, c), ca = lerp(c, a);
+    expect(subdivideP2([{ type: 0, a, b, c }])).toEqual([
+      { type: 1, a: bc, b: ab, c: b },
+      { type: 0, a: ab, b: a, c: bc },
+      { type: 0, a: c, b: a, c: bc },
+    ]);
+    expect(subdivideP2([{ type: 1, a, b, c }])).toEqual([
+      { type: 1, a: b, b: ca, c: a },
+      { type: 0, a: ca, b: c, c: b },
+    ]);
+    expect(subdivideP3([{ type: 0, a, b, c }])).toEqual([
+      { type: 0, a: c, b: ab, c: b },
+      { type: 1, a: ab, b: c, c: a },
+    ]);
+    expect(subdivideP3([{ type: 1, a, b, c }])).toEqual([
+      { type: 1, a: bc, b: c, c: a },
+      { type: 1, a: ba, b: bc, c: b },
+      { type: 0, a: bc, b: ba, c: a },
+    ]);
+  });
+
   it.each(['P2', 'P3'] as const)('plans %s waves from the same stable seed as CPU generation', (variant) => {
     const bounds = { minX: -200, minY: -150, maxX: 200, maxY: 150 };
     const plan = planPenroseSubdivision(bounds, 40, { iterations: 4 }, variant);
@@ -167,6 +195,34 @@ describe('Penrose tilings', () => {
         expect(penroseTiling.generate(bounds, 40, params)).toEqual(expected);
       }
     });
+    it(`${variant} retains complete, edge-matched tiles across fixed-seed refinement levels`, () => {
+      const bounds = { minX: -200, minY: -150, maxX: 200, maxY: 150 };
+      const core = { minX: -190, minY: -140, maxX: 190, maxY: 140 };
+      const workBounds = expandBounds(bounds, 4 * 1000 / PHI ** 7);
+      const subdivide = variant === 'P3' ? subdivideP3 : subdivideP2;
+      let pruned = initialWheel(1000, variant);
+      let reference = pruned;
+      for (let level = 1; level <= 8; level++) {
+        pruned = subdivide(pruned).filter((tri) =>
+          boundsIntersect(bbox(triVertices(tri)), workBounds));
+        reference = subdivide(reference);
+        if (level < 7) continue;
+        const tilesInView = (tris: typeof pruned) =>
+          mergeHalves(tris, 1000 / PHI ** level / 100)
+            .filter((tile) => boundsIntersect(bbox(tile.vertices), bounds));
+        const tiles = tilesInView(pruned);
+        expect(tiles.map(tileKey).sort()).toEqual(tilesInView(reference).map(tileKey).sort());
+        expect(tiles.every((tile) => tile.vertices.length === 4)).toBe(true);
+        const edges = checkEdgeToEdge(tiles, core, 1e-4);
+        expect(edges.interiorEdges).toBeGreaterThan(0);
+        expect(edges.mismatched).toHaveLength(0);
+        const coverage = checkCoverage(tiles, core, 1000);
+        expect(coverage.sampled).toBeGreaterThan(900);
+        expect(coverage.gaps).toHaveLength(0);
+        expect(coverage.overlaps).toHaveLength(0);
+      }
+    });
+
     it(`${variant} covers the plane without gaps or overlaps`, () => {
       const tiles = penroseTiling.generate(BOUNDS, 40, {
         penroseType: variant,
