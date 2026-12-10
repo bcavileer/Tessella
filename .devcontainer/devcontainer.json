@@ -3,14 +3,14 @@
   "image": "mcr.microsoft.com/devcontainers/javascript-node:26-bookworm",
   "remoteUser": "node",
   "remoteEnv": {
-    "PATH": "${containerEnv:PATH}:/home/node/.elan/bin"
+    "PATH": "${containerEnv:PATH}:/home/node/.local/bin:/home/node/.elan/bin"
   },
   "mounts": [
     "source=${devcontainerId}-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume"
   ],
   "updateContentCommand": {
-    "app": "sudo chown node node_modules && npm ci && npx playwright install --with-deps chromium",
-    "lean": "curl --fail --location --silent --show-error https://elan.lean-lang.org/elan-init.sh --output /tmp/elan-init.sh && sh /tmp/elan-init.sh -y --default-toolchain leanprover/lean4:v4.36.0 && rm /tmp/elan-init.sh && \"$HOME/.elan/bin/lean\" --version && cd proofs && sh get-mathlib-cache.sh && lake build"
+    "app": "bash .devcontainer/setup-app.sh",
+    "lean": "bash .devcontainer/setup-lean.sh"
   },
   "waitFor": "updateContentCommand",
   "forwardPorts": [5000, 8787],

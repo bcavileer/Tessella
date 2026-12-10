@@ -1,0 +1,157 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Dev: Tessella",
+      "type": "shell",
+      "command": "npm run dev",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "vite",
+        "pattern": {
+          "regexp": "^(.*)$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".*",
+          "endsPattern": "Local:\\s+http://localhost:5000/"
+        }
+      }
+    },
+    {
+      "label": "Dev: Worker",
+      "type": "shell",
+      "command": "npx wrangler dev --local",
+      "isBackground": true,
+      "problemMatcher": {
+        "owner": "wrangler",
+        "pattern": {
+          "regexp": "^(.*)$"
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": ".*",
+          "endsPattern": "Ready on http://localhost:8787"
+        }
+      }
+    },
+    {
+      "label": "Check: TypeScript",
+      "type": "shell",
+      "command": "npm run check",
+      "problemMatcher": [
+        "$tsc"
+      ]
+    },
+    {
+      "label": "Test: Unit",
+      "type": "shell",
+      "command": "npm test"
+    },
+    {
+      "label": "Verify: Core",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Check: TypeScript",
+        "Test: Unit"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      },
+      "problemMatcher": []
+    },
+    {
+      "label": "Test: Visual",
+      "type": "shell",
+      "command": "npm run test:e2e"
+    },
+    {
+      "label": "Test: Worker",
+      "type": "shell",
+      "command": "npm run test:worker"
+    },
+    {
+      "label": "Test: GPU Grid",
+      "type": "shell",
+      "command": "npm run test:gpu-grid"
+    },
+    {
+      "label": "Test: GPU Parity",
+      "type": "shell",
+      "command": "npm run test:gpu-parity"
+    },
+    {
+      "label": "Verify: Rendering",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Test: GPU Grid",
+        "Test: GPU Parity"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Verify: Browser",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Test: Visual",
+        "Test: Worker",
+        "Verify: Rendering"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Inspect: Current Tiling",
+      "type": "shell",
+      "command": "npm run inspect"
+    },
+    {
+      "label": "Lean: Build",
+      "type": "shell",
+      "command": "lake build",
+      "options": {
+        "cwd": "${workspaceFolder}/proofs"
+      }
+    },
+    {
+      "label": "Lean: Exact Models",
+      "type": "shell",
+      "command": "lake build TessellaExact",
+      "options": {
+        "cwd": "${workspaceFolder}/proofs"
+      }
+    },
+    {
+      "label": "Lean: Refresh Mathlib Cache",
+      "type": "shell",
+      "command": "sh get-mathlib-cache.sh",
+      "options": {
+        "cwd": "${workspaceFolder}/proofs"
+      }
+    },
+    {
+      "label": "Build: Production",
+      "type": "shell",
+      "command": "npm run build"
+    },
+    {
+      "label": "Verify: Pre-commit",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Verify: Core",
+        "Lean: Build",
+        "Build: Production"
+      ],
+      "problemMatcher": []
+    },
+    {
+      "label": "Verify: Full",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "Verify: Pre-commit",
+        "Verify: Browser"
+      ],
+      "problemMatcher": []
+    }
+  ]
+}
