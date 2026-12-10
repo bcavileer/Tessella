@@ -1,0 +1,224 @@
+module
+
+public import TessellaExact.Q3
+
+public section
+
+namespace TessellaExact
+
+structure Point2 where
+  x : Q3
+  y : Q3
+  deriving DecidableEq, Repr, Inhabited
+
+namespace Point2
+
+@[expose, inline] protected def beq (p q : Point2) : Bool :=
+  p.x == q.x && p.y == q.y
+
+instance : BEq Point2 := ⟨Point2.beq⟩
+
+@[expose, inline] def add (p q : Point2) : Point2 :=
+  ⟨p.x + q.x, p.y + q.y⟩
+
+@[expose, inline] def sub (p q : Point2) : Point2 :=
+  ⟨p.x - q.x, p.y - q.y⟩
+
+@[expose, inline] def scale (p : Point2) (k : Int) : Point2 :=
+  ⟨p.x.scale k, p.y.scale k⟩
+
+@[expose, inline] def rotateClockwise (p : Point2) : Point2 :=
+  ⟨p.y, -p.x⟩
+
+@[expose, inline] def dotNumerator (p q : Point2) : Q3 :=
+  Q3.productNumerator p.x q.x + Q3.productNumerator p.y q.y
+
+@[expose, inline] def squaredLengthNumerator (p : Point2) : Q3 :=
+  dotNumerator p p
+
+instance : Add Point2 := ⟨add⟩
+instance : Sub Point2 := ⟨sub⟩
+
+end Point2
+
+structure Tile where
+  /-- Polygon side count and stable shape color index. -/
+  sides : Nat
+  vertices : Array Point2
+  deriving Repr, BEq, Inhabited
+
+def expectedInteriorDotNumerator (sides : Nat) : Q3 :=
+  match sides with
+  | 3 => ⟨2, 0⟩
+  | 4 => ⟨0, 0⟩
+  | 6 => ⟨-2, 0⟩
+  | _ => ⟨0, 1⟩
+
+def tileIsRegular (tile : Tile) : Bool :=
+  tile.vertices.size = tile.sides &&
+  (List.range tile.vertices.size).all (fun i =>
+    let current := tile.vertices[i]!
+    let next := tile.vertices[(i + 1) % tile.vertices.size]!
+    let previous := tile.vertices[(i + tile.vertices.size - 1) %
+      tile.vertices.size]!
+    let edgeLength := (next - current).squaredLengthNumerator
+    let interiorDot := (previous - current).dotNumerator (next - current)
+    edgeLength == ⟨4, 0⟩ &&
+      interiorDot == expectedInteriorDotNumerator tile.sides)
+
+@[expose] def pointAt (points : Array Point2) (index : Nat) : Point2 :=
+  points.getD index ⟨⟨0, 0⟩, ⟨0, 0⟩⟩
+
+@[expose] def hexVertices : Array Point2 := #[
+  ⟨⟨2, 0⟩, ⟨0, 0⟩⟩,
+  ⟨⟨1, 0⟩, ⟨0, 1⟩⟩,
+  ⟨⟨-1, 0⟩, ⟨0, 1⟩⟩,
+  ⟨⟨-2, 0⟩, ⟨0, 0⟩⟩,
+  ⟨⟨-1, 0⟩, ⟨0, -1⟩⟩,
+  ⟨⟨1, 0⟩, ⟨0, -1⟩⟩
+]
+
+@[expose] def squareOn (a b : Point2) : Tile :=
+  let offset := Point2.rotateClockwise (b - a)
+  { sides := 4, vertices := #[b, a, a + offset, b + offset] }
+
+@[expose] def triangleAt (vertexIndex : Nat) : Tile :=
+  let current := pointAt hexVertices vertexIndex
+  let previous := pointAt hexVertices ((vertexIndex + 5) % 6)
+  let next := pointAt hexVertices ((vertexIndex + 1) % 6)
+  let previousOffset := Point2.rotateClockwise (current - previous)
+  let nextOffset := Point2.rotateClockwise (next - current)
+  {
+    sides := 3,
+    vertices := #[current, current + previousOffset, current + nextOffset]
+  }
+
+/-- One lattice cell: one hexagon, three shared squares and two shared
+triangles. Translates of this cell form the 3.4.6.4 rhombitrihexagonal
+tiling. Edge length is one Q3 unit; callers scale the returned coordinates by
+their tile size. -/
+@[expose] def cellTiles : Array Tile := #[
+  { sides := 6, vertices := hexVertices },
+  squareOn (pointAt hexVertices 0) (pointAt hexVertices 1),
+  squareOn (pointAt hexVertices 2) (pointAt hexVertices 3),
+  squareOn (pointAt hexVertices 4) (pointAt hexVertices 5),
+  triangleAt 0,
+  triangleAt 1
+]
+
+theorem cell_shape_counts : cellTiles.map (fun tile => tile.sides) =
+    #[6, 4, 4, 4, 3, 3] := by
+  simp [cellTiles, hexVertices, squareOn, triangleAt]
+
+theorem cell_vertex_counts : cellTiles.map (fun tile => tile.vertices.size) =
+    #[6, 4, 4, 4, 3, 3] := by
+  simp [cellTiles, hexVertices, squareOn, triangleAt]
+
+theorem cell_nonempty : cellTiles.size = 6 := by
+  decide
+
+theorem all_cell_tiles_are_regular :
+    cellTiles.all tileIsRegular = true := by
+  simp [cellTiles, tileIsRegular, expectedInteriorDotNumerator, hexVertices,
+    squareOn, triangleAt, pointAt] <;> decide
+
+/-- Lattice steps between adjacent hexagons. -/
+@[expose] def latticeU : Point2 :=
+  ⟨⟨3, 1⟩, ⟨1, 1⟩⟩
+
+@[expose] def latticeV : Point2 :=
+  ⟨⟨-3, -1⟩, ⟨1, 1⟩⟩
+
+@[expose, inline] def translateTile (offset : Point2) (tile : Tile) : Tile :=
+  { tile with vertices := tile.vertices.map (fun point => point + offset) }
+
+def reversedEdgeExists (patch : Array Tile) (a b : Point2) : Bool :=
+  patch.any (fun tile =>
+    (List.range tile.vertices.size).any (fun i =>
+      tile.vertices[i]! == b &&
+        tile.vertices[(i + 1) % tile.vertices.size]! == a))
+
+def allBaseEdgesHavePartners (patch base : Array Tile) : Bool :=
+  base.all (fun tile =>
+    (List.range tile.vertices.size).all (fun i =>
+      reversedEdgeExists patch tile.vertices[i]!
+        tile.vertices[(i + 1) % tile.vertices.size]!))
+
+/-- Exact tile copies for lattice rows/columns in the inclusive bounds. -/
+def generateCells (minI maxI minJ maxJ : Int) : Array Tile := Id.run do
+  let mut tiles := #[]
+  if maxI < minI || maxJ < minJ then return tiles
+  let countI := Int.toNat (maxI - minI) + 1
+  let countJ := Int.toNat (maxJ - minJ) + 1
+  for diJ in [0:countJ] do
+    let j := minJ + Int.ofNat diJ
+    for diI in [0:countI] do
+      let i := minI + Int.ofNat diI
+      let offset := latticeU.scale i + latticeV.scale j
+      for tile in cellTiles do
+        tiles := tiles.push (translateTile offset tile)
+  return tiles
+
+def nearbyPatch : Array Tile :=
+  generateCells (-1) 1 (-1) 1
+
+set_option maxHeartbeats 500_000 in
+theorem base_edges_have_partners :
+    allBaseEdgesHavePartners nearbyPatch cellTiles = true := by
+  simp [allBaseEdgesHavePartners, reversedEdgeExists, nearbyPatch, generateCells,
+    cellTiles, translateTile, latticeU, latticeV,
+    hexVertices, squareOn, triangleAt, pointAt] <;> decide
+
+def latticeCellAt (x y tileSize : Float) : Float × Float :=
+  let sqrt3 := Float.sqrt 3.0
+  let halfXStep := tileSize * (3.0 + sqrt3) / 2.0
+  let halfYStep := tileSize * (1.0 + sqrt3) / 2.0
+  let xIndex := x / halfXStep
+  let yIndex := y / halfYStep
+  ((xIndex + yIndex) / 2.0, (-xIndex + yIndex) / 2.0)
+
+def floatFloorInt (value : Float) : Int :=
+  value.floor.toInt64.toInt
+
+def floatCeilInt (value : Float) : Int :=
+  value.ceil.toInt64.toInt
+
+/-- Generate cells using a lattice-coordinate rectangle that includes every
+corner of `bounds`, with one cell of padding for the tile extent. -/
+def generateBounds
+    (minX minY maxX maxY tileSize : Float) : Array Tile :=
+  if tileSize <= 0.0 then
+    #[]
+  else
+    let corners := #[
+      latticeCellAt minX minY tileSize,
+      latticeCellAt maxX minY tileSize,
+      latticeCellAt maxX maxY tileSize,
+      latticeCellAt minX maxY tileSize
+    ]
+    let indices := corners.foldl (fun (limits : Int × Int × Int × Int)
+        (point : Float × Float) =>
+      let (minI, maxI, minJ, maxJ) := limits
+      (min minI (floatFloorInt point.1),
+       max maxI (floatCeilInt point.1),
+       min minJ (floatFloorInt point.2),
+       max maxJ (floatCeilInt point.2))
+    ) (Int64.maxValue.toInt, Int64.minValue.toInt,
+       Int64.maxValue.toInt, Int64.minValue.toInt)
+    let (minI, maxI, minJ, maxJ) := indices
+    generateCells (minI - 1) (maxI + 1) (minJ - 1) (maxJ + 1)
+
+/-- JS-facing flat buffer: each tile is
+`[sideCount, vertexCount, x0, y0, x1, y1, ...]`, with world-space floats. -/
+def generateBoundsFloat
+    (minX minY maxX maxY tileSize : Float) : Array Float := Id.run do
+  let mut result : Array Float := #[]
+  for tile in generateBounds minX minY maxX maxY tileSize do
+    result := result.push (Float.ofNat tile.sides)
+    result := result.push (Float.ofNat tile.vertices.size)
+    for point in tile.vertices do
+      result := result.push (tileSize * point.x.toFloat)
+      result := result.push (tileSize * point.y.toFloat)
+  return result
+
+end TessellaExact
