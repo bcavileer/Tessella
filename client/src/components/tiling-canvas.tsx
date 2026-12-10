@@ -17,6 +17,7 @@ import { ZoomIn, ZoomOut, Crosshair, Maximize, Minimize } from 'lucide-react';
 import { InteractiveGpuRuntime, RendererSelection } from '@/lib/gpu-runtime';
 import { performanceCapture } from '@/lib/performance-capture';
 import { gpuExperiments } from '@/lib/gpu-experiments';
+import { createBuildIndicator } from '@/lib/build-indicator';
 
 const viewControlClassName = 'border-slate-200/80 bg-white/80 text-slate-700 shadow-sm backdrop-blur-sm hover:bg-white hover:text-slate-950';
 
@@ -63,6 +64,8 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const [compositeVisible, setCompositeVisible] = useState(false);
   const [penroseError, setPenroseError] = useState<string | null>(null);
   const [penroseBuilding, setPenroseBuilding] = useState(false);
+  const [showPenroseBuilding, setShowPenroseBuilding] = useState(false);
+  const buildIndicatorRef = useRef<ReturnType<typeof createBuildIndicator> | null>(null);
   const [isPanning, setIsPanning] = useState(false);
   const [lastMousePos, setLastMousePos] = useState({ x: 0, y: 0 });
   const [lastTouchDistance, setLastTouchDistance] = useState<number | null>(null);
@@ -96,6 +99,21 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const bufferRequestRef = useRef(0);
   const penroseRunningRef = useRef(false);
   const penroseSceneRef = useRef<{ key: string; bounds: Bounds; scene: SceneGeometry[] } | null>(null);
+
+  useEffect(() => {
+    const indicator = createBuildIndicator(setShowPenroseBuilding);
+    buildIndicatorRef.current = indicator;
+    return () => {
+      buildIndicatorRef.current = null;
+      indicator.dispose();
+    };
+  }, []);
+
+  useEffect(() => {
+    const penrose = tilingState.currentTiling === 'penrose' && tilingState.patternParams.penroseType !== 'P1';
+    buildIndicatorRef.current?.update(penrose && penroseBuilding, penrose && playing && !penroseError);
+  }, [penroseBuilding, penroseError, playing, tilingState.currentTiling, tilingState.patternParams.penroseType]);
+
   const setActiveRenderer = (kind: CanvasState['renderer'], reason: string) => {
     const previous = activeRendererRef.current;
     activeRendererRef.current = kind;
@@ -1106,11 +1124,11 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         height={Math.round(size.height * size.ratio)}
       />
 
-      {(penroseBuilding || penroseError) && (
+      {(showPenroseBuilding || penroseError) && (
         <div role="status" className="absolute bottom-4 left-4 rounded bg-white/90 p-2 text-sm text-slate-800 shadow">
           {penroseError ? `Rendering failed: ${penroseError}. The previous frame is retained when available.` : 'Building P2/P3 frame…'}
-          {penroseBuilding && (
-            <Button variant="outline" size="sm" onClick={() => {
+          {showPenroseBuilding && (
+            <Button variant="outline" size="sm" disabled={!penroseBuilding} onClick={() => {
               penroseRequestRef.current++;
               gpuRuntimeRef.current?.cancelPreparation();
               penroseRunningRef.current = false;
