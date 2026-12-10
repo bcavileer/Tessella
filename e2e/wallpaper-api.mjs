@@ -63,6 +63,15 @@ try {
     Number(penroseReport.summary.polygonCounts['5']) > 0 &&
     Number(penroseReport.summary.polygonCounts['10']) > 0,
   'inspection endpoint applies pattern-specific parameters');
+  const leanInspection = await request(
+    '/inspect?tiling=rhombitrihexagonal&width=240&height=240&tileSize=40',
+    '192.0.2.10'
+  );
+  const leanReport = await leanInspection.json();
+  check(leanInspection.ok &&
+    leanReport.summary.vertexConfigurations.some(({ configuration }) => configuration === '3-4-6-4') &&
+    leanReport.summary.unmatchedInteriorEdgeCount === 0,
+  'inspection endpoint runs the Lean rhombitrihexagonal generator in the Worker');
 
   const vector = await request('/wallpaper?format=svg&width=300&height=200&tiling=square&rotation=45&tileSpacing=0.2&showGridLines=false');
   await requireOk(vector);
@@ -190,7 +199,8 @@ try {
   for (const [index, tiling] of [
     'square', 'triangular', 'hexagonal', 'truncated-square', 'trihexagonal',
     'elongated-triangular',
-    'snub-hexagonal', 'truncated-hexagonal', 'snub-square', 'penrose', 'ammann-beenker',
+    'snub-hexagonal', 'truncated-hexagonal', 'snub-square', 'rhombitrihexagonal',
+    'penrose', 'ammann-beenker',
   ].entries()) {
     const response = await request(
       `/wallpaper?format=svg&width=320&height=240&tiling=${tiling}`,

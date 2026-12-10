@@ -1,6 +1,6 @@
 import { INITIAL_STATE } from '@/lib/permalink';
 import { DEFAULT_MOTION } from '@/lib/creative';
-import { SceneGeometry, TilingRenderer, generateGeometry, geometryGenerationBounds } from '@/lib/tiling-algorithms';
+import { SceneGeometry, TilingRenderer, generateGeometryAsync, geometryGenerationBounds } from '@/lib/tiling-algorithms';
 import { TilingState } from '@/types/tiling';
 import {
   createWebGl2Renderer,
@@ -179,13 +179,13 @@ interface CanvasFrameSource {
   geometry: SceneGeometry[];
 }
 
-function prepareCanvas(canvas: HTMLCanvasElement, scene: BenchmarkScene): CanvasFrameSource & { generationMs: number } {
+async function prepareCanvas(canvas: HTMLCanvasElement, scene: BenchmarkScene): Promise<CanvasFrameSource & { generationMs: number }> {
   const context = canvas.getContext('2d');
   if (!context) throw new Error('Canvas 2D is unavailable.');
   context.setTransform(1, 0, 0, 1, 0, 0);
   const renderer = new TilingRenderer(context, canvas.width, canvas.height);
   const generationStart = performance.now();
-  const geometry = generateGeometry(
+  const geometry = await generateGeometryAsync(
     scene.state.currentTiling,
     scene.state,
     canvas.width,
@@ -293,7 +293,7 @@ export async function runCanvasBenchmark(
   scene: BenchmarkScene,
   diagnostics: string[],
 ): Promise<BenchmarkSample> {
-  const prepared = prepareCanvas(canvas, scene);
+  const prepared = await prepareCanvas(canvas, scene);
   const baseState = scene.state;
   const draw = (phase: number) => {
     const fraction = (phase % 600) / 600;
@@ -336,7 +336,7 @@ export async function runGpuBenchmark(
   diagnostics: string[],
 ): Promise<BenchmarkSample & { environment: Partial<GpuEnvironment> }> {
   const generationStart = performance.now();
-  const geometry = generateGeometry(scene.state.currentTiling, scene.state, canvas.width, canvas.height);
+  const geometry = await generateGeometryAsync(scene.state.currentTiling, scene.state, canvas.width, canvas.height);
   const generationMs = performance.now() - generationStart;
   const uploadStart = performance.now();
   const packed = packScene(geometry, scene.state);

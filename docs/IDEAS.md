@@ -2,7 +2,7 @@
 
 These are possibilities, not a prioritized roadmap.
 
-- Add the `3.4.6.4` and `4.6.12` uniform tilings, and explore aperiodic
+- Add the `4.6.12` uniform tiling, and explore aperiodic
   monotiles such as the Hat and Spectre.
 - Explore vertex-configuration checks, wallpaper-group symmetry overlays and
   adjacent-tile coloring.

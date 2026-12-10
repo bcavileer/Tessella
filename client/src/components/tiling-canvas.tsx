@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useCanvas } from '@/hooks/use-canvas';
-import { containsGeometryBounds, generateGeometry, geometryFrameBounds, geometryVisibleBounds, panDeltaToScreen, renderRotation, rotatePoint, SceneGeometry, TilingRenderer } from '@/lib/tiling-algorithms';
+import { containsGeometryBounds, generateGeometryAsync, geometryFrameBounds, geometryVisibleBounds, panDeltaToScreen, renderRotation, rotatePoint, SceneGeometry, TilingRenderer } from '@/lib/tiling-algorithms';
 import { Bounds } from '@/lib/tilings/geometry';
 import {
   advanceAnimationPhases,
@@ -93,6 +93,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const activeRendererRef = useRef<CanvasState['renderer']>('canvas');
   const compositeVisibleRef = useRef(false);
   const penroseRequestRef = useRef(0);
+  const bufferRequestRef = useRef(0);
   const penroseRunningRef = useRef(false);
   const penroseSceneRef = useRef<{ key: string; bounds: Bounds; scene: SceneGeometry[] } | null>(null);
   const setActiveRenderer = (kind: CanvasState['renderer'], reason: string) => {
@@ -176,20 +177,18 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       JSON.stringify(tilingState.patternParams),
     ].join('|');
     
-    if (currentStateKey !== lastTilingStateRef.current) {
-      lastTilingStateRef.current = currentStateKey;
-      return true;
-    }
-    return false;
+    return currentStateKey !== lastTilingStateRef.current;
   }, [tilingState]);
 
   // Render tiles to off-screen buffer (expensive operation, only when needed)
-  const renderToBuffer = useCallback(() => {
+  const renderToBuffer = useCallback(async (): Promise<boolean> => {
+    const request = ++bufferRequestRef.current;
     const offscreenCtx = initOffscreenCanvas();
     const canvas = canvasRef.current;
-    if (!offscreenCtx || !offscreenCanvasRef.current || !canvas) return;
+    if (!offscreenCtx || !offscreenCanvasRef.current || !canvas) return false;
 
     setIsRenderingActive(true);
+    const startTime = performance.now();
     
     const offscreen = offscreenCanvasRef.current;
     const padX = (offscreen.width - canvas.width) / (2 * size.ratio);
@@ -202,7 +201,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       padY
     );
     
-    const { tileCount, renderTime } = renderer.renderTiling(tilingState.currentTiling, {
+    const scene = await renderer.prepareGeometryAsync(tilingState.currentTiling, {
       zoomLevel: tilingState.zoomLevel,
       panX: tilingState.panX,
       panY: tilingState.panY,
@@ -215,6 +214,20 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       rotationCenter: tilingState.rotationCenter,
       patternParams: tilingState.patternParams
     });
+    if (!mountedRef.current || request !== bufferRequestRef.current) return false;
+    const { tileCount, renderTime } = renderer.renderGeometry(scene, tilingState, startTime);
+    lastTilingStateRef.current = [
+      tilingState.currentTiling,
+      tilingState.zoomLevel,
+      tilingState.colorScheme,
+      JSON.stringify(tilingState.customPalette),
+      JSON.stringify(tilingState.motion),
+      JSON.stringify(tilingState.renderStyle),
+      tilingState.tileSize,
+      tilingState.rotation,
+      tilingState.rotationCenter,
+      JSON.stringify(tilingState.patternParams),
+    ].join('|');
     if (performanceCapture.isRecording()) {
       performanceCapture.event('canvas-buffer-render', {
         durationMs: renderTime, detail: { tiles: tileCount, includesGeometry: true },
@@ -248,6 +261,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     };
     
     setIsRenderingActive(false);
+    return true;
   }, [tilingState, canvasRef, initOffscreenCanvas, size]);
 
   // Fast blit from buffer to visible canvas (optimized for performance).
@@ -435,9 +449,9 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         !runtime.isReady(tilingState.currentTiling, tilingState, size.width, size.height, size.ratio) &&
         !runtime.hasActiveGpu()
       ) {
-        if (!offscreenCanvasRef.current || needsBufferUpdate()) renderToBuffer();
+        if ((!offscreenCanvasRef.current || needsBufferUpdate()) && !await renderToBuffer()) return;
         if (!blitToScreen()) {
-          renderToBuffer();
+          if (!await renderToBuffer()) return;
           blitToScreen();
         }
         clearPenroseFrame();
@@ -492,9 +506,9 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         }, performance.timeOrigin + gpuResult.submissionStart);
       }
       if (gpuResult.kind === 'canvas') {
-        if (!offscreenCanvasRef.current || needsBufferUpdate()) renderToBuffer();
+        if ((!offscreenCanvasRef.current || needsBufferUpdate()) && !await renderToBuffer()) return;
         if (!blitToScreen()) {
-          renderToBuffer();
+          if (!await renderToBuffer()) return;
           blitToScreen();
         }
       }
@@ -675,7 +689,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         let submissionStart = 0;
         let rendererKind: CanvasState['renderer'] = 'canvas';
         let rendererFallback = runtime.fallbackReason();
-        const renderCanvasFrame = () => {
+        const renderCanvasFrame = async () => {
           if (activeRendererRef.current !== 'canvas') {
             setActiveRenderer('canvas', gpuResult ? 'gpu-returned-canvas' : 'gpu-not-ready');
             setCanvasState((prev) => ({
@@ -701,8 +715,11 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
               ? geometryVisibleBounds(options.currentTiling, options, size.width, size.height, size.width * 0.75, size.height * 0.75)
               : undefined;
             scene = movingView
-              ? generateGeometry(options.currentTiling, options, size.width, size.height, size.width * 0.75, size.height * 0.75)
-              : renderer.prepareGeometry(options.currentTiling, options);
+              ? await generateGeometryAsync(
+                options.currentTiling, options, size.width, size.height,
+                size.width * 0.75, size.height * 0.75,
+              )
+              : await renderer.prepareGeometryAsync(options.currentTiling, options);
             preparedFrame = true;
           }
           if (!scene) throw new Error('The animation geometry is unavailable.');
@@ -733,10 +750,10 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           preparedFrame = gpuHandoff || gpuResult.prepared;
           gpuHandoff = false;
           if (gpuResult.kind === 'canvas') {
-            result = renderCanvasFrame();
+            result = await renderCanvasFrame();
           }
         } else {
-          result = renderCanvasFrame();
+          result = await renderCanvasFrame();
           if (runtime.canAttemptGpu() && !warmupScheduled) {
             warmupScheduled = true;
             warmupPending = true;

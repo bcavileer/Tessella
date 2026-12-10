@@ -10,7 +10,7 @@ classic square grid to Penrose-inspired patterns.
 | Category | Patterns |
 |---|---|
 | Regular | Square `4.4.4.4` · Triangular `3.3.3.3.3.3` · Hexagonal `6.6.6` |
-| Semi-regular | Truncated Square `4.8.8` · Trihexagonal `3.6.3.6` · Elongated Triangular `3.3.3.4.4` · Snub Hexagonal `3.3.3.3.6` · Truncated Hexagonal `3.12.12` · Snub Square `3.3.4.3.4` |
+| Semi-regular | Truncated Square `4.8.8` · Trihexagonal `3.6.3.6` · Elongated Triangular `3.3.3.4.4` · Rhombitrihexagonal `3.4.6.4` · Snub Hexagonal `3.3.3.3.6` · Truncated Hexagonal `3.12.12` · Snub Square `3.3.4.3.4` |
 | Aperiodic | Penrose **P1** (pentagons/boats/stars), **P2** (kites & darts), **P3** (rhombi) · Ammann–Beenker (octagonal) |
 
 Geometry tests check sampled coverage, edge matching and substitution

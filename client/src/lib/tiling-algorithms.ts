@@ -86,6 +86,39 @@ export function generateGeometry(
   const tiles = getTiling(type).generate(
     generationBounds, options.tileSize, options.patternParams ?? {}, detailBounds,
   );
+  if (tiles instanceof Promise) {
+    throw new Error(`${type} requires asynchronous geometry generation.`);
+  }
+  return finishGeometry(type, options, viewWidth, viewHeight, padX, padY, tiles, started);
+}
+
+export async function generateGeometryAsync(
+  type: TilingType,
+  options: RenderOptions,
+  viewWidth: number,
+  viewHeight: number,
+  padX = 0,
+  padY = 0
+): Promise<SceneGeometry[]> {
+  const started = geometryObserver ? performance.now() : null;
+  const generationBounds = geometryGenerationBounds(type, options, viewWidth, viewHeight, padX, padY);
+  const detailBounds = geometryDetailBounds(type, options, viewWidth, viewHeight);
+  const tiles = await getTiling(type).generate(
+    generationBounds, options.tileSize, options.patternParams ?? {}, detailBounds,
+  );
+  return finishGeometry(type, options, viewWidth, viewHeight, padX, padY, tiles, started);
+}
+
+function finishGeometry(
+  type: TilingType,
+  options: RenderOptions,
+  viewWidth: number,
+  viewHeight: number,
+  padX: number,
+  padY: number,
+  tiles: Tile[],
+  started: number | null,
+): SceneGeometry[] {
   if (started !== null) geometryObserver?.(type, tiles.length, started, performance.now() - started);
   const spacing = Math.max(0, Math.min(0.9, options.renderStyle.groutWidth));
   const bounds = geometryVisibleBounds(type, options, viewWidth, viewHeight, padX, padY);
@@ -226,6 +259,18 @@ export function generateScene(
     .map(({ tile, vertices }) => ({ tile, vertices, color: sceneTileColor(options, tile) }));
 }
 
+export async function generateSceneAsync(
+  type: TilingType,
+  options: RenderOptions,
+  viewWidth: number,
+  viewHeight: number,
+  padX = 0,
+  padY = 0
+): Promise<{ tile: Tile; vertices: Point[]; color: string }[]> {
+  return (await generateGeometryAsync(type, options, viewWidth, viewHeight, padX, padY))
+    .map(({ tile, vertices }) => ({ tile, vertices, color: sceneTileColor(options, tile) }));
+}
+
 function computeRotationBounds(
   width: number, height: number, padX: number, padY: number, zoom: number, panX: number, panY: number
 ): Bounds {
@@ -304,6 +349,19 @@ export class TilingRenderer {
 
   public prepareGeometry(type: TilingType, options: RenderOptions): SceneGeometry[] {
     return generateGeometry(type, options, this.viewWidth, this.viewHeight, this.padX, this.padY);
+  }
+
+  public prepareGeometryAsync(type: TilingType, options: RenderOptions): Promise<SceneGeometry[]> {
+    return generateGeometryAsync(type, options, this.viewWidth, this.viewHeight, this.padX, this.padY);
+  }
+
+  public async renderTilingAsync(
+    type: TilingType,
+    options: RenderOptions,
+  ): Promise<{ tileCount: number; renderTime: number }> {
+    const startTime = performance.now();
+    const scene = await this.prepareGeometryAsync(type, options);
+    return this.renderGeometry(scene, options, startTime);
   }
 
   public renderGeometry(scene: SceneGeometry[], options: RenderOptions, startTime = performance.now()): { tileCount: number; renderTime: number } {

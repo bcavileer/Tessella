@@ -36,6 +36,7 @@ const PATTERNS = [
   'Snub Hexagonal',
   'Truncated Hexagonal',
   'Snub Square',
+  'Rhombitrihexagonal',
   'Penrose Tiling',
   'Ammann-Beenker',
 ];

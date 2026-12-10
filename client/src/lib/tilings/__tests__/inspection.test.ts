@@ -1,13 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it } from 'vitest';
 import { inspectTiling } from '../inspection';
 import { TILING_REGISTRY } from '../index';
+import { useLeanNodeHost } from '@/lib/lean-geometry-node';
 
 const BOUNDS = { minX: -200, minY: -160, maxX: 200, maxY: 160 };
 
+beforeAll(useLeanNodeHost);
+
 describe('tiling inspection', () => {
-  it('reports deterministic geometry and sampled checks for a square patch', () => {
-    const first = inspectTiling('square', BOUNDS, 40, {}, 128);
-    const second = inspectTiling('square', BOUNDS, 40, {}, 128);
+  it('reports deterministic geometry and sampled checks for a square patch', async () => {
+    const first = await inspectTiling('square', BOUNDS, 40, {}, 128);
+    const second = await inspectTiling('square', BOUNDS, 40, {}, 128);
 
     expect(first).toEqual(second);
     expect(first.schemaVersion).toBe(1);
@@ -32,16 +35,16 @@ describe('tiling inspection', () => {
     expect(first.limitations.join(' ')).toContain('not a proof');
   });
 
-  it('rejects invalid bounds, tile sizes, and sample budgets', () => {
-    expect(() => inspectTiling('square', BOUNDS, 0)).toThrow(/positive finite/);
-    expect(() => inspectTiling('square', { ...BOUNDS, maxX: -200 }, 40)).toThrow(/positive width/);
-    expect(() => inspectTiling('square', BOUNDS, 40, {}, 1_001)).toThrow(/Sample count/);
-    expect(() => inspectTiling('penrose', BOUNDS, 40, { iterations: 8 })).toThrow(/iterations/);
-    expect(() => inspectTiling('square', BOUNDS, 1, {}, 128)).toThrow(/geometry budget/);
+  it('rejects invalid bounds, tile sizes, and sample budgets', async () => {
+    await expect(inspectTiling('square', BOUNDS, 0)).rejects.toThrow(/positive finite/);
+    await expect(inspectTiling('square', { ...BOUNDS, maxX: -200 }, 40)).rejects.toThrow(/positive width/);
+    await expect(inspectTiling('square', BOUNDS, 40, {}, 1_001)).rejects.toThrow(/Sample count/);
+    await expect(inspectTiling('penrose', BOUNDS, 40, { iterations: 8 })).rejects.toThrow(/iterations/);
+    await expect(inspectTiling('square', BOUNDS, 1, {}, 128)).rejects.toThrow(/geometry budget/);
   });
 
-  it('does not call an undersized patch clean when it has no interior vertices', () => {
-    const report = inspectTiling(
+  it('does not call an undersized patch clean when it has no interior vertices', async () => {
+    const report = await inspectTiling(
       'square',
       { minX: 1, minY: 1, maxX: 11, maxY: 11 },
       40,
@@ -51,17 +54,17 @@ describe('tiling inspection', () => {
     expect(report.diagnostics.status).toBe('inconclusive');
   });
 
-  it('can inspect every registered generator with its default parameters', () => {
+  it('can inspect every registered generator with its default parameters', async () => {
     for (const entry of TILING_REGISTRY) {
-      const report = inspectTiling(entry.id, BOUNDS, 40, {}, 32);
+      const report = await inspectTiling(entry.id, BOUNDS, 40, {}, 32);
       expect(report.summary.tileCount, entry.id).toBeGreaterThan(0);
       expect(report.coverage.requestedSamples, entry.id).toBe(32);
       expect(JSON.stringify(report), entry.id).not.toContain('null');
     }
   });
 
-  it('reports the P1 polygon types without claiming matching-rule proof', () => {
-    const report = inspectTiling(
+  it('reports the P1 polygon types without claiming matching-rule proof', async () => {
+    const report = await inspectTiling(
       'penrose',
       BOUNDS,
       40,
@@ -76,8 +79,8 @@ describe('tiling inspection', () => {
     expect(report.limitations.join(' ')).toContain('matching rules');
   });
 
-  it('identifies the snub-hexagonal vertex configuration', () => {
-    const report = inspectTiling('snub-hexagonal', BOUNDS, 40, { snubChirality: 'right' }, 64);
+  it('identifies the snub-hexagonal vertex configuration', async () => {
+    const report = await inspectTiling('snub-hexagonal', BOUNDS, 40, { snubChirality: 'right' }, 64);
     expect(report.summary.vertexConfigurations).toContainEqual({
       configuration: '3-3-3-3-6',
       count: expect.any(Number),
@@ -86,10 +89,20 @@ describe('tiling inspection', () => {
     expect(report.summary.unmatchedInteriorEdgeCount).toBe(0);
   });
 
-  it('identifies the elongated-triangular vertex configuration', () => {
-    const report = inspectTiling('elongated-triangular', BOUNDS, 40, {}, 64);
+  it('identifies the elongated-triangular vertex configuration', async () => {
+    const report = await inspectTiling('elongated-triangular', BOUNDS, 40, {}, 64);
     expect(report.summary.vertexConfigurations).toContainEqual({
       configuration: '3-3-3-4-4',
+      count: expect.any(Number),
+    });
+    expect(report.summary.angleSumFailureCount).toBe(0);
+    expect(report.summary.unmatchedInteriorEdgeCount).toBe(0);
+  });
+
+  it('identifies the exact rhombitrihexagonal vertex configuration', async () => {
+    const report = await inspectTiling('rhombitrihexagonal', BOUNDS, 40, {}, 64);
+    expect(report.summary.vertexConfigurations).toContainEqual({
+      configuration: '3-4-6-4',
       count: expect.any(Number),
     });
     expect(report.summary.angleSumFailureCount).toBe(0);

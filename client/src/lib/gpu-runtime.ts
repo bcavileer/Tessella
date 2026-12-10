@@ -8,7 +8,7 @@ import {
   packScene,
   warmWebGpuRenderer,
 } from '@/lib/gpu-renderer';
-import { containsGeometryBounds, generateGeometry, geometryDetailBounds, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions, SceneGeometry } from '@/lib/tiling-algorithms';
+import { containsGeometryBounds, generateGeometryAsync, geometryDetailBounds, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions, SceneGeometry } from '@/lib/tiling-algorithms';
 import { TilingType } from '@/types/tiling';
 import { p1SeedSteps } from '@/lib/tilings/penrose-p1';
 import { Bounds } from '@/lib/tilings/geometry';
@@ -358,10 +358,10 @@ export class InteractiveGpuRuntime {
     if (candidates[0] === 'webgpu') {
       void warmWebGpuRenderer(false).catch(() => undefined);
     }
-    let scene: ReturnType<typeof generateGeometry> | null = null;
+    let scene: SceneGeometry[] | null = null;
     let packed: ReturnType<typeof packScene> | null = null;
-    const prepareCpuGeometry = () => {
-      scene ??= generateGeometry(type, options, width, height, width * 0.75, height * 0.75);
+    const prepareCpuGeometry = async () => {
+      scene ??= await generateGeometryAsync(type, options, width, height, width * 0.75, height * 0.75);
       packed ??= packScene(scene, options);
       return { scene, packed };
     };
@@ -369,10 +369,10 @@ export class InteractiveGpuRuntime {
     // A broken worker still falls back to main-thread generation, with diagnostics.
     const prepareStartupGeometry = () => startupGeometry ??= this.prepareGeometryInWorker(
       type, options, width, height, generation, isPenroseP23(type, options),
-    ).catch((error) => {
+    ).catch(async (error) => {
       if (this.active || isPenroseP23(type, options)) throw error;
       this.diagnostics.push(error instanceof Error ? error.message : String(error));
-      const cpu = prepareCpuGeometry();
+      const cpu = await prepareCpuGeometry();
       return { packed: cpu.packed, tileCount: cpu.scene.length, scene: null };
     });
     if (generation !== this.preparationGeneration) return;
@@ -526,11 +526,17 @@ export class InteractiveGpuRuntime {
       this.geometryWorkers.add(cancel);
       worker.onmessage = async (event: MessageEvent<{
         packed: PackedScene | null; tileCount: number; geometry?: TransferredGeometry | null;
+        error?: string;
         timings: {
           generationEpoch: number; generationMs: number; packingEpoch: number; packingMs: number;
           visibleTiles: number; sentEpoch: number;
         } | null;
       }>) => {
+        if (event.data.error) {
+          finish(false);
+          reject(new Error(`GPU geometry preparation failed: ${event.data.error}`));
+          return;
+        }
         const { timings, tileCount, packed } = event.data;
         const receiptMs = performance.now() - requestStart;
         if (timings && packed && session === performanceCapture.recordingSession()) {

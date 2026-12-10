@@ -324,7 +324,7 @@ export default function Home() {
             displayed?.width ?? width, displayed?.height ?? height, isCurrent);
         } else {
           const rect = currentCanvas.getBoundingClientRect();
-          svg = renderTilingSvg(frame.currentTiling, frame, width, height,
+          svg = await renderTilingSvg(frame.currentTiling, frame, width, height,
             useCurrentCanvas ? rect.width : width, useCurrentCanvas ? rect.height : height,
             useCurrentCanvas && !frame.motion.rotate && frame.motion.colors === 'off' ? 0.75 : 0);
         }
@@ -349,7 +349,7 @@ export default function Home() {
           if (!isCurrent()) return;
           if (!rendered) throw new Error('Image export was interrupted.');
         } else {
-          new TilingRenderer(ctx, width, height).renderTiling(frame.currentTiling, frame);
+          await new TilingRenderer(ctx, width, height).renderTilingAsync(frame.currentTiling, frame);
         }
         const mimeType = format === 'png' ? 'image/png' : 'image/jpeg';
         const encoded = await new Promise<Blob | null>((resolve) => exportCanvas.toBlob(resolve, mimeType, quality));

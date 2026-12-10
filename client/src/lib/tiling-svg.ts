@@ -1,7 +1,7 @@
 import { TilingType } from '@/types/tiling';
-import { effectivePan, generateScene, renderRotation, RenderOptions, SceneGeometry, sceneTileColor } from './tiling-algorithms';
+import { effectivePan, generateSceneAsync, renderRotation, RenderOptions, SceneGeometry, sceneTileColor } from './tiling-algorithms';
 
-export function renderTilingSvg(
+export async function renderTilingSvg(
   type: TilingType,
   options: RenderOptions,
   width: number,
@@ -9,8 +9,8 @@ export function renderTilingSvg(
   viewWidth = width,
   viewHeight = height,
   padding = 0
-): string {
-  const scene = generateScene(type, options, viewWidth, viewHeight, viewWidth * padding, viewHeight * padding);
+): Promise<string> {
+  const scene = await generateSceneAsync(type, options, viewWidth, viewHeight, viewWidth * padding, viewHeight * padding);
   const cx = viewWidth / 2;
   const cy = viewHeight / 2;
   const pan = effectivePan(options);

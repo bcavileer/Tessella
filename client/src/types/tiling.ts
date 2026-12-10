@@ -8,6 +8,7 @@ export type TilingType =
   | 'snub-hexagonal'
   | 'truncated-hexagonal' 
   | 'snub-square' 
+  | 'rhombitrihexagonal'
   | 'penrose' 
   | 'ammann-beenker';
 

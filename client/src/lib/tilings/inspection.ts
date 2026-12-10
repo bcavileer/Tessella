@@ -269,13 +269,13 @@ function validateParameters(
   }
 }
 
-export function inspectTiling(
+export async function inspectTiling(
   tiling: TilingType,
   bounds: Bounds,
   tileSize: number,
   parameters: PatternParameters = {},
   requestedSamples = DEFAULT_SAMPLES
-): TilingInspection {
+): Promise<TilingInspection> {
   validateBounds(bounds);
   if (!Number.isFinite(tileSize) || tileSize <= 0) {
     throw new RangeError('Tile size must be a positive finite number.');
@@ -290,7 +290,7 @@ export function inspectTiling(
 
   const entry = getTiling(tiling);
   validateParameters(entry, parameters);
-  const tiles = entry.generate(bounds, tileSize, parameters);
+  const tiles = await entry.generate(bounds, tileSize, parameters);
   if (tiles.length > MAX_INSPECTION_TILES) {
     throw new RangeError(`Inspection is limited to ${MAX_INSPECTION_TILES} generated tiles.`);
   }
