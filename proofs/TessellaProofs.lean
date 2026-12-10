@@ -1,3 +1,16 @@
 import TessellaProofs.Plane
 import TessellaProofs.P3Area
 import TessellaProofs.Q3Real
+import TessellaProofs.P2Area
+import TessellaProofs.Pruning
+import TessellaProofs.Coverage
+import TessellaProofs.PenroseWheel
+import TessellaProofs.WheelCoverage
+import TessellaProofs.WheelMultiplicity
+import TessellaProofs.WheelSeams
+import TessellaProofs.WheelScale
+import TessellaProofs.WheelBoundary
+import TessellaProofs.WheelAffine
+import TessellaProofs.EdgeInvariant
+import TessellaProofs.WheelEdges
+import TessellaProofs.P1Geometry

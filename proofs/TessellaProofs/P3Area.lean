@@ -18,4 +18,13 @@ theorem acuteSubdivision_preserves_area (a b c : Point) (t : ℝ) :
   simp [twiceSignedArea, cross, subtract, lerp]
   ring
 
+/-- The two last gnomon children have the opposite vertex orientation. -/
+theorem gnomonSubdivision_preserves_area (a b c : Point) (t : ℝ) :
+    twiceSignedArea (lerp b c t) c a -
+        twiceSignedArea (lerp b a t) (lerp b c t) b -
+        twiceSignedArea (lerp b c t) (lerp b a t) a =
+      twiceSignedArea a b c := by
+  simp [twiceSignedArea, cross, subtract, lerp]
+  ring
+
 end TessellaProofs

@@ -10,6 +10,8 @@ structure Point where
   x : ℝ
   y : ℝ
 
+def squaredDistance (a b : Point) : ℝ := (a.x - b.x) ^ 2 + (a.y - b.y) ^ 2
+
 def subtract (p q : Point) : Point :=
   ⟨p.x - q.x, p.y - q.y⟩
 
