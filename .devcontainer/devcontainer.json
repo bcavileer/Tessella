@@ -12,7 +12,8 @@
     "app": "bash .devcontainer/setup-app.sh",
     "lean": "bash .devcontainer/setup-lean.sh"
   },
-  "waitFor": "updateContentCommand",
+  "postStartCommand": "bash .devcontainer/warm-lean.sh",
+  "waitFor": "postStartCommand",
   "forwardPorts": [5000, 8787],
   "portsAttributes": {
     "5000": { "label": "Vite" },

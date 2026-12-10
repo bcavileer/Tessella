@@ -5,6 +5,7 @@ server/public
 vite.config.ts.*
 *.tar.gz
 e2e/screenshots/
+/.playwright-mcp/
 .wrangler/
 tmp/
 generated/

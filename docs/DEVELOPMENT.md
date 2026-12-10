@@ -27,6 +27,17 @@ To reuse a running Vite server, set
 The [development container](../.devcontainer/devcontainer.json) installs the
 project dependencies, Chromium and the [Lean proof project](../proofs/README.md).
 Its Lean setup also resolves and builds the pinned Lean VIR resource pack.
+On each container start, including resumes,
+[`warm-lean.sh`](../.devcontainer/warm-lean.sh) loads the Lake workspace with
+`lake env lean --version` from `proofs/`. The container's `waitFor` setting waits
+for this startup step to finish. This warms filesystem caches to reduce cold
+Lean MCP initialization delays; it does not verify MCP connectivity or change
+its initialization timeout. Warm-up errors fail the startup command explicitly.
+
+The Lean project is in `proofs/`, not the repository root. To build it from the
+repository root, run `lake -d proofs build`, or use the `Lean: Build` VS Code
+task. See the [Lean project documentation](../proofs/README.md) for other targets.
+
 Run `npm run dev:worker` for the separate Worker. Deploy it with
 `npm run deploy:worker`; both commands ensure generated Lean VIR assets first.
 

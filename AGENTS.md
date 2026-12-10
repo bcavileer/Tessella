@@ -9,5 +9,8 @@
 - P2/P3 interactive geometry is CPU-generated in a Worker; GPU fills use Canvas
   grid composition, with Canvas fallback. GPU subdivision and GPU-only grids are
   experimental.
+- The Lean project is in `proofs/`. From the repository root, use
+  `lake -d proofs build`, or use the existing Lean VS Code tasks. Run other Lake
+  commands from `proofs/` or pass `-d proofs`.
 
 See [architecture](docs/ARCHITECTURE.md) and [development](docs/DEVELOPMENT.md).
