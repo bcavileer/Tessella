@@ -89,6 +89,28 @@ try {
   }
 
   for (const args of [
+    ['-100', '-80', '100', '80', '30'],
+    ['100000', '-100000', '100120', '-99910', '30'],
+  ]) {
+    const actual = JSON.parse(run(smoke, ['ammann', ...args]));
+    const ok = actual.floats > 0 && actual.tiles > 0 && Number.isFinite(actual.checksum);
+    failed ||= !ok;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} ammann ${args.join(' ')}: tiles ${actual.tiles}`);
+  }
+  for (const args of [
+    ['nan', '-1', '1', '1', '30'],
+    ['1', '1', '-1', '-1', '30'],
+    ['-1', '-1', '1', '1', '0'],
+    ['1e30', '0', '1e30', '1', '30'],
+    ['-1000000', '-1000000', '1000000', '1000000', '1'],
+  ]) {
+    const actual = JSON.parse(run(smoke, ['ammann', ...args], { timeout: 60_000 }));
+    const ok = actual.floats === -2;
+    failed ||= !ok;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} refuses ammann ${args.join(' ')}: status ${actual.floats}`);
+  }
+
+  for (const args of [
     ['10', '0', '1', '-1', '-1', '1', '1', '30'],
     ['0.5', '0', '1', '-1', '-1', '1', '1', '30'],
     ['3', '0', '-0.1', '-1', '-1', '1', '1', '30'],

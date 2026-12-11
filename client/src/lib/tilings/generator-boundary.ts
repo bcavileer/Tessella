@@ -17,6 +17,13 @@ export interface P3GeneratorRequest {
   detail: number;
 }
 
+export interface AmmannBeenkerGeneratorRequest {
+  tiling: 'ammann-beenker';
+  bounds: Bounds;
+  detailBounds?: Bounds;
+  tileSize: number;
+}
+
 export type PeriodicTiling = Exclude<TilingType, 'penrose' | 'ammann-beenker'>;
 
 export interface PeriodicGeneratorRequest {
@@ -27,9 +34,9 @@ export interface PeriodicGeneratorRequest {
 }
 
 export type GeneratorRequest =
-  P2GeneratorRequest | P3GeneratorRequest | PeriodicGeneratorRequest;
+  P2GeneratorRequest | P3GeneratorRequest | AmmannBeenkerGeneratorRequest | PeriodicGeneratorRequest;
 
-export const GENERATOR_BOUNDARY_CONTRACT = `Generate periodic or Penrose P2/P3 tiles as one flat Float64 buffer.
+export const GENERATOR_BOUNDARY_CONTRACT = `Generate periodic, Ammann-Beenker or Penrose P2/P3 tiles as one flat Float64 buffer.
 For each tile emit [kind, vertexCount, x0, y0, ..., xN, yN]. Coordinates use
 finite world-space units. P2 kind 0 is a kite half/full kite and kind 1 is a
 dart half/full dart; paired quads use cyclic vertex order [a1, seam-b,
@@ -55,7 +62,8 @@ export const REGISTRY_GENERATOR_BACKEND: ActiveGeneratorBackend = { id: 'typescr
 
 export function finiteKind(kind: unknown, request: GeneratorRequest): kind is number {
   return Number.isInteger(kind) &&
-    (request.tiling === 'penrose-p2' || request.tiling === 'penrose-p3'
+    (request.tiling === 'penrose-p2' || request.tiling === 'penrose-p3' ||
+      request.tiling === 'ammann-beenker'
       ? kind === 0 || kind === 1
       : kind === 0 || kind === 1 || kind === 2);
 }
@@ -64,6 +72,7 @@ function validTileShape(request: GeneratorRequest, kind: number, vertices: numbe
   switch (request.tiling) {
     case 'penrose-p2':
     case 'penrose-p3': return (kind === 0 || kind === 1) && (vertices === 3 || vertices === 4);
+    case 'ammann-beenker': return (kind === 0 || kind === 1) && vertices === 4;
     case 'square': return kind === 0 && vertices === 4;
     case 'triangular': return (kind === 0 || kind === 1) && vertices === 3;
     case 'hexagonal': return kind === 0 && vertices === 6;

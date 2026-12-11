@@ -15,6 +15,7 @@ int tessella_init(void);
 int32_t tessella_run_rhombitrihexagonal(double, double, double, double, double);
 int32_t tessella_run_periodic(double, double, double, double, double, double,
                               double, double);
+int32_t tessella_run_ammann_beenker(double, double, double, double, double);
 int32_t tessella_run_penrose_p2(double, double, double, double, double, double,
                                 double);
 int32_t tessella_run_penrose_p3(double, double, double, double, double, double,
@@ -39,6 +40,15 @@ static void report(const char *kind, int32_t length) {
 }
 
 int main(int argc, char **argv) {
+  if (argc == 7 && strcmp(argv[1], "ammann") == 0) {
+    int32_t length = tessella_run_ammann_beenker(arg(argv, 2), arg(argv, 3),
+                                                  arg(argv, 4), arg(argv, 5),
+                                                  arg(argv, 6));
+    if (length == -1) return 1;
+    report("ammann", length);
+    tessella_release();
+    return 0;
+  }
   if (argc == 10 && strcmp(argv[1], "periodic") == 0) {
     int32_t length = tessella_run_periodic(
         arg(argv, 2), arg(argv, 3), arg(argv, 4), arg(argv, 5), arg(argv, 6),
@@ -76,6 +86,7 @@ int main(int argc, char **argv) {
     return 0;
   }
   fprintf(stderr, "usage: smoke periodic ID VARIANT PARAM MINX MINY MAXX MAXY TILESIZE\n"
+                  "       smoke ammann MINX MINY MAXX MAXY TILESIZE\n"
                   "       smoke rhombi MINX MINY MAXX MAXY TILESIZE\n"
                   "       smoke p2 SCALE ROTATION DEPTH MINX MINY MAXX MAXY\n");
   return 2;

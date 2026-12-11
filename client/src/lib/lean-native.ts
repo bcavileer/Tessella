@@ -6,6 +6,10 @@
 // copies the doubles out into a fresh Float64Array before returning.
 
 export interface NativeCore {
+  /** Ammann–Beenker tiles as `[kind, vertexCount, x, y, ...]` records. */
+  ammannBeenker(
+    minX: number, minY: number, maxX: number, maxY: number, tileSize: number,
+  ): Float64Array;
   /** Periodic tiles as `[kind, vertexCount, x, y, ...]` records. */
   periodic(
     tiling: number, variant: number, param: number,
@@ -44,6 +48,7 @@ interface CoreExports {
   tessella_run_periodic(
     a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number,
   ): number;
+  tessella_run_ammann_beenker(a: number, b: number, c: number, d: number, e: number): number;
   tessella_run_penrose_p2(
     a: number, b: number, c: number, d: number, e: number, f: number, g: number,
   ): number;
@@ -137,10 +142,17 @@ export async function instantiateNativeCore(wasm: BufferSource): Promise<NativeC
     throw new Error('The native core failed to initialise the Lean runtime.');
   }
 
-  const collect = (length: number): Float64Array => {
-    if (length === -2) throw new Error('The periodic request is invalid or exceeds resource limits.');
+  const collect = (length: number, operation = 'periodic'): Float64Array => {
+    if (length === -2) {
+      throw new Error(operation === 'periodic'
+        ? 'The periodic request is invalid or exceeds resource limits.'
+        : `The ${operation} request is invalid, ambiguous or exceeds resource limits.`);
+    }
     if (length < 0) throw new Error('The native core failed to initialise.');
-    if (length === 0) return new Float64Array(0);
+    if (length === 0) {
+      core.tessella_release();
+      return new Float64Array(0);
+    }
     // memory.buffer is replaced when the module grows, so read it after the call.
     const result = new Float64Array(core.memory.buffer, core.tessella_result(), length).slice();
     core.tessella_release();
@@ -149,6 +161,7 @@ export async function instantiateNativeCore(wasm: BufferSource): Promise<NativeC
 
   return {
     memoryBytes: () => core.memory.buffer.byteLength,
+    ammannBeenker: (...args) => collect(core.tessella_run_ammann_beenker(...args), 'Ammann-Beenker'),
     periodic: (...args) => collect(core.tessella_run_periodic(...args)),
     rhombitrihexagonal: (...args) => collect(core.tessella_run_rhombitrihexagonal(...args)),
     penroseP2: (...args) => collect(core.tessella_run_penrose_p2(...args)),

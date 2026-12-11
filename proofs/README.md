@@ -1,8 +1,9 @@
 # Lean proofs and exact generators
 
 This Lean 4.37 project formalises the geometry behind Tessella's tilings and
-builds executable exact generators. Everything here is an **exact-real or
-exact-integer model**: it describes the algorithms in
+builds executable generators with exact-integer geometry. Proofs cover
+specified exact models and explicitly stated native correspondence; Float-based
+selection and output are not exact-real computations. The models describe algorithms in
 [`client/src/lib/tilings/`](../client/src/lib/tilings), not the shipped
 TypeScript itself. Focused TypeScript tests sample the models against the
 implementation; they are not equivalence proofs.
@@ -55,7 +56,9 @@ implementation; they are not equivalence proofs.
   non-finite inputs, checked lattice-window corners, and the meaning of the
   integer-range checks.
 - Ammann–Beenker dual tiles over `ℤ[ζ₈]` (`Φ₈(X) = X⁴ + 1`) have four unit
-  edges and strictly positive signed area, and exact `ℤ[ζ₁₀]` Penrose P1
+  edges and strictly positive signed area. Every tile in a successful native
+  Ammann–Beenker export is passed to the renderer as such an exact tile.
+  Exact `ℤ[ζ₁₀]` Penrose P1
   pentagon, star, boat, and 36° diamond outlines have uniform nonzero edge
   length in `ℂ`.
 
@@ -76,6 +79,10 @@ implementation; they are not equivalence proofs.
   the latter switches to square cells for `c < 1e-9`, not just at `c = 0`.
 - Formal viewport coverage or floating-point accuracy of the periodic native
   generator's lattice window and output; conformance is tested, not proved.
+- Correctness of the Ammann–Beenker Float grid selection, ambiguity margin,
+  viewport pruning, emitted Float coordinates, or global coverage and
+  non-overlap. The near-integer check is a conservative heuristic, not a
+  certified error bound.
 
 ## Headline theorems
 
@@ -112,6 +119,7 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `infinite_edge_partners`, `strict_turns`, `signedArea2_pos`, `cut_bounds` | `TessellaComplex/TruncatedSquare` | Parametric cells have reversed edge partners; for the nonzero slider range and positive cell size the cut lies in `(0, a/2)`, giving strict turns and positive signed area. |
 | `regular_vertex`, `regular_offset`, `zero_cut_octagon`, `zero_cut_diamond`, `square_vertex` | `TessellaComplex/TruncatedSquare` | The regular-cut vertices and offsets match 4.8.8; at zero cut the vertices collapse to the existing square and a point. |
 | `ammannTile_unit_edges_and_pos_area` | `TessellaComplex/Zeta8` | Every Ammann–Beenker dual tile over `ℤ[ζ₈]` has four unit-length edges and strictly positive signed area. |
+| `native_renders_generated_tiles` | `TessellaNativeProofs/NativeAmmannBeenker` | A successful native export renders tiles from the guarded generator, each with exact unit edges and positive signed area before Float conversion. |
 | `star_edges_normSq` | `TessellaComplex/P1` | Every tip-to-notch and notch-to-tip edge of the exact `ℤ[ζ₁₀]` P1 star has the same nonzero squared edge length in `ℂ`. |
 
 ## Module guide
@@ -197,6 +205,9 @@ CI checks that each depends only on `propext`, `Classical.choice` and
   arithmetic and is injective into `ℝ`.
 - `TessellaExact/Zeta10.lean`: normal-form elements of `ℤ[ζ₁₀]` as four `Int`
   coefficients with executable arithmetic.
+- `TessellaExact/AmmannBeenker.lean` uses guarded Float multigrid selection to
+  construct exact `ℤ[ζ₈]` tiles. `TessellaNativeProofs/NativeAmmannBeenker.lean`
+  connects those tiles and their individual geometry to the native export.
 - `TessellaComplex/Zeta10.lean`: its `CommRing` structure, a ring homomorphism
   into `ℂ`, and `toComplexHom_injective`.
 - `TessellaComplex/P2.lean`, `P2Bridge.lean`: the P2 model over `ℂ` (wheel

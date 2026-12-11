@@ -4,15 +4,17 @@ public import TessellaExact.Rhombitrihexagonal
 public import TessellaExact.P2
 public import TessellaExact.P3
 public import TessellaExact.PeriodicGenerator
+public import TessellaExact.AmmannBeenker
 
 /-!
 # Native core entry points
 
-The exact generators exposed to a C host as two exported functions that return
-a `FloatArray` in the generator boundary format: for each tile
+The generators exposed to a C host return flat arrays in the generator
+boundary format: for each tile
 `[kind, vertexCount, x0, y0, ..., xN, yN]`, as one flat array of doubles.
 
 * 3.4.6.4: kind `0` hexagon, `1` square, `2` triangle.
+* Ammann–Beenker: kind `0` square, `1` rhombus.
 * P2: kind `0` kite, `1` dart; a paired quad is `[a1, seam-b, a2, seam-c]` and an
   unmatched boundary half is the triangle `[a, b, c]`.
 
@@ -43,6 +45,10 @@ prune (for example an infinite one) would otherwise grow without bound. -/
 
 /-- Limit the largest periodic response before allocating its tile buffer. -/
 @[expose] def maxPeriodicCells : Nat := 50000
+
+/-- Bound multigrid work and the exact tiles retained before rendering. -/
+@[expose] def maxAmmannCandidates : Nat := 500000
+@[expose] def maxAmmannTiles : Nat := 150000
 
 /-- Every input is finite, so no NaN or infinity reaches the generators. -/
 @[expose] def allFinite (values : List Float) : Bool := values.all Float.isFinite
@@ -135,6 +141,14 @@ against the box in that unit space; `scale` maps the output into host space. -/
   return renderP3Halves scale halves
 
 end TessellaNative
+
+/-- `none` is an invalid, ambiguous or resource-limited request; `some` may
+contain an empty array. -/
+@[expose, export tessella_ammann_beenker]
+def tessellaAmmannBeenker (minX minY maxX maxY tileSize : Float) : Option FloatArray := do
+  let tiles ← TessellaExact.AmmannBeenker.generate minX minY maxX maxY tileSize
+    TessellaNative.maxAmmannCandidates TessellaNative.maxAmmannTiles
+  TessellaExact.AmmannBeenker.render tileSize tiles
 
 /-- Empty results denote rejected periodic requests at the C boundary. -/
 @[export tessella_periodic]
