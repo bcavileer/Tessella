@@ -1,6 +1,6 @@
 # Lean proofs and exact generators
 
-This Lean 4.36 project formalises the geometry behind Tessella's tilings and
+This Lean 4.37 project formalises the geometry behind Tessella's tilings and
 builds executable exact generators. Everything here is an **exact-real or
 exact-integer model**: it describes the algorithms in
 [`client/src/lib/tilings/`](../client/src/lib/tilings), not the shipped
@@ -153,7 +153,6 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `TessellaExact` | Executable exact models; imports nothing from Mathlib. |
 | `TessellaNative` | `@[export]` C entry points over the exact generators; see [`../native`](../native). |
 | `TessellaBench` | `bench_native`, a compiled benchmark and checksum tool. |
-| `../proofs-wasm` | Lean VIR export and publisher; the only package that depends on Lean VIR. |
 
 From this directory:
 
@@ -166,80 +165,67 @@ bash check-headline-axioms.sh
 
 ## Lean in the browser
 
-`../proofs-wasm` pins Lean VIR v4.36.0 to match this toolchain and exports the
-exact generators with `@[vir_export]`. Build and publish:
+`TessellaNative` exports the exact generators as C entry points, and
+[`../native`](../native) holds the bridge and runtime shims. `npm run build:wasm`
+compiles Lean's runtime, the generated C and the bridge to
+`generated/lean-native/tessella-core.wasm` (gitignored; the Vite dev server serves
+it and a production build copies it). `client/src/lib/lean-native.ts` loads it in
+Node and in browsers, and `nativeGeneratorBackend` exposes it to the app. The
+renderer's default geometry path stays TypeScript, which is also the automatic
+fallback.
 
-```sh
-cd ../proofs-wasm
-lake build TessellaWasmResources
-cd ..
-node scripts/ensure-lean-assets.mjs
-```
+The P2 entry point generates the exact wheel at radius 1 and prunes against a box
+in that unit space; host scale and rotation enter only when exact coordinates are
+converted to floats. Records are `[kind, vertexCount, x0, y0, ...]`, with kind
+`0` for a kite and `1` for a dart (3.4.6.4: `0` hexagon, `1` square, `2` triangle).
 
-The script writes the VIR runtime and package to the gitignored
-`generated/lean-vir`. Vite serves them in development and copies them into
-production output. The Worker and the interactive renderer do not need them:
-TypeScript is the default geometry path and the automatic fallback.
-
-Exports:
-
-- `rhombitrihexagonal`: the exact 3.4.6.4 generator.
-- `penroseP2`, `penroseP2Depth0` to `penroseP2Depth3`: unpruned exact P2
-  prototypes.
-- `penroseP2Pruned`: the production-shaped export used by the backend
-  conformance suite. It generates the exact wheel at radius 1 and prunes against
-  a box in that unit space; host scale and rotation enter only when exact
-  coordinates are converted to floats. Records are
-  `[kind, vertexCount, x0, y0, ...]`, with kind `0` for a kite and `1` for a
-  dart.
-
-The conformance suite compares it with the TypeScript generator within `10⁻⁹`
-of the wheel radius (observed maximum about `2 × 10⁻¹²` on the fixed request),
-and the 3.4.6.4 export within `10⁻⁹` (observed about `3 × 10⁻¹⁴`).
+The conformance suite compares each backend with the TypeScript generator,
+within `10⁻⁹` of the wheel radius for P2 and `10⁻⁹` for 3.4.6.4. The unit tests
+also fail if the module's memory keeps growing across repeated calls.
 
 ### Measurements
 
 `node scripts/bench-generators.mjs` times the same requests three ways: the
 TypeScript generators, the exact Lean generators compiled natively
-(`cd proofs && lake build bench_native`), and the Lean VIR interpreter. Medians
-from the development container (Node 26), not hardware claims. TypeScript time
-is generate plus flatten to a `Float64Array`; native Lean and VIR time is
-subdivide, merge and float conversion, without the final viewport filter.
-Tile size 40, detail 4; viewport sizes are in pixels.
+(`cd proofs && lake build bench_native`), and the WebAssembly build run under
+Node. Medians from the development container (Node 26), not hardware claims.
+TypeScript time is generate plus flatten to a `Float64Array`; native Lean and
+WebAssembly time is subdivide, merge and float conversion, without the final
+viewport filter, and WebAssembly also copies its result out of linear memory.
+Tile size 40, detail 4; viewport sizes are in pixels. The WebAssembly module
+takes about 100 ms to load and initialise.
 
-| P2 viewport | retained halves (TS / Lean) | TypeScript | native Lean | Lean VIR |
+| P2 viewport | retained halves (TS / Lean) | TypeScript | native Lean | WebAssembly |
 | --- | ---: | ---: | ---: | ---: |
-| 400 × 300 | 974 / 974 | 0.65 ms | 2.0 ms | 65 ms |
-| 800 × 600 | 2,270 / 2,270 | 1.1 ms | 4.1 ms | 138 ms |
-| 1600 × 1200 | 6,806 / 13,392 | 2.8 ms | 24.7 ms | not run |
-| 2400 × 1800 | 13,886 / 27,032 | 5.5 ms | 50.1 ms | not run |
-| 3200 × 2400 | 22,946 / 45,520 | 10.1 ms | 84.2 ms | not run |
+| 400 × 300 | 974 / 974 | 0.48 ms | 0.67 ms | 2.1 ms |
+| 800 × 600 | 2,270 / 2,270 | 0.79 ms | 1.4 ms | 4.5 ms |
+| 1600 × 1200 | 6,806 / 13,392 | 2.5 ms | 8.6 ms | 26.7 ms |
+| 2400 × 1800 | 13,886 / 27,032 | 5.0 ms | 17.7 ms | 56.0 ms |
+| 3200 × 2400 | 22,946 / 45,520 | 10.8 ms | 31.0 ms | 93.1 ms |
 
-| 3.4.6.4 viewport | TypeScript | native Lean | Lean VIR |
+| 3.4.6.4 viewport | TypeScript | native Lean | WebAssembly |
 | --- | ---: | ---: | ---: |
-| 800 × 600 | 0.49 ms | 2.1 ms | 47 ms |
-| 1920 × 1080 | 1.5 ms | 7.3 ms | 164 ms |
-| 3840 × 2160 | 7.5 ms | 26.1 ms | 524 ms |
+| 800 × 600 | 0.46 ms | 0.39 ms | 2.1 ms |
+| 1920 × 1080 | 1.8 ms | 1.3 ms | 6.7 ms |
+| 3840 × 2160 | 6.8 ms | 4.9 ms | 23.3 ms |
 
 What the numbers show:
 
-- **Interpretation is the dominant cost.** Lean VIR is about 20 to 35 times
-  slower than the same Lean compiled natively, so compiling is the right
-  direction. The VIR export rejects depth above 7, so the larger P2 cases are
-  not run.
-- **Compiled idiomatic Lean is about 3 to 5 times slower than TypeScript** per
-  unit of work. Where the retained halves match (rotation 0) the ratio is
-  3 to 4. Cases with rotation retain about twice as many halves because the
-  adapter prunes against the bounding box of the rotated box; normalised per
-  half the ratio is about 4.
-- **Native P2 time is split roughly evenly** between subdivision with pruning
-  (about 50%), merging (about 25%) and float conversion (about 25%).
-- **The merge was quadratic.** Indexing a `List` inside the merge cost 1.4 s at
-  45,000 halves; indexing an `Array` brought it to 20 ms. `mergeHalves_eq_list`
-  proves the array form equals the list form, so the existing theorems carry
-  over.
+- **Compiled Lean is competitive natively.** For 3.4.6.4 and for P2 where the
+  retained halves match (rotation 0), it is within about 2 times of TypeScript (and faster for 3.4.6.4).
+  The 1600 × 1200 and larger P2 cases use a rotated wheel, retain about twice as
+  many halves (the adapter prunes against the bounding box of the rotated box),
+  and so look slower than they are.
+- **WebAssembly is about 3 times slower than native Lean for P2 and 5 times for
+  3.4.6.4.** The cause is not yet measured.
+- **Native P2 time** is split roughly as subdivision with pruning 27%, merge 61%
+  and float conversion 12% at 800 × 600.
 
-These numbers are before any speed work on the generators themselves: output is
-an `Array Float` (one heap object per coordinate), every child allocates
-`Half` and `Zeta10` objects, and pruning converts six exact coordinates to
-floats per half. No interactive promotion is implied.
+### Memory
+
+Lean 4.36's generated stdlib leaked one object per `Float.ofNat` and
+`Float.ofInt` call on 32-bit targets: a literal above 2³¹ is a heap object there
+and was never released. WebAssembly is 32-bit, so memory grew by several
+megabytes per call. Lean 4.37 releases it. `npm run native:leaks` builds the same
+runtime configuration as a 32-bit native program and runs it under Valgrind,
+failing if retained heap grows between 1 and 20 calls.
