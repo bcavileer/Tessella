@@ -2,7 +2,7 @@ module
 
 public import TessellaExact.Q3
 public import Mathlib.NumberTheory.Real.Irrational
-public import Mathlib.Tactic.Ring
+import Mathlib.Tactic.Ring
 
 public section
 

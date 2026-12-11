@@ -611,27 +611,4 @@ theorem p2_wheel_seeds_inside_first_outer_edge (i : ℕ) (positive : Bool) (hi :
       cases positive <;> simp only [Bool.false_eq_true, reduceIte]
       all_goals apply wheel_outer_ray_in_half_plane <;> nlinarith [Real.pi_pos]
 
-theorem p2_wheel_second_level_has_unmatched_half :
-    ∃ left ∈ triangleLevels (fun x => p2Children x inverseGoldenRatio)
-      (p2WheelIndices.map (fun k => p2WheelTriangle 1 0 k.1 k.2)) 2,
-      ∀ right ∈ triangleLevels (fun x => p2Children x inverseGoldenRatio)
-        (p2WheelIndices.map (fun k => p2WheelTriangle 1 0 k.1 k.2)) 2,
-        SameUnorderedSeam left right → left = right := by
-  let root := p2WheelTriangle 1 0 0 true
-  let left := p2BoundaryHalf root inverseGoldenRatio
-  have hroot : root ∈ p2WheelIndices.map (fun k => p2WheelTriangle 1 0 k.1 k.2) := by
-    apply List.mem_map.mpr
-    exact ⟨(0, true), by decide, rfl⟩
-  refine ⟨left, (mem_triangleLevels _ _ _ _).mpr ⟨root, hroot, ?_⟩, ?_⟩
-  · exact (p2_wheel_boundary_half_properties 1 0 0 true).1
-  · intro right hright hs
-    obtain ⟨other, ho, hd⟩ := (mem_triangleLevels _ _ 2 right).mp hright
-    obtain ⟨k, hk, rfl⟩ := List.mem_map.mp ho
-    have hb := p2_wheel_index_bound hk
-    apply p2_wheel_boundary_half_partner_conditional 1 0 0 k.1 true k.2 right (by norm_num)
-      (by norm_num) hb hd hs
-    right
-    intro j s hj
-    simpa [p2WheelTriangle] using p2_wheel_seeds_inside_first_outer_edge j s hj
-
 end TessellaProofs
