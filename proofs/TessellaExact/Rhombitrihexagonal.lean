@@ -231,8 +231,8 @@ def generateBoundsFloat
     (minX minY maxX maxY tileSize : Float) : Array Float := Id.run do
   let mut result : Array Float := #[]
   for tile in generateBounds minX minY maxX maxY tileSize do
-    result := result.push (Float.ofNat tile.sides)
-    result := result.push (Float.ofNat tile.vertices.size)
+    result := result.push (floatOfNat tile.sides)
+    result := result.push (floatOfNat tile.vertices.size)
     for point in tile.vertices do
       result := result.push (tileSize * point.x.toFloat)
       result := result.push (tileSize * point.y.toFloat)

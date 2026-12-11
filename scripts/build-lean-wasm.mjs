@@ -2,7 +2,12 @@
 // Builds the native core (generated C + bridge) and Lean's runtime to a single
 // WebAssembly module.
 //
-//   node scripts/build-lean-wasm.mjs [--jobs N] [--clean] [--verbose] [--native [--m32]]
+//   node scripts/build-lean-wasm.mjs [--jobs N] [--clean] [--verbose] [--profile] [--native [--m32]]
+//
+// `--profile` keeps function names and writes .cache/native/profile/tessella-core.names.wasm
+// instead of the shipped module, so a CPU profile (node --cpu-prof) shows Lean function
+// names. TESSELLA_WASM_FLAGS and TESSELLA_WASM_LINK_FLAGS add compiler and linker flags
+// for experiments; they take part in the object cache key.
 //
 // `--native` builds the same runtime sources, shims, bridge, core and stdlib C
 // with the host compiler into .cache/native/profile/smoke (a test driver), so the
@@ -48,9 +53,14 @@ const JOBS = jobsIndex >= 0 ? Number(args[jobsIndex + 1]) : Math.max(1, os.cpus(
 const VERBOSE = flag('--verbose');
 const NATIVE = flag('--native');
 const M32 = NATIVE && flag('--m32');
+const PROFILE = flag('--profile');
+const extraCompileFlags = (process.env.TESSELLA_WASM_FLAGS ?? '').split(/\s+/).filter(Boolean);
+const extraLinkFlags = (process.env.TESSELLA_WASM_LINK_FLAGS ?? '').split(/\s+/).filter(Boolean);
 const cache = path.resolve(process.env.TESSELLA_NATIVE_CACHE ?? path.join(root, '.cache', 'native'));
 const outDir = path.join(root, 'generated', 'lean-native');
-const outWasm = path.join(outDir, 'tessella-core.wasm');
+const outWasm = PROFILE
+  ? path.join(cache, 'profile', 'tessella-core.names.wasm')
+  : path.join(outDir, 'tessella-core.wasm');
 
 if (os.platform() !== 'linux' || os.arch() !== 'x64') {
   throw new Error('build-lean-wasm.mjs supports x86_64 Linux only (the pinned WASI SDK is x86_64 Linux).');
@@ -211,7 +221,7 @@ writeFileSync(path.join(overlay, 'githash.h'),
   `#pragma once\n#define LEAN_GITHASH "${LEAN_SOURCE.commit}"\n`);
 
 const common = [
-  ...target, '-DNDEBUG', '-DLEAN_BUILD_TYPE=Release',
+  ...target, ...extraCompileFlags, '-DNDEBUG', '-DLEAN_BUILD_TYPE=Release',
   '-ffunction-sections', '-fdata-sections',
   `-I${overlay}`, `-I${path.join(leanSrc, 'src', 'include')}`,
   `-I${path.join(toolchain, 'include')}`, `-I${path.join(leanSrc, 'src')}`,
@@ -282,14 +292,14 @@ if (NATIVE) {
   process.exit(0);
 }
 
-mkdirSync(outDir, { recursive: true });
+mkdirSync(path.dirname(outWasm), { recursive: true });
 const rsp = path.join(cache, 'link.rsp');
 writeFileSync(rsp, jobs.map((job) => job.obj).join('\n'));
 console.log('link');
 const linkOutput = await exec(clangxx, [
   '--target=wasm32-wasip1', '-mexec-model=reactor', '-O3',
-  '-Wl,--gc-sections', '-Wl,--error-limit=0', '-Wl,--strip-all', '-Wl,-z,stack-size=1048576',
-  '-Wl,--export=_initialize',
+  '-Wl,--gc-sections', '-Wl,--error-limit=0', ...(PROFILE ? [] : ['-Wl,--strip-all']),
+  '-Wl,-z,stack-size=1048576', '-Wl,--export=_initialize', ...extraLinkFlags,
   `@${rsp}`, '-o', outWasm,
 ]);
 if (linkOutput.trim()) console.log(linkOutput.trim());

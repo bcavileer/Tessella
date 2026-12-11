@@ -598,8 +598,8 @@ scale and rotation enter. -/
   let sine := Float.sin rotation
   let mut result := #[]
   for tile in tiles do
-    result := result.push (if tile.kind then 1.0 else 0.0)
-    result := result.push (Float.ofNat tile.vertices.size)
+    result := result.push (floatOfNat tile.kind.toNat)
+    result := result.push (floatOfNat tile.vertices.size)
     for vertex in tile.vertices do
       let re := vertex.toFloatRe
       let im := vertex.toFloatIm

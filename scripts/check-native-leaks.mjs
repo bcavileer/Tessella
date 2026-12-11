@@ -5,12 +5,42 @@
 // is correct for 64-bit pointers can leak (Lean 4.36's Float.ofNat did).
 //
 // Each generator runs 1 and then 20 times; retained heap must not grow. Needs
-// valgrind, a 32-bit gcc toolchain (gcc-multilib, g++-multilib) and libc6-dbg:i386.
+// valgrind, a 32-bit gcc toolchain (gcc-multilib, g++-multilib) and libc6-dbg:i386;
+// `bash .devcontainer/setup-profiling.sh` installs them.
 //
 //   node scripts/check-native-leaks.mjs
-import { existsSync } from 'node:fs';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { root, run } from './native-common.mjs';
+
+/** Fails early, with the fix, when the tools this check needs are not installed. */
+function requireTools() {
+  const problems = [];
+  try {
+    run('valgrind', ['--version']);
+  } catch {
+    problems.push('valgrind is not installed');
+  }
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'tessella-leak-tools-'));
+  try {
+    const probe = path.join(dir, 'probe');
+    run('sh', ['-c', `printf 'int main(void){return 0;}' | cc -m32 -x c - -o '${probe}'`]);
+    run('sh', ['-c', `valgrind -q '${probe}'`]);
+  } catch {
+    problems.push(
+      'cannot build and run a 32-bit program under valgrind (needs gcc-multilib and libc6-dbg:i386)',
+    );
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+  if (problems.length > 0) {
+    console.error(`Cannot run the leak check:\n  - ${problems.join('\n  - ')}`);
+    console.error('Install the tools with: bash .devcontainer/setup-profiling.sh');
+    process.exit(1);
+  }
+}
+requireTools();
 
 const profile = path.join(root, '.cache', 'native', 'profile32');
 console.log('building the 32-bit runtime configuration (first run compiles ~830 files)');

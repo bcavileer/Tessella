@@ -36,7 +36,7 @@ def maxRhombitrihexagonalCells : Nat := 250000
 def allFinite (values : List Float) : Bool := values.all Float.isFinite
 
 def rhombitrihexagonalKind (sides : Nat) : Float :=
-  if sides == 6 then 0.0 else if sides == 4 then 1.0 else 2.0
+  floatOfNat (if sides == 6 then 0 else if sides == 4 then 1 else 2)
 
 /-- 3.4.6.4 tiles intersecting the lattice window around the given bounds,
 scaled by `tileSize`. Non-finite input, an inverted box or a request over
@@ -50,7 +50,7 @@ def rhombitrihexagonalFloats
     return result
   for tile in generateBounds minX minY maxX maxY tileSize do
     result := result.push (rhombitrihexagonalKind tile.sides)
-    result := result.push (Float.ofNat tile.vertices.size)
+    result := result.push (floatOfNat tile.vertices.size)
     for vertex in tile.vertices do
       result := result.push (tileSize * vertex.x.toFloat)
       result := result.push (tileSize * vertex.y.toFloat)
@@ -76,8 +76,8 @@ def penroseP2Floats
   let cosine := Float.cos rotation
   let sine := Float.sin rotation
   for tile in P2.mergeHalves halves do
-    result := result.push (if tile.kind then 1.0 else 0.0)
-    result := result.push (Float.ofNat tile.vertices.size)
+    result := result.push (floatOfNat tile.kind.toNat)
+    result := result.push (floatOfNat tile.vertices.size)
     for vertex in tile.vertices do
       let re := vertex.toFloatRe
       let im := vertex.toFloatIm

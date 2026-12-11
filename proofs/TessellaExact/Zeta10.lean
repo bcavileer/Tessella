@@ -1,5 +1,7 @@
 module
 
+public import TessellaExact.FloatOf
+
 /-!
 # Exact tenth-root coefficients
 
@@ -177,15 +179,15 @@ theorem zeta_cyclotomic :
 
 /-- Floating conversion is only the host boundary, not part of exact equality. -/
 @[inline] def toFloatRe (x : Zeta10) : Float :=
-  Float.ofInt x.c0 + Float.ofInt x.c1 * cosPiOverFive +
-    Float.ofInt x.c2 * cosTwoPiOverFive +
-    Float.ofInt x.c3 * cosThreePiOverFive
+  floatOfInt x.c0 + floatOfInt x.c1 * cosPiOverFive +
+    floatOfInt x.c2 * cosTwoPiOverFive +
+    floatOfInt x.c3 * cosThreePiOverFive
 
 /-- Convert the imaginary part to a host Float at the execution boundary. -/
 @[inline] def toFloatIm (x : Zeta10) : Float :=
-  Float.ofInt x.c1 * sinPiOverFive +
-    Float.ofInt x.c2 * sinTwoPiOverFive +
-    Float.ofInt x.c3 * sinThreePiOverFive
+  floatOfInt x.c1 * sinPiOverFive +
+    floatOfInt x.c2 * sinTwoPiOverFive +
+    floatOfInt x.c3 * sinThreePiOverFive
 
 end Zeta10
 

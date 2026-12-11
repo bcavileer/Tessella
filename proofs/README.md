@@ -197,29 +197,48 @@ takes about 100 ms to load and initialise.
 
 | P2 viewport | retained halves (TS / Lean) | TypeScript | native Lean | WebAssembly |
 | --- | ---: | ---: | ---: | ---: |
-| 400 × 300 | 974 / 974 | 0.48 ms | 0.67 ms | 2.1 ms |
-| 800 × 600 | 2,270 / 2,270 | 0.79 ms | 1.4 ms | 4.5 ms |
-| 1600 × 1200 | 6,806 / 13,392 | 2.5 ms | 8.6 ms | 26.7 ms |
-| 2400 × 1800 | 13,886 / 27,032 | 5.0 ms | 17.7 ms | 56.0 ms |
-| 3200 × 2400 | 22,946 / 45,520 | 10.8 ms | 31.0 ms | 93.1 ms |
+| 400 × 300 | 974 / 974 | 0.57 ms | 0.49 ms | 0.88 ms |
+| 800 × 600 | 2,270 / 2,270 | 0.78 ms | 1.2 ms | 1.8 ms |
+| 1600 × 1200 | 6,806 / 13,392 | 2.7 ms | 7.3 ms | 11.3 ms |
+| 2400 × 1800 | 13,886 / 27,032 | 5.6 ms | 15.6 ms | 23.7 ms |
+| 3200 × 2400 | 22,946 / 45,520 | 10.4 ms | 24.7 ms | 41.4 ms |
 
 | 3.4.6.4 viewport | TypeScript | native Lean | WebAssembly |
 | --- | ---: | ---: | ---: |
-| 800 × 600 | 0.46 ms | 0.39 ms | 2.1 ms |
-| 1920 × 1080 | 1.8 ms | 1.3 ms | 6.7 ms |
-| 3840 × 2160 | 6.8 ms | 4.9 ms | 23.3 ms |
+| 800 × 600 | 0.54 ms | 0.29 ms | 0.49 ms |
+| 1920 × 1080 | 1.9 ms | 1.0 ms | 1.7 ms |
+| 3840 × 2160 | 6.7 ms | 3.6 ms | 6.0 ms |
 
 What the numbers show:
 
-- **Compiled Lean is competitive natively.** For 3.4.6.4 and for P2 where the
-  retained halves match (rotation 0), it is within about 2 times of TypeScript (and faster for 3.4.6.4).
-  The 1600 × 1200 and larger P2 cases use a rotated wheel, retain about twice as
-  many halves (the adapter prunes against the bounding box of the rotated box),
-  and so look slower than they are.
-- **WebAssembly is about 3 times slower than native Lean for P2 and 5 times for
-  3.4.6.4.** The cause is not yet measured.
-- **Native P2 time** is split roughly as subdivision with pruning 27%, merge 61%
-  and float conversion 12% at 800 × 600.
+- **3.4.6.4 in WebAssembly is faster than TypeScript** (about 10%), and native
+  Lean is nearly twice as fast.
+- **P2 is within 1.5 to 2.3 times of TypeScript** where the retained halves match
+  (rotation 0). The 1600 × 1200 and larger cases use a rotated wheel and retain
+  about twice as many halves, because the adapter prunes against the bounding box
+  of the rotated box, so they look slower than they are.
+- **WebAssembly is about 1.5 to 1.8 times slower than the same Lean compiled
+  natively.**
+- **P2 time is now dominated by the merge** (about 75% natively at 800 × 600, with
+  subdivision 15% and float conversion 7%): it builds a hash map of seam keys.
+
+### What the profile found
+
+A CPU profile of the first WebAssembly build (`npm run build:wasm -- --profile`
+keeps function names) showed 30% of the time in `Float.ofScientific` and big-number
+helpers, and 43% in the allocator, not in the generators. Two causes, both from
+32-bit WebAssembly, where Lean's small numbers stop at 2³¹:
+
+- `Float.ofNat` and `Float.ofInt` compare their input with the literal 2⁵³, a heap
+  big number on 32-bit, created and freed on every call.
+- A Float literal such as `3.0` is built with `Float.ofScientific`. Lean lifts it
+  into a once-computed constant only where a function is compiled on its own;
+  where `Q3.toFloat` is inlined into the output loop it was rebuilt for every
+  vertex.
+
+`TessellaExact/FloatOf.lean` converts through `Int64` and `UInt64` instead, and
+the hot loops write `floatOfNat 3` for `3.0`. Output is bit-identical (the smoke
+test compares checksums) and 3.4.6.4 got about four times faster in WebAssembly.
 
 ### Memory
 

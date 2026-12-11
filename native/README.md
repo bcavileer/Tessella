@@ -38,7 +38,14 @@ before anything that can grow the memory.
   itself: which Lean runtime objects, `Init` and `Std` modules a WebAssembly
   build must compile, which runtime symbols need shims there, and what is left
   for wasi-libc. Pass `-- --json FILE` to save the full report.
+- `npm run native:leaks` builds the same runtime configuration as a 32-bit native
+  program and runs it under Valgrind, failing if retained heap grows between 1 and
+  20 calls. It is 32-bit because WebAssembly is: a leak in Lean 4.36's generated
+  code appeared only there. It needs Valgrind and a 32-bit toolchain, installed by
+  `bash .devcontainer/setup-profiling.sh`; nothing else (build, tests, CI) does.
+  The unit tests also fail if the WebAssembly module's memory keeps growing, which
+  guards the same regression without these tools.
 
-Both build the Lean side first (`lake build TessellaNative bench_native` in
+The first two build the Lean side first (`lake build TessellaNative bench_native` in
 `proofs/`). The generated C is never committed: it is regenerated from the Lean
 source, so what runs is what was proved.
