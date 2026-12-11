@@ -6,6 +6,7 @@ import TessellaExact.Zeta10
 import TessellaExact.Zeta8
 import TessellaExact.P2
 import TessellaExact.P3
+import TessellaExact.P1
 
 /-!
 Exact integer models used by Tessella. This library must stay free of Mathlib

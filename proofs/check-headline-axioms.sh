@@ -71,3 +71,6 @@ check_axioms \
 check_axioms \
   TessellaExact.Zeta8.ammannTile_unit_edges_and_pos_area \
   TessellaComplex.Zeta8
+check_axioms \
+  TessellaExact.P1.star_edges_normSq \
+  TessellaComplex.P1
