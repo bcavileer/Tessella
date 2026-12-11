@@ -3,3 +3,4 @@ import TessellaComplex.P2Bridge
 import TessellaComplex.Zeta10
 import TessellaComplex.ExactP2
 import TessellaComplex.P2Bounds
+import TessellaComplex.NativeP2
