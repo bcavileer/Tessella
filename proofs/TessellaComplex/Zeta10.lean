@@ -256,11 +256,11 @@ theorem natDegree_toPolynomial_le (x : Zeta10) :
   let p2 : Polynomial ℚ := Polynomial.C (x.c2 : ℚ) * Polynomial.X ^ 2
   let p3 : Polynomial ℚ := Polynomial.C (x.c3 : ℚ) * Polynomial.X ^ 3
   have hp1 : p1.natDegree ≤ 1 := by
-    exact le_trans Polynomial.natDegree_mul_le (by simp [p1])
+    exact le_trans Polynomial.natDegree_mul_le (by simp)
   have hp2 : p2.natDegree ≤ 2 := by
-    exact le_trans Polynomial.natDegree_mul_le (by simp [p2])
+    exact le_trans Polynomial.natDegree_mul_le (by simp)
   have hp3 : p3.natDegree ≤ 3 := by
-    exact le_trans Polynomial.natDegree_mul_le (by simp [p3])
+    exact le_trans Polynomial.natDegree_mul_le (by simp)
   have h01 : (p0 + p1).natDegree ≤ 1 :=
     le_trans (Polynomial.natDegree_add_le _ _)
       (max_le (by simp [p0]) hp1)
@@ -279,7 +279,7 @@ theorem toPolynomial_coeff0 (x : Zeta10) :
       (Polynomial.C (x.c2 : ℚ) * Polynomial.X ^ 2).coeff 0 +
       (Polynomial.C (x.c3 : ℚ) * Polynomial.X ^ 3).coeff 0 =
     (x.c0 : ℚ)
-  simp [Polynomial.coeff_C_mul_X, Polynomial.coeff_C_mul_X_pow]
+  simp
 
 theorem toPolynomial_coeff1 (x : Zeta10) :
     (toPolynomial x).coeff 1 = (x.c1 : ℚ) := by
@@ -288,7 +288,7 @@ theorem toPolynomial_coeff1 (x : Zeta10) :
       (Polynomial.C (x.c2 : ℚ) * Polynomial.X ^ 2).coeff 1 +
       (Polynomial.C (x.c3 : ℚ) * Polynomial.X ^ 3).coeff 1 =
     (x.c1 : ℚ)
-  simp [Polynomial.coeff_C_mul_X, Polynomial.coeff_C_mul_X_pow]
+  simp
   rw [Mathlib.Tactic.ComputeDegree.coeff_intCast_ite]
   simp
 
@@ -299,7 +299,7 @@ theorem toPolynomial_coeff2 (x : Zeta10) :
       (Polynomial.C (x.c2 : ℚ) * Polynomial.X ^ 2).coeff 2 +
       (Polynomial.C (x.c3 : ℚ) * Polynomial.X ^ 3).coeff 2 =
     (x.c2 : ℚ)
-  simp [Polynomial.coeff_C_mul_X, Polynomial.coeff_C_mul_X_pow]
+  simp
   rw [Mathlib.Tactic.ComputeDegree.coeff_intCast_ite,
     Mathlib.Tactic.ComputeDegree.coeff_intCast_ite]
   simp
@@ -311,7 +311,7 @@ theorem toPolynomial_coeff3 (x : Zeta10) :
       (Polynomial.C (x.c2 : ℚ) * Polynomial.X ^ 2).coeff 3 +
       (Polynomial.C (x.c3 : ℚ) * Polynomial.X ^ 3).coeff 3 =
     (x.c3 : ℚ)
-  simp [Polynomial.coeff_C_mul_X, Polynomial.coeff_C_mul_X_pow]
+  simp
   rw [Mathlib.Tactic.ComputeDegree.coeff_intCast_ite,
     Mathlib.Tactic.ComputeDegree.coeff_intCast_ite]
   simp
@@ -361,7 +361,6 @@ theorem toComplexHom_injective : Function.Injective toComplexHom := by
     exact Polynomial.cyclotomic_eq_minpoly_rat
       zeta_isPrimitiveRoot (by norm_num)
   rw [hmin, Polynomial.degree_cyclotomic] at hdegree
-  norm_num at hdegree
   have hpdegree := Polynomial.degree_le_natDegree (p := toPolynomial d)
   have hbound := natDegree_toPolynomial_le d
   have : (4 : WithBot ℕ) ≤ 3 :=

@@ -129,7 +129,7 @@ theorem ray_add_angle (radius x y : ℝ) :
 
 theorem unit_pi_div_five : unit (Real.pi / 5) = ζ := by
   simp [unit, ζ]
-  ring
+  ring_nf
 
 theorem unit_add (x y : ℝ) : unit (x + y) = unit x * unit y := by
   simp [unit]
@@ -175,13 +175,13 @@ theorem zeta_plus_inv :
       Complex.sin (Real.pi / 5 : ℂ) * Complex.I := by
     rw [ζ]
     rw [show 2 * (Real.pi : ℂ) * Complex.I / 10 =
-      (Real.pi / 5 : ℂ) * Complex.I by push_cast; ring]
+      (Real.pi / 5 : ℂ) * Complex.I by ring]
     rw [Complex.exp_mul_I]
   have hzinv : ζ⁻¹ = Complex.cos (Real.pi / 5 : ℂ) -
       Complex.sin (Real.pi / 5 : ℂ) * Complex.I := by
     rw [ζ, ← Complex.exp_neg]
     rw [show -(2 * (Real.pi : ℂ) * Complex.I / 10) =
-      (-(Real.pi / 5) : ℂ) * Complex.I by push_cast; ring]
+      (-(Real.pi / 5) : ℂ) * Complex.I by ring]
     rw [Complex.exp_mul_I, Complex.cos_neg, Complex.sin_neg]
     ring
   rw [hzinv, hz]
@@ -190,7 +190,7 @@ theorem zeta_plus_inv :
     simpa using (Complex.ofReal_cos (Real.pi / 5)).symm
   have hs : Complex.sin (Real.pi / 5 : ℂ) =
       (Real.sin (Real.pi / 5) : ℂ) := by
-    simpa using (Complex.ofReal_sin (Real.pi / 5)).symm
+    simp
   rw [hc, hs]
   ring_nf
   have hreal : 2 * Real.cos (Real.pi * (1 / 5)) =
@@ -203,7 +203,7 @@ theorem zeta_plus_inv :
 theorem unit_two_pi_div_five : unit (2 * Real.pi / 5) = ζ ^ 2 := by
   rw [← unit_pi_div_five]
   simp [unit]
-  rw [← Complex.exp_nat_mul]
+  rw [← Complex.exp_natCast_mul]
   congr 1
   norm_num
   ring
@@ -224,8 +224,8 @@ theorem wheel_adjacent_seam (radius rotation : ℝ) (i : Fin 5)
   have haxis :
       ray radius ((2 * Real.pi * (((i : ℕ) + 1 : ℕ) : ℝ)) / 5 + rotation) =
         ray radius ((2 * Real.pi * (i : ℝ)) / 5 + rotation) * ζ ^ 2 := by
-    convert ray_advance radius ((2 * Real.pi * (i : ℝ)) / 5 + rotation) using 1 <;>
-      push_cast <;> ring
+    convert ray_advance radius ((2 * Real.pi * (i : ℝ)) / 5 + rotation) using 1;
+      push_cast; ring_nf
   rw [haxis]
   have hζ : ζ ≠ 0 := zeta_isPrimitiveRoot.ne_zero (by norm_num)
   field_simp [hζ]
@@ -245,7 +245,7 @@ theorem wheel_closing_seam (radius rotation : ℝ) :
         ray radius rotation * ζ ^ 8 := by
     have h := ray_add_angle radius rotation (8 * (Real.pi / 5))
     rw [hu] at h
-    convert h using 1 <;> ring
+    convert h using 1; ring_nf
   have hp : ζ ^ 9 = ζ⁻¹ := by
     calc
       ζ ^ 9 = ζ ^ 9 * 1 := by ring

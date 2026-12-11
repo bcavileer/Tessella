@@ -145,7 +145,7 @@ theorem p2_wheel_seeds_inside_transformed_outer_edge (scale rotation : ℝ)
     (wheelRay 1 0) (wheelRay 1 (Real.pi / 5))
     (p2WheelTriangle 1 0 i positive) hcanonical
   rw [p2_similarity_wheel_triangle] at hsim
-  convert hsim using 1 <;> simp [p2WheelTriangle, p2_similarity_wheel_ray] <;> ring
+  convert hsim using 1 <;> simp [p2WheelTriangle, p2_similarity_wheel_ray]; ring_nf
 
 theorem p2_wheel_second_level_has_unmatched_half_general (scale rotation : ℝ)
     (hs : 0 < scale) :

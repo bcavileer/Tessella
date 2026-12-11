@@ -63,7 +63,7 @@ theorem ofPoint_lerp (a b : TessellaProofs.Point) (t : ℝ) :
     ofPoint (TessellaProofs.lerp a b t) = lineMap (ofPoint a) (ofPoint b) t := by
   cases a
   cases b
-  apply Complex.ext <;> simp [ofPoint, TessellaProofs.lerp, lineMap] <;> ring
+  apply Complex.ext <;> simp [ofPoint, TessellaProofs.lerp, lineMap]
 
 /-- The isolated Complex P2 branch definitions agree with the legacy model. -/
 theorem ofTriangle_children (tri : TessellaProofs.Triangle) (t : ℝ) :

@@ -515,7 +515,7 @@ theorem generateTiles_pairs_closed_disk_half
   have hneIndex : partnerIndex ≠ index := by
     intro heq
     apply hne
-    simpa [tri, heq] using hpartner
+    simp [tri, heq]
   have hkind : (exact.get ⟨partnerIndex, hpartnerExact⟩).kind =
       (exact.get ⟨index, hindex⟩).kind := by
     have hcorrP := generateHalves_at_corresponds_legacy radius depth
@@ -545,7 +545,7 @@ theorem generateTiles_pairs_closed_disk_half
         hpartnerExact, hneIndex] using hsame
     · intro candidate hcandidate
       simp only [TessellaExact.P2.partnerCandidates, List.mem_filter,
-        List.mem_range, Bool.and_eq_true, bne_iff_ne, beq_iff_eq] at hcandidate
+        List.mem_range, Bool.and_eq_true, bne_iff_ne] at hcandidate
       rcases hcandidate with ⟨hcandidateBound, hcandidateNe, hseam⟩
       have hseam' : TessellaExact.P2.sameSeam
           (exact.get ⟨index, hindex⟩)
@@ -553,8 +553,6 @@ theorem generateTiles_pairs_closed_disk_half
         simpa [exact, hindex, hcandidateBound] using hseam
       have hseg := exact_sameSeam_at_to_legacy radius depth index candidate
         hindex hcandidateBound hseam'
-      have hlegacyMem : legacy.get ⟨candidate,
-          hcandidateBound.trans_eq hlens⟩ ∈ legacy := List.get_mem _ _
       have hlegacyMemLevels : legacy.get ⟨candidate,
           hcandidateBound.trans_eq hlens⟩ ∈
           TessellaProofs.triangleLevels
@@ -562,7 +560,7 @@ theorem generateTiles_pairs_closed_disk_half
               TessellaProofs.inverseGoldenRatio)
             (TessellaProofs.p2WheelRoots (radius : ℝ) 0) depth := by
         rw [← legacyHalves_eq_wheel_levels]
-        simpa [legacy] using hlegacyMem
+        simp [legacy]
       rcases hunique (legacy.get ⟨candidate,
         hcandidateBound.trans_eq hlens⟩) hlegacyMemLevels hseg with heq | heq
       · have := (legacyHalves_nodup (radius : ℝ) depth hr).getElem_inj_iff.mp
@@ -600,13 +598,13 @@ theorem generateTiles_pairs_closed_disk_half
         apply List.mem_filter.mpr
         constructor
         · exact List.mem_range.mpr hindex
-        · simp only [Bool.and_eq_true, bne_iff_ne, beq_iff_eq]
+        · simp only [Bool.and_eq_true, bne_iff_ne]
           constructor
           · exact hneIndex.symm
           · simpa [exact, hpartnerExact, hindex] using hsymm
       · intro candidate hcandidate
         simp only [TessellaExact.P2.partnerCandidates, List.mem_filter,
-          List.mem_range, Bool.and_eq_true, bne_iff_ne, beq_iff_eq] at hcandidate
+          List.mem_range, Bool.and_eq_true, bne_iff_ne] at hcandidate
         rcases hcandidate with ⟨hcandidateBound, hcandidateNe, hseam⟩
         have hseam' : TessellaExact.P2.sameSeam
             (exact.get ⟨partnerIndex, hpartnerExact⟩)
@@ -621,8 +619,6 @@ theorem generateTiles_pairs_closed_disk_half
           rcases hseg with ⟨hpb, hpc⟩ | ⟨hpc, hpb⟩
           · exact Or.inl ⟨hb.trans hpb, hc.trans hpc⟩
           · exact Or.inr ⟨hb.trans hpc, hc.trans hpb⟩
-        have hlegacyMemLevels : legacy.get ⟨candidate,
-          hcandidateBound.trans_eq hlens⟩ ∈ legacy := List.get_mem _ _
         have hlegacyMemLevels' : legacy.get ⟨candidate,
           hcandidateBound.trans_eq hlens⟩ ∈
           TessellaProofs.triangleLevels
@@ -630,7 +626,7 @@ theorem generateTiles_pairs_closed_disk_half
               TessellaProofs.inverseGoldenRatio)
             (TessellaProofs.p2WheelRoots (radius : ℝ) 0) depth := by
           rw [← legacyHalves_eq_wheel_levels]
-          simpa [legacy] using hlegacyMemLevels
+          simp [legacy]
         rcases hunique (legacy.get ⟨candidate,
           hcandidateBound.trans_eq hlens⟩) hlegacyMemLevels' hseg' with heq | heq
         · exact (legacyHalves_nodup (radius : ℝ) depth hr).getElem_inj_iff.mp
