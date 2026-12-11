@@ -37,10 +37,10 @@ def coordinateChecksum (values : Array Float) : Float := Id.run do
     offset := offset + 2 + 2 * count
   return sum
 
-@[noinline] def subdivide (steps depth : Nat) (box : P2.FloatBox) : List P2.Half :=
+@[noinline] def subdivide (steps depth : Nat) (box : P2.FloatBox) : List P2.ExactHalf :=
   P2.generateHalvesPrunedRotated steps 1 depth box
 
-@[noinline] def merge (halves : List P2.Half) : Array P2.Tile :=
+@[noinline] def merge (halves : List P2.ExactHalf) : Array P2.Tile :=
   P2.mergeHalves halves
 
 @[noinline] def toFloats (tiles : Array P2.Tile) (scale : Float) :

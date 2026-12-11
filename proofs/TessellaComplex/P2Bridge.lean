@@ -21,7 +21,7 @@ def ofPoint (p : TessellaProofs.Point) : ℂ :=
 
 /-- Interpret a legacy Robinson half-triangle in the Complex model. -/
 def ofTriangle (tri : TessellaProofs.Triangle) : Triangle :=
-  ⟨tri.kind, ofPoint tri.a, ofPoint tri.b, ofPoint tri.c⟩
+  ⟨TessellaExact.P2.Kind.ofBool tri.kind, ofPoint tri.a, ofPoint tri.b, ofPoint tri.c⟩
 
 /-- A legacy trigonometric wheel ray is the same Complex unit-vector ray. -/
 theorem ofPoint_wheelRay (radius angle : ℝ) :
@@ -72,7 +72,8 @@ theorem ofTriangle_children (tri : TessellaProofs.Triangle) (t : ℝ) :
   cases tri with
   | mk kind a b c =>
     cases kind <;>
-      simp [TessellaProofs.p2Children, children, ofTriangle, ofPoint_lerp]
+      simp [TessellaProofs.p2Children, children, TessellaExact.P2.Half.children,
+        ofTriangle, TessellaExact.P2.Kind.ofBool, ofPoint_lerp]
 
 /-- A legacy P2 seed triangle is the Complex model's same seed. -/
 theorem ofTriangle_p2Wheel (radius rotation : ℝ) (i : Fin 5)
@@ -82,7 +83,7 @@ theorem ofTriangle_p2Wheel (radius rotation : ℝ) (i : Fin 5)
       wheelTriangle radius rotation i positive := by
   cases positive <;>
     simp [ofTriangle, TessellaProofs.p2WheelTriangle, wheelTriangle,
-      ofPoint_wheelOrigin, ofPoint_wheelRay, ray_add_angle,
-      unit_pi_div_five, unit_neg_pi_div_five]
+      TessellaExact.P2.Kind.ofBool, ofPoint_wheelOrigin, ofPoint_wheelRay,
+      ray_add_angle, unit_pi_div_five, unit_neg_pi_div_five]
 
 end TessellaComplex.P2

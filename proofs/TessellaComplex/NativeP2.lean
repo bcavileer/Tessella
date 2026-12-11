@@ -28,7 +28,7 @@ private theorem loop_list_success (xs : List Nat) (k i : Nat) (box : P2.FloatBox
         let halves := P2.subdividePruned s.2 box
         if maxP2Halves < halves.length then
           pure (ForInStep.done (some result, halves))
-        else pure (ForInStep.yield (none, halves))) : Id (Option FloatArray × List P2.Half)) =
+        else pure (ForInStep.yield (none, halves))) : Id (Option FloatArray × List P2.ExactHalf)) =
       (none, P2.generateHalvesPrunedRotated k 1 (i + xs.length) box) := by
   induction xs generalizing i with
   | nil => simp only [List.length_nil, Nat.add_zero, List.forIn_nil]; rfl
@@ -46,7 +46,7 @@ private theorem loop_list_success (xs : List Nat) (k i : Nat) (box : P2.FloatBox
             if maxP2Halves < halves.length then
               pure (ForInStep.done (some result, halves))
             else pure (ForInStep.yield (none, halves))) :
-              Id (Option FloatArray × List P2.Half)) = _
+              Id (Option FloatArray × List P2.ExactHalf)) = _
         have heq : i + (xs.length + 1) = i + 1 + xs.length := by omega
         rw [heq]
         apply ih (i + 1)
@@ -63,7 +63,7 @@ private theorem loop_list_failure (xs : List Nat) (k i j : Nat) (box : P2.FloatB
         let halves := P2.subdividePruned s.2 box
         if maxP2Halves < halves.length then
           pure (ForInStep.done (some result, halves))
-        else pure (ForInStep.yield (none, halves))) : Id (Option FloatArray × List P2.Half)) =
+        else pure (ForInStep.yield (none, halves))) : Id (Option FloatArray × List P2.ExactHalf)) =
       (some result, P2.generateHalvesPrunedRotated k 1 j box) := by
   induction xs generalizing i with
   | nil => simp at hj; omega
@@ -95,7 +95,7 @@ private theorem loop_list_failure (xs : List Nat) (k i j : Nat) (box : P2.FloatB
             if maxP2Halves < halves.length then
               pure (ForInStep.done (some result, halves))
             else pure (ForInStep.yield (none, halves))) :
-              Id (Option FloatArray × List P2.Half)) = _
+              Id (Option FloatArray × List P2.ExactHalf)) = _
         apply ih (i + 1) hne (by omega) ?_
         intro t ht htj
         apply hprev t <;> omega
@@ -110,7 +110,7 @@ theorem p2_loop_success (k depth : Nat) (box : P2.FloatBox)
         let halves := P2.subdividePruned s.2 box
         if maxP2Halves < halves.length then
           pure (ForInStep.done (some result, halves))
-        else pure (ForInStep.yield (none, halves))) : Id (Option FloatArray × List P2.Half)) =
+        else pure (ForInStep.yield (none, halves))) : Id (Option FloatArray × List P2.ExactHalf)) =
       (none, P2.generateHalvesPrunedRotated k 1 depth box) := by
   rw [Std.Legacy.Range.forIn_eq_forIn_range']
   simpa [Std.Legacy.Range.size, P2.generateHalvesPrunedRotated] using
@@ -127,7 +127,7 @@ theorem p2_loop_limit (k depth j : Nat) (box : P2.FloatBox)
         let halves := P2.subdividePruned s.2 box
         if maxP2Halves < halves.length then
           pure (ForInStep.done (some result, halves))
-        else pure (ForInStep.yield (none, halves))) : Id (Option FloatArray × List P2.Half)) =
+        else pure (ForInStep.yield (none, halves))) : Id (Option FloatArray × List P2.ExactHalf)) =
       (some result, P2.generateHalvesPrunedRotated k 1 j box) := by
   rw [Std.Legacy.Range.forIn_eq_forIn_range']
   simpa [Std.Legacy.Range.size, P2.generateHalvesPrunedRotated] using

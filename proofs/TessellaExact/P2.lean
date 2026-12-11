@@ -16,19 +16,101 @@ public section
 
 namespace TessellaExact.P2
 
-/-- An exact P2 half triangle. -/
-structure Half where
-  /-- `false` is a kite half and `true` is a dart half. -/
-  kind : Bool
-  a : Zeta10
-  b : Zeta10
-  c : Zeta10
+/-- Whether a P2 half-triangle belongs to a kite or a dart. -/
+inductive Kind where
+  | kite
+  | dart
   deriving DecidableEq, Repr, Inhabited
+
+namespace Kind
+
+@[expose, inline] def toBool : Kind → Bool
+  | .kite => false
+  | .dart => true
+
+@[expose, inline] def ofBool : Bool → Kind
+  | false => .kite
+  | true => .dart
+
+@[expose, inline] def toNat : Kind → Nat
+  | .kite => 0
+  | .dart => 1
+
+@[simp] theorem toBool_ofBool (b : Bool) : (ofBool b).toBool = b := by
+  cases b <;> rfl
+
+@[simp] theorem ofBool_toBool (k : Kind) : ofBool k.toBool = k := by
+  cases k <;> rfl
+
+theorem toBool_injective {a b : Kind} (h : a.toBool = b.toBool) : a = b := by
+  cases a <;> cases b <;> first | rfl | contradiction
+
+end Kind
+
+/-- A P2 half-triangle over any point carrier `P`. -/
+structure Half (P : Type) where
+  kind : Kind
+  a : P
+  b : P
+  c : P
+  deriving DecidableEq, Repr, Inhabited
+
+namespace Half
+
+@[expose, inline] def map (f : P → Q) (h : Half P) : Half Q :=
+  ⟨h.kind, f h.a, f h.b, f h.c⟩
+
+@[simp] theorem map_id (h : Half P) : h.map id = h := rfl
+
+@[simp] theorem map_map (f : P → Q) (g : Q → R) (h : Half P) :
+    (h.map f).map g = h.map (g ∘ f) := rfl
+
+/-- The two P2 Robinson subdivision branches over any interpolation `lm`. -/
+@[expose, inline] def children (lm : P → P → P) (tri : Half P) : List (Half P) :=
+  match tri.kind with
+  | .kite =>
+      let q := lm tri.a tri.b
+      let r := lm tri.b tri.c
+      [⟨.dart, r, q, tri.b⟩, ⟨.kite, q, tri.a, r⟩, ⟨.kite, tri.c, tri.a, r⟩]
+  | .dart =>
+      let p := lm tri.c tri.a
+      [⟨.dart, tri.b, p, tri.a⟩, ⟨.kite, p, tri.c, tri.b⟩]
+
+/-- Iterate P2 subdivision `depth` times from a list of root halves. -/
+@[expose] def iterateSubdivide (lm : P → P → P) (roots : List (Half P)) :
+    Nat → List (Half P)
+  | 0 => roots
+  | n + 1 => (iterateSubdivide lm roots n).flatMap (children lm)
+
+/-- Universal naturality of P2 subdivision under any map preserving `lm`. -/
+@[simp] theorem children_map (f : P → Q) (lmP : P → P → P) (lmQ : Q → Q → Q)
+    (h : ∀ a b, f (lmP a b) = lmQ (f a) (f b)) (tri : Half P) :
+    (children lmP tri).map (map f) = children lmQ (tri.map f) := by
+  cases tri with
+  | mk kind a b c => cases kind <;> simp [children, map, h]
+
+/-- Universal naturality of iterated P2 subdivision. -/
+@[simp] theorem iterateSubdivide_map (f : P → Q) (lmP : P → P → P) (lmQ : Q → Q → Q)
+    (h : ∀ a b, f (lmP a b) = lmQ (f a) (f b)) (roots : List (Half P)) (depth : Nat) :
+    (iterateSubdivide lmP roots depth).map (map f) =
+      iterateSubdivide lmQ (roots.map (map f)) depth := by
+  induction depth with
+  | zero => rfl
+  | succ n ih =>
+      simp only [iterateSubdivide, ← ih, List.map_flatMap, List.flatMap_map]
+      congr 1
+      funext tri
+      exact children_map f lmP lmQ h tri
+
+end Half
+
+/-- Exact `ℤ[ζ₁₀]` P2 half-triangle. -/
+abbrev ExactHalf := Half Zeta10
 
 /-- A whole tile emitted by exact seam pairing. -/
 structure Tile where
   /-- Stable kite/dart color index. -/
-  kind : Bool
+  kind : Kind
   vertices : Array Zeta10
   deriving DecidableEq, Repr
 
@@ -60,34 +142,27 @@ theorem inverseGoldenRatio_coeffs :
     a.c3 - d0 + d2⟩
 
 /-- The two exact P2 substitution branches. -/
-@[expose] def children (tri : Half) : List Half :=
-  if tri.kind = false then
-    let q := lineMap tri.a tri.b
-    let r := lineMap tri.b tri.c
-    [⟨true, r, q, tri.b⟩, ⟨false, q, tri.a, r⟩, ⟨false, tri.c, tri.a, r⟩]
-  else
-    let p := lineMap tri.c tri.a
-    [⟨true, tri.b, p, tri.a⟩, ⟨false, p, tri.c, tri.b⟩]
+@[expose] def children (tri : ExactHalf) : List ExactHalf :=
+  Half.children lineMap tri
 
 /- An exact seed at one of the five wheel axes. -/
-@[expose] def wheelHalf (radius : Int) (i : Nat) (positive : Bool) : Half :=
+@[expose] def wheelHalf (radius : Int) (i : Nat) (positive : Bool) : ExactHalf :=
   let axis := Zeta10.scale (Zeta10.pow Zeta10.zeta (2 * i)) radius
   if positive then
-    ⟨false, axis, Zeta10.zero, axis * Zeta10.zeta⟩
+    ⟨.kite, axis, Zeta10.zero, axis * Zeta10.zeta⟩
   else
-    ⟨false, axis, Zeta10.zero, axis * Zeta10.pow Zeta10.zeta 9⟩
+    ⟨.kite, axis, Zeta10.zero, axis * Zeta10.pow Zeta10.zeta 9⟩
 
 /-- Rotate a half by `k` steps of 36° (multiplication by `ζ₁₀ ^ k`). -/
-@[expose] def Half.rotate (k : Nat) (half : Half) : Half :=
-  ⟨half.kind, Zeta10.rotate k half.a, Zeta10.rotate k half.b,
-    Zeta10.rotate k half.c⟩
+@[expose] def Half.rotate (k : Nat) (half : ExactHalf) : ExactHalf :=
+  half.map (Zeta10.rotate k)
 
 /-- Rotate a whole tile by `k` steps of 36°. -/
 @[expose] def Tile.rotate (k : Nat) (tile : Tile) : Tile :=
   ⟨tile.kind, tile.vertices.map (Zeta10.rotate k)⟩
 
 /-- An integer-scaled, unrotated P2 wheel. -/
-@[expose] def initialWheel (radius : Int) : List Half :=
+@[expose] def initialWheel (radius : Int) : List ExactHalf :=
   [wheelHalf radius 0 false, wheelHalf radius 0 true,
     wheelHalf radius 1 false, wheelHalf radius 1 true,
     wheelHalf radius 2 false, wheelHalf radius 2 true,
@@ -95,17 +170,15 @@ theorem inverseGoldenRatio_coeffs :
     wheelHalf radius 4 false, wheelHalf radius 4 true]
 
 /-- One exact finite subdivision level. -/
-@[expose] def subdivide (halves : List Half) : List Half :=
+@[expose] def subdivide (halves : List ExactHalf) : List ExactHalf :=
   halves.flatMap children
 
 /-- Subdivide a finite P2 patch by an exact natural depth. -/
-@[expose] def generateHalves (radius : Int) (depth : Nat) : List Half :=
-  match depth with
-  | 0 => initialWheel radius
-  | n + 1 => subdivide (generateHalves radius n)
+@[expose] def generateHalves (radius : Int) (depth : Nat) : List ExactHalf :=
+  Half.iterateSubdivide lineMap (initialWheel radius) depth
 
 /-- Test a half's float bounding box against a pruning box. -/
-@[expose, inline] def intersectsBox (half : Half) (box : FloatBox) : Bool :=
+@[expose, inline] def intersectsBox (half : ExactHalf) (box : FloatBox) : Bool :=
   let aX := half.a.toFloatRe
   let aY := half.a.toFloatIm
   let bX := half.b.toFloatRe
@@ -118,35 +191,35 @@ theorem inverseGoldenRatio_coeffs :
     box.maxY < min (min aY bY) cY)
 
 /-- Production-shaped P2 subdivision with pruning after every split. -/
-@[expose] def subdividePruned (halves : List Half) (box : FloatBox) : List Half :=
+@[expose] def subdividePruned (halves : List ExactHalf) (box : FloatBox) : List ExactHalf :=
   (subdivide halves).filter (fun half => intersectsBox half box)
 
 /-- Generate a finite P2 half patch against a retained padded box. -/
 @[expose] def generateHalvesPruned
-    (radius : Int) (depth : Nat) (box : FloatBox) : List Half :=
+    (radius : Int) (depth : Nat) (box : FloatBox) : List ExactHalf :=
   match depth with
   | 0 => initialWheel radius
   | n + 1 => subdividePruned (generateHalvesPruned radius n box) box
 
 /-- Exact unordered seam equality, including endpoint reversal. -/
-@[expose] def sameSeam (left right : Half) : Bool :=
+@[expose] def sameSeam (left right : ExactHalf) : Bool :=
   left.kind == right.kind &&
     ((left.b == right.b && left.c == right.c) ||
       (left.b == right.c && left.c == right.b))
 
 /-- Find the unique partner of one exact half. -/
-@[expose] def partnerCandidates (halves : List Half) (index : Nat) : List Nat :=
+@[expose] def partnerCandidates (halves : List ExactHalf) (index : Nat) : List Nat :=
   List.range halves.length |>.filter (fun i =>
     i != index && sameSeam halves[index]! halves[i]!)
 
-@[expose] def partnerIndex (halves : List Half) (index : Nat) : Option Nat :=
+@[expose] def partnerIndex (halves : List ExactHalf) (index : Nat) : Option Nat :=
   let matchedIndices := partnerCandidates halves index
   match matchedIndices with
   | [i] => some i
   | _ => none
 
 @[expose] def mergeHalvesBy
-    (halves : List Half) (partner : Nat → Option Nat) : Array Tile :=
+    (halves : List ExactHalf) (partner : Nat → Option Nat) : Array Tile :=
   let values := halves.toArray
   (List.range values.size).filterMap (fun i =>
     match partner i with
@@ -163,7 +236,7 @@ theorem inverseGoldenRatio_coeffs :
     |>.toArray
 
 /-- Specification merge using direct partner scans. -/
-@[expose] def mergeHalvesSpec (halves : List Half) : Array Tile :=
+@[expose] def mergeHalvesSpec (halves : List ExactHalf) : Array Tile :=
   mergeHalvesBy halves (partnerIndex halves)
 
 def uniquePartner (indices : List Nat) : Option Nat :=
@@ -214,7 +287,7 @@ theorem list_eq_singleton_of_nodup {list : List Nat} {value : Nat}
 /-- A cheap hash of an exact point: a multiply-add of its coefficients taken as
 64-bit integers (wrapping for huge ones). Equal points hash equal, which is all
 the merge's correctness needs. -/
-@[expose, inline] def zetaHash (x : Zeta10) : UInt64 :=
+@[inline] def zetaHash (x : Zeta10) : UInt64 :=
   (Int64.ofInt x.c0).toUInt64 * 0x9E3779B97F4A7C15 +
     (Int64.ofInt x.c1).toUInt64 * 0xC2B2AE3D27D4EB4F +
     (Int64.ofInt x.c2).toUInt64 * 0x165667B19E3779F9 +
@@ -222,12 +295,12 @@ the merge's correctness needs. -/
 
 /-- Orientation-independent hash of a half's seam: reversing the seam gives the
 same value, so both halves of a pair land in one bucket. -/
-@[expose] def seamHash (half : Half) : UInt64 := zetaHash half.b + zetaHash half.c
+def seamHash (half : ExactHalf) : UInt64 := zetaHash half.b + zetaHash half.c
 
-@[expose] def bucketIndex (size : UInt64) (half : Half) : Nat :=
+def bucketIndex (size : UInt64) (half : ExactHalf) : Nat :=
   (seamHash half % size).toNat
 
-theorem bucketIndex_lt (size : UInt64) (hsize : size ≠ 0) (half : Half) :
+theorem bucketIndex_lt (size : UInt64) (hsize : size ≠ 0) (half : ExactHalf) :
     bucketIndex size half < size.toNat := by
   unfold bucketIndex
   rw [UInt64.toNat_mod]
@@ -238,7 +311,7 @@ theorem bucketIndex_lt (size : UInt64) (hsize : size ≠ 0) (half : Half) :
     · exact h
   exact this
 
-theorem sameSeam_hash (left right : Half) (h : sameSeam left right = true) :
+theorem sameSeam_hash (left right : ExactHalf) (h : sameSeam left right = true) :
     seamHash left = seamHash right := by
   cases left; cases right
   simp [sameSeam, seamHash] at h ⊢
@@ -248,7 +321,7 @@ theorem sameSeam_hash (left right : Half) (h : sameSeam left right = true) :
   · subst hb; subst hc; exact UInt64.add_comm _ _
 
 /-- Bucket every index by its seam hash; each bucket is built in one pass. -/
-@[expose] def buildBuckets (values : Array Half) (size : UInt64) : Array (List Nat) :=
+def buildBuckets (values : Array ExactHalf) (size : UInt64) : Array (List Nat) :=
   (List.range values.size).foldl
     (fun acc i => acc.modify (bucketIndex size values[i]!) (i :: ·))
     (Array.replicate size.toNat [])
@@ -304,7 +377,7 @@ theorem bucketFold_generic (f : Nat → Nat) (size m : Nat) :
           have : j ≠ m := by rintro rfl; exact hkm h2
           exact ⟨by omega, h2⟩
 
-theorem buildBuckets_fold (values : Array Half) (size : UInt64)
+theorem buildBuckets_fold (values : Array ExactHalf) (size : UInt64)
     (m : Nat) :
     let acc := (List.range m).foldl
       (fun acc i => acc.modify (bucketIndex size values[i]!) (i :: ·))
@@ -314,7 +387,7 @@ theorem buildBuckets_fold (values : Array Half) (size : UInt64)
       (acc[k]!).Nodup :=
   bucketFold_generic (fun i => bucketIndex size values[i]!) size.toNat m
 
-@[expose] def bucketCount (n : Nat) : UInt64 := n.toUInt64 ||| 1
+def bucketCount (n : Nat) : UInt64 := n.toUInt64 ||| 1
 
 theorem bucketCount_ne_zero (n : Nat) : bucketCount n ≠ 0 := by
   unfold bucketCount
@@ -322,16 +395,16 @@ theorem bucketCount_ne_zero (n : Nat) : bucketCount n ≠ 0 := by
   bv_decide
 
 /-- Candidate partners of one half: the same-seam entries of its bucket. -/
-@[expose] def partnerCandidatesBucket (values : Array Half) (buckets : Array (List Nat))
+def partnerCandidatesBucket (values : Array ExactHalf) (buckets : Array (List Nat))
     (size : UInt64) (index : Nat) : List Nat :=
   (buckets[bucketIndex size values[index]!]!).filter
     (fun j => j != index && sameSeam values[index]! values[j]!)
 
-@[expose] def partnerIndexBucket (values : Array Half) (buckets : Array (List Nat))
+def partnerIndexBucket (values : Array ExactHalf) (buckets : Array (List Nat))
     (size : UInt64) (index : Nat) : Option Nat :=
   uniquePartner (partnerCandidatesBucket values buckets size index)
 
-theorem partnerCandidatesBucket_perm_spec (halves : List Half) (size : UInt64)
+theorem partnerCandidatesBucket_perm_spec (halves : List ExactHalf) (size : UInt64)
     (hsize : size ≠ 0) (index : Nat) :
     (partnerCandidatesBucket halves.toArray
       (buildBuckets halves.toArray size) size index).Perm
@@ -353,7 +426,7 @@ theorem partnerCandidatesBucket_perm_spec (halves : List Half) (size : UInt64)
     unfold bucketIndex
     rw [sameSeam_hash _ _ hseam]
 
-theorem filterMap_congr' {α β : Type} (f g : α → Option β) (l : List α)
+private theorem filterMap_congr {α β : Type} (f g : α → Option β) (l : List α)
     (h : ∀ a, a ∈ l → f a = g a) : l.filterMap f = l.filterMap g := by
   induction l with
   | nil => rfl
@@ -361,32 +434,32 @@ theorem filterMap_congr' {α β : Type} (f g : α → Option β) (l : List α)
       simp only [List.filterMap_cons, h a (by simp),
         ih (fun b hb => h b (List.mem_cons_of_mem a hb))]
 
-theorem mergeHalvesBy_congr (halves : List Half) (p q : Nat → Option Nat)
+theorem mergeHalvesBy_congr (halves : List ExactHalf) (p q : Nat → Option Nat)
     (h : ∀ i, i < halves.length → p i = q i) :
     mergeHalvesBy halves p = mergeHalvesBy halves q := by
   unfold mergeHalvesBy
   simp only []
   congr 1
-  apply filterMap_congr'
+  apply filterMap_congr
   intro i hi
   have hi' : i < halves.length := by simpa using List.mem_range.mp hi
   simp only [h i hi']
 
 /-- Fast exact merge: pair halves through hash buckets of their seams. It equals
 the direct-scan specification (`mergeHalves_fast_eq_spec`). -/
-@[expose] def mergeHalves (halves : List Half) : Array Tile :=
+@[expose] def mergeHalves (halves : List ExactHalf) : Array Tile :=
   let values := halves.toArray
   let size := bucketCount values.size
   mergeHalvesBy halves (partnerIndexBucket values (buildBuckets values size) size)
 
 /-- The bucketed partner of one half in a patch, with the buckets built from the
 whole patch. -/
-@[expose] def partnerIndexFast (halves : List Half) (index : Nat) : Option Nat :=
+@[expose] def partnerIndexFast (halves : List ExactHalf) (index : Nat) : Option Nat :=
   let values := halves.toArray
   let size := bucketCount values.size
   partnerIndexBucket values (buildBuckets values size) size index
 
-theorem partnerIndexFast_eq_spec (halves : List Half) (index : Nat) :
+theorem partnerIndexFast_eq_spec (halves : List ExactHalf) (index : Nat) :
     partnerIndexFast halves index = partnerIndex halves index := by
   change uniquePartner _ = uniquePartner (partnerCandidates halves index)
   exact uniquePartner_of_perm
@@ -394,10 +467,10 @@ theorem partnerIndexFast_eq_spec (halves : List Half) (index : Nat) :
 
 /-- `mergeHalves` shares one bucket table across all halves; this is the same
 merge written with the per-half partner function the proofs use. -/
-theorem mergeHalves_eq_list (halves : List Half) :
+theorem mergeHalves_eq_list (halves : List ExactHalf) :
     mergeHalves halves = mergeHalvesBy halves (partnerIndexFast halves) := rfl
 
-theorem mergeHalves_fast_eq_spec (halves : List Half) :
+theorem mergeHalves_fast_eq_spec (halves : List ExactHalf) :
     mergeHalves halves = mergeHalvesSpec halves := by
   rw [mergeHalves_eq_list]
   unfold mergeHalvesSpec
@@ -406,7 +479,7 @@ theorem mergeHalves_fast_eq_spec (halves : List Half) :
   exact partnerIndexFast_eq_spec halves index
 
 theorem mergeHalvesBy_contains_pair
-    (halves : List Half) (partner : Nat → Option Nat)
+    (halves : List ExactHalf) (partner : Nat → Option Nat)
     (left right : Nat) (hl : left < halves.length)
     (hr : right < halves.length) (hp : partner left = some right)
     (horder : left < right) :
@@ -479,46 +552,40 @@ theorem lineMap_rotate (k : Nat) (a b : Zeta10) :
       simp only [Zeta10.rotate]
       rw [lineMap_rotateStep, ih]
 
-theorem children_rotate (k : Nat) (tri : Half) :
-    children (Half.rotate k tri) = (children tri).map (Half.rotate k) := by
-  cases tri with
-  | mk kind a b c =>
-    cases kind <;> simp [children, Half.rotate, lineMap_rotate]
+theorem children_rotate (k : Nat) (tri : ExactHalf) :
+    children (Half.rotate k tri) = (children tri).map (Half.rotate k) :=
+  (Half.children_map (Zeta10.rotate k) lineMap lineMap
+    (fun a b => (lineMap_rotate k a b).symm) tri).symm
 
-theorem subdivide_rotate (k : Nat) (halves : List Half) :
+theorem subdivide_rotate (k : Nat) (halves : List ExactHalf) :
     subdivide (halves.map (Half.rotate k)) =
       (subdivide halves).map (Half.rotate k) := by
   simp [subdivide, List.flatMap_map, List.map_flatMap, children_rotate]
 
 /-- The wheel rotated by `k` steps of 36°. -/
-@[expose] def rotatedWheel (k : Nat) (radius : Int) : List Half :=
+@[expose] def rotatedWheel (k : Nat) (radius : Int) : List ExactHalf :=
   (initialWheel radius).map (Half.rotate k)
 
 /-- Unpruned generation from a rotated wheel. -/
 @[expose] def generateHalvesRotated (k : Nat) (radius : Int) (depth : Nat) :
-    List Half :=
-  match depth with
-  | 0 => rotatedWheel k radius
-  | n + 1 => subdivide (generateHalvesRotated k radius n)
+    List ExactHalf :=
+  Half.iterateSubdivide lineMap (rotatedWheel k radius) depth
 
 theorem generateHalvesRotated_eq_map (k : Nat) (radius : Int) (depth : Nat) :
     generateHalvesRotated k radius depth =
-      (generateHalves radius depth).map (Half.rotate k) := by
-  induction depth with
-  | zero => rfl
-  | succ n ih =>
-      simp only [generateHalvesRotated, generateHalves, ih]
-      exact subdivide_rotate k _
+      (generateHalves radius depth).map (Half.rotate k) :=
+  (Half.iterateSubdivide_map (Zeta10.rotate k) lineMap lineMap
+    (fun a b => (lineMap_rotate k a b).symm) (initialWheel radius) depth).symm
 
 /-- Pruned generation from a rotated wheel. The pruning box is in host space,
 so no rotation is applied to it. -/
 @[expose] def generateHalvesPrunedRotated
-    (k : Nat) (radius : Int) (depth : Nat) (box : FloatBox) : List Half :=
+    (k : Nat) (radius : Int) (depth : Nat) (box : FloatBox) : List ExactHalf :=
   match depth with
   | 0 => rotatedWheel k radius
   | n + 1 => subdividePruned (generateHalvesPrunedRotated k radius n box) box
 
-theorem subdivide_mono {left right : List Half} (h : ∀ x, x ∈ left → x ∈ right) :
+theorem subdivide_mono {left right : List ExactHalf} (h : ∀ x, x ∈ left → x ∈ right) :
     ∀ x, x ∈ subdivide left → x ∈ subdivide right := by
   intro x hx
   simp only [subdivide, List.mem_flatMap] at hx ⊢
@@ -544,11 +611,11 @@ theorem rotate_beq (k : Nat) (x y : Zeta10) :
   simp only [beq_iff_eq]
   exact ⟨Zeta10.rotate_injective k, fun h => h ▸ rfl⟩
 
-theorem sameSeam_rotate (k : Nat) (left right : Half) :
+theorem sameSeam_rotate (k : Nat) (left right : ExactHalf) :
     sameSeam (Half.rotate k left) (Half.rotate k right) = sameSeam left right := by
-  simp [sameSeam, Half.rotate, rotate_beq]
+  simp [sameSeam, Half.rotate, Half.map, rotate_beq]
 
-theorem partnerCandidates_rotate (k : Nat) (halves : List Half) (index : Nat)
+theorem partnerCandidates_rotate (k : Nat) (halves : List ExactHalf) (index : Nat)
     (hindex : index < halves.length) :
     partnerCandidates (halves.map (Half.rotate k)) index =
       partnerCandidates halves index := by
@@ -559,13 +626,13 @@ theorem partnerCandidates_rotate (k : Nat) (halves : List Half) (index : Nat)
   have hi' : i < halves.length := List.mem_range.mp hi
   simp [getElem!_pos, hindex, hi', sameSeam_rotate]
 
-theorem partnerIndex_rotate (k : Nat) (halves : List Half) (index : Nat)
+theorem partnerIndex_rotate (k : Nat) (halves : List ExactHalf) (index : Nat)
     (hindex : index < halves.length) :
     partnerIndex (halves.map (Half.rotate k)) index = partnerIndex halves index := by
   unfold partnerIndex
   rw [partnerCandidates_rotate k halves index hindex]
 
-theorem partnerIndex_lt (halves : List Half) (index j : Nat)
+theorem partnerIndex_lt (halves : List ExactHalf) (index j : Nat)
     (h : partnerIndex halves index = some j) : j < halves.length := by
   unfold partnerIndex at h
   simp only at h
@@ -581,26 +648,26 @@ theorem partnerIndex_lt (halves : List Half) (index j : Nat)
   | _ :: _ :: _, h, _ => simp at h
 
 /-- Rotation commutes with exact seam pairing. -/
-theorem mergeHalvesSpec_rotate (k : Nat) (halves : List Half) :
+theorem mergeHalvesSpec_rotate (k : Nat) (halves : List ExactHalf) :
     mergeHalvesSpec (halves.map (Half.rotate k)) =
       (mergeHalvesSpec halves).map (Tile.rotate k) := by
   unfold mergeHalvesSpec mergeHalvesBy
   simp only [List.size_toArray, List.length_map, List.map_toArray, List.map_filterMap]
   congr 1
-  apply filterMap_congr'
+  apply filterMap_congr
   intro i hi
   have hi' : i < halves.length := List.mem_range.mp hi
   rw [partnerIndex_rotate k halves i hi']
   cases hp : partnerIndex halves i with
-  | none => simp [Tile.rotate, Half.rotate, getElem!_pos, hi']
+  | none => simp [Tile.rotate, Half.rotate, Half.map, getElem!_pos, hi']
   | some j =>
       have hj := partnerIndex_lt halves i j hp
       by_cases hij : i < j
-      · simp [Tile.rotate, Half.rotate, getElem!_pos, hi', hj, hij]
+      · simp [Tile.rotate, Half.rotate, Half.map, getElem!_pos, hi', hj, hij]
       · simp [hij]
 
 /-- Rotation commutes with the fast merge too. -/
-theorem mergeHalves_rotate (k : Nat) (halves : List Half) :
+theorem mergeHalves_rotate (k : Nat) (halves : List ExactHalf) :
     mergeHalves (halves.map (Half.rotate k)) =
       (mergeHalves halves).map (Tile.rotate k) := by
   rw [mergeHalves_fast_eq_spec, mergeHalves_fast_eq_spec]

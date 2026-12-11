@@ -23,14 +23,14 @@ namespace TessellaExact.P2
   -bound ≤ z.c2 ∧ z.c2 ≤ bound ∧
   -bound ≤ z.c3 ∧ z.c3 ≤ bound
 
-@[expose] def HalfBound (bound : Int) (half : Half) : Prop :=
+@[expose] def HalfBound (bound : Int) (half : ExactHalf) : Prop :=
   CoordinateBound bound half.a ∧ CoordinateBound bound half.b ∧
     CoordinateBound bound half.c
 
 instance (bound : Int) (z : Zeta10) : Decidable (CoordinateBound bound z) :=
   inferInstanceAs (Decidable (_ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _ ∧ _))
 
-instance (bound : Int) (half : Half) : Decidable (HalfBound bound half) :=
+instance (bound : Int) (half : ExactHalf) : Decidable (HalfBound bound half) :=
   inferInstanceAs (Decidable (_ ∧ _ ∧ _))
 
 theorem coordinateBound_mono {a b : Int} {z : Zeta10}
@@ -44,7 +44,7 @@ theorem lineMap_bound {bound : Int} {a b : Zeta10}
   simp only [CoordinateBound, lineMap] at ha hb ⊢
   omega
 
-theorem children_bound {bound : Int} {half : Half}
+theorem children_bound {bound : Int} {half : ExactHalf}
     (hbound : 0 ≤ bound) (h : HalfBound bound half) :
     ∀ child ∈ children half, HalfBound (7 * bound) child := by
   obtain ⟨ha, hb, hc⟩ := h
@@ -55,7 +55,7 @@ theorem children_bound {bound : Int} {half : Half}
   have hbc := lineMap_bound hb hc
   have hca := lineMap_bound hc ha
   cases hk : half.kind <;>
-    simp [children, hk, HalfBound, ha', hb', hc', hab, hbc, hca]
+    simp [children, Half.children, hk, HalfBound, ha', hb', hc', hab, hbc, hca]
 
 theorem rotatedWheel_bound (k : Nat) (hk : k ≤ 9) :
     ∀ half ∈ rotatedWheel k 1, HalfBound 1 half := by
@@ -66,10 +66,10 @@ theorem generateHalvesRotated_bound (k depth : Nat) (hk : k ≤ 9) :
       HalfBound ((7 : Int) ^ depth) half := by
   induction depth with
   | zero =>
-      simpa [generateHalvesRotated] using rotatedWheel_bound k hk
+      simpa [generateHalvesRotated, Half.iterateSubdivide] using rotatedWheel_bound k hk
   | succ depth ih =>
       intro half hhalf
-      simp only [generateHalvesRotated, subdivide, List.mem_flatMap] at hhalf
+      simp only [generateHalvesRotated, Half.iterateSubdivide, List.mem_flatMap] at hhalf
       obtain ⟨parent, hparent, hchild⟩ := hhalf
       have h := children_bound (by positivity) (ih parent hparent) half hchild
       simpa [pow_succ, mul_comm] using h

@@ -30,54 +30,20 @@ instance : Hashable Zeta10 where
   hash x := mixHash (mixHash (hash x.c0) (hash x.c1))
     (mixHash (hash x.c2) (hash x.c3))
 
-instance : EquivBEq Zeta10 where
-  symm {a b} h := by
-    change (a.c0 == b.c0 && a.c1 == b.c1 &&
-      a.c2 == b.c2 && a.c3 == b.c3) = true at h
-    change (b.c0 == a.c0 && b.c1 == a.c1 &&
-      b.c2 == a.c2 && b.c3 == a.c3) = true
-    simp only [Bool.and_eq_true, beq_iff_eq] at h ⊢
-    rcases h with ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩
-    exact ⟨⟨⟨h0.symm, h1.symm⟩, h2.symm⟩, h3.symm⟩
-  trans {a b c} hab hbc := by
-    change (a.c0 == b.c0 && a.c1 == b.c1 &&
-      a.c2 == b.c2 && a.c3 == b.c3) = true at hab
-    change (b.c0 == c.c0 && b.c1 == c.c1 &&
-      b.c2 == c.c2 && b.c3 == c.c3) = true at hbc
-    change (a.c0 == c.c0 && a.c1 == c.c1 &&
-      a.c2 == c.c2 && a.c3 == c.c3) = true
-    simp only [Bool.and_eq_true, beq_iff_eq] at hab hbc ⊢
-    rcases hab with ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩
-    rcases hbc with ⟨⟨⟨k0, k1⟩, k2⟩, k3⟩
-    exact ⟨⟨⟨h0.trans k0, h1.trans k1⟩, h2.trans k2⟩, h3.trans k3⟩
-  rfl {a} := by
-    change (a.c0 == a.c0 && a.c1 == a.c1 &&
-      a.c2 == a.c2 && a.c3 == a.c3) = true
-    simp
+theorem beq_iff_eq (a b : Zeta10) : (a == b) = true ↔ a = b := by
+  change (a.c0 == b.c0 && a.c1 == b.c1 &&
+    a.c2 == b.c2 && a.c3 == b.c3) = true ↔ a = b
+  cases a; cases b
+  simp only [Bool.and_eq_true, _root_.beq_iff_eq, Zeta10.mk.injEq]
+  exact ⟨fun ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩ => ⟨h0, h1, h2, h3⟩,
+    fun ⟨h0, h1, h2, h3⟩ => ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩⟩
 
 instance : LawfulBEq Zeta10 where
-  rfl {a} := by
-    change (a.c0 == a.c0 && a.c1 == a.c1 &&
-      a.c2 == a.c2 && a.c3 == a.c3) = true
-    simp
-  eq_of_beq {a b} h := by
-    change (a.c0 == b.c0 && a.c1 == b.c1 &&
-      a.c2 == b.c2 && a.c3 == b.c3) = true at h
-    simp only [Bool.and_eq_true, beq_iff_eq] at h
-    rcases h with ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩
-    cases a
-    cases b
-    simp_all
+  rfl {a} := (beq_iff_eq a a).mpr rfl
+  eq_of_beq {a b} h := (beq_iff_eq a b).mp h
 
 instance : LawfulHashable Zeta10 where
-  hash_eq a b h := by
-    change (a.c0 == b.c0 && a.c1 == b.c1 &&
-      a.c2 == b.c2 && a.c3 == b.c3) = true at h
-    simp only [Bool.and_eq_true, beq_iff_eq] at h
-    rcases h with ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩
-    cases a
-    cases b
-    simp_all
+  hash_eq _ _ h := by rw [eq_of_beq h]
 
 namespace Zeta10
 

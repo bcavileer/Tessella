@@ -64,7 +64,7 @@ def rhombitrihexagonalFloats
   return result
 
 /-- Merge exact P2 halves and write them into the host `FloatArray` format. -/
-@[expose] def renderP2Halves (scale : Float) (halves : List P2.Half) : FloatArray := Id.run do
+@[expose] def renderP2Halves (scale : Float) (halves : List P2.ExactHalf) : FloatArray := Id.run do
   let mut result := FloatArray.emptyWithCapacity 0
   for tile in P2.mergeHalves halves do
     result := result.push (floatOfNat tile.kind.toNat)
