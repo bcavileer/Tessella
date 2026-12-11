@@ -29,6 +29,7 @@
     "test:gpu-parity": "node e2e/gpu-parity.mjs",
     "pretest:worker": "npm run ensure:lean",
     "test:worker": "node e2e/wallpaper-api.mjs",
+    "bench:generators": "node scripts/bench-generators.mjs",
     "preinspect": "npm run ensure:lean",
     "inspect": "node scripts/inspect-tiling.mjs"
   },

@@ -479,9 +479,36 @@ theorem partnerCandidatesFast_perm_spec
   | [j] => some j
   | _ => none
 
+/-- `partnerIndexFast` over an `Array`: array indexing is constant time, while
+indexing a `List` walks it, which made the merge quadratic. -/
+@[expose] def partnerIndexFastArr
+    (values : Array Half) (buckets : Std.HashMap SeamKey (List Nat))
+    (index : Nat) : Option Nat :=
+  match (seamIndices buckets values[index]!).filter (fun other => other != index) with
+  | [j] => some j
+  | _ => none
+
+theorem partnerIndexFastArr_eq (halves : List Half)
+    (buckets : Std.HashMap SeamKey (List Nat)) (index : Nat) :
+    partnerIndexFastArr halves.toArray buckets index =
+      partnerIndexFast halves buckets index := by
+  simp [partnerIndexFastArr, partnerIndexFast, partnerCandidatesFast]
+
 @[expose] def mergeHalves (halves : List Half) : Array Tile :=
+  let values := halves.toArray
   let buckets := seamBuckets halves
-  mergeHalvesBy halves (partnerIndexFast halves buckets)
+  mergeHalvesBy halves (partnerIndexFastArr values buckets)
+
+/-- The array-indexed merge equals the list-indexed form used by the proofs. -/
+theorem mergeHalves_eq_list (halves : List Half) :
+    mergeHalves halves =
+      mergeHalvesBy halves (partnerIndexFast halves (seamBuckets halves)) := by
+  have h : partnerIndexFastArr halves.toArray (seamBuckets halves) =
+      partnerIndexFast halves (seamBuckets halves) := by
+    funext index
+    exact partnerIndexFastArr_eq halves _ index
+  show mergeHalvesBy halves (partnerIndexFastArr halves.toArray (seamBuckets halves)) = _
+  rw [h]
 
 def uniquePartner (indices : List Nat) : Option Nat :=
   match indices with
@@ -536,7 +563,8 @@ theorem partnerIndexFast_eq_spec (halves : List Half) (index : Nat) :
 
 theorem mergeHalves_fast_eq_spec (halves : List Half) :
     mergeHalves halves = mergeHalvesSpec halves := by
-  simp [mergeHalves, mergeHalvesSpec]
+  rw [mergeHalves_eq_list]
+  simp [mergeHalvesSpec]
   congr 1
   funext index
   exact partnerIndexFast_eq_spec halves index

@@ -14,3 +14,7 @@ lean_lib TessellaComplex
 
 @[default_target]
 lean_lib TessellaExact
+
+/-- Native (non-interpreted) generator benchmark; see `TessellaBench/Native.lean`. -/
+lean_exe bench_native where
+  root := `TessellaBench.Native

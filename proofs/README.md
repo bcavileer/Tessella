@@ -197,25 +197,47 @@ and the 3.4.6.4 export within `10⁻⁹` (observed about `3 × 10⁻¹⁴`).
 
 ### Measurements
 
-Local development-container measurements, not hardware claims. Pruned P2 with
-a fixed `[-320, 320]²` padded box, edge 40 and radius `40 · φ^depth`, the same
-pruning in both implementations. Retained counts matched at every depth. The
-per-half column includes whole-call overhead (about 0.009 ms for an empty VIR
-call, 0.00024 ms for TypeScript).
+`node scripts/bench-generators.mjs` times the same requests three ways: the
+TypeScript generators, the exact Lean generators compiled natively
+(`cd proofs && lake build bench_native`), and the Lean VIR interpreter. Medians
+from the development container (Node 26), not hardware claims. TypeScript time
+is generate plus flatten to a `Float64Array`; native Lean and VIR time is
+subdivide, merge and float conversion, without the final viewport filter.
+Tile size 40, detail 4; viewport sizes are in pixels.
 
-| depth | retained halves | VIR | VIR µs/half | TypeScript | TS µs/half |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 0 | 10 | 0.587 ms | 59 | 0.021 ms | 2.1 |
-| 1 | 30 | 1.771 ms | 59 | 0.048 ms | 1.6 |
-| 2 | 80 | 5.146 ms | 64 | 0.091 ms | 1.1 |
-| 3 | 210 | 15.591 ms | 74 | 0.337 ms | 1.6 |
-| 4 | 550 | 53.939 ms | 98 | 0.539 ms | 1.0 |
-| 5 | 1072 | 152.292 ms | 142 | 0.753 ms | 0.7 |
-| 6 | 1094 | 153.630 ms | 140 | 0.612 ms | 0.6 |
-| 7 | 1090 | 153.605 ms | 141 | 0.612 ms | 0.6 |
+| P2 viewport | retained halves (TS / Lean) | TypeScript | native Lean | Lean VIR |
+| --- | ---: | ---: | ---: | ---: |
+| 400 × 300 | 974 / 974 | 0.65 ms | 2.0 ms | 65 ms |
+| 800 × 600 | 2,270 / 2,270 | 1.1 ms | 4.1 ms | 138 ms |
+| 1600 × 1200 | 6,806 / 13,392 | 2.8 ms | 24.7 ms | not run |
+| 2400 × 1800 | 13,886 / 27,032 | 5.5 ms | 50.1 ms | not run |
+| 3200 × 2400 | 22,946 / 45,520 | 10.1 ms | 84.2 ms | not run |
 
-These numbers are after replacing a cubic merge with hash buckets, array
-indexing, a fixed four-coefficient linear map for interpolation, hoisted
-trigonometric constants and per-level pruning. VIR interprets Lean's IR, so the
-remaining gap is largely inherent to the interpreter; the current generator is
-also allocation-heavy. No interactive promotion is implied.
+| 3.4.6.4 viewport | TypeScript | native Lean | Lean VIR |
+| --- | ---: | ---: | ---: |
+| 800 × 600 | 0.49 ms | 2.1 ms | 47 ms |
+| 1920 × 1080 | 1.5 ms | 7.3 ms | 164 ms |
+| 3840 × 2160 | 7.5 ms | 26.1 ms | 524 ms |
+
+What the numbers show:
+
+- **Interpretation is the dominant cost.** Lean VIR is about 20 to 35 times
+  slower than the same Lean compiled natively, so compiling is the right
+  direction. The VIR export rejects depth above 7, so the larger P2 cases are
+  not run.
+- **Compiled idiomatic Lean is about 3 to 5 times slower than TypeScript** per
+  unit of work. Where the retained halves match (rotation 0) the ratio is
+  3 to 4. Cases with rotation retain about twice as many halves because the
+  adapter prunes against the bounding box of the rotated box; normalised per
+  half the ratio is about 4.
+- **Native P2 time is split roughly evenly** between subdivision with pruning
+  (about 50%), merging (about 25%) and float conversion (about 25%).
+- **The merge was quadratic.** Indexing a `List` inside the merge cost 1.4 s at
+  45,000 halves; indexing an `Array` brought it to 20 ms. `mergeHalves_eq_list`
+  proves the array form equals the list form, so the existing theorems carry
+  over.
+
+These numbers are before any speed work on the generators themselves: output is
+an `Array Float` (one heap object per coordinate), every child allocates
+`Half` and `Zeta10` objects, and pruning converts six exact coordinates to
+floats per half. No interactive promotion is implied.

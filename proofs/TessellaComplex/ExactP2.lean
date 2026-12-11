@@ -584,7 +584,7 @@ theorem generateTiles_pairs_closed_disk_half
     have htile := TessellaExact.P2.mergeHalvesBy_contains_pair exact
       (TessellaExact.P2.partnerIndexFast exact (TessellaExact.P2.seamBuckets exact))
       index partnerIndex hindex hpartnerExact hfast horder
-    simpa [TessellaExact.P2.generateTiles, TessellaExact.P2.mergeHalves, exact] using htile
+    simpa [TessellaExact.P2.generateTiles, TessellaExact.P2.mergeHalves_eq_list, exact] using htile
   · have hreverse : partnerIndex < index := by omega
     have hpairReverse : TessellaExact.P2.partnerCandidates exact partnerIndex =
         [index] := by
@@ -650,6 +650,6 @@ theorem generateTiles_pairs_closed_disk_half
     have htile := TessellaExact.P2.mergeHalvesBy_contains_pair exact
       (TessellaExact.P2.partnerIndexFast exact (TessellaExact.P2.seamBuckets exact))
       partnerIndex index hpartnerExact hindex hfastReverse hreverse
-    simpa [TessellaExact.P2.generateTiles, TessellaExact.P2.mergeHalves, exact] using htile
+    simpa [TessellaExact.P2.generateTiles, TessellaExact.P2.mergeHalves_eq_list, exact] using htile
 
 end TessellaComplex.ExactP2
