@@ -21,9 +21,33 @@ boundaries at screen-constant width. Canvas, GPU, SVG, permalink and applicable
 Worker paths need consistent geometry, transforms and appearance. P1 polygons
 can be concave.
 
-[Inspection](API.md#inspection) and geometry tests check bounded samples. The isolated
-[Lean project](../proofs/README.md) models exact geometry separately from the
-floating-point application.
+## Exact generators and backend boundary
+
+The [Lean project](../proofs/README.md) contains proofs and executable exact
+generators. Its P2 generator uses integer coefficients in `ℤ[ζ₁₀]`; the
+3.4.6.4 generator uses exact arithmetic before conversion to floating-point
+output. The proofs concern the stated mathematical models and generators, not
+the entire TypeScript rendering path or floating-point equivalence. In
+particular, the Float-box-pruned exact P2 generator does not have the unpruned
+generator's pairing theorem.
+
+The [native entry points](../proofs/TessellaNative/Entry.lean) export these two
+generators through a [C bridge](../native/bridge.c). The
+[WebAssembly build](../scripts/build-lean-wasm.mjs) compiles Lean-generated C,
+the required runtime and the bridge into `lean-native/tessella-core.wasm`.
+The [loader](../client/src/lib/lean-native.ts) initializes the runtime and
+copies each result out of WebAssembly memory.
+
+The [backend contract](../client/src/lib/tilings/generator-boundary.ts) describes
+P2 and 3.4.6.4 requests and flat `Float64` tile records. The
+[TypeScript and compiled-Lean adapters](../client/src/lib/tilings/generator-backends.ts)
+implement it. The boundary helper supports an explicit fallback when a preferred
+backend is unavailable or fails. The interactive registry still generates
+geometry with TypeScript; the compiled-Lean backend is available for experiments
+and conformance tests, not automatically selected by the renderer.
+
+[Inspection](API.md#inspection) and geometry tests check bounded samples;
+backend conformance tests compare the implementations.
 
 See [development](DEVELOPMENT.md) for setup and testing and
 [performance](PERFORMANCE.md) for measurement guidance.
