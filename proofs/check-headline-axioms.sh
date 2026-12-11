@@ -56,3 +56,6 @@ check_axioms \
 check_axioms \
   TessellaNative.penroseP2Floats_eq_empty_of_limit \
   TessellaNativeProofs.NativeP2
+check_axioms \
+  TessellaExact.rhombitrihexagonal_infinite_lattice_edge_partners \
+  TessellaExact.Rhombitrihexagonal

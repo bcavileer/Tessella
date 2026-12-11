@@ -1,4 +1,5 @@
 import TessellaComplex.Plane
+import TessellaComplex.QuadraticInt
 import TessellaComplex.P2
 import TessellaComplex.P2Bridge
 import TessellaComplex.Zeta10

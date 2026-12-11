@@ -1,3 +1,5 @@
+import TessellaExact.QuadraticInt
+import TessellaExact.PeriodicLattice
 import TessellaExact.Rhombitrihexagonal
 import TessellaExact.Zeta10
 import TessellaExact.P2
