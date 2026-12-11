@@ -7,6 +7,7 @@ import { Point, Tile } from '@/types/tiling';
 import { bbox, boundsIntersect } from '../geometry';
 import {
   decodeGeneratorBuffer,
+  AmmannBeenkerGeneratorRequest,
   GeneratorBackend,
   GeneratorRequest,
   generateWithBackend,
@@ -220,6 +221,50 @@ it.skipIf(!nativeBuilt).each(periodicRequests)(
   },
 );
 
+it.skipIf(!nativeBuilt)('matches Ammann-Beenker tiles, edges and coverage across translated viewports', async () => {
+  for (const bounds of [
+    { minX: -120, minY: -90, maxX: 120, maxY: 90 },
+    { minX: 28.125, minY: -184.125, maxX: 130.125, maxY: -67.125 },
+    { minX: -100063.125, minY: 100019.125, maxX: -99943.125, maxY: 100107.125 },
+  ]) {
+    const request: AmmannBeenkerGeneratorRequest = { tiling: 'ammann-beenker', bounds, tileSize: 30 };
+    const expected = decodeGeneratorBuffer(await typescriptGeneratorBackend.generate(request), request);
+    const actual = decodeGeneratorBuffer(await nativeGeneratorBackend.generate(request), request);
+    compareMultiset(actual, expected, 1e-8);
+    const core = {
+      minX: bounds.minX + (bounds.maxX - bounds.minX) * 0.25,
+      minY: bounds.minY + (bounds.maxY - bounds.minY) * 0.25,
+      maxX: bounds.maxX - (bounds.maxX - bounds.minX) * 0.25,
+      maxY: bounds.maxY - (bounds.maxY - bounds.minY) * 0.25,
+    };
+    expect(checkEdgeToEdge(actual, core, 1e-7).mismatched).toEqual([]);
+    const coverage = checkCoverage(actual, core, 128, 1e-7);
+    expect(coverage.gaps).toEqual([]);
+    expect(coverage.overlaps).toEqual([]);
+  }
+});
+
+it.skipIf(!nativeBuilt)('uses the separate Ammann-Beenker detail bounds across sizing transitions', async () => {
+  for (const halfSpan of [1500, 1700, 2100]) {
+    const request: AmmannBeenkerGeneratorRequest = {
+      tiling: 'ammann-beenker',
+      bounds: { minX: -100, minY: -80, maxX: 100, maxY: 80 },
+      detailBounds: { minX: -halfSpan, minY: -halfSpan, maxX: halfSpan, maxY: halfSpan },
+      tileSize: 10,
+    };
+    const expected = decodeGeneratorBuffer(await typescriptGeneratorBackend.generate(request), request);
+    const actual = decodeGeneratorBuffer(await nativeGeneratorBackend.generate(request), request);
+    compareMultiset(actual, expected, 1e-8);
+  }
+});
+
+it.skipIf(!nativeBuilt)('accepts a full adaptive-detail Ammann-Beenker viewport', async () => {
+  const core = await initializeNativeCore();
+  const result = core.ammannBeenker(-5000, -5000, 5000, 5000, 5000 / 160);
+  expect(result.length).toBeGreaterThan(100_000);
+  expect(core.memoryBytes()).toBeLessThan(128 * 1024 * 1024);
+});
+
 it.skipIf(!nativeBuilt)('matches every truncated-square slider step', async () => {
   const core = { minX: -45, minY: -30, maxX: 45, maxY: 30 };
   for (let step = 0; step <= 20; step++) {
@@ -292,6 +337,7 @@ it.skipIf(!nativeBuilt)('keeps the native core\'s memory flat across repeated ca
     () => core.rhombitrihexagonal(-960, -540, 960, 540, 30),
     ...Array.from({ length: 10 }, (_, tiling) =>
       () => core.periodic(tiling, 0, 1, -320, -240, 320, 240, 30)),
+    () => core.ammannBeenker(-320, -240, 320, 240, 30),
     () => core.penroseP2(1000, 0, 7, -0.3, -0.3, 0.3, 0.3),
     () => core.penroseP3(1000, 0, 7, -0.3, -0.3, 0.3, 0.3),
   ];
@@ -300,6 +346,20 @@ it.skipIf(!nativeBuilt)('keeps the native core\'s memory flat across repeated ca
     const settled = core.memoryBytes();
     for (let i = 0; i < 40; i++) call();
     expect(core.memoryBytes() - settled).toBeLessThanOrEqual(1 << 20);
+  }
+});
+
+it.skipIf(!nativeBuilt)('refuses invalid, excessive and near-degenerate Ammann-Beenker requests', async () => {
+  const core = await initializeNativeCore();
+  for (const args of [
+    [NaN, -1, 1, 1, 30],
+    [1, 1, -1, -1, 30],
+    [-1, -1, 1, 1, 0],
+    [1e30, 0, 1e30, 1, 30],
+    [-1e6, -1e6, 1e6, 1e6, 1],
+    [40_058_590, -10, 40_058_610, 10, 1],
+  ] as const) {
+    expect(() => core.ammannBeenker(...args)).toThrow(/invalid, ambiguous or exceeds resource limits/);
   }
 });
 

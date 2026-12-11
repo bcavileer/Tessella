@@ -96,6 +96,9 @@ check_axioms \
   TessellaExact.PeriodicGenerator.native_window_count_le \
   TessellaNativeProofs.NativePeriodic
 check_axioms \
+  TessellaExact.AmmannBeenker.native_renders_generated_tiles \
+  TessellaNativeProofs.NativeAmmannBeenker
+check_axioms \
   TessellaExact.PeriodicSpec.safeWindowIndex_sound \
   TessellaExact.PeriodicLattice
 check_axioms \

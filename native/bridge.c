@@ -3,8 +3,9 @@
  * the exact Lean generators in proofs/TessellaNative/Entry.lean.
  *
  * The host calls tessella_init once, then a generator function. Each generator
- * returns the number of doubles written (or -1 if initialisation failed) and
- * keeps the output alive until the next generator call or tessella_release.
+ * returns the number of doubles written, -1 if initialisation failed, or -2
+ * for a rejected periodic or Ammann–Beenker request, and keeps the output
+ * alive until the next generator call or tessella_release.
  * tessella_result gives a pointer to the doubles, laid out as
  * [kind, vertexCount, x0, y0, ..., xN, yN] per tile. Under WebAssembly the
  * pointer is an offset into linear memory; copy or view it before calling
@@ -25,6 +26,7 @@ void lean_initialize_runtime_module(void);
 lean_object *tessella_rhombitrihexagonal(double, double, double, double, double);
 lean_object *tessella_periodic(uint32_t, uint32_t, double, double, double,
                                double, double, double);
+lean_object *tessella_ammann_beenker(double, double, double, double, double);
 lean_object *tessella_penrose_p2(double, uint32_t, uint32_t, double, double,
                                  double, double);
 lean_object *tessella_penrose_p3(double, uint32_t, uint32_t, double, double,
@@ -74,6 +76,23 @@ static int parse_u32_in_range(double value, uint32_t max_value, uint32_t *out) {
   if ((double)parsed != value) return 0;
   *out = parsed;
   return 1;
+}
+
+/* -2 means an invalid, ambiguous or resource-limited multigrid request. */
+TESSELLA_EXPORT(tessella_run_ammann_beenker)
+int32_t tessella_run_ammann_beenker(double min_x, double min_y, double max_x,
+                                     double max_y, double tile_size) {
+  if (tessella_init() != 0) return -1;
+  lean_object *result = tessella_ammann_beenker(min_x, min_y, max_x, max_y,
+                                                 tile_size);
+  if (lean_is_scalar(result)) {
+    tessella_release();
+    return -2;
+  }
+  lean_object *array = lean_ctor_get(result, 0);
+  lean_inc_ref(array);
+  lean_dec_ref(result);
+  return tessella_keep(array);
 }
 
 /* -2 means an invalid or resource-limited periodic request. */

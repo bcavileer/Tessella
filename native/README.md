@@ -6,7 +6,7 @@ runtime, the generated C and the bridge) and natively for testing.
 
 | File | Role |
 | --- | --- |
-| `../proofs/TessellaNative/Entry.lean` | `@[export]` entry points that return a `FloatArray` in the generator boundary format. Depends only on `TessellaExact` (`Init` and `Std`, no Mathlib). |
+| `../proofs/TessellaNative/Entry.lean` | `@[export]` entry points that return flat tile buffers in the generator boundary format. Depends only on `TessellaExact` (`Init` and `Std`, no Mathlib). |
 | `bridge.c` | Initialises the Lean runtime once, calls an entry point, keeps the result alive and hands the host a pointer and a length. |
 | `smoke.c` | Native test driver for the bridge. |
 
@@ -29,10 +29,18 @@ variant `0`. `param` is the truncation level for truncated square and must be
 finite for all tilings. The result includes padded cells; the adapter filters
 them against the requested bounds.
 
+`tessella_run_ammann_beenker` selects grid intersections with Float arithmetic
+and constructs each tile in `ℤ[ζ₈]` before converting to doubles. Kind `0` is
+a square and `1` a rhombus. The caller supplies the effective adaptive tile
+size; the adapter preserves separate generation and detail bounds and removes
+tiles outside the generation bounds. The near-integer ambiguity check is
+conservative but not a certified floating-point error bound.
+
 | C function (bridge) | Returns |
 | --- | --- |
 | `int tessella_init(void)` | `0` on success; called by the others on first use |
 | `int32_t tessella_run_periodic(id, variant, param, minX, minY, maxX, maxY, tileSize)` | number of doubles, `-1` for initialisation failure, or `-2` for invalid input, unsafe coordinates or more than 50,000 lattice cells |
+| `int32_t tessella_run_ammann_beenker(minX, minY, maxX, maxY, tileSize)` | number of doubles, `-1` for initialisation failure, or `-2` for invalid/unsafe input, ambiguous grid selection, more than 500,000 candidate intersections or more than 150,000 retained tiles |
 | `int32_t tessella_run_rhombitrihexagonal(minX, minY, maxX, maxY, tileSize)` | number of doubles, or `-1` if initialisation failed; empty for non-finite input, an inverted box, a non-positive tile size or more than 250,000 lattice cells |
 | `int32_t tessella_run_penrose_p2(scale, rotationSteps, depth, minX, minY, maxX, maxY)` | number of doubles, or `-1`; empty for non-finite input, an inverted box, a non-positive scale, a rotation that is not a whole number from 0 to 9, depth above 16 or a level retaining more than 1,000,000 halves |
 | `int32_t tessella_run_penrose_p3(scale, rotationSteps, depth, minX, minY, maxX, maxY)` | same bounds and refusal contract as P2 |
@@ -47,7 +55,7 @@ before anything that can grow the memory.
 - `npm run native:smoke` compiles the generated C and `bridge.c` with Lean's own
   toolchain into a native program, runs it, and compares float count, tile
   count and a coordinate checksum with `bench_native` on identical inputs. It
-  also checks every periodic variant and representative refusal cases.
+  also checks every periodic variant, Ammann–Beenker, and representative refusal cases.
 - `npm run native:audit` lists the symbols the generated C needs from outside
   itself: which Lean runtime objects, `Init` and `Std` modules a WebAssembly
   build must compile, which runtime symbols need shims there, and what is left

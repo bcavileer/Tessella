@@ -2,6 +2,7 @@ import { initializeNativeCore } from '../lean-native';
 import { generatePenrose, planPenroseSubdivision } from './penrose';
 import { getTiling } from './index';
 import { bbox, boundsIntersect } from './geometry';
+import { adaptiveTileSize, AMMANN_MAX_LINES } from './detail';
 import {
   decodeGeneratorBuffer,
   encodeGeneratorTiles,
@@ -54,7 +55,11 @@ export const typescriptGeneratorBackend: GeneratorBackend = {
           request.tileSize,
           { penroseType: 'P3', iterations: request.detail },
         )
-        : (await getTiling(request.tiling).generate(request.bounds, request.tileSize, request.params ?? {}))
+        : (await getTiling(request.tiling).generate(
+          request.bounds, request.tileSize,
+          request.tiling === 'ammann-beenker' ? {} : request.params ?? {},
+          request.tiling === 'ammann-beenker' ? request.detailBounds : undefined,
+        ))
           .filter((tile) => boundsIntersect(bbox(tile.vertices), request.bounds));
     return encodeGeneratorTiles(request, tiles);
   },
@@ -124,6 +129,20 @@ export const nativeGeneratorBackend: GeneratorBackend = {
           call.scale, call.rotationSteps, call.depth, call.minX, call.minY, call.maxX, call.maxY,
         );
       return finishPenrose(request, raw);
+    }
+    if (request.tiling === 'ammann-beenker') {
+      const bounds = request.detailBounds ?? request.bounds;
+      if (![bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, request.tileSize].every(Number.isFinite) ||
+          request.tileSize <= 0 || bounds.maxX < bounds.minX || bounds.maxY < bounds.minY) {
+        throw new Error('The Ammann-Beenker detail bounds or tile size are invalid.');
+      }
+      const span = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) / 2;
+      const size = adaptiveTileSize(request.tileSize, span / AMMANN_MAX_LINES);
+      const raw = core.ammannBeenker(
+        request.bounds.minX, request.bounds.minY, request.bounds.maxX, request.bounds.maxY, size,
+      );
+      return encodeGeneratorTiles(request, decodeGeneratorBuffer(raw, request)
+        .filter((tile) => boundsIntersect(bbox(tile.vertices), request.bounds)));
     }
     const values = core.periodic(
       periodicIds[request.tiling], periodicVariant(request), request.params?.truncationLevel ?? 1,
