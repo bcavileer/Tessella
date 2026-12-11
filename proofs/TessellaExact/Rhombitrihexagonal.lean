@@ -1,10 +1,79 @@
 module
 
 public import TessellaExact.Q3
+public import TessellaExact.PeriodicLattice
 
 public section
 
 namespace TessellaExact
+
+/-- Exact `3.4.6.4` rhombitrihexagonal periodic specification over doubled
+`ℤ[√3]` coordinates (edge length 2 in `ℤ[√3]`, i.e. 1 after dividing by 2). -/
+@[expose] def rhombiHexVertices : Array (PointQ 3) := #[
+  ⟨⟨2, 0⟩, ⟨0, 0⟩⟩,
+  ⟨⟨1, 0⟩, ⟨0, 1⟩⟩,
+  ⟨⟨-1, 0⟩, ⟨0, 1⟩⟩,
+  ⟨⟨-2, 0⟩, ⟨0, 0⟩⟩,
+  ⟨⟨-1, 0⟩, ⟨0, -1⟩⟩,
+  ⟨⟨1, 0⟩, ⟨0, -1⟩⟩
+]
+
+@[expose] def rhombiSquareOn (a b : PointQ 3) : PeriodicTile 3 :=
+  let offset := PointQ.rotateClockwise (b - a)
+  { sides := 4, vertices := #[b, a, a + offset, b + offset] }
+
+@[expose] def rhombiTriangleAt (vertexIndex : Nat) : PeriodicTile 3 :=
+  let current := rhombiHexVertices.getD vertexIndex PointQ.zero
+  let previous := rhombiHexVertices.getD ((vertexIndex + 5) % 6) PointQ.zero
+  let next := rhombiHexVertices.getD ((vertexIndex + 1) % 6) PointQ.zero
+  let previousOffset := PointQ.rotateClockwise (current - previous)
+  let nextOffset := PointQ.rotateClockwise (next - current)
+  { sides := 3,
+    vertices := #[current, current + previousOffset, current + nextOffset] }
+
+@[expose] def rhombitrihexagonalSpec : PeriodicSpec 3 where
+  latticeU := ⟨⟨3, 1⟩, ⟨1, 1⟩⟩
+  latticeV := ⟨⟨-3, -1⟩, ⟨1, 1⟩⟩
+  cellTiles := #[
+    { sides := 6, vertices := rhombiHexVertices },
+    rhombiSquareOn (rhombiHexVertices.getD 0 PointQ.zero) (rhombiHexVertices.getD 1 PointQ.zero),
+    rhombiSquareOn (rhombiHexVertices.getD 2 PointQ.zero) (rhombiHexVertices.getD 3 PointQ.zero),
+    rhombiSquareOn (rhombiHexVertices.getD 4 PointQ.zero) (rhombiHexVertices.getD 5 PointQ.zero),
+    rhombiTriangleAt 0,
+    rhombiTriangleAt 1
+  ]
+  edgeLengthSq := ⟨4, 0⟩
+  expectedInteriorDot
+    | 3 => some ⟨2, 0⟩
+    | 4 => some ⟨0, 0⟩
+    | 6 => some ⟨-2, 0⟩
+    | _ => none
+
+theorem rhombitrihexagonal_cell_regular :
+    rhombitrihexagonalSpec.cellTiles.toList.all rhombitrihexagonalSpec.tileIsRegular = true := by
+  rfl
+
+theorem rhombitrihexagonal_all_base_edges_match :
+    rhombitrihexagonalSpec.allBaseEdgesMatchDistinct = true := by
+  rfl
+
+/-- Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the infinite
+3.4.6.4 rhombitrihexagonal tiling has a distinct reversed-edge partner. -/
+theorem rhombitrihexagonal_infinite_lattice_edge_partners
+    (i j : Int) (t : Nat) (ht : t < rhombitrihexagonalSpec.cellTiles.size)
+    (e : Nat) (he : e < rhombitrihexagonalSpec.cellTiles[t]!.vertices.size) :
+    ∃ (i' j' : Int) (t' e' : Nat),
+      t' < rhombitrihexagonalSpec.cellTiles.size ∧
+      e' < rhombitrihexagonalSpec.cellTiles[t']!.vertices.size ∧
+      (i' ≠ i ∨ j' ≠ j ∨ t' ≠ t) ∧
+      (rhombitrihexagonalSpec.tileAt i' j' t').vertices[e']! =
+        (rhombitrihexagonalSpec.tileAt i j t).vertices[
+          (e + 1) % rhombitrihexagonalSpec.cellTiles[t]!.vertices.size]! ∧
+      (rhombitrihexagonalSpec.tileAt i' j' t').vertices[
+          (e' + 1) % rhombitrihexagonalSpec.cellTiles[t']!.vertices.size]! =
+        (rhombitrihexagonalSpec.tileAt i j t).vertices[e]! :=
+  rhombitrihexagonalSpec.infinite_lattice_edge_partners
+    rhombitrihexagonal_all_base_edges_match i j t ht e he
 
 structure Point2 where
   x : Q3
