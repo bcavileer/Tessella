@@ -4,7 +4,7 @@ open Lake DSL
 package tessellaProofs
 
 require mathlib from git
-  "https://github.com/leanprover-community/mathlib4" @ "v4.36.0"
+  "https://github.com/leanprover-community/mathlib4" @ "v4.37.0-rc2"
 
 @[default_target]
 lean_lib TessellaProofs

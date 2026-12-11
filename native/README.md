@@ -1,8 +1,8 @@
 # Native core
 
 The exact Lean generators, exported to a C host with one small bridge. The same
-core is meant to run in a browser through WebAssembly (an owned build, and as a
-Lean VIR native extern) and natively for testing.
+core runs in a browser through WebAssembly (`npm run build:wasm` compiles Lean's
+runtime, the generated C and the bridge) and natively for testing.
 
 | File | Role |
 | --- | --- |

@@ -1,11 +1,9 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { inspectTiling } from '../inspection';
 import { TILING_REGISTRY } from '../index';
-import { useLeanNodeHost } from '@/lib/lean-geometry-node';
 
 const BOUNDS = { minX: -200, minY: -160, maxX: 200, maxY: 160 };
 
-beforeAll(useLeanNodeHost);
 
 describe('tiling inspection', () => {
   it('reports deterministic geometry and sampled checks for a square patch', async () => {

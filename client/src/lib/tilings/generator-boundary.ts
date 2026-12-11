@@ -1,7 +1,7 @@
 import { Point, Tile } from '@/types/tiling';
 import { Bounds, makeTile } from './geometry';
 
-export type GeneratorBackendId = 'typescript' | 'lean-vir' | 'native';
+export type GeneratorBackendId = 'typescript' | 'native';
 
 export interface P2GeneratorRequest {
   tiling: 'penrose-p2';

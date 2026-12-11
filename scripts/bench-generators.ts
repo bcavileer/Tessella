@@ -13,15 +13,14 @@ import {
 } from '../client/src/lib/tilings/penrose';
 import { generateRhombitrihexagonal } from '../client/src/lib/tilings/rhombitrihexagonal';
 import { encodeGeneratorTiles } from '../client/src/lib/tilings/generator-boundary';
-import { initializeLeanGeometry } from '../client/src/lib/lean-geometry';
-import { useLeanNodeHost } from '../client/src/lib/lean-geometry-node';
+import { initializeNativeCore, NativeCore } from '../client/src/lib/lean-native';
+import { useNativeNodeHost } from '../client/src/lib/lean-native-node';
 
 const root = process.env.TESSELLA_ROOT ?? process.cwd();
 const exe = path.join(root, 'proofs', '.lake', 'build', 'bin', 'bench_native');
 const iterationsArg = process.argv.indexOf('--iterations');
 const ITERATIONS = iterationsArg > 0 ? Number(process.argv[iterationsArg + 1]) : 30;
 const TS_WARMUPS = 5;
-const VIR_ITERATIONS = Math.min(ITERATIONS, 5);
 
 if (!existsSync(exe)) {
   throw new Error(`Missing ${exe}; run: cd proofs && lake build bench_native`);
@@ -40,8 +39,8 @@ function median(values: number[]): number {
   return sorted[Math.floor(sorted.length / 2)];
 }
 
-function time(run: () => unknown): number {
-  for (let i = 0; i < TS_WARMUPS; i++) run();
+function time(run: () => unknown, warmups = TS_WARMUPS): number {
+  for (let i = 0; i < warmups; i++) run();
   const samples: number[] = [];
   for (let i = 0; i < ITERATIONS; i++) {
     const start = performance.now();
@@ -51,20 +50,23 @@ function time(run: () => unknown): number {
   return median(samples);
 }
 
-// The interpreter is far slower, so it gets fewer samples and one warm-up.
-function timeVir(run: () => unknown): number {
-  run();
-  const samples: number[] = [];
-  for (let i = 0; i < VIR_ITERATIONS; i++) {
-    const start = performance.now();
-    run();
-    samples.push(performance.now() - start);
-  }
-  return median(samples);
+// The WebAssembly build of the same core; absent until `npm run build:wasm`.
+useNativeNodeHost();
+let wasm: NativeCore | undefined;
+let wasmLoadMs = Number.NaN;
+try {
+  const start = performance.now();
+  wasm = await initializeNativeCore();
+  wasmLoadMs = performance.now() - start;
+} catch {
+  console.warn('WebAssembly core not built (npm run build:wasm); skipping that column.');
 }
-
-useLeanNodeHost();
-const vir = await initializeLeanGeometry();
+// V8 compiles WebAssembly in two tiers, so it needs more warm-up than JavaScript.
+function timeWasm(run: () => unknown): number {
+  for (let i = 0; i < 20; i++) run();
+  return time(run, 0);
+}
+let wasmColdMs = Number.NaN;
 
 function rotate(x: number, y: number, angle: number) {
   const c = Math.cos(angle);
@@ -100,7 +102,7 @@ interface Row {
   leanTiles: number;
   tsMs: number;
   leanMs: number;
-  virMs: number;
+  wasmMs: number;
   phases?: Record<string, number>;
 }
 const rows: Row[] = [];
@@ -128,11 +130,15 @@ for (const [width, height] of [
     'p2', String(ITERATIONS), bits(plan.radius), bits(plan.rotation),
     String(plan.steps), bits(box.minX), bits(box.minY), bits(box.maxX), bits(box.maxY),
   ]);
-  // The VIR export rejects depths above 7 (it returns an empty buffer).
-  const virMs = plan.steps > 7 ? Number.NaN : timeVir(() => vir.call(
-    'TessellaWasm.Generator.penroseP2Pruned', plan.radius, plan.rotation, plan.steps,
-    box.minX, box.minY, box.maxX, box.maxY,
-  ));
+  const wasmCall = () => wasm!.penroseP2(
+    plan.radius, plan.rotation, plan.steps, box.minX, box.minY, box.maxX, box.maxY,
+  );
+  if (wasm && Number.isNaN(wasmColdMs)) {
+    const start = performance.now();
+    wasmCall();
+    wasmColdMs = performance.now() - start;
+  }
+  const wasmMs = wasm ? timeWasm(wasmCall) : Number.NaN;
   rows.push({
     name: `p2 ${width}x${height} (steps ${plan.steps})`,
     tsHalves,
@@ -141,7 +147,7 @@ for (const [width, height] of [
     leanTiles: Number(lean.tiles),
     tsMs,
     leanMs: Number(lean.totalMs),
-    virMs,
+    wasmMs,
     phases: {
       subdivide: Number(lean.subdivideMs),
       merge: Number(lean.mergeMs),
@@ -160,37 +166,42 @@ for (const [width, height] of [[800, 600], [1920, 1080], [3840, 2160]] as const)
     'rhombi', String(ITERATIONS), bits(bounds.minX), bits(bounds.minY),
     bits(bounds.maxX), bits(bounds.maxY), bits(30),
   ]);
-  const virMs = timeVir(() => vir.call(
-    'TessellaWasm.Generator.rhombitrihexagonal',
-    bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, 30,
-  ));
+  const wasmMs = wasm
+    ? timeWasm(() => wasm!.rhombitrihexagonal(
+      bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, 30,
+    ))
+    : Number.NaN;
   rows.push({
     name: `3.4.6.4 ${width}x${height}`,
     tiles,
     leanTiles: Number(lean.tiles),
     tsMs,
     leanMs: Number(lean.totalMs),
-    virMs,
+    wasmMs,
   });
 }
 
 const f = (value: number) => value.toFixed(value < 10 ? 3 : 1);
-console.log(`iterations=${ITERATIONS} (VIR ${VIR_ITERATIONS}) warmups(ts)=${TS_WARMUPS} node=${process.version}`);
+const cell = (value: number, width: number) =>
+  (Number.isNaN(value) ? 'n/a' : f(value)).padStart(width);
+const ratio = (value: number, base: number, width: number) =>
+  (Number.isNaN(value) ? '' : `${(value / base).toFixed(1)}x`).padStart(width);
+console.log(`iterations=${ITERATIONS} warmups(ts)=${TS_WARMUPS} node=${process.version}`);
 console.log('Timings are medians. TypeScript = generate + flatten to Float64Array;');
-console.log('native Lean and VIR = subdivide + merge + float conversion (no final viewport filter).\n');
+console.log('native Lean and WebAssembly = subdivide + merge + float conversion');
+console.log('(no final viewport filter); WebAssembly also copies the result out of its memory.');
+console.log(`WebAssembly module: load+init ${Number.isNaN(wasmLoadMs) ? 'n/a' : f(wasmLoadMs)} ms, first generation ${Number.isNaN(wasmColdMs) ? 'n/a' : f(wasmColdMs)} ms.\n`);
 console.log(
   'case'.padEnd(34) + 'halves ts/lean'.padEnd(16) + 'tiles ts/lean'.padEnd(16) +
-  'ts ms'.padStart(9) + 'native ms'.padStart(11) + 'native/ts'.padStart(11) +
-  'vir ms'.padStart(10) + 'vir/native'.padStart(12),
+  'ts ms'.padStart(9) + 'native ms'.padStart(11) + 'wasm ms'.padStart(10) +
+  'wasm/ts'.padStart(9) + 'wasm/native'.padStart(13),
 );
 for (const row of rows) {
   const halves = row.tsHalves === undefined ? '' : `${row.tsHalves}/${row.leanHalves}`;
   console.log(
     row.name.padEnd(34) + halves.padEnd(16) + `${row.tiles}/${row.leanTiles}`.padEnd(16) +
-    f(row.tsMs).padStart(9) + f(row.leanMs).padStart(11) +
-    `${(row.leanMs / row.tsMs).toFixed(1)}x`.padStart(11) +
-    (Number.isNaN(row.virMs) ? 'n/a' : f(row.virMs)).padStart(10) +
-    (Number.isNaN(row.virMs) ? '' : `${(row.virMs / row.leanMs).toFixed(0)}x`).padStart(12),
+    cell(row.tsMs, 9) + cell(row.leanMs, 11) + cell(row.wasmMs, 10) +
+    ratio(row.wasmMs, row.tsMs, 9) + ratio(row.wasmMs, row.leanMs, 13),
   );
   if (row.phases) {
     const { subdivide, merge, floats } = row.phases;
@@ -203,5 +214,7 @@ for (const row of rows) {
 const out = path.join(root, 'tmp', 'bench-results');
 mkdirSync(out, { recursive: true });
 const file = path.join(out, `generators-native-${new Date().toISOString().replace(/[:.]/g, '-')}.json`);
-writeFileSync(file, JSON.stringify({ iterations: ITERATIONS, node: process.version, rows }, null, 2));
+writeFileSync(file, JSON.stringify({
+  iterations: ITERATIONS, node: process.version, wasmLoadMs, wasmColdMs, rows,
+}, null, 2));
 console.log(`\nSaved ${path.relative(root, file)}`);

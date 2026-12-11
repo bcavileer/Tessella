@@ -1,6 +1,7 @@
 module
 
 public import TessellaProofs.PenroseWheel
+import Mathlib.Data.List.Flatten
 
 @[expose] public section
 

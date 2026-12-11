@@ -1,5 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
-import { useLeanNodeHost } from '@/lib/lean-geometry-node';
+import { describe, expect, it } from 'vitest';
 import { Bounds } from '../geometry';
 import { rhombitrihexagonalTiling } from '../rhombitrihexagonal';
 import { checkCoverage, checkEdgeToEdge } from './helpers';
@@ -7,7 +6,6 @@ import { checkCoverage, checkEdgeToEdge } from './helpers';
 const BOUNDS: Bounds = { minX: -400, minY: -400, maxX: 400, maxY: 400 };
 const CORE: Bounds = { minX: -250, minY: -250, maxX: 250, maxY: 250 };
 
-beforeAll(useLeanNodeHost);
 
 describe('rhombitrihexagonal tiling', () => {
   it('has the same geometry from the Lean generator at multiple scales', async () => {

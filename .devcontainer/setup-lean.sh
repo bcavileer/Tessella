@@ -10,7 +10,7 @@ curl --fail --location --silent --show-error https://astral.sh/uv/install.sh | s
 curl --fail --location --silent --show-error \
   https://elan.lean-lang.org/elan-init.sh \
   --output "$elan_installer"
-sh "$elan_installer" -y --default-toolchain leanprover/lean4:v4.36.0
+sh "$elan_installer" -y --default-toolchain leanprover/lean4:v4.37.0-rc2
 "$HOME/.elan/bin/lean" --version
 export PATH="$HOME/.elan/bin:$PATH"
 
@@ -18,7 +18,3 @@ cd proofs
 sh get-mathlib-cache.sh
 "$HOME/.elan/bin/lake" build
 cd ..
-cd proofs-wasm
-"$HOME/.elan/bin/lake" build TessellaWasmResources
-cd ..
-node scripts/ensure-lean-assets.mjs

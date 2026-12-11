@@ -1,6 +1,6 @@
 {
   "extends": "../tsconfig.json",
-  "include": ["./**/*.ts", "../generated/lean-vir-worker.ts"],
+  "include": ["./**/*.ts"],
   "exclude": [],
   "compilerOptions": {
     "types": ["@cloudflare/workers-types"],

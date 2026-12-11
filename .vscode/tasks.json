@@ -122,14 +122,6 @@
       }
     },
     {
-      "label": "Lean: WASM Resources",
-      "type": "shell",
-      "command": "lake build TessellaWasmResources",
-      "options": {
-        "cwd": "${workspaceFolder}/proofs-wasm"
-      }
-    },
-    {
       "label": "Lean: Refresh Mathlib Cache",
       "type": "shell",
       "command": "sh get-mathlib-cache.sh",
@@ -138,9 +130,9 @@
       }
     },
     {
-      "label": "Lean: Ensure WASM Assets",
+      "label": "Lean: Build WASM Core",
       "type": "shell",
-      "command": "npm run ensure:lean"
+      "command": "npm run build:wasm"
     },
     {
       "label": "Build: Production",

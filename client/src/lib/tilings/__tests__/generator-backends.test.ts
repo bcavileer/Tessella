@@ -1,5 +1,8 @@
+import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { useLeanNodeHost } from '@/lib/lean-geometry-node';
+import { initializeNativeCore, setNativeCoreLoader } from '@/lib/lean-native';
+import { useNativeNodeHost } from '@/lib/lean-native-node';
 import { Point, Tile } from '@/types/tiling';
 import { bbox, boundsIntersect } from '../geometry';
 import {
@@ -9,7 +12,6 @@ import {
   generateWithBackend,
 } from '../generator-boundary';
 import {
-  leanVirGeneratorBackend,
   nativeGeneratorBackend,
   typescriptGeneratorBackend,
 } from '../generator-backends';
@@ -22,6 +24,13 @@ const REQUESTS: GeneratorRequest[] = [
     bounds: { minX: -120, minY: -90, maxX: 120, maxY: 90 },
     tileSize: 40,
     detail: 2,
+  },
+  // Depth 9 with rotation.
+  {
+    tiling: 'penrose-p2',
+    bounds: { minX: -800, minY: -600, maxX: 800, maxY: 600 },
+    tileSize: 40,
+    detail: 4,
   },
   {
     tiling: 'rhombitrihexagonal',
@@ -82,15 +91,26 @@ function compareMultiset(
   return maximum;
 }
 
-const backends = [
-  typescriptGeneratorBackend,
-  leanVirGeneratorBackend,
-] as const;
+// The WebAssembly core comes from `npm run build:wasm`. Without it the native
+// backend is skipped, unless a build is required (CI sets this).
+const nativeBuilt = existsSync(
+  path.join(process.cwd(), 'generated', 'lean-native', 'tessella-core.wasm'),
+);
+if (!nativeBuilt && process.env.TESSELLA_REQUIRE_NATIVE === '1') {
+  throw new Error('generated/lean-native/tessella-core.wasm is missing; run npm run build:wasm.');
+}
 
-useLeanNodeHost();
+function backendsFor() {
+  return [
+    typescriptGeneratorBackend,
+    ...(nativeBuilt ? [nativeGeneratorBackend] : []),
+  ];
+}
+
+useNativeNodeHost();
 
 describe.each(REQUESTS)('$tiling backend conformance', (request) => {
-  it.each(backends)('$label counts, kinds, multiset, edges and coverage', async (backend) => {
+  it.each(backendsFor())('$label counts, kinds, multiset, edges and coverage', async (backend) => {
     const reference = await typescriptGeneratorBackend.generate(request);
     const expected = decodeGeneratorBuffer(reference, request);
     const result = await backend.generate(request);
@@ -133,8 +153,8 @@ it.each(['unavailable', 'throws'] as const)(
   async (mode) => {
   const request = REQUESTS[0];
   const failingBackend: GeneratorBackend = {
-    id: 'lean-vir',
-    label: `${mode} Lean VIR`,
+    id: 'native',
+    label: `${mode} native`,
     available: () => mode === 'throws',
     generate: () => { throw new Error('load failed'); },
   };
@@ -149,7 +169,36 @@ it.each(['unavailable', 'throws'] as const)(
   },
 );
 
-it('keeps the native backend explicitly unavailable', async () => {
-  expect(await nativeGeneratorBackend.available()).toBe(false);
-  expect(() => nativeGeneratorBackend.generate(REQUESTS[0])).toThrow(/not implemented/);
+it('reports the native backend unavailable when its module cannot be loaded', async () => {
+  setNativeCoreLoader(() => Promise.reject(new Error('no module')));
+  try {
+    expect(await nativeGeneratorBackend.available()).toBe(false);
+    await expect(nativeGeneratorBackend.generate(REQUESTS[0])).rejects.toThrow(/no module/);
+    const result = await generateWithBackend(
+      REQUESTS[0],
+      nativeGeneratorBackend,
+      typescriptGeneratorBackend,
+    );
+    expect(result.backend.id).toBe('typescript');
+    expect(result.backend.fallbackReason).toMatch(/unavailable/);
+  } finally {
+    useNativeNodeHost();
+  }
+});
+
+// Linear memory never shrinks, so a leak shows up as growth across repeated
+// calls. (Lean 4.36's stdlib leaked one object per Float.ofNat/Float.ofInt on
+// 32-bit targets; WebAssembly grew by several megabytes per call.)
+it.skipIf(!nativeBuilt)('keeps the native core\'s memory flat across repeated calls', async () => {
+  const core = await initializeNativeCore();
+  const calls = [
+    () => core.rhombitrihexagonal(-960, -540, 960, 540, 30),
+    () => core.penroseP2(1000, 0, 7, -0.3, -0.3, 0.3, 0.3),
+  ];
+  for (const call of calls) {
+    for (let i = 0; i < 5; i++) call(); // warm up: first calls size the heap
+    const settled = core.memoryBytes();
+    for (let i = 0; i < 40; i++) call();
+    expect(core.memoryBytes() - settled).toBeLessThanOrEqual(1 << 20);
+  }
 });

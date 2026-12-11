@@ -1,5 +1,4 @@
-import { initializeLeanGeometry } from '../lean-geometry';
-import { decodeLeanTiles } from '../lean-geometry-buffer';
+import { initializeNativeCore } from '../lean-native';
 import { generatePenrose, planPenroseSubdivision } from './penrose';
 import { generateRhombitrihexagonal } from './rhombitrihexagonal';
 import { bbox, boundsIntersect } from './geometry';
@@ -51,74 +50,68 @@ function inverseRotatedBounds(bounds: P2GeneratorRequest['bounds'], angle: numbe
   };
 }
 
-async function generateLeanP2(request: P2GeneratorRequest): Promise<Float64Array> {
-  const program = await initializeLeanGeometry();
+/**
+ * What the compiled Lean P2 generator needs. It generates the exact wheel at
+ * radius 1 and prunes against this box in that unit space; scale and rotation
+ * apply only when it emits floats.
+ */
+function p2CoreCall(request: P2GeneratorRequest) {
   const plan = planPenroseSubdivision(
     request.bounds,
     request.tileSize,
     { penroseType: 'P2', iterations: request.detail },
     'P2',
   );
-  // Lean generates the exact wheel at radius 1 and prunes against this box in
-  // that unit space; scale and rotation are applied when it emits floats.
   const radius = plan.radius;
   const rotated = inverseRotatedBounds(plan.paddedBounds, plan.rotation);
-  const values = program.call(
-    'TessellaWasm.Generator.penroseP2Pruned',
-    radius,
-    plan.rotation,
-    plan.steps,
-    rotated.minX / radius,
-    rotated.minY / radius,
-    rotated.maxX / radius,
-    rotated.maxY / radius,
-  );
-  if (!Array.isArray(values)) {
-    throw new Error('Lean geometry returned an invalid float buffer.');
-  }
+  return {
+    scale: radius,
+    rotation: plan.rotation,
+    depth: plan.steps,
+    minX: rotated.minX / radius,
+    minY: rotated.minY / radius,
+    maxX: rotated.maxX / radius,
+    maxY: rotated.maxY / radius,
+  };
+}
+
+function finishP2(request: P2GeneratorRequest, values: ArrayLike<number>): Float64Array {
   const raw = decodeGeneratorBuffer(values, request)
     .filter((tile) => boundsIntersect(bbox(tile.vertices), request.bounds));
   return encodeGeneratorTiles(request, raw);
 }
 
-export const leanVirGeneratorBackend: GeneratorBackend = {
-  id: 'lean-vir',
-  label: 'Lean VIR',
-  available: () => true,
-  async generate(request) {
-    if (request.tiling === 'penrose-p2') return generateLeanP2(request);
-    const program = await initializeLeanGeometry();
-    const values = program.call(
-      'TessellaWasm.Generator.rhombitrihexagonal',
-      request.bounds.minX,
-      request.bounds.minY,
-      request.bounds.maxX,
-      request.bounds.maxY,
-      request.tileSize,
-    );
-    const tiles = decodeLeanTiles(values)
-      .filter((tile) => boundsIntersect(bbox(tile.vertices), request.bounds))
-      .map((tile) => ({
-        ...tile,
-        colorIndex: tile.vertices.length === 6 ? 0 :
-          tile.vertices.length === 4 ? 1 : 2,
-      }));
-    return encodeGeneratorTiles(request, tiles);
-  },
-};
-
 export const nativeGeneratorBackend: GeneratorBackend = {
   id: 'native',
-  label: 'Native compiled',
-  available: () => false,
-  generate() {
-    throw new Error('Native compiled generator backend is not implemented.');
+  label: 'Native compiled (WebAssembly)',
+  async available() {
+    try {
+      await initializeNativeCore();
+      return true;
+    } catch {
+      return false;
+    }
+  },
+  async generate(request) {
+    const core = await initializeNativeCore();
+    if (request.tiling === 'penrose-p2') {
+      const call = p2CoreCall(request);
+      return finishP2(request, core.penroseP2(
+        call.scale, call.rotation, call.depth, call.minX, call.minY, call.maxX, call.maxY,
+      ));
+    }
+    const values = core.rhombitrihexagonal(
+      request.bounds.minX, request.bounds.minY, request.bounds.maxX, request.bounds.maxY,
+      request.tileSize,
+    );
+    const tiles = decodeGeneratorBuffer(values, request)
+      .filter((tile) => boundsIntersect(bbox(tile.vertices), request.bounds));
+    return encodeGeneratorTiles(request, tiles);
   },
 };
 
 export const availableGeneratorBackends = [
   typescriptGeneratorBackend,
-  leanVirGeneratorBackend,
   nativeGeneratorBackend,
 ] as const;
 

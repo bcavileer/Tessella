@@ -17,11 +17,10 @@ import {
 
 const ARCHIVES = ['libleanrt.a', 'libInit.a', 'libStd.a', 'libleancpp.a'];
 
-// Runtime objects that can exist in a WebAssembly build: the ones Lean VIR
-// compiles (its build script lists alloc, apply, exception, hash, mpn, mpz,
-// object, object_ref, platform, utf8; mpn.cpp only exists in non-GMP builds).
-// Everything else in libleanrt (threads, sockets, libuv, processes, ...) needs
-// a shim or must be avoided.
+// Runtime objects that can exist in a single-threaded WebAssembly build:
+// allocation, closures, exceptions, hashing, big numbers, objects, platform and
+// UTF-8. Everything else in libleanrt (threads, sockets, libuv, processes, ...)
+// needs a shim or must be avoided; native/shims.cpp supplies those.
 const WASM_RUNTIME = new Set([
   'alloc.cpp.o', 'apply.cpp.o', 'exception.cpp.o', 'hash.cpp.o', 'mpz.cpp.o',
   'object.cpp.o', 'object_ref.cpp.o', 'platform.cpp.o', 'utf8.cpp.o',
