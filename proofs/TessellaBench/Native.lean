@@ -25,6 +25,18 @@ def medianMs (samples : Array Nat) : Float :=
   let sorted := samples.qsort (· < ·)
   Float.ofNat sorted[sorted.size / 2]! / 1000000.0
 
+/-- Sum of the coordinates of `[kind, vertexCount, x0, y0, ...]` records; lets
+`scripts/smoke-native-bridge.mjs` compare another implementation's output. -/
+def coordinateChecksum (values : Array Float) : Float := Id.run do
+  let mut sum := 0.0
+  let mut offset := 0
+  while offset < values.size do
+    let count := values[offset + 1]!.toUInt64.toNat
+    for i in [0:2 * count] do
+      sum := sum + values[offset + 2 + i]!
+    offset := offset + 2 + 2 * count
+  return sum
+
 @[noinline] def subdivide (depth : Nat) (box : P2.FloatBox) : List P2.Half :=
   P2.generateHalvesPruned 1 depth box
 
@@ -49,6 +61,7 @@ def runP2 (iterations : Nat) (scale rotation : Float) (depth : Nat)
   let mut halfCount := 0
   let mut tileCount := 0
   let mut floatCount := 0
+  let mut checksum := 0.0
   for i in [0:iterations + warmups] do
     -- A runtime-dependent no-op keeps the compiler from sharing results
     -- between iterations.
@@ -64,6 +77,7 @@ def runP2 (iterations : Nat) (scale rotation : Float) (depth : Nat)
     let floats := toFloats tiles scale rotation
     floatCount := floats.size
     let t3 ← IO.monoNanosNow
+    checksum := coordinateChecksum floats
     if i ≥ warmups then
       subdivideTimes := subdivideTimes.push (t1 - t0)
       mergeTimes := mergeTimes.push (t2 - t1)
@@ -71,7 +85,7 @@ def runP2 (iterations : Nat) (scale rotation : Float) (depth : Nat)
       totalTimes := totalTimes.push (t3 - t0)
   IO.println
     (s!"\{\"kind\":\"p2\",\"halves\":{halfCount},\"tiles\":{tileCount}," ++
-     s!"\"floats\":{floatCount},\"iterations\":{iterations}," ++
+     s!"\"floats\":{floatCount},\"checksum\":{checksum},\"iterations\":{iterations}," ++
      s!"\"totalMs\":{medianMs totalTimes}," ++
      s!"\"subdivideMs\":{medianMs subdivideTimes}," ++
      s!"\"mergeMs\":{medianMs mergeTimes}," ++
@@ -81,16 +95,19 @@ def runRhombi (iterations : Nat) (minX minY maxX maxY tileSize : Float) :
     IO Unit := do
   let mut times : Array Nat := #[]
   let mut floatCount := 0
+  let mut checksum := 0.0
   for i in [0:iterations + warmups] do
     let jitter := Float.ofNat i * 0.0
     let t0 ← IO.monoNanosNow
     let floats := rhombi (minX + jitter) minY maxX maxY tileSize
     floatCount := floats.size
     let t1 ← IO.monoNanosNow
+    checksum := coordinateChecksum floats
     if i ≥ warmups then times := times.push (t1 - t0)
   let tileCount := (generateBounds minX minY maxX maxY tileSize).size
   IO.println
     (s!"\{\"kind\":\"rhombi\",\"tiles\":{tileCount},\"floats\":{floatCount}," ++
+     s!"\"checksum\":{checksum}," ++
      s!"\"iterations\":{iterations},\"totalMs\":{medianMs times}}")
 
 def main (args : List String) : IO UInt32 := do

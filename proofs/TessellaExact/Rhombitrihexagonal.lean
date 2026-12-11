@@ -183,12 +183,13 @@ def floatFloorInt (value : Float) : Int :=
 def floatCeilInt (value : Float) : Int :=
   value.ceil.toInt64.toInt
 
-/-- Generate cells using a lattice-coordinate rectangle that includes every
-corner of `bounds`, with one cell of padding for the tile extent. -/
-def generateBounds
-    (minX minY maxX maxY tileSize : Float) : Array Tile :=
+/-- The inclusive lattice index window that `generateBounds` covers: a
+lattice-coordinate rectangle that includes every corner of the bounds, with one
+cell of padding for the tile extent. `none` for a non-positive tile size. -/
+def boundsWindow
+    (minX minY maxX maxY tileSize : Float) : Option (Int × Int × Int × Int) :=
   if tileSize <= 0.0 then
-    #[]
+    none
   else
     let corners := #[
       latticeCellAt minX minY tileSize,
@@ -206,7 +207,23 @@ def generateBounds
     ) (Int64.maxValue.toInt, Int64.minValue.toInt,
        Int64.maxValue.toInt, Int64.minValue.toInt)
     let (minI, maxI, minJ, maxJ) := indices
-    generateCells (minI - 1) (maxI + 1) (minJ - 1) (maxJ + 1)
+    some (minI - 1, maxI + 1, minJ - 1, maxJ + 1)
+
+/-- Number of lattice cells `generateBounds` generates; each holds six tiles. -/
+def boundsCellCount (minX minY maxX maxY tileSize : Float) : Nat :=
+  match boundsWindow minX minY maxX maxY tileSize with
+  | none => 0
+  | some (minI, maxI, minJ, maxJ) =>
+    if maxI < minI || maxJ < minJ then 0
+    else (Int.toNat (maxI - minI) + 1) * (Int.toNat (maxJ - minJ) + 1)
+
+/-- Generate cells using a lattice-coordinate rectangle that includes every
+corner of `bounds`, with one cell of padding for the tile extent. -/
+def generateBounds
+    (minX minY maxX maxY tileSize : Float) : Array Tile :=
+  match boundsWindow minX minY maxX maxY tileSize with
+  | none => #[]
+  | some (minI, maxI, minJ, maxJ) => generateCells minI maxI minJ maxJ
 
 /-- JS-facing flat buffer: each tile is
 `[sideCount, vertexCount, x0, y0, x1, y1, ...]`, with world-space floats. -/

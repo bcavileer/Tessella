@@ -30,6 +30,8 @@
     "pretest:worker": "npm run ensure:lean",
     "test:worker": "node e2e/wallpaper-api.mjs",
     "bench:generators": "node scripts/bench-generators.mjs",
+    "native:smoke": "node scripts/smoke-native-bridge.mjs",
+    "native:audit": "node scripts/audit-native-symbols.mjs",
     "preinspect": "npm run ensure:lean",
     "inspect": "node scripts/inspect-tiling.mjs"
   },

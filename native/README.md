@@ -1,0 +1,44 @@
+# Native core
+
+The exact Lean generators, exported to a C host with one small bridge. The same
+core is meant to run in a browser through WebAssembly (an owned build, and as a
+Lean VIR native extern) and natively for testing.
+
+| File | Role |
+| --- | --- |
+| `../proofs/TessellaNative/Entry.lean` | `@[export]` entry points that return a `FloatArray` in the generator boundary format. Depends only on `TessellaExact` (`Init` and `Std`, no Mathlib). |
+| `bridge.c` | Initialises the Lean runtime once, calls an entry point, keeps the result alive and hands the host a pointer and a length. |
+| `smoke.c` | Native test driver for the bridge. |
+
+## Entry points and bridge API
+
+Output is one flat array of doubles, `[kind, vertexCount, x0, y0, ..., xN, yN]`
+per tile. Kind for 3.4.6.4 is `0` hexagon, `1` square, `2` triangle; for P2 it is
+`0` kite, `1` dart. P2 generates the exact wheel at radius 1 and prunes against
+a box in that unit space; `scale` and `rotation` apply only when exact
+coordinates become floats.
+
+| C function (bridge) | Returns |
+| --- | --- |
+| `int tessella_init(void)` | `0` on success; called by the others on first use |
+| `int32_t tessella_run_rhombitrihexagonal(minX, minY, maxX, maxY, tileSize)` | number of doubles, or `-1` if initialisation failed; empty for non-finite input, an inverted box, a non-positive tile size or more than 250,000 lattice cells |
+| `int32_t tessella_run_penrose_p2(scale, rotation, depth, minX, minY, maxX, maxY)` | number of doubles, or `-1`; empty for non-finite input, an inverted box, a non-positive scale, depth above 16 or a level retaining more than 1,000,000 halves |
+| `const double *tessella_result(void)` | pointer to the doubles of the latest result |
+| `void tessella_release(void)` | frees the latest result |
+
+Under WebAssembly the pointer is an offset into linear memory. View or copy it
+before anything that can grow the memory.
+
+## Scripts
+
+- `npm run native:smoke` compiles the generated C and `bridge.c` with Lean's own
+  toolchain into a native program, runs it, and compares float count, tile
+  count and a coordinate checksum with `bench_native` on identical inputs.
+- `npm run native:audit` lists the symbols the generated C needs from outside
+  itself: which Lean runtime objects, `Init` and `Std` modules a WebAssembly
+  build must compile, which runtime symbols need shims there, and what is left
+  for wasi-libc. Pass `-- --json FILE` to save the full report.
+
+Both build the Lean side first (`lake build TessellaNative bench_native` in
+`proofs/`). The generated C is never committed: it is regenerated from the Lean
+source, so what runs is what was proved.

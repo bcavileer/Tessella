@@ -15,6 +15,11 @@ lean_lib TessellaComplex
 @[default_target]
 lean_lib TessellaExact
 
+/-- Exported C entry points over the exact generators; see `TessellaNative/Entry.lean`. -/
+@[default_target]
+lean_lib TessellaNative where
+  roots := #[`TessellaNative.Entry]
+
 /-- Native (non-interpreted) generator benchmark; see `TessellaBench/Native.lean`. -/
 lean_exe bench_native where
   root := `TessellaBench.Native

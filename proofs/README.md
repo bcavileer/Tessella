@@ -151,6 +151,8 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `TessellaProofs` | Real-number proofs (Mathlib). |
 | `TessellaComplex` | `ℂ` model and the exact-to-`ℂ` correspondence (Mathlib). |
 | `TessellaExact` | Executable exact models; imports nothing from Mathlib. |
+| `TessellaNative` | `@[export]` C entry points over the exact generators; see [`../native`](../native). |
+| `TessellaBench` | `bench_native`, a compiled benchmark and checksum tool. |
 | `../proofs-wasm` | Lean VIR export and publisher; the only package that depends on Lean VIR. |
 
 From this directory:
