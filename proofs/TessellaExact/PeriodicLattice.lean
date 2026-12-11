@@ -113,22 +113,27 @@ private theorem translate_vertex {d : Int} (off : PointQ d) (tile : PeriodicTile
   simp only [translatePeriodicTile]
   simp [getElem!_pos, hk]
 
+/-- Infinite-lattice edge-to-edge matching property: every edge of every tile
+in every cell `(i, j) ∈ ℤ × ℤ` has a distinct reversed-edge partner. -/
+@[expose] def InfiniteEdgeMatched (spec : PeriodicSpec d) : Prop :=
+  ∀ (i j : Int) (t : Nat), t < spec.cellTiles.size →
+    ∀ (e : Nat), e < spec.cellTiles[t]!.vertices.size →
+      ∃ (i' j' : Int) (t' e' : Nat),
+        t' < spec.cellTiles.size ∧
+        e' < spec.cellTiles[t']!.vertices.size ∧
+        (i' ≠ i ∨ j' ≠ j ∨ t' ≠ t) ∧
+        (spec.tileAt i' j' t').vertices[e']! =
+          (spec.tileAt i j t).vertices[(e + 1) % spec.cellTiles[t]!.vertices.size]! ∧
+        (spec.tileAt i' j' t').vertices[(e' + 1) % spec.cellTiles[t']!.vertices.size]! =
+          (spec.tileAt i j t).vertices[e]!
+
 /-- Algebraic infinite-lattice edge-to-edge theorem: if the finite 3×3
-base-cell check `allBaseEdgesMatchDistinct` passes, then for EVERY cell
-`(i, j) ∈ ℤ × ℤ`, every edge of every tile in cell `(i, j)` is matched by a
-distinct tile in some neighboring cell `(i', j')` with reversed orientation. -/
+base-cell check `allBaseEdgesMatchDistinct` passes, then `InfiniteEdgeMatched`
+holds across the entire plane `ℤ × ℤ`. -/
 theorem infinite_lattice_edge_partners (spec : PeriodicSpec d)
-    (hmatch : spec.allBaseEdgesMatchDistinct = true)
-    (i j : Int) (t : Nat) (ht : t < spec.cellTiles.size)
-    (e : Nat) (he : e < spec.cellTiles[t]!.vertices.size) :
-    ∃ (i' j' : Int) (t' e' : Nat),
-      t' < spec.cellTiles.size ∧
-      e' < spec.cellTiles[t']!.vertices.size ∧
-      (i' ≠ i ∨ j' ≠ j ∨ t' ≠ t) ∧
-      (spec.tileAt i' j' t').vertices[e']! =
-        (spec.tileAt i j t).vertices[(e + 1) % spec.cellTiles[t]!.vertices.size]! ∧
-      (spec.tileAt i' j' t').vertices[(e' + 1) % spec.cellTiles[t']!.vertices.size]! =
-        (spec.tileAt i j t).vertices[e]! := by
+    (hmatch : spec.allBaseEdgesMatchDistinct = true) :
+    spec.InfiniteEdgeMatched := by
+  intro i j t ht e he
   simp only [allBaseEdgesMatchDistinct, List.all_eq_true, List.mem_range] at hmatch
   have hte := hmatch t ht e he
   simp only [hasDistinctNeighborPartner, List.any_eq_true, List.mem_range,
