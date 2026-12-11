@@ -44,3 +44,12 @@ check_axioms \
 check_axioms \
   TessellaExact.P2.native_subdivision_intermediates_safe \
   TessellaComplex.P2Bounds
+check_axioms \
+  TessellaNative.penroseP2Floats_eq_renderPruned \
+  TessellaComplex.NativeP2
+check_axioms \
+  TessellaNative.penroseP2Floats_eq_renderPruned_int64_safe \
+  TessellaComplex.NativeP2
+check_axioms \
+  TessellaNative.penroseP2Floats_eq_empty_of_limit \
+  TessellaComplex.NativeP2

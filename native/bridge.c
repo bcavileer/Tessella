@@ -23,8 +23,8 @@
 lean_object *initialize_tessellaProofs_TessellaNative_Entry(uint8_t builtin);
 void lean_initialize_runtime_module(void);
 lean_object *tessella_rhombitrihexagonal(double, double, double, double, double);
-lean_object *tessella_penrose_p2(double, double, double, double, double, double,
-                                 double);
+lean_object *tessella_penrose_p2(double, uint32_t, uint32_t, double, double,
+                                 double, double);
 
 static int tessella_ready = 0;
 static lean_object *tessella_result_object = NULL;
@@ -62,13 +62,31 @@ int32_t tessella_run_rhombitrihexagonal(double min_x, double min_y, double max_x
       tessella_rhombitrihexagonal(min_x, min_y, max_x, max_y, tile_size));
 }
 
+static int parse_u32_in_range(double value, uint32_t max_value, uint32_t *out) {
+  if (!(value >= 0.0 && value <= (double)max_value)) return 0;
+  uint32_t parsed = (uint32_t)value;
+  if ((double)parsed != value) return 0;
+  *out = parsed;
+  return 1;
+}
+
 TESSELLA_EXPORT(tessella_run_penrose_p2)
 int32_t tessella_run_penrose_p2(double scale, double rotation_steps, double depth,
                                 double min_x, double min_y, double max_x,
                                 double max_y) {
   if (tessella_init() != 0) return -1;
-  return tessella_keep(tessella_penrose_p2(scale, rotation_steps, depth, min_x, min_y,
-                                           max_x, max_y));
+  uint32_t parsed_rotation = 0;
+  uint32_t parsed_depth = 0;
+  if (!parse_u32_in_range(rotation_steps, 9, &parsed_rotation) ||
+      !parse_u32_in_range(depth, 16, &parsed_depth)) {
+    if (tessella_result_object != NULL) {
+      lean_dec_ref(tessella_result_object);
+      tessella_result_object = NULL;
+    }
+    return 0;
+  }
+  return tessella_keep(tessella_penrose_p2(scale, parsed_rotation, parsed_depth,
+                                           min_x, min_y, max_x, max_y));
 }
 
 /* Pointer to the doubles of the most recent result, or NULL if there is none. */
