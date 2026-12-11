@@ -39,6 +39,9 @@ check_axioms \
   TessellaComplex.ExactP2.generateTiles_pairs_closed_disk_half \
   TessellaComplex.ExactP2
 check_axioms \
+  TessellaComplex.ExactP2.generateTilesRotated_pairs_closed_disk_half \
+  TessellaComplex.ExactP2
+check_axioms \
   TessellaExact.P2.native_halves_int64_safe \
   TessellaNativeProofs.P2Bounds
 check_axioms \

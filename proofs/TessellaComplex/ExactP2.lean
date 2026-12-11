@@ -412,213 +412,328 @@ theorem legacy_sameSeam_at_to_exact
     (generateHalves_at_corresponds_legacy radius depth left hl)
     (generateHalves_at_corresponds_legacy radius depth right hr) hkind hs
 
-theorem mem_has_get_index {α : Type} (list : List α) (value : α)
-    (h : value ∈ list) : ∃ index, ∃ hindex : index < list.length,
-      list.get ⟨index, hindex⟩ = value := by
-  induction list with
-  | nil => simp at h
-  | cons head tail ih =>
-      rcases List.mem_cons.mp h with rfl | htail
-      · exact ⟨0, by simp, rfl⟩
-      · obtain ⟨index, hindex, hget⟩ := ih htail
-        exact ⟨index + 1, by simpa using Nat.succ_lt_succ hindex,
-          by simpa [List.get] using hget⟩
+private theorem normSq_ofPoint (p : TessellaProofs.Point) :
+    Complex.normSq (ofPoint p) =
+      TessellaProofs.squaredDistance p TessellaProofs.wheelOrigin := by
+  simp [ofPoint, Complex.normSq_apply, TessellaProofs.squaredDistance,
+    TessellaProofs.wheelOrigin]
+  ring
+
+private theorem signedArea_ofPoint (a b c : TessellaProofs.Point) :
+    TessellaComplex.signedArea (ofPoint a) (ofPoint b) (ofPoint c) =
+      TessellaProofs.triangleDeterminant a b c := by
+  simp [TessellaComplex.signedArea, ofPoint, TessellaProofs.triangleDeterminant]
+  ring
+
+private theorem partnerCandidates_eq_singleton_of_unique
+    (halves : List TessellaExact.P2.ExactHalf) (i j : Nat)
+    (hj : j < halves.length) (hne : j ≠ i)
+    (hsame : TessellaExact.P2.sameSeam halves[i]! halves[j]! = true)
+    (huniq : ∀ c, c < halves.length → c ≠ i →
+      TessellaExact.P2.sameSeam halves[i]! halves[c]! = true → c = j) :
+    TessellaExact.P2.partnerCandidates halves i = [j] := by
+  apply TessellaExact.P2.list_eq_singleton_of_nodup
+  · simpa [TessellaExact.P2.partnerCandidates] using
+      List.Nodup.filter _ List.nodup_range
+  · simpa [TessellaExact.P2.partnerCandidates, hj, hne] using hsame
+  · intro c hc
+    simp only [TessellaExact.P2.partnerCandidates, List.mem_filter,
+      List.mem_range, Bool.and_eq_true, bne_iff_ne] at hc
+    exact huniq c hc.1 hc.2.1 hc.2.2
 
 /-- For an unpruned exact finite-level P2 half with a seam endpoint in the
-    closed inner disk, the executable merger finds and emits exactly its unique
-    same-kind partner. -/
+closed inner disk (`|z| ≤ 0.9 · |radius|`), the executable merger finds its
+unique same-kind partner on the opposite side of the seam and emits their
+merged quadrilateral. -/
 theorem generateTiles_pairs_closed_disk_half
-    (radius : Int) (depth index : Nat) (p : TessellaProofs.Point)
-    (hindex : index <
-      (TessellaExact.P2.generateHalves radius depth).length)
-    (hr : (radius : ℝ) ≠ 0)
-    (hp : p = ((legacyHalves (radius : ℝ) depth).get
-        ⟨index, hindex.trans_eq
-          (generateHalves_length_eq_legacy radius depth)⟩).b ∨
-      p = ((legacyHalves (radius : ℝ) depth).get
-        ⟨index, hindex.trans_eq
-          (generateHalves_length_eq_legacy radius depth)⟩).c)
-    (hinside : TessellaProofs.squaredDistance p TessellaProofs.wheelOrigin ≤
-      (9 / 10 * (radius : ℝ)) ^ 2) :
-    ∃ partnerIndex,
-      partnerIndex < (TessellaExact.P2.generateHalves radius depth).length ∧
+    (radius : Int) (depth index : Nat)
+    (hindex : index < (TessellaExact.P2.generateHalves radius depth).length)
+    (hr : radius ≠ 0)
+    (hinside :
+      Complex.normSq (Zeta10.toComplexHom
+        ((TessellaExact.P2.generateHalves radius depth)[index]).b) ≤
+        (9 / 10 * (radius : ℝ)) ^ 2 ∨
+      Complex.normSq (Zeta10.toComplexHom
+        ((TessellaExact.P2.generateHalves radius depth)[index]).c) ≤
+        (9 / 10 * (radius : ℝ)) ^ 2) :
+    let exact := TessellaExact.P2.generateHalves radius depth
+    let left := exact[index]
+    ∃ partnerIndex, ∃ hpartner : partnerIndex < exact.length,
+      let right := exact[partnerIndex]
       partnerIndex ≠ index ∧
-      (TessellaExact.P2.generateHalves radius depth)[partnerIndex]!.kind =
-        (TessellaExact.P2.generateHalves radius depth)[index]!.kind ∧
-      TessellaExact.P2.partnerCandidates
-        (TessellaExact.P2.generateHalves radius depth) index = [partnerIndex] ∧
-      TessellaExact.P2.partnerIndexFast
-        (TessellaExact.P2.generateHalves radius depth) index =
-          some partnerIndex ∧
+      right.kind = left.kind ∧
+      TessellaComplex.signedArea
+        (Zeta10.toComplexHom left.a) (Zeta10.toComplexHom left.b)
+        (Zeta10.toComplexHom left.c) *
+      TessellaComplex.signedArea
+        (Zeta10.toComplexHom right.a) (Zeta10.toComplexHom left.b)
+        (Zeta10.toComplexHom left.c) < 0 ∧
+      (∀ c, c < exact.length → c ≠ index →
+        TessellaExact.P2.sameSeam left exact[c]! = true → c = partnerIndex) ∧
       (((index < partnerIndex) ∧
-        (⟨(TessellaExact.P2.generateHalves radius depth)[index]!.kind,
-          #[(TessellaExact.P2.generateHalves radius depth)[index]!.a,
-            (TessellaExact.P2.generateHalves radius depth)[index]!.b,
-            (TessellaExact.P2.generateHalves radius depth)[partnerIndex]!.a,
-            (TessellaExact.P2.generateHalves radius depth)[index]!.c]⟩ :
-            TessellaExact.P2.Tile) ∈
+        (⟨left.kind, #[left.a, left.b, right.a, left.c]⟩ : TessellaExact.P2.Tile) ∈
           TessellaExact.P2.generateTiles radius depth) ∨
        ((partnerIndex < index) ∧
-        (⟨(TessellaExact.P2.generateHalves radius depth)[partnerIndex]!.kind,
-          #[(TessellaExact.P2.generateHalves radius depth)[partnerIndex]!.a,
-            (TessellaExact.P2.generateHalves radius depth)[partnerIndex]!.b,
-            (TessellaExact.P2.generateHalves radius depth)[index]!.a,
-            (TessellaExact.P2.generateHalves radius depth)[partnerIndex]!.c]⟩ :
-            TessellaExact.P2.Tile) ∈
+        (⟨right.kind, #[right.a, right.b, left.a, right.c]⟩ : TessellaExact.P2.Tile) ∈
           TessellaExact.P2.generateTiles radius depth)) := by
   classical
   let exact := TessellaExact.P2.generateHalves radius depth
   let legacy := legacyHalves (radius : ℝ) depth
+  have hrR : (radius : ℝ) ≠ 0 := by exact_mod_cast hr
   have hlens : exact.length = legacy.length :=
     generateHalves_length_eq_legacy radius depth
   have hlegacy : index < legacy.length := hindex.trans_eq hlens
   let tri := legacy.get ⟨index, hlegacy⟩
+  have hcorrI := generateHalves_at_corresponds_legacy radius depth index hindex
   have htri : tri ∈ legacy := List.get_mem _ _
   have htriLevels : tri ∈ TessellaProofs.triangleLevels
       (fun x => TessellaProofs.p2Children x TessellaProofs.inverseGoldenRatio)
       (TessellaProofs.p2WheelRoots (radius : ℝ) 0) depth := by
     rw [← legacyHalves_eq_wheel_levels]
     exact htri
+  have hinsideLegacy : ∃ p, (p = tri.b ∨ p = tri.c) ∧
+      TessellaProofs.squaredDistance p TessellaProofs.wheelOrigin ≤
+        (9 / 10 * (radius : ℝ)) ^ 2 := by
+    rcases hinside with hb | hc
+    · refine ⟨tri.b, Or.inl rfl, ?_⟩
+      have hbeq : Zeta10.toComplexHom (exact[index]).b = ofPoint tri.b := by
+        simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle, exact, legacy, tri] using
+          congrArg TessellaExact.P2.Half.b hcorrI
+      rw [← normSq_ofPoint, ← hbeq]
+      exact hb
+    · refine ⟨tri.c, Or.inr rfl, ?_⟩
+      have hceq : Zeta10.toComplexHom (exact[index]).c = ofPoint tri.c := by
+        simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle, exact, legacy, tri] using
+          congrArg TessellaExact.P2.Half.c hcorrI
+      rw [← normSq_ofPoint, ← hceq]
+      exact hc
+  obtain ⟨p, hp, hpInside⟩ := hinsideLegacy
   obtain ⟨partner, hpartner, hne, hordered, hunique⟩ :=
     TessellaProofs.p2_wheel_interior_disk_has_unique_partner
-      (radius : ℝ) 0 hr depth tri p htriLevels hp hinside
+      (radius : ℝ) 0 hrR depth tri p htriLevels hp hpInside
   have hpartnerLegacy : partner ∈ legacy := by
     simpa [legacy] using
       (legacyHalves_eq_wheel_levels (radius : ℝ) depth).symm ▸ hpartner
-  obtain ⟨partnerIndex, hpartnerIndex, rfl⟩ :=
-    mem_has_get_index legacy partner hpartnerLegacy
+  obtain ⟨⟨partnerIndex, hpartnerIndex⟩, rfl⟩ := List.mem_iff_get.mp hpartnerLegacy
   have hpartnerExact : partnerIndex < exact.length := by
     simpa [hlens] using hpartnerIndex
+  have hcorrP := generateHalves_at_corresponds_legacy radius depth partnerIndex hpartnerExact
   have hneIndex : partnerIndex ≠ index := by
     intro heq
     apply hne
     simp [tri, heq]
-  have hkind : (exact.get ⟨partnerIndex, hpartnerExact⟩).kind =
-      (exact.get ⟨index, hindex⟩).kind := by
-    have hcorrP := generateHalves_at_corresponds_legacy radius depth
-      partnerIndex hpartnerExact
-    have hcorrI := generateHalves_at_corresponds_legacy radius depth index hindex
+  have hkind : exact[partnerIndex].kind = exact[index].kind := by
     have hk := congrArg TessellaExact.P2.Half.kind hcorrP
     have hi := congrArg TessellaExact.P2.Half.kind hcorrI
     calc
-      (exact.get ⟨partnerIndex, hpartnerExact⟩).kind =
+      exact[partnerIndex].kind =
           TessellaExact.P2.Kind.ofBool (legacy.get ⟨partnerIndex, hpartnerIndex⟩).kind := by
-            simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle, legacy, hlens] using hk
+            simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle, exact, legacy, hlens] using hk
       _ = TessellaExact.P2.Kind.ofBool tri.kind := by rw [hordered.1]
-      _ = (exact.get ⟨index, hindex⟩).kind := by
-            simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle, legacy, tri, hlens] using hi.symm
-  have hsame : TessellaExact.P2.sameSeam
-      (exact.get ⟨index, hindex⟩)
-      (exact.get ⟨partnerIndex, hpartnerExact⟩) = true := by
-    apply legacy_sameSeam_at_to_exact radius depth index partnerIndex hindex hpartnerExact
-    · simpa [legacy, tri, hlens] using hordered.1
-    · rw [TessellaProofs.SameSeamSegment]
-      exact Or.inl hordered.2
-  have hcandidates : TessellaExact.P2.partnerCandidates exact index = [partnerIndex] := by
-    apply TessellaExact.P2.list_eq_singleton_of_nodup
-    · simpa [TessellaExact.P2.partnerCandidates] using
-        List.Nodup.filter _ List.nodup_range
-    · simpa [TessellaExact.P2.partnerCandidates, exact, hindex,
-        hpartnerExact, hneIndex] using hsame
-    · intro candidate hcandidate
-      simp only [TessellaExact.P2.partnerCandidates, List.mem_filter,
-        List.mem_range, Bool.and_eq_true, bne_iff_ne] at hcandidate
-      rcases hcandidate with ⟨hcandidateBound, hcandidateNe, hseam⟩
-      have hseam' : TessellaExact.P2.sameSeam
-          (exact.get ⟨index, hindex⟩)
-          (exact.get ⟨candidate, hcandidateBound⟩) = true := by
-        simpa [exact, hindex, hcandidateBound] using hseam
-      have hseg := exact_sameSeam_at_to_legacy radius depth index candidate
-        hindex hcandidateBound hseam'
-      have hlegacyMemLevels : legacy.get ⟨candidate,
-          hcandidateBound.trans_eq hlens⟩ ∈
-          TessellaProofs.triangleLevels
-            (fun x => TessellaProofs.p2Children x
-              TessellaProofs.inverseGoldenRatio)
-            (TessellaProofs.p2WheelRoots (radius : ℝ) 0) depth := by
-        rw [← legacyHalves_eq_wheel_levels]
-        simp [legacy]
-      rcases hunique (legacy.get ⟨candidate,
-        hcandidateBound.trans_eq hlens⟩) hlegacyMemLevels hseg with heq | heq
-      · have := (legacyHalves_nodup (radius : ℝ) depth hr).getElem_inj_iff.mp
-          (by simpa [legacy, tri] using heq)
-        exact (hcandidateNe this).elim
-      · exact (legacyHalves_nodup (radius : ℝ) depth hr).getElem_inj_iff.mp
-          (by simpa [legacy] using heq)
+      _ = exact[index].kind := by
+            simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle, exact, legacy, tri, hlens] using hi.symm
+  have hopposite :
+      TessellaComplex.signedArea
+        (Zeta10.toComplexHom exact[index].a) (Zeta10.toComplexHom exact[index].b)
+        (Zeta10.toComplexHom exact[index].c) *
+      TessellaComplex.signedArea
+        (Zeta10.toComplexHom exact[partnerIndex].a) (Zeta10.toComplexHom exact[index].b)
+        (Zeta10.toComplexHom exact[index].c) < 0 := by
+    have haI : Zeta10.toComplexHom exact[index].a = ofPoint tri.a := by
+      simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle, exact, legacy, tri] using
+        congrArg TessellaExact.P2.Half.a hcorrI
+    have hbI : Zeta10.toComplexHom exact[index].b = ofPoint tri.b := by
+      simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle, exact, legacy, tri] using
+        congrArg TessellaExact.P2.Half.b hcorrI
+    have hcI : Zeta10.toComplexHom exact[index].c = ofPoint tri.c := by
+      simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle, exact, legacy, tri] using
+        congrArg TessellaExact.P2.Half.c hcorrI
+    have haP : Zeta10.toComplexHom exact[partnerIndex].a =
+        ofPoint (legacy.get ⟨partnerIndex, hpartnerIndex⟩).a := by
+      simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle, exact, legacy] using
+        congrArg TessellaExact.P2.Half.a hcorrP
+    rw [haI, hbI, hcI, haP, signedArea_ofPoint, signedArea_ofPoint]
+    exact TessellaProofs.p2_wheel_partner_opposite_sides (radius : ℝ) 0 hrR depth
+      tri (legacy.get ⟨partnerIndex, hpartnerIndex⟩) htriLevels hpartner hne.symm hordered
+  have hsame : TessellaExact.P2.sameSeam exact[index]! exact[partnerIndex]! = true := by
+    have h := legacy_sameSeam_at_to_exact radius depth index partnerIndex hindex hpartnerExact
+      (by simpa [legacy, tri, hlens] using hordered.1)
+      (Or.inl hordered.2)
+    simpa [exact, hindex, hpartnerExact] using h
+  have huniqAt : ∀ c, c < exact.length → c ≠ index →
+      TessellaExact.P2.sameSeam exact[index]! exact[c]! = true → c = partnerIndex := by
+    intro c hc hcne hseam
+    have hseam' : TessellaExact.P2.sameSeam
+        (exact.get ⟨index, hindex⟩) (exact.get ⟨c, hc⟩) = true := by
+      simpa [exact, hindex, hc] using hseam
+    have hseg := exact_sameSeam_at_to_legacy radius depth index c hindex hc hseam'
+    have hmem : legacy.get ⟨c, hc.trans_eq hlens⟩ ∈
+        TessellaProofs.triangleLevels
+          (fun x => TessellaProofs.p2Children x TessellaProofs.inverseGoldenRatio)
+          (TessellaProofs.p2WheelRoots (radius : ℝ) 0) depth := by
+      rw [← legacyHalves_eq_wheel_levels]
+      simp [legacy]
+    rcases hunique _ hmem hseg with heq | heq
+    · exact (hcne ((legacyHalves_nodup (radius : ℝ) depth hrR).getElem_inj_iff.mp
+        (by simpa [legacy, tri] using heq))).elim
+    · exact (legacyHalves_nodup (radius : ℝ) depth hrR).getElem_inj_iff.mp
+        (by simpa [legacy] using heq)
   have hfast : TessellaExact.P2.partnerIndexFast exact index = some partnerIndex := by
-    rw [TessellaExact.P2.partnerIndexFast_eq_spec]
-    rw [TessellaExact.P2.partnerIndex, hcandidates]
-  refine ⟨partnerIndex, hpartnerExact, hneIndex, ?_, hcandidates, hfast, ?_⟩
-  · simpa [exact, hindex, hpartnerExact] using hkind
+    rw [TessellaExact.P2.partnerIndexFast_eq_spec, TessellaExact.P2.partnerIndex,
+      partnerCandidates_eq_singleton_of_unique exact index partnerIndex hpartnerExact hneIndex
+        hsame huniqAt]
+  refine ⟨partnerIndex, hpartnerExact, hneIndex, hkind, hopposite, ?_, ?_⟩
+  · intro c hc hcne hseam
+    exact huniqAt c hc hcne (by simpa [exact, hindex] using hseam)
   by_cases horder : index < partnerIndex
   · left
     refine ⟨horder, ?_⟩
     have htile := TessellaExact.P2.mergeHalvesBy_contains_pair exact
       (TessellaExact.P2.partnerIndexFast exact)
       index partnerIndex hindex hpartnerExact hfast horder
-    simpa [TessellaExact.P2.generateTiles, TessellaExact.P2.mergeHalves_eq_list, exact] using htile
+    simpa [TessellaExact.P2.generateTiles, TessellaExact.P2.mergeHalves_eq_list,
+      exact, hindex, hpartnerExact] using htile
   · have hreverse : partnerIndex < index := by omega
-    have hpairReverse : TessellaExact.P2.partnerCandidates exact partnerIndex =
-        [index] := by
-      apply TessellaExact.P2.list_eq_singleton_of_nodup
-      · simpa [TessellaExact.P2.partnerCandidates] using
-          List.Nodup.filter _ List.nodup_range
-      · have hsymm : TessellaExact.P2.sameSeam
-            (exact.get ⟨partnerIndex, hpartnerExact⟩)
-            (exact.get ⟨index, hindex⟩) = true := by
-          apply legacy_sameSeam_at_to_exact radius depth partnerIndex index
-            hpartnerExact hindex
-          · simpa [legacy, tri, hlens] using hordered.1.symm
-          · rw [TessellaProofs.SameSeamSegment]
-            exact Or.inl ⟨hordered.2.1.symm, hordered.2.2.symm⟩
-        rw [TessellaExact.P2.partnerCandidates]
-        apply List.mem_filter.mpr
-        constructor
-        · exact List.mem_range.mpr hindex
-        · simp only [Bool.and_eq_true, bne_iff_ne]
-          constructor
-          · exact hneIndex.symm
-          · simpa [exact, hpartnerExact, hindex] using hsymm
-      · intro candidate hcandidate
-        simp only [TessellaExact.P2.partnerCandidates, List.mem_filter,
-          List.mem_range, Bool.and_eq_true, bne_iff_ne] at hcandidate
-        rcases hcandidate with ⟨hcandidateBound, hcandidateNe, hseam⟩
-        have hseam' : TessellaExact.P2.sameSeam
-            (exact.get ⟨partnerIndex, hpartnerExact⟩)
-            (exact.get ⟨candidate, hcandidateBound⟩) = true := by
-          simpa [exact, hpartnerExact, hcandidateBound] using hseam
-        have hseg := exact_sameSeam_at_to_legacy radius depth partnerIndex candidate
-          hpartnerExact hcandidateBound hseam'
-        have hseg' : TessellaProofs.SameSeamSegment tri
-            (legacy.get ⟨candidate, hcandidateBound.trans_eq hlens⟩) := by
-          unfold TessellaProofs.SameSeamSegment at hseg ⊢
-          rcases hordered.2 with ⟨hb, hc⟩
-          rcases hseg with ⟨hpb, hpc⟩ | ⟨hpc, hpb⟩
-          · exact Or.inl ⟨hb.trans hpb, hc.trans hpc⟩
-          · exact Or.inr ⟨hb.trans hpc, hc.trans hpb⟩
-        have hlegacyMemLevels' : legacy.get ⟨candidate,
-          hcandidateBound.trans_eq hlens⟩ ∈
+    have hsameRev : TessellaExact.P2.sameSeam exact[partnerIndex]! exact[index]! = true := by
+      have h := legacy_sameSeam_at_to_exact radius depth partnerIndex index hpartnerExact hindex
+        (by simpa [legacy, tri, hlens] using hordered.1.symm)
+        (Or.inl ⟨hordered.2.1.symm, hordered.2.2.symm⟩)
+      simpa [exact, hindex, hpartnerExact] using h
+    have huniqRev : ∀ c, c < exact.length → c ≠ partnerIndex →
+        TessellaExact.P2.sameSeam exact[partnerIndex]! exact[c]! = true → c = index := by
+      intro c hc hcne hseam
+      have hseam' : TessellaExact.P2.sameSeam
+          (exact.get ⟨partnerIndex, hpartnerExact⟩) (exact.get ⟨c, hc⟩) = true := by
+        simpa [exact, hpartnerExact, hc] using hseam
+      have hseg := exact_sameSeam_at_to_legacy radius depth partnerIndex c hpartnerExact hc hseam'
+      have hseg' : TessellaProofs.SameSeamSegment tri (legacy.get ⟨c, hc.trans_eq hlens⟩) := by
+        unfold TessellaProofs.SameSeamSegment at hseg ⊢
+        rcases hordered.2 with ⟨hb, hc'⟩
+        rcases hseg with ⟨hpb, hpc⟩ | ⟨hpc, hpb⟩
+        · exact Or.inl ⟨hb.trans hpb, hc'.trans hpc⟩
+        · exact Or.inr ⟨hb.trans hpc, hc'.trans hpb⟩
+      have hmem : legacy.get ⟨c, hc.trans_eq hlens⟩ ∈
           TessellaProofs.triangleLevels
-            (fun x => TessellaProofs.p2Children x
-              TessellaProofs.inverseGoldenRatio)
+            (fun x => TessellaProofs.p2Children x TessellaProofs.inverseGoldenRatio)
             (TessellaProofs.p2WheelRoots (radius : ℝ) 0) depth := by
-          rw [← legacyHalves_eq_wheel_levels]
-          simp [legacy]
-        rcases hunique (legacy.get ⟨candidate,
-          hcandidateBound.trans_eq hlens⟩) hlegacyMemLevels' hseg' with heq | heq
-        · exact (legacyHalves_nodup (radius : ℝ) depth hr).getElem_inj_iff.mp
-            (by simpa [legacy, tri] using heq)
-        · have := (legacyHalves_nodup (radius : ℝ) depth hr).getElem_inj_iff.mp
-            (by simpa [legacy] using heq)
-          exact (hcandidateNe this).elim
-    have hfastReverse : TessellaExact.P2.partnerIndexFast exact partnerIndex = some index := by
-      rw [TessellaExact.P2.partnerIndexFast_eq_spec]
-      rw [TessellaExact.P2.partnerIndex, hpairReverse]
+        rw [← legacyHalves_eq_wheel_levels]
+        simp [legacy]
+      rcases hunique _ hmem hseg' with heq | heq
+      · exact (legacyHalves_nodup (radius : ℝ) depth hrR).getElem_inj_iff.mp
+          (by simpa [legacy, tri] using heq)
+      · exact (hcne ((legacyHalves_nodup (radius : ℝ) depth hrR).getElem_inj_iff.mp
+          (by simpa [legacy] using heq))).elim
+    have hfastRev : TessellaExact.P2.partnerIndexFast exact partnerIndex = some index := by
+      rw [TessellaExact.P2.partnerIndexFast_eq_spec, TessellaExact.P2.partnerIndex,
+        partnerCandidates_eq_singleton_of_unique exact partnerIndex index hindex hneIndex.symm
+          hsameRev huniqRev]
     right
     refine ⟨hreverse, ?_⟩
     have htile := TessellaExact.P2.mergeHalvesBy_contains_pair exact
       (TessellaExact.P2.partnerIndexFast exact)
-      partnerIndex index hpartnerExact hindex hfastReverse hreverse
-    simpa [TessellaExact.P2.generateTiles, TessellaExact.P2.mergeHalves_eq_list, exact] using htile
+      partnerIndex index hpartnerExact hindex hfastRev hreverse
+    simpa [TessellaExact.P2.generateTiles, TessellaExact.P2.mergeHalves_eq_list,
+      exact, hindex, hpartnerExact] using htile
+
+private theorem normSq_zeta_pow (k : Nat) : Complex.normSq (ζ ^ k) = 1 := by
+  have h1 : Complex.normSq ζ = 1 := by
+    rw [← unit_pi_div_five, unit, ← Complex.sq_norm, Complex.norm_exp_ofReal_mul_I]
+    norm_num
+  induction k with
+  | zero => simp
+  | succ k ih => rw [pow_succ, Complex.normSq_mul, ih, h1, one_mul]
+
+/-- The closed-disk pairing theorem extends to every exact 36° rotation `k`:
+multiplying by `ζ₁₀ ^ k` preserves distance to the origin and commutes with
+subdivision and merging. -/
+theorem generateTilesRotated_pairs_closed_disk_half
+    (k : Nat) (radius : Int) (depth index : Nat)
+    (hindex : index < (TessellaExact.P2.generateHalvesRotated k radius depth).length)
+    (hr : radius ≠ 0)
+    (hinside :
+      Complex.normSq (Zeta10.toComplexHom
+        ((TessellaExact.P2.generateHalvesRotated k radius depth)[index]).b) ≤
+        (9 / 10 * (radius : ℝ)) ^ 2 ∨
+      Complex.normSq (Zeta10.toComplexHom
+        ((TessellaExact.P2.generateHalvesRotated k radius depth)[index]).c) ≤
+        (9 / 10 * (radius : ℝ)) ^ 2) :
+    let rot := TessellaExact.P2.generateHalvesRotated k radius depth
+    let left := rot[index]
+    ∃ partnerIndex, ∃ hpartner : partnerIndex < rot.length,
+      let right := rot[partnerIndex]
+      partnerIndex ≠ index ∧
+      right.kind = left.kind ∧
+      (((index < partnerIndex) ∧
+        (⟨left.kind, #[left.a, left.b, right.a, left.c]⟩ : TessellaExact.P2.Tile) ∈
+          TessellaExact.P2.mergeHalves rot) ∨
+       ((partnerIndex < index) ∧
+        (⟨right.kind, #[right.a, right.b, left.a, right.c]⟩ : TessellaExact.P2.Tile) ∈
+          TessellaExact.P2.mergeHalves rot)) := by
+  have hrotEq := TessellaExact.P2.generateHalvesRotated_eq_map k radius depth
+  have hlen : (TessellaExact.P2.generateHalvesRotated k radius depth).length =
+      (TessellaExact.P2.generateHalves radius depth).length := by
+    rw [hrotEq, List.length_map]
+  have hindex0 : index < (TessellaExact.P2.generateHalves radius depth).length :=
+    hindex.trans_eq hlen
+  have hget : ∀ (j : Nat) (hj : j < (TessellaExact.P2.generateHalvesRotated k radius depth).length),
+      (TessellaExact.P2.generateHalvesRotated k radius depth)[j] =
+        TessellaExact.P2.Half.rotate k
+          ((TessellaExact.P2.generateHalves radius depth)[j]'(hj.trans_eq hlen)) := by
+    intro j hj
+    have := List.getElem_map (f := TessellaExact.P2.Half.rotate k)
+      (l := TessellaExact.P2.generateHalves radius depth) (i := j)
+      (h := by simpa [hrotEq] using hj)
+    simp [hrotEq]
+  have hinside0 :
+      Complex.normSq (Zeta10.toComplexHom
+        ((TessellaExact.P2.generateHalves radius depth)[index]'hindex0).b) ≤
+        (9 / 10 * (radius : ℝ)) ^ 2 ∨
+      Complex.normSq (Zeta10.toComplexHom
+        ((TessellaExact.P2.generateHalves radius depth)[index]'hindex0).c) ≤
+        (9 / 10 * (radius : ℝ)) ^ 2 := by
+    rcases hinside with hb | hc
+    · left
+      rw [hget index hindex] at hb
+      simpa [TessellaExact.P2.Half.rotate, TessellaExact.P2.Half.map,
+        Complex.normSq_mul, normSq_zeta_pow] using hb
+    · right
+      rw [hget index hindex] at hc
+      simpa [TessellaExact.P2.Half.rotate, TessellaExact.P2.Half.map,
+        Complex.normSq_mul, normSq_zeta_pow] using hc
+  obtain ⟨partnerIndex, hpartner0, hne, hkind, _, _, hmem⟩ :=
+    generateTiles_pairs_closed_disk_half radius depth index hindex0 hr hinside0
+  have hpartner : partnerIndex < (TessellaExact.P2.generateHalvesRotated k radius depth).length :=
+    hpartner0.trans_eq hlen.symm
+  refine ⟨partnerIndex, hpartner, hne, ?_, ?_⟩
+  · rw [hget index hindex, hget partnerIndex hpartner]
+    simpa [TessellaExact.P2.Half.rotate, TessellaExact.P2.Half.map] using hkind
+  · rw [TessellaExact.P2.mergeHalves_generateHalvesRotated]
+    rcases hmem with ⟨hord, htile⟩ | ⟨hord, htile⟩
+    · left
+      refine ⟨hord, ?_⟩
+      have hmap : TessellaExact.P2.Tile.rotate k
+          ⟨(TessellaExact.P2.generateHalves radius depth)[index].kind,
+            #[(TessellaExact.P2.generateHalves radius depth)[index].a,
+              (TessellaExact.P2.generateHalves radius depth)[index].b,
+              (TessellaExact.P2.generateHalves radius depth)[partnerIndex].a,
+              (TessellaExact.P2.generateHalves radius depth)[index].c]⟩ ∈
+          (TessellaExact.P2.generateTiles radius depth).map (TessellaExact.P2.Tile.rotate k) :=
+        Array.mem_map.mpr ⟨_, htile, rfl⟩
+      rw [hget index hindex, hget partnerIndex hpartner]
+      simpa [TessellaExact.P2.Tile.rotate, TessellaExact.P2.Half.rotate,
+        TessellaExact.P2.Half.map] using hmap
+    · right
+      refine ⟨hord, ?_⟩
+      have hmap : TessellaExact.P2.Tile.rotate k
+          ⟨(TessellaExact.P2.generateHalves radius depth)[partnerIndex].kind,
+            #[(TessellaExact.P2.generateHalves radius depth)[partnerIndex].a,
+              (TessellaExact.P2.generateHalves radius depth)[partnerIndex].b,
+              (TessellaExact.P2.generateHalves radius depth)[index].a,
+              (TessellaExact.P2.generateHalves radius depth)[partnerIndex].c]⟩ ∈
+          (TessellaExact.P2.generateTiles radius depth).map (TessellaExact.P2.Tile.rotate k) :=
+        Array.mem_map.mpr ⟨_, htile, rfl⟩
+      rw [hget index hindex, hget partnerIndex hpartner]
+      simpa [TessellaExact.P2.Tile.rotate, TessellaExact.P2.Half.rotate,
+        TessellaExact.P2.Half.map] using hmap
 
 end TessellaComplex.ExactP2
