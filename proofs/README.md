@@ -9,41 +9,52 @@ implementation; they are not equivalence proofs.
 
 ## Status
 
-**Proved (exact-real model, every finite subdivision depth)**
+**Proved (exact models and native correspondence)**
 
 - Penrose P2 and P3 substitution: children cover the parent, stay inside it,
   have disjoint interiors, preserve nondegeneracy and signed area.
 - The initial P2/P3 wheels are nondegenerate, pairwise disjoint and cover the
   disk of radius `0.9 × radius`; their descendants have no duplicates and no
   overlaps, before and after bounding-box pruning.
-- P2: every edge of every half-triangle is shared with a different half or lies
-  on the boundary closure, so the half-triangle mesh is edge-to-edge. A half
-  with a seam endpoint in the closed `0.9 × radius` disk has exactly one
-  same-kind partner, no seam has more than two owners, and the pair survives the
-  renderer's pruning rule.
-- An exact `ℤ[ζ₁₀]` P2 generator corresponds to the `ℂ` model at every depth,
-  its fast merge equals a simple specification, and the closed-disk pairing
-  theorem holds for its emitted tiles.
-- For the unit P2 wheel with rotation steps 0–9, all coefficients in the
-  Float-box-pruned rotated generator are bounded by `7^depth`. Through depth 16
+- P2 and P3: every edge of every half-triangle is shared with a different half
+  or lies on the boundary closure, so both half-triangle meshes are edge-to-edge
+  at every finite depth. A half with a seam endpoint in the closed
+  `0.9 × radius` disk has exactly one same-kind partner, no seam has more than
+  two owners, and for P2 the pair survives the renderer's pruning rule.
+- An exact `ℤ[ζ₁₀]` P2 generator (using carrier-polymorphic `Half P` and `Kind`)
+  corresponds to the `ℂ` model at every depth, its fast merge equals a simple
+  specification, and the closed-disk pairing theorem holds natively over `ℂ`
+  for all 36° rotation steps `k`, with opposite-sidedness transported to emitted
+  quads.
+- For the unit P2 and P3 wheels with rotation steps 0–9, all coefficients in the
+  Float-box-pruned rotated generators are bounded by `7^depth`. Through depth 16
   they fit in signed 64 bits, as do the intermediate additions and subtractions
   in each `lineMap` subdivision.
-- The exact 3.4.6.4 generator has regular tiles and reversed edge partners in a
-  surrounding patch.
+- For inputs accepted by the native P2 entry point (`UInt32` `rotationSteps` and
+  `depth`), its subdivision loop agrees with the recursive pruned generator
+  until the half-count limit is exceeded, and its guard directly implies the
+  numeric hypotheses of the signed-64-bit coefficient and intermediate bounds;
+  exceeding the limit at any level makes the entry point return an empty array.
+- All 10 uniform periodic tilings (`4⁴`, `4.8.8` over `ℤ[√2]`; `3⁶`, `6³`,
+  `3.6.3.6`, `3³.4²`, `3.12²`, `3².4.3.4`, `3⁴.6`, `3.4.6.4` over `ℤ[√3]`) have
+  proved regular tiles and distinct reversed edge partners across every cell
+  `(i, j) ∈ ℤ × ℤ` of the infinite lattice.
+- Ammann–Beenker dual tiles over `ℤ[ζ₈]` (`Φ₈(X) = X⁴ + 1`) have four unit
+  edges and strictly positive signed area, and exact `ℤ[ζ₁₀]` Penrose P1
+  pentagon, star, boat, and 36° diamond outlines have uniform nonzero edge
+  length in `ℂ`.
 
 **Not proved**
 
-- P3 pairing beyond the first level.
 - That the boundary family is exactly the set of unpaired halves.
-- Matching rules, the infinite tiling, aperiodicity, P1 substitution and P1
-  patch validity.
+- Matching rules, the infinite aperiodic tiling, aperiodicity, P1 substitution
+  and P1 patch validity.
 - Floating-point equivalence, the production seed-sizing calculation, and
   quantised seam keys in the TypeScript merge.
 - Pairing or coverage guarantees for the Float-box-pruned exact generator
   (`generateFloatsPruned`); the exact pairing theorem covers the unpruned one.
-- Equivalence of the native entry point's bounded loop to the recursive pruned
-  generator, or equivalence of a fixed-width implementation to the exact one.
-- Vertex configurations and plane coverage for 3.4.6.4.
+- Equivalence of a fixed-width implementation to the exact `Int` one.
+- Vertex configurations and plane coverage for the periodic tilings.
 
 ## Headline theorems
 
@@ -52,11 +63,21 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 
 | Theorem | Module | Says |
 | --- | --- | --- |
-| `p2_kept_half_has_exactly_one_retained_partner` | `TessellaProofs/WheelEdges` | With wheel radius `edge · φⁿ`, a `3 · edge` padded box whose corners lie in the closed `0.9 × radius` disk, and a retained half whose bounding box meets the unpadded target: it has one same-kind partner, they are the only two list entries on the seam, both survive pruning, and the list has no duplicates. |
+| `p2_kept_half_has_exactly_one_retained_partner` | `TessellaProofs/WheelEdges` | With wheel radius `edge · φⁿ`, a `2 · edge` inner box whose corners lie in the closed `0.9 × radius` disk, a `3 · edge` padded box, and a retained half whose bounding box meets the unpadded target: it has one same-kind partner, they are the only two list entries on the seam, both survive pruning, and the list has no duplicates. |
+| `p3_wheel_interior_disk_has_unique_partner` | `TessellaProofs/P3WheelEdges` | At every finite depth `n`, any P3 half with a seam endpoint in the closed `0.9 × radius` disk has a unique distinct same-kind seam partner. |
 | `generateHalves_correspond` | `TessellaComplex/ExactP2` | The exact `ℤ[ζ₁₀]` halves map through one ring homomorphism to the recursive `ℂ` model, for every depth. |
-| `generateTiles_pairs_closed_disk_half` | `TessellaComplex/ExactP2` | For the unpruned exact generator (nonzero integer radius, unrotated wheel), a half with a seam endpoint in the closed `0.9 × radius` disk has exactly one same-kind partner, and `generateTiles` emits that merged pair. |
-| `native_halves_int64_safe` | `TessellaComplex/P2Bounds` | Unit-wheel coefficients in the Float-box-pruned rotated generator fit in signed 64 bits through depth 16, for rotation steps 0–9 and any pruning box. |
-| `native_subdivision_intermediates_safe` | `TessellaComplex/P2Bounds` | Every intermediate in the next `lineMap` subdivision fits in signed 64 bits at depths below 16, under the same conditions. |
+| `generateTiles_pairs_closed_disk_half` | `TessellaComplex/ExactP2` | For the unpruned exact generator (nonzero integer radius), a half with a seam endpoint in the closed `0.9 × radius` disk in `ℂ` has a unique same-kind partner on the opposite side of the seam, and `generateTiles` emits that merged pair. |
+| `generateTilesRotated_pairs_closed_disk_half` | `TessellaComplex/ExactP2` | Extends `generateTiles_pairs_closed_disk_half` to every exact 36° rotation step `k`. |
+| `native_halves_int64_safe` | `TessellaNativeProofs/P2Bounds` | Unit-wheel P2 coefficients in the Float-box-pruned rotated generator fit in signed 64 bits through depth 16, for rotation steps 0–9 and any pruning box. |
+| `native_subdivision_intermediates_safe` | `TessellaNativeProofs/P2Bounds` | Every intermediate in the next P2 `lineMap` subdivision fits in signed 64 bits at depths below 16, under the same conditions. |
+| `native_p3_halves_int64_safe` | `TessellaNativeProofs/P3Bounds` | Unit-wheel P3 coefficients in the Float-box-pruned rotated generator fit in signed 64 bits through depth 16, for rotation steps 0–9 and any pruning box. |
+| `native_p3_subdivision_intermediates_safe` | `TessellaNativeProofs/P3Bounds` | Every intermediate in the next P3 `lineMap` subdivision fits in signed 64 bits at depths below 16, under the same conditions. |
+| `penroseP2Floats_eq_renderPruned` | `TessellaNativeProofs/NativeP2` | If native input validation passes and no subdivision level exceeds the size limit, the entry point renders the recursive pruned halves. |
+| `penroseP2Floats_eq_renderPruned_int64_safe` | `TessellaNativeProofs/NativeP2` | Composes `penroseP2Floats_eq_renderPruned` with the `P2Bounds` signed-64-bit coefficient and `lineMap` intermediate guarantees directly from the `UInt32` guard. |
+| `penroseP2Floats_eq_empty_of_limit` | `TessellaNativeProofs/NativeP2` | If native input validation passes and any subdivision level exceeds the size limit, the entry point returns an empty array. |
+| `rhombitrihexagonal_infinite_lattice_edge_partners` | `TessellaExact/Rhombitrihexagonal` | Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the infinite 3.4.6.4 lattice has a distinct reversed-edge partner. |
+| `ammannTile_unit_edges_and_pos_area` | `TessellaComplex/Zeta8` | Every Ammann–Beenker dual tile over `ℤ[ζ₈]` has four unit-length edges and strictly positive signed area. |
+| `star_edges_normSq` | `TessellaComplex/P1` | Every tip-to-notch and notch-to-tip edge of the exact `ℤ[ζ₁₀]` P1 star has the same nonzero squared edge length in `ℂ`. |
 
 ## Module guide
 
@@ -160,6 +181,8 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 - `TessellaComplex/ExactP2.lean`: the correspondence and pairing theorems above.
 - `TessellaComplex/P2Bounds.lean`: coefficient and intermediate bounds for the
   recursive rotated generator, including after Float-box pruning.
+- `TessellaComplex/NativeP2.lean`: correspondence between the native P2 loop and
+  the recursive generator, including the half-count limit's early exit.
 
 ## Layout and build
 
