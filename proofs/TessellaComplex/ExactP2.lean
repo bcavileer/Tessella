@@ -86,7 +86,6 @@ theorem legacy_sameSeam_to_exact
     have hkR : exactRight.kind = TessellaExact.P2.Kind.ofBool legacyRight.kind := by
       simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle] using hkind''
     rw [hkL, hkR, hkind]
-    simp
   rw [TessellaProofs.SameSeamSegment] at hs
   rcases hs with ⟨hb, hc⟩ | ⟨hb, hc⟩
   · left

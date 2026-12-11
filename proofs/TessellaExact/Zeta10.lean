@@ -30,7 +30,7 @@ instance : Hashable Zeta10 where
   hash x := mixHash (mixHash (hash x.c0) (hash x.c1))
     (mixHash (hash x.c2) (hash x.c3))
 
-theorem beq_iff_eq (a b : Zeta10) : (a == b) = true ↔ a = b := by
+theorem Zeta10.beq_iff_eq (a b : Zeta10) : (a == b) = true ↔ a = b := by
   change (a.c0 == b.c0 && a.c1 == b.c1 &&
     a.c2 == b.c2 && a.c3 == b.c3) = true ↔ a = b
   cases a; cases b
@@ -39,8 +39,8 @@ theorem beq_iff_eq (a b : Zeta10) : (a == b) = true ↔ a = b := by
     fun ⟨h0, h1, h2, h3⟩ => ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩⟩
 
 instance : LawfulBEq Zeta10 where
-  rfl {a} := (beq_iff_eq a a).mpr rfl
-  eq_of_beq {a b} h := (beq_iff_eq a b).mp h
+  rfl {a} := (Zeta10.beq_iff_eq a a).mpr rfl
+  eq_of_beq {a b} h := (Zeta10.beq_iff_eq a b).mp h
 
 instance : LawfulHashable Zeta10 where
   hash_eq _ _ h := by rw [eq_of_beq h]
