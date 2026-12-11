@@ -157,7 +157,7 @@ theorem toComplex_lineMap (a b : Zeta10) :
       (Real.goldenRatio⁻¹ : ℂ) := by
     simpa [Zeta10.toComplexHom] using toComplex_inverseGoldenRatio
   rw [ht]
-  simp [TessellaComplex.P2.lineMap, Zeta10.toComplexHom]
+  simp [TessellaComplex.P2.lineMap, TessellaComplex.lineMap, Zeta10.toComplexHom]
   ring
 
 /-- One exact P2 substitution step is exactly the Complex branch. -/

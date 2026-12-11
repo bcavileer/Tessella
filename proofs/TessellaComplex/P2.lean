@@ -1,16 +1,17 @@
 module
 
 public import TessellaExact.P2
+public import TessellaComplex.Plane
 public import Mathlib.NumberTheory.Real.GoldenRatio
 public import Mathlib.RingTheory.RootsOfUnity.Complex
-public import Mathlib.Analysis.Complex.Trigonometric
 
 /-!
 # Complex P2 model
 
 Models the P2 Robinson-triangle generator directly over `ℂ`, sharing the
 carrier-polymorphic `TessellaExact.P2.Half` and `TessellaExact.P2.Half.children`
-combinatorics with the executable `ℤ[ζ₁₀]` generator.
+combinatorics with the executable `ℤ[ζ₁₀]` generator and the unified plane
+primitives from `TessellaComplex.Plane`.
 -/
 
 @[expose] public section
@@ -20,9 +21,8 @@ namespace TessellaComplex.P2
 open Complex
 open TessellaExact.P2 (Kind Half)
 
-/-- A linearly interpolated point of a segment in the complex plane. -/
-def lineMap (a b : ℂ) (t : ℝ) : ℂ :=
-  (1 - (t : ℂ)) * a + t * b
+/-- Re-export the unified complex interpolation `TessellaComplex.lineMap`. -/
+abbrev lineMap := TessellaComplex.lineMap
 
 /-- The common P2 half-triangle representation over `ℂ`. -/
 abbrev Triangle := Half ℂ
@@ -78,9 +78,8 @@ theorem zeta_wheel_closes : ζ ^ 10 = 1 :=
 
 /-- Interpolation is preserved by a common complex multiplication. -/
 theorem lineMap_mul (s a b : ℂ) (t : ℝ) :
-    s * lineMap a b t = lineMap (s * a) (s * b) t := by
-  simp [lineMap]
-  ring
+    s * lineMap a b t = lineMap (s * a) (s * b) t :=
+  TessellaComplex.lineMap_mul s a b t
 
 /-- P2 subdivision is invariant under a common complex multiplication. -/
 theorem children_mul (s : ℂ) (tri : Triangle) (t : ℝ) :
