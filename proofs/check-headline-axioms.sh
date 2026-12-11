@@ -84,6 +84,24 @@ check_axioms \
   TessellaNative.penroseP3Floats_eq_empty_of_limit \
   TessellaNativeProofs.NativeP3
 check_axioms \
+  TessellaExact.PeriodicGenerator.rejects_nonfinite_inputs \
+  TessellaNativeProofs.NativePeriodic
+check_axioms \
+  TessellaExact.PeriodicGenerator.fitsInt64_sound \
+  TessellaNativeProofs.NativePeriodic
+check_axioms \
+  TessellaExact.PeriodicGenerator.pointFitsInt64_sound \
+  TessellaNativeProofs.NativePeriodic
+check_axioms \
+  TessellaExact.PeriodicGenerator.native_window_count_le \
+  TessellaNativeProofs.NativePeriodic
+check_axioms \
+  TessellaExact.PeriodicSpec.safeWindowIndex_sound \
+  TessellaExact.PeriodicLattice
+check_axioms \
+  TessellaExact.PeriodicSpec.boundsWindowFloat_corners_safe \
+  TessellaExact.PeriodicLattice
+check_axioms \
   TessellaExact.rhombitrihexagonal_infinite_lattice_edge_partners \
   TessellaExact.Rhombitrihexagonal
 check_axioms \

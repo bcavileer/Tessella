@@ -49,6 +49,11 @@ implementation; they are not equivalence proofs.
   and positive signed area. At the regular cut, its base vertices and lattice
   offsets agree with the exact 4.8.8 specification. At zero cut its octagon
   repeats the square corners and its diamond collapses to a point.
+- The periodic generator checks its Float inputs and lattice window, limits
+  requests to 50,000 cells, and checks exact integer coordinates before fixed-
+  width conversion. The guard proofs establish the cell-count cap, rejected
+  non-finite inputs, checked lattice-window corners, and the meaning of the
+  integer-range checks.
 - Ammann–Beenker dual tiles over `ℤ[ζ₈]` (`Φ₈(X) = X⁴ + 1`) have four unit
   edges and strictly positive signed area, and exact `ℤ[ζ₁₀]` Penrose P1
   pentagon, star, boat, and 36° diamond outlines have uniform nonzero edge
@@ -69,6 +74,8 @@ implementation; they are not equivalence proofs.
   Distinct tile indices and matching edges alone do not prove these properties.
 - Equivalence of the exact-real truncation model to floating-point TypeScript:
   the latter switches to square cells for `c < 1e-9`, not just at `c = 0`.
+- Formal viewport coverage or floating-point accuracy of the periodic native
+  generator's lattice window and output; conformance is tested, not proved.
 
 ## Headline theorems
 
@@ -95,6 +102,8 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `penroseP3Floats_eq_renderPruned` | `TessellaNativeProofs/NativeP3` | If native P3 input validation passes and no subdivision level exceeds the size limit, the entry point renders the recursive pruned P3 halves. |
 | `penroseP3Floats_eq_renderPruned_int64_safe` | `TessellaNativeProofs/NativeP3` | Composes `penroseP3Floats_eq_renderPruned` with the `P3Bounds` signed-64-bit coefficient and `lineMap` intermediate guarantees directly from the `UInt32` guard. |
 | `penroseP3Floats_eq_empty_of_limit` | `TessellaNativeProofs/NativeP3` | If native P3 input validation passes and any subdivision level exceeds the size limit, the entry point returns an empty array. |
+| `rejects_nonfinite_inputs`, `fitsInt64_sound`, `pointFitsInt64_sound`, `native_window_count_le` | `TessellaNativeProofs/NativePeriodic` | Non-finite inputs are refused; successful integer checks imply signed-64-bit bounds; a returned lattice window respects the cell cap. |
+| `safeWindowIndex_sound`, `boundsWindowFloat_corners_safe` | `TessellaExact/PeriodicLattice` | When a window is returned, every expanded viewport corner in lattice coordinates passed the finite and magnitude checks applied before conversion. |
 | `rhombitrihexagonal_infinite_lattice_edge_partners` | `TessellaExact/Rhombitrihexagonal` | Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the infinite 3.4.6.4 lattice has a distinct reversed-edge partner. |
 | `mapped_infinite_edge_partners` | `TessellaComplex/Transformations` | Applying any point map to the embedded periodic vertices preserves their distinct-index reversed-edge partners; it does not prove nondegeneracy or coverage. |
 | `isometry_tile_regular` | `TessellaComplex/Transformations` | Isometries preserve the embedded regular tile's edge lengths and interior dot products. |

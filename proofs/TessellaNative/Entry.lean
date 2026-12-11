@@ -3,6 +3,7 @@ module
 public import TessellaExact.Rhombitrihexagonal
 public import TessellaExact.P2
 public import TessellaExact.P3
+public import TessellaExact.PeriodicGenerator
 
 /-!
 # Native core entry points
@@ -39,6 +40,9 @@ prune (for example an infinite one) would otherwise grow without bound. -/
 
 /-- Most lattice cells (six tiles each) a 3.4.6.4 request may generate. -/
 @[expose] def maxRhombitrihexagonalCells : Nat := 250000
+
+/-- Limit the largest periodic response before allocating its tile buffer. -/
+@[expose] def maxPeriodicCells : Nat := 50000
 
 /-- Every input is finite, so no NaN or infinity reaches the generators. -/
 @[expose] def allFinite (values : List Float) : Bool := values.all Float.isFinite
@@ -131,6 +135,13 @@ against the box in that unit space; `scale` maps the output into host space. -/
   return renderP3Halves scale halves
 
 end TessellaNative
+
+/-- Empty results denote rejected periodic requests at the C boundary. -/
+@[export tessella_periodic]
+def tessellaPeriodic (tiling variant : UInt32)
+    (param minX minY maxX maxY tileSize : Float) : FloatArray :=
+  (TessellaExact.PeriodicGenerator.generate tiling.toNat variant.toNat param minX minY maxX maxY
+    tileSize TessellaNative.maxPeriodicCells).getD (FloatArray.emptyWithCapacity 0)
 
 /-- C entry point: `lean_object *tessella_rhombitrihexagonal(double minX, double
 minY, double maxX, double maxY, double tileSize)`. -/

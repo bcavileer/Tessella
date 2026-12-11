@@ -19,11 +19,23 @@ whole number of 36° steps (multiplication by `ζ₁₀ ^ k`), and prunes agains
 host-aligned box in that unit space; `scale` applies only when exact coordinates
 become floats, so no float rotation is involved.
 
+`tessella_run_periodic` covers the ten periodic registry entries in order:
+square `0`, triangular `1`, hexagonal `2`, truncated square `3`, trihexagonal
+`4`, elongated triangular `5`, snub hexagonal `6`, truncated hexagonal `7`,
+snub square `8`, and rhombitrihexagonal `9`. Variant `0` is the default;
+triangular variants `1` and `2` are isosceles and scalene, hexagonal variant
+`1` is flat, and snub variant `1` is left-handed. Other tilings require
+variant `0`. `param` is the truncation level for truncated square and must be
+finite for all tilings. The result includes padded cells; the adapter filters
+them against the requested bounds.
+
 | C function (bridge) | Returns |
 | --- | --- |
 | `int tessella_init(void)` | `0` on success; called by the others on first use |
+| `int32_t tessella_run_periodic(id, variant, param, minX, minY, maxX, maxY, tileSize)` | number of doubles, `-1` for initialisation failure, or `-2` for invalid input, unsafe coordinates or more than 50,000 lattice cells |
 | `int32_t tessella_run_rhombitrihexagonal(minX, minY, maxX, maxY, tileSize)` | number of doubles, or `-1` if initialisation failed; empty for non-finite input, an inverted box, a non-positive tile size or more than 250,000 lattice cells |
 | `int32_t tessella_run_penrose_p2(scale, rotationSteps, depth, minX, minY, maxX, maxY)` | number of doubles, or `-1`; empty for non-finite input, an inverted box, a non-positive scale, a rotation that is not a whole number from 0 to 9, depth above 16 or a level retaining more than 1,000,000 halves |
+| `int32_t tessella_run_penrose_p3(scale, rotationSteps, depth, minX, minY, maxX, maxY)` | same bounds and refusal contract as P2 |
 | `const double *tessella_result(void)` | pointer to the doubles of the latest result |
 | `void tessella_release(void)` | frees the latest result |
 
@@ -34,7 +46,8 @@ before anything that can grow the memory.
 
 - `npm run native:smoke` compiles the generated C and `bridge.c` with Lean's own
   toolchain into a native program, runs it, and compares float count, tile
-  count and a coordinate checksum with `bench_native` on identical inputs.
+  count and a coordinate checksum with `bench_native` on identical inputs. It
+  also checks every periodic variant and representative refusal cases.
 - `npm run native:audit` lists the symbols the generated C needs from outside
   itself: which Lean runtime objects, `Init` and `Std` modules a WebAssembly
   build must compile, which runtime symbols need shims there, and what is left

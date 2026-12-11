@@ -72,6 +72,19 @@ describe('periodic tilings are valid tessellations', () => {
     expectValidTiling(snubHexagonalTiling, { snubChirality: 'left' });
   });
 
+  it('keeps hexagons separated in both snub-hexagonal chiralities', () => {
+    for (const snubChirality of ['right', 'left'] as const) {
+      const tiles = snubHexagonalTiling.generate(BOUNDS, TILE_SIZE, { snubChirality });
+      const centers = tiles.filter((tile) => tile.vertices.length === 6).map((tile) => tile.center);
+      for (let i = 0; i < centers.length; i++) {
+        for (let j = i + 1; j < centers.length; j++) {
+          expect(Math.hypot(centers[i].x - centers[j].x, centers[i].y - centers[j].y))
+            .toBeGreaterThanOrEqual(Math.sqrt(7) * TILE_SIZE - 1e-8);
+        }
+      }
+    }
+  });
+
   it('truncated hexagonal', () => {
     expectValidTiling(truncatedHexagonalTiling);
   });

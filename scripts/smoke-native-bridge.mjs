@@ -75,6 +75,32 @@ try {
     );
   }
 
+  for (const [id, variant, param] of [
+    [0, 0, 1], [1, 0, 1], [1, 1, 1], [1, 2, 1], [2, 0, 1], [2, 1, 1],
+    [3, 0, 0], [3, 0, 0.5], [3, 0, 1], [4, 0, 1], [5, 0, 1],
+    [6, 0, 1], [6, 1, 1], [7, 0, 1], [8, 0, 1], [8, 1, 1], [9, 0, 1],
+  ]) {
+    const actual = JSON.parse(run(smoke, [
+      'periodic', String(id), String(variant), String(param), '-100', '-80', '100', '80', '30',
+    ]));
+    const ok = actual.floats > 0 && actual.tiles > 0 && Number.isFinite(actual.checksum);
+    failed ||= !ok;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} periodic ${id}/${variant}/${param}: tiles ${actual.tiles}`);
+  }
+
+  for (const args of [
+    ['10', '0', '1', '-1', '-1', '1', '1', '30'],
+    ['0.5', '0', '1', '-1', '-1', '1', '1', '30'],
+    ['3', '0', '-0.1', '-1', '-1', '1', '1', '30'],
+    ['0', '0', '1', 'nan', '-1', '1', '1', '30'],
+    ['0', '0', '1', '-1000000', '-1000000', '1000000', '1000000', '1'],
+  ]) {
+    const actual = JSON.parse(run(smoke, ['periodic', ...args], { timeout: 60_000 }));
+    const ok = actual.floats === -2;
+    failed ||= !ok;
+    console.log(`${ok ? 'ok  ' : 'FAIL'} refuses periodic ${args.join(' ')}: status ${actual.floats}`);
+  }
+
   // Inputs the core must refuse with an empty result, quickly: a hang or an
   // out-of-memory abort here is a failure.
   const refused = [

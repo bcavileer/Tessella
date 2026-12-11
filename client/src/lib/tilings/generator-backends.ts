@@ -1,6 +1,6 @@
 import { initializeNativeCore } from '../lean-native';
 import { generatePenrose, planPenroseSubdivision } from './penrose';
-import { generateRhombitrihexagonal } from './rhombitrihexagonal';
+import { getTiling } from './index';
 import { bbox, boundsIntersect } from './geometry';
 import {
   decodeGeneratorBuffer,
@@ -8,13 +8,40 @@ import {
   GeneratorBackend,
   P2GeneratorRequest,
   P3GeneratorRequest,
+  PeriodicGeneratorRequest,
+  PeriodicTiling,
 } from './generator-boundary';
+
+const periodicIds: Record<PeriodicTiling, number> = {
+  square: 0,
+  triangular: 1,
+  hexagonal: 2,
+  'truncated-square': 3,
+  trihexagonal: 4,
+  'elongated-triangular': 5,
+  'snub-hexagonal': 6,
+  'truncated-hexagonal': 7,
+  'snub-square': 8,
+  rhombitrihexagonal: 9,
+};
+
+function periodicVariant(request: PeriodicGeneratorRequest): number {
+  if (request.tiling === 'triangular') {
+    return request.params?.triangleType === 'isosceles' ? 1 :
+      request.params?.triangleType === 'scalene' ? 2 : 0;
+  }
+  if (request.tiling === 'hexagonal') return request.params?.hexOrientation === 'flat' ? 1 : 0;
+  if (request.tiling === 'snub-square' || request.tiling === 'snub-hexagonal') {
+    return request.params?.snubChirality === 'left' ? 1 : 0;
+  }
+  return 0;
+}
 
 export const typescriptGeneratorBackend: GeneratorBackend = {
   id: 'typescript',
   label: 'TypeScript',
   available: () => true,
-  generate(request) {
+  async generate(request) {
     const tiles = request.tiling === 'penrose-p2'
       ? generatePenrose(
         request.bounds,
@@ -27,7 +54,8 @@ export const typescriptGeneratorBackend: GeneratorBackend = {
           request.tileSize,
           { penroseType: 'P3', iterations: request.detail },
         )
-        : generateRhombitrihexagonal(request.bounds, request.tileSize);
+        : (await getTiling(request.tiling).generate(request.bounds, request.tileSize, request.params ?? {}))
+          .filter((tile) => boundsIntersect(bbox(tile.vertices), request.bounds));
     return encodeGeneratorTiles(request, tiles);
   },
 };
@@ -97,12 +125,19 @@ export const nativeGeneratorBackend: GeneratorBackend = {
         );
       return finishPenrose(request, raw);
     }
-    const values = core.rhombitrihexagonal(
+    const values = core.periodic(
+      periodicIds[request.tiling], periodicVariant(request), request.params?.truncationLevel ?? 1,
       request.bounds.minX, request.bounds.minY, request.bounds.maxX, request.bounds.maxY,
       request.tileSize,
     );
-    const tiles = decodeGeneratorBuffer(values, request)
-      .filter((tile) => boundsIntersect(bbox(tile.vertices), request.bounds));
+    const tiles = decodeGeneratorBuffer(values, request).filter((tile) => {
+      const box = bbox(tile.vertices);
+      if (request.tiling === 'square') {
+        return box.maxX > request.bounds.minX && box.minX < request.bounds.maxX &&
+          box.maxY > request.bounds.minY && box.minY < request.bounds.maxY;
+      }
+      return boundsIntersect(box, request.bounds);
+    });
     return encodeGeneratorTiles(request, tiles);
   },
 };

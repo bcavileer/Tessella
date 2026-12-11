@@ -6,6 +6,11 @@
 // copies the doubles out into a fresh Float64Array before returning.
 
 export interface NativeCore {
+  /** Periodic tiles as `[kind, vertexCount, x, y, ...]` records. */
+  periodic(
+    tiling: number, variant: number, param: number,
+    minX: number, minY: number, maxX: number, maxY: number, tileSize: number,
+  ): Float64Array;
   /** 3.4.6.4 tiles as `[kind, vertexCount, x, y, ...]` records. */
   rhombitrihexagonal(
     minX: number, minY: number, maxX: number, maxY: number, tileSize: number,
@@ -36,6 +41,9 @@ interface CoreExports {
   _initialize(): void;
   tessella_init(): number;
   tessella_run_rhombitrihexagonal(a: number, b: number, c: number, d: number, e: number): number;
+  tessella_run_periodic(
+    a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number,
+  ): number;
   tessella_run_penrose_p2(
     a: number, b: number, c: number, d: number, e: number, f: number, g: number,
   ): number;
@@ -130,6 +138,7 @@ export async function instantiateNativeCore(wasm: BufferSource): Promise<NativeC
   }
 
   const collect = (length: number): Float64Array => {
+    if (length === -2) throw new Error('The periodic request is invalid or exceeds resource limits.');
     if (length < 0) throw new Error('The native core failed to initialise.');
     if (length === 0) return new Float64Array(0);
     // memory.buffer is replaced when the module grows, so read it after the call.
@@ -140,6 +149,7 @@ export async function instantiateNativeCore(wasm: BufferSource): Promise<NativeC
 
   return {
     memoryBytes: () => core.memory.buffer.byteLength,
+    periodic: (...args) => collect(core.tessella_run_periodic(...args)),
     rhombitrihexagonal: (...args) => collect(core.tessella_run_rhombitrihexagonal(...args)),
     penroseP2: (...args) => collect(core.tessella_run_penrose_p2(...args)),
     penroseP3: (...args) => collect(core.tessella_run_penrose_p3(...args)),

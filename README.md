@@ -35,10 +35,10 @@ that their tiles cover the region, never overlap and join into complete shapes
 at every level of detail — then compile that same Lean code to WebAssembly so
 the browser runs what was proved rather than a separate hand-written copy.
 
-This work is in progress: the central proofs for Penrose **P2** (kites & darts)
-and partial proofs for **3.4.6.4** are in place, and both exact generators
-compile to WebAssembly, while the live browser renderer still defaults to the
-TypeScript generators. We are building this in the open to the standards of the
+This work is in progress: Penrose **P2** and **P3** and all ten periodic
+patterns have Lean generators compiled to WebAssembly, with proofs for parts
+of their geometry. The live browser renderer still uses the TypeScript
+generators. We are building this in the open to the standards of the
 Lean mathematics community, welcoming guidance and aiming to contribute
 general-purpose parts upstream. See [proofs/README.md](proofs/README.md) for
 what is proved, what is not, and benchmarks.
