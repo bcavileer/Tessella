@@ -1,7 +1,7 @@
 module
 
 public import TessellaExact.Zeta10
-public import Std.Data.HashMap
+import Std.Tactic.BVDecide
 
 /-!
 # Exact P2 generator
@@ -38,83 +38,6 @@ structure FloatBox where
   minY : Float
   maxX : Float
   maxY : Float
-
-/-- Canonical unordered seam key used by the fast exact merge. -/
-structure SeamKey where
-  kind : Bool
-  tail : Zeta10
-  head : Zeta10
-  deriving DecidableEq, Repr, Inhabited, Ord
-
-instance : BEq SeamKey where
-  beq x y := x.kind == y.kind && x.tail == y.tail && x.head == y.head
-
-instance : Hashable SeamKey where
-  hash key := mixHash (hash key.kind)
-    (mixHash (hash key.tail) (hash key.head))
-
-instance : EquivBEq SeamKey where
-  symm {a b} h := by
-    change (a.kind == b.kind && a.tail == b.tail &&
-      a.head == b.head) = true at h
-    change (b.kind == a.kind && b.tail == a.tail &&
-      b.head == a.head) = true
-    simp only [Bool.and_eq_true, beq_iff_eq] at h ⊢
-    rcases h with ⟨⟨h0, h1⟩, h2⟩
-    exact ⟨⟨h0.symm, h1.symm⟩, h2.symm⟩
-  trans {a b c} hab hbc := by
-    change (a.kind == b.kind && a.tail == b.tail &&
-      a.head == b.head) = true at hab
-    change (b.kind == c.kind && b.tail == c.tail &&
-      b.head == c.head) = true at hbc
-    change (a.kind == c.kind && a.tail == c.tail &&
-      a.head == c.head) = true
-    simp only [Bool.and_eq_true, beq_iff_eq] at hab hbc ⊢
-    rcases hab with ⟨⟨h0, h1⟩, h2⟩
-    rcases hbc with ⟨⟨k0, k1⟩, k2⟩
-    exact ⟨⟨h0.trans k0, h1.trans k1⟩, h2.trans k2⟩
-  rfl {a} := by
-    change (a.kind == a.kind && a.tail == a.tail &&
-      a.head == a.head) = true
-    simp
-
-instance : LawfulBEq SeamKey where
-  rfl {a} := by
-    change (a.kind == a.kind && a.tail == a.tail &&
-      a.head == a.head) = true
-    simp
-  eq_of_beq {a b} h := by
-    change (a.kind == b.kind && a.tail == b.tail &&
-      a.head == b.head) = true at h
-    simp only [Bool.and_eq_true, beq_iff_eq] at h
-    rcases h with ⟨⟨h0, h1⟩, h2⟩
-    cases a
-    cases b
-    simp_all
-
-instance : LawfulHashable SeamKey where
-  hash_eq a b h := by
-    change (a.kind == b.kind && a.tail == b.tail &&
-      a.head == b.head) = true at h
-    simp only [Bool.and_eq_true, beq_iff_eq] at h
-    rcases h with ⟨⟨h0, h1⟩, h2⟩
-    have hkind : a.kind = b.kind := by simpa [beq_iff_eq] using h0
-    change mixHash (hash a.kind) (mixHash (hash a.tail) (hash a.head)) =
-      mixHash (hash b.kind) (mixHash (hash b.tail) (hash b.head))
-    rw [hkind, h1, h2]
-
-/-- Order-independent exact seam key. -/
-@[expose] def seamKey (half : Half) : SeamKey :=
-  ⟨half.kind, half.b, half.c⟩
-
-@[expose] def reverseSeamKey (half : Half) : SeamKey :=
-  ⟨half.kind, half.c, half.b⟩
-
-@[expose] def seamIndices
-    (buckets : Std.HashMap SeamKey (List Nat)) (half : Half) : List Nat :=
-  let direct := (buckets.get? (seamKey half)).getD []
-  if half.b == half.c then direct else
-    direct ++ (buckets.get? (reverseSeamKey half)).getD []
 
 /-- The exact inverse golden ratio in `ℤ[ζ₁₀]`. -/
 @[expose] def inverseGoldenRatio : Zeta10 :=
@@ -202,55 +125,6 @@ theorem inverseGoldenRatio_coeffs :
     ((left.b == right.b && left.c == right.c) ||
       (left.b == right.c && left.c == right.b))
 
-theorem sameSeam_iff_seamKeys (left right : Half) :
-    sameSeam left right = true ↔
-      seamKey left = seamKey right ∨ seamKey left = reverseSeamKey right := by
-  cases left
-  cases right
-  simp [sameSeam, seamKey, reverseSeamKey]
-  constructor
-  · intro ⟨hk, h⟩
-    rcases h with ⟨hb, hc⟩ | ⟨hb, hc⟩
-    · exact Or.inl ⟨hk, hb, hc⟩
-    · exact Or.inr ⟨hk, hb, hc⟩
-  · intro h
-    rcases h with ⟨hk, hb, hc⟩ | ⟨hk, hb, hc⟩
-    · exact ⟨hk, Or.inl ⟨hb, hc⟩⟩
-    · exact ⟨hk, Or.inr ⟨hb, hc⟩⟩
-
-theorem seamKey_filters_disjoint (half other : Half)
-    (hne : half.b ≠ half.c)
-    (hforward : seamKey half = seamKey other)
-    (hreverse : seamKey half = reverseSeamKey other) : False := by
-  have hb : half.b = other.b := congrArg SeamKey.tail hforward
-  have hc : half.c = other.c := congrArg SeamKey.head hforward
-  have hb' : half.b = other.c := congrArg SeamKey.tail hreverse
-  have hc' : half.c = other.b := congrArg SeamKey.head hreverse
-  exact hne (hb'.trans hc.symm)
-
-theorem perm_cons_append {α : Type} (a : α) (left right : List α) :
-    (a :: (left ++ right)).Perm (left ++ a :: right) := by
-  induction left with
-  | nil => exact List.Perm.refl _
-  | cons x xs ih =>
-      exact List.Perm.trans (List.Perm.swap x a (xs ++ right))
-        (List.Perm.cons x ih)
-
-theorem filter_or_perm_append {α : Type} (l : List α)
-    (p q : α → Bool) (hdisjoint : ∀ a, p a = true → q a = true → False) :
-    l.filter (fun a => p a || q a) |>.Perm
-      (l.filter p ++ l.filter q) := by
-  induction l with
-  | nil => simp
-  | cons a rest ih =>
-      cases hp : p a <;> cases hq : q a
-      · simpa [hp, hq] using ih
-      · simpa [hp, hq] using List.Perm.trans
-          (List.Perm.cons a ih)
-          (perm_cons_append a (rest.filter p) (rest.filter q))
-      · simpa [hp, hq] using List.Perm.cons a ih
-      · exact (hdisjoint a hp hq).elim
-
 /-- Find the unique partner of one exact half. -/
 @[expose] def partnerCandidates (halves : List Half) (index : Nat) : List Nat :=
   List.range halves.length |>.filter (fun i =>
@@ -282,233 +156,6 @@ theorem filter_or_perm_append {α : Type} (l : List α)
 /-- Specification merge using direct partner scans. -/
 @[expose] def mergeHalvesSpec (halves : List Half) : Array Tile :=
   mergeHalvesBy halves (partnerIndex halves)
-
-/-- Build exact seam buckets in expected linear hash-map time. -/
-@[expose] def seamBucketsThrough
-    (values : Array Half) (count : Nat) :
-    Std.HashMap SeamKey (List Nat) :=
-  (List.range count).foldl
-    (fun buckets index =>
-      let key := seamKey values[index]!
-      let indices := (buckets.get? key).getD []
-      buckets.insert key (index :: indices))
-    (Std.HashMap.emptyWithCapacity (capacity := 8))
-
-@[expose] def seamBuckets
-    (halves : List Half) : Std.HashMap SeamKey (List Nat) :=
-  let values := halves.toArray
-  seamBucketsThrough values values.size
-
-def matchingIndicesThrough
-    (values : Array Half) (key : SeamKey) (count : Nat) : List Nat :=
-  (((List.range count).filter
-    (fun index => seamKey values[index]! == key)).reverse)
-
-theorem seamBucketsThrough_getD
-    (values : Array Half) (count : Nat) (key : SeamKey) :
-    ((seamBucketsThrough values count).get? key).getD [] =
-      matchingIndicesThrough values key count := by
-  induction count with
-  | zero =>
-      simp [seamBucketsThrough, matchingIndicesThrough]
-  | succ count ih =>
-      rw [seamBucketsThrough, List.range_succ, List.foldl_append]
-      simp only [List.foldl_cons, List.foldl_nil]
-      change (((seamBucketsThrough values count).insert
-        (seamKey values[count]!)
-        (count :: ((seamBucketsThrough values count).get?
-          (seamKey values[count]!)).getD [])).get? key).getD [] = _
-      rw [Std.HashMap.get?_insert]
-      split
-      · have he : seamKey values[count]! = key := beq_iff_eq.mp ‹_›
-        subst key
-        simpa [matchingIndicesThrough, List.range_succ] using ih
-      ·
-        have hne : (seamKey values[count]! == key) = false := by
-          have hneq : seamKey values[count]! ≠ key :=
-            fun heq => ‹¬ (seamKey values[count]! == key) = true›
-              (beq_iff_eq.mpr heq)
-          exact Bool.eq_false_of_ne_true (fun h => hneq (beq_iff_eq.mp h))
-        simpa [matchingIndicesThrough, List.range_succ, hne] using ih
-
-theorem sameSeam_pred_eq_keys (left other : Half) :
-    sameSeam left other =
-      ((seamKey left == seamKey other) ||
-        (seamKey left == reverseSeamKey other)) := by
-  rw [Bool.eq_iff_iff, sameSeam_iff_seamKeys]
-  simp only [Bool.or_eq_true, beq_iff_eq]
-
-theorem seamKey_beq_comm (left right : Half) :
-    (seamKey left == seamKey right) =
-      (seamKey right == seamKey left) := by
-  apply Bool.eq_iff_iff.mpr
-  constructor <;> intro h
-  · exact PartialEquivBEq.symm h
-  · exact PartialEquivBEq.symm h
-
-theorem reverseSeamKey_beq_comm (left right : Half) :
-    (seamKey left == reverseSeamKey right) =
-      (seamKey right == reverseSeamKey left) := by
-  apply Bool.eq_iff_iff.mpr
-  constructor <;> intro h
-  · apply beq_iff_eq.mpr
-    have he := beq_iff_eq.mp h
-    cases left
-    cases right
-    cases he
-    rfl
-  · apply beq_iff_eq.mpr
-    have he := beq_iff_eq.mp h
-    cases left
-    cases right
-    cases he
-    rfl
-
-/-- Fast exact merge using constant-time array access and hash-map buckets. -/
-@[expose] def partnerCandidatesFast
-    (halves : List Half) (buckets : Std.HashMap SeamKey (List Nat))
-    (index : Nat) : List Nat :=
-  seamIndices buckets halves[index]!
-    |>.filter (fun other => other != index)
-
-theorem partnerCandidatesFast_perm_spec
-    (halves : List Half) (index : Nat) :
-    (partnerCandidatesFast halves (seamBuckets halves) index).Perm
-      (partnerCandidates halves index) := by
-  let values := halves.toArray
-  let half := halves[index]!
-  let forward := fun i : Nat => seamKey half == seamKey values[i]!
-  let reverse := fun i : Nat => seamKey half == reverseSeamKey values[i]!
-  let keep := fun i : Nat => i != index
-  have hd : values.size = halves.length := by simp [values]
-  have hvalues (i : Nat) (hi : i < values.size) : values[i]! = halves[i]! := by
-    simp [values, hi]
-  have hbucket (key : SeamKey) :
-      ((seamBuckets halves).get? key).getD [] =
-        matchingIndicesThrough values key values.size := by
-    simpa [seamBuckets, values] using
-      seamBucketsThrough_getD values values.size key
-  have hforwardPerm :
-      (matchingIndicesThrough values (seamKey half) values.size).Perm
-        ((List.range values.size).filter forward) := by
-    have hfilter :
-        List.filter
-            (fun i => seamKey values[i]! == seamKey half)
-            (List.range values.size) =
-          List.filter forward (List.range values.size) := by
-      apply List.filter_congr
-      intro i hi
-      simpa [forward] using seamKey_beq_comm values[i]! half
-    simpa [matchingIndicesThrough, hfilter] using
-      List.reverse_perm
-        ((List.range values.size).filter
-          (fun i => seamKey values[i]! == seamKey half))
-  have hreversePerm :
-      (matchingIndicesThrough values (reverseSeamKey half) values.size).Perm
-        ((List.range values.size).filter reverse) := by
-    have hfilter :
-        List.filter
-            (fun i => seamKey values[i]! == reverseSeamKey half)
-            (List.range values.size) =
-          List.filter reverse (List.range values.size) := by
-      apply List.filter_congr
-      intro i hi
-      simpa [reverse] using reverseSeamKey_beq_comm values[i]! half
-    simpa [matchingIndicesThrough, hfilter] using
-      List.reverse_perm
-        ((List.range values.size).filter
-          (fun i => seamKey values[i]! == reverseSeamKey half))
-  have hraw :
-      (seamIndices (seamBuckets halves) half).Perm
-        ((List.range values.size).filter (fun i => forward i || reverse i)) := by
-    by_cases hseam : half.b = half.c
-    · simp only [seamIndices, hseam, beq_self_eq_true, if_true, hbucket]
-      have hsame (i : Nat) : reverse i = forward i := by
-        cases hhalf : half
-        cases hother : values[i]!
-        rw [hhalf] at hseam
-        simp only [forward, reverse, seamKey, reverseSeamKey, hhalf, hother, hseam]
-        apply Bool.eq_iff_iff.mpr
-        simp only [beq_iff_eq]
-        constructor <;> intro h
-        · cases h
-          rfl
-        · cases h
-          rfl
-      refine List.Perm.trans hforwardPerm ?_
-      apply List.Perm.of_eq
-      apply List.filter_congr
-      intro i hi
-      simp [hsame i]
-    · have hneq : (half.b == half.c) = false := by
-        simpa [beq_iff_eq] using hseam
-      have hdisjoint : ∀ i, forward i = true → reverse i = true → False := by
-        intro i hf hr
-        exact seamKey_filters_disjoint half values[i]! hseam
-          (beq_iff_eq.mp hf) (beq_iff_eq.mp hr)
-      have hparts :=
-        filter_or_perm_append (List.range values.size) forward reverse hdisjoint
-      simp only [seamIndices, hneq, if_false, hbucket]
-      exact List.Perm.trans (List.Perm.append hforwardPerm hreversePerm)
-        hparts.symm
-  have hpred : ∀ i, sameSeam half values[i]! =
-      (forward i || reverse i) := by
-    intro i
-    simpa [forward, reverse] using sameSeam_pred_eq_keys half values[i]!
-  have hspec :
-      partnerCandidates halves index =
-        (List.range values.size).filter
-          (fun i => keep i && (forward i || reverse i)) := by
-    rw [partnerCandidates, hd]
-    apply List.filter_congr
-    intro i hi
-    have hiv : i < values.size := by simpa [hd] using (List.mem_range.mp hi)
-    rw [← hpred i]
-    simp [half, keep, hvalues i hiv]
-  rw [hspec]
-  change (seamIndices (seamBuckets halves) half |>.filter keep).Perm
-    ((List.range values.size).filter
-      (fun i => keep i && (forward i || reverse i)))
-  simpa [List.filter_filter] using hraw.filter keep
-
-@[expose] def partnerIndexFast
-    (halves : List Half) (buckets : Std.HashMap SeamKey (List Nat))
-    (index : Nat) : Option Nat :=
-  let candidates := partnerCandidatesFast halves buckets index
-  match candidates with
-  | [j] => some j
-  | _ => none
-
-/-- `partnerIndexFast` over an `Array`: array indexing is constant time, while
-indexing a `List` walks it, which made the merge quadratic. -/
-@[expose] def partnerIndexFastArr
-    (values : Array Half) (buckets : Std.HashMap SeamKey (List Nat))
-    (index : Nat) : Option Nat :=
-  match (seamIndices buckets values[index]!).filter (fun other => other != index) with
-  | [j] => some j
-  | _ => none
-
-theorem partnerIndexFastArr_eq (halves : List Half)
-    (buckets : Std.HashMap SeamKey (List Nat)) (index : Nat) :
-    partnerIndexFastArr halves.toArray buckets index =
-      partnerIndexFast halves buckets index := by
-  simp [partnerIndexFastArr, partnerIndexFast, partnerCandidatesFast]
-
-@[expose] def mergeHalves (halves : List Half) : Array Tile :=
-  let values := halves.toArray
-  let buckets := seamBuckets halves
-  mergeHalvesBy halves (partnerIndexFastArr values buckets)
-
-/-- The array-indexed merge equals the list-indexed form used by the proofs. -/
-theorem mergeHalves_eq_list (halves : List Half) :
-    mergeHalves halves =
-      mergeHalvesBy halves (partnerIndexFast halves (seamBuckets halves)) := by
-  have h : partnerIndexFastArr halves.toArray (seamBuckets halves) =
-      partnerIndexFast halves (seamBuckets halves) := by
-    funext index
-    exact partnerIndexFastArr_eq halves _ index
-  show mergeHalvesBy halves (partnerIndexFastArr halves.toArray (seamBuckets halves)) = _
-  rw [h]
 
 def uniquePartner (indices : List Nat) : Option Nat :=
   match indices with
@@ -554,17 +201,178 @@ theorem list_eq_singleton_of_nodup {list : List Nat} {value : Nat}
           have hdup : value ∈ next :: rest := by simp [hnext'.symm]
           obtain ⟨hnot, _⟩ := List.nodup_cons.mp hnodup
           exact (hnot hdup).elim
+
+/-- Orientation-independent hash of a half's seam: reversing the seam gives the
+same value, so both halves of a pair land in one bucket. -/
+@[expose] def seamHash (half : Half) : UInt64 := hash half.b + hash half.c
+
+@[expose] def bucketIndex (size : UInt64) (half : Half) : Nat :=
+  (seamHash half % size).toNat
+
+theorem bucketIndex_lt (size : UInt64) (hsize : size ≠ 0) (half : Half) :
+    bucketIndex size half < size.toNat := by
+  unfold bucketIndex
+  rw [UInt64.toNat_mod]
+  apply Nat.mod_lt
+  have : 0 < size.toNat := by
+    rcases Nat.eq_zero_or_pos size.toNat with h | h
+    · exact absurd (UInt64.toNat_inj.mp (by rw [h]; rfl)) hsize
+    · exact h
+  exact this
+
+theorem sameSeam_hash (left right : Half) (h : sameSeam left right = true) :
+    seamHash left = seamHash right := by
+  cases left; cases right
+  simp [sameSeam, seamHash] at h ⊢
+  obtain ⟨_, h⟩ := h
+  rcases h with ⟨hb, hc⟩ | ⟨hb, hc⟩
+  · subst hb; subst hc; rfl
+  · subst hb; subst hc; exact UInt64.add_comm _ _
+
+/-- Bucket every index by its seam hash; each bucket is built in one pass. -/
+@[expose] def buildBuckets (values : Array Half) (size : UInt64) : Array (List Nat) :=
+  (List.range values.size).foldl
+    (fun acc i => acc.modify (bucketIndex size values[i]!) (i :: ·))
+    (Array.replicate size.toNat [])
+
+theorem get_modify (acc : Array (List Nat)) (i k : Nat) (f : List Nat → List Nat)
+    (hk : k < acc.size) :
+    (acc.modify i f)[k]! = if i = k then f acc[k]! else acc[k]! := by
+  have hk' : k < (acc.modify i f).size := by simpa using hk
+  simp [getElem!_pos, hk, Array.getElem_modify]
+
+theorem buildBuckets_fold (values : Array Half) (size : UInt64)
+    (m : Nat) :
+    let acc := (List.range m).foldl
+      (fun acc i => acc.modify (bucketIndex size values[i]!) (i :: ·))
+      (Array.replicate size.toNat ([] : List Nat))
+    acc.size = size.toNat ∧ ∀ k, k < size.toNat →
+      (∀ j, j ∈ acc[k]! ↔ (j < m ∧ bucketIndex size values[j]! = k)) ∧
+      (acc[k]!).Nodup := by
+  induction m with
+  | zero =>
+      simp only [List.range_zero, List.foldl_nil, Array.size_replicate, true_and]
+      intro k hk
+      rw [getElem!_pos _ _ (by simpa using hk)]
+      simp
+  | succ m ih =>
+      obtain ⟨hs, hmem⟩ := ih
+      rw [List.range_succ, List.foldl_append]
+      simp only [List.foldl_cons, List.foldl_nil]
+      generalize hacc : (List.range m).foldl _ _ = acc at hs hmem ⊢
+      refine ⟨by simp [hs], ?_⟩
+      intro k hk
+      obtain ⟨hmk, hnd⟩ := hmem k hk
+      rw [get_modify _ _ _ _ (by omega)]
+      by_cases hkm : bucketIndex size values[m]! = k
+      · simp only [hkm, ite_true]
+        refine ⟨fun j => ?_, ?_⟩
+        · simp only [List.mem_cons, hmk]
+          constructor
+          · rintro (rfl | ⟨h1, h2⟩)
+            · exact ⟨by omega, hkm⟩
+            · exact ⟨by omega, h2⟩
+          · rintro ⟨h1, h2⟩
+            by_cases hj : j = m
+            · exact Or.inl hj
+            · exact Or.inr ⟨by omega, h2⟩
+        · exact List.nodup_cons.mpr ⟨fun h => by have := ((hmk m).mp h).1; omega, hnd⟩
+      · simp only [hkm, ite_false]
+        refine ⟨fun j => ?_, hnd⟩
+        rw [hmk]
+        constructor
+        · rintro ⟨h1, h2⟩; exact ⟨by omega, h2⟩
+        · rintro ⟨h1, h2⟩
+          have : j ≠ m := by rintro rfl; exact hkm h2
+          exact ⟨by omega, h2⟩
+
+@[expose] def bucketCount (n : Nat) : UInt64 := n.toUInt64 ||| 1
+
+theorem bucketCount_ne_zero (n : Nat) : bucketCount n ≠ 0 := by
+  unfold bucketCount
+  intro h
+  bv_decide
+
+/-- Candidate partners of one half: the same-seam entries of its bucket. -/
+@[expose] def partnerCandidatesBucket (values : Array Half) (buckets : Array (List Nat))
+    (size : UInt64) (index : Nat) : List Nat :=
+  (buckets[bucketIndex size values[index]!]!).filter
+    (fun j => j != index && sameSeam values[index]! values[j]!)
+
+@[expose] def partnerIndexBucket (values : Array Half) (buckets : Array (List Nat))
+    (size : UInt64) (index : Nat) : Option Nat :=
+  uniquePartner (partnerCandidatesBucket values buckets size index)
+
+theorem partnerCandidatesBucket_perm_spec (halves : List Half) (size : UInt64)
+    (hsize : size ≠ 0) (index : Nat) :
+    (partnerCandidatesBucket halves.toArray
+      (buildBuckets halves.toArray size) size index).Perm
+      (partnerCandidates halves index) := by
+  obtain ⟨hs, hb⟩ := buildBuckets_fold halves.toArray size halves.toArray.size
+  have hk := bucketIndex_lt size hsize halves.toArray[index]!
+  obtain ⟨hmem, hnd⟩ := hb _ hk
+  unfold partnerCandidatesBucket partnerCandidates buildBuckets
+  rw [List.perm_ext_iff_of_nodup (hnd.filter _) ((List.nodup_range).filter _)]
+  intro j
+  simp only [List.mem_filter, List.mem_range, hmem]
+  simp only [List.size_toArray, List.getElem!_toArray]
+  constructor
+  · rintro ⟨⟨h1, _⟩, h3⟩; exact ⟨h1, h3⟩
+  · rintro ⟨h1, h3⟩
+    refine ⟨⟨h1, ?_⟩, h3⟩
+    have hseam : sameSeam halves[index]! halves[j]! = true := by
+      simpa using (Bool.and_eq_true_iff.mp h3).2
+    unfold bucketIndex
+    rw [sameSeam_hash _ _ hseam]
+
+theorem filterMap_congr' {α β : Type} (f g : α → Option β) (l : List α)
+    (h : ∀ a, a ∈ l → f a = g a) : l.filterMap f = l.filterMap g := by
+  induction l with
+  | nil => rfl
+  | cons a rest ih =>
+      simp only [List.filterMap_cons, h a (by simp),
+        ih (fun b hb => h b (List.mem_cons_of_mem a hb))]
+
+theorem mergeHalvesBy_congr (halves : List Half) (p q : Nat → Option Nat)
+    (h : ∀ i, i < halves.length → p i = q i) :
+    mergeHalvesBy halves p = mergeHalvesBy halves q := by
+  unfold mergeHalvesBy
+  simp only []
+  congr 1
+  apply filterMap_congr'
+  intro i hi
+  have hi' : i < halves.length := by simpa using List.mem_range.mp hi
+  simp only [h i hi']
+
+/-- Fast exact merge: pair halves through hash buckets of their seams. It equals
+the direct-scan specification (`mergeHalves_fast_eq_spec`). -/
+@[expose] def mergeHalves (halves : List Half) : Array Tile :=
+  let values := halves.toArray
+  let size := bucketCount values.size
+  mergeHalvesBy halves (partnerIndexBucket values (buildBuckets values size) size)
+
+/-- The bucketed partner of one half in a patch, with the buckets built from the
+whole patch. -/
+@[expose] def partnerIndexFast (halves : List Half) (index : Nat) : Option Nat :=
+  let values := halves.toArray
+  let size := bucketCount values.size
+  partnerIndexBucket values (buildBuckets values size) size index
+
 theorem partnerIndexFast_eq_spec (halves : List Half) (index : Nat) :
-    partnerIndexFast halves (seamBuckets halves) index =
-      partnerIndex halves index := by
-  change uniquePartner (partnerCandidatesFast halves (seamBuckets halves) index) =
-    uniquePartner (partnerCandidates halves index)
-  exact uniquePartner_of_perm (partnerCandidatesFast_perm_spec halves index)
+    partnerIndexFast halves index = partnerIndex halves index := by
+  change uniquePartner _ = uniquePartner (partnerCandidates halves index)
+  exact uniquePartner_of_perm
+    (partnerCandidatesBucket_perm_spec halves _ (bucketCount_ne_zero _) index)
+
+/-- `mergeHalves` shares one bucket table across all halves; this is the same
+merge written with the per-half partner function the proofs use. -/
+theorem mergeHalves_eq_list (halves : List Half) :
+    mergeHalves halves = mergeHalvesBy halves (partnerIndexFast halves) := rfl
 
 theorem mergeHalves_fast_eq_spec (halves : List Half) :
     mergeHalves halves = mergeHalvesSpec halves := by
   rw [mergeHalves_eq_list]
-  simp [mergeHalvesSpec]
+  unfold mergeHalvesSpec
   congr 1
   funext index
   exact partnerIndexFast_eq_spec halves index

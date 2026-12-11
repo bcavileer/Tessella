@@ -139,7 +139,8 @@ CI checks that each depends only on `propext`, `Classical.choice` and
   rotations are powers of `ζ₁₀`) and its agreement with the real-coordinate
   model above.
 - `TessellaExact/P2.lean`: the executable exact P2 generator. The merge uses
-  hash buckets keyed on exact seam data; `mergeHalves_fast_eq_spec` proves it
+  an array of buckets indexed by a seam hash that is the same for either direction
+  of a seam; `mergeHalves_fast_eq_spec` proves it
   returns exactly what the direct scan returns, and the scan remains as the
   specification.
 - `TessellaComplex/ExactP2.lean`: the correspondence and pairing theorems above.
@@ -197,11 +198,11 @@ takes about 100 ms to load and initialise.
 
 | P2 viewport | retained halves (TS / Lean) | TypeScript | native Lean | WebAssembly |
 | --- | ---: | ---: | ---: | ---: |
-| 400 × 300 | 974 / 974 | 0.57 ms | 0.49 ms | 0.88 ms |
-| 800 × 600 | 2,270 / 2,270 | 0.78 ms | 1.2 ms | 1.8 ms |
-| 1600 × 1200 | 6,806 / 13,392 | 2.7 ms | 7.3 ms | 11.3 ms |
-| 2400 × 1800 | 13,886 / 27,032 | 5.6 ms | 15.6 ms | 23.7 ms |
-| 3200 × 2400 | 22,946 / 45,520 | 10.4 ms | 24.7 ms | 41.4 ms |
+| 400 × 300 | 974 / 974 | 0.58 ms | 0.30 ms | 0.49 ms |
+| 800 × 600 | 2,270 / 2,270 | 1.3 ms | 0.69 ms | 1.2 ms |
+| 1600 × 1200 | 6,806 / 13,392 | 3.1 ms | 4.2 ms | 6.1 ms |
+| 2400 × 1800 | 13,886 / 27,032 | 6.2 ms | 8.9 ms | 12.9 ms |
+| 3200 × 2400 | 22,946 / 45,520 | 10.7 ms | 15.1 ms | 22.8 ms |
 
 | 3.4.6.4 viewport | TypeScript | native Lean | WebAssembly |
 | --- | ---: | ---: | ---: |
@@ -213,14 +214,15 @@ What the numbers show:
 
 - **3.4.6.4 in WebAssembly is faster than TypeScript** (about 10%), and native
   Lean is nearly twice as fast.
-- **P2 is within 1.5 to 2.3 times of TypeScript** where the retained halves match
+- **P2 in WebAssembly is faster than TypeScript** where the retained halves match
   (rotation 0). The 1600 × 1200 and larger cases use a rotated wheel and retain
   about twice as many halves, because the adapter prunes against the bounding box
-  of the rotated box, so they look slower than they are.
-- **WebAssembly is about 1.5 to 1.8 times slower than the same Lean compiled
+  of the rotated box; they are about 2 times slower than TypeScript.
+- **WebAssembly is about 1.5 to 1.7 times slower than the same Lean compiled
   natively.**
-- **P2 time is now dominated by the merge** (about 75% natively at 800 × 600, with
-  subdivision 15% and float conversion 7%): it builds a hash map of seam keys.
+- **The merge is still the largest P2 cost** (about 64% natively at 3200 × 2400,
+  with subdivision 25% and float conversion 11%), down from 75% before the bucket
+  array replaced the hash map.
 
 ### What the profile found
 

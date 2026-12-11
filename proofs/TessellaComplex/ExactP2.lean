@@ -471,9 +471,7 @@ theorem generateTiles_pairs_closed_disk_half
       TessellaExact.P2.partnerCandidates
         (TessellaExact.P2.generateHalves radius depth) index = [partnerIndex] ∧
       TessellaExact.P2.partnerIndexFast
-        (TessellaExact.P2.generateHalves radius depth)
-        (TessellaExact.P2.seamBuckets
-          (TessellaExact.P2.generateHalves radius depth)) index =
+        (TessellaExact.P2.generateHalves radius depth) index =
           some partnerIndex ∧
       (((index < partnerIndex) ∧
         (⟨(TessellaExact.P2.generateHalves radius depth)[index]!.kind,
@@ -572,8 +570,7 @@ theorem generateTiles_pairs_closed_disk_half
         exact (hcandidateNe this).elim
       · exact (legacyHalves_nodup (radius : ℝ) depth hr).getElem_inj_iff.mp
           (by simpa [legacy] using heq)
-  have hfast : TessellaExact.P2.partnerIndexFast exact
-      (TessellaExact.P2.seamBuckets exact) index = some partnerIndex := by
+  have hfast : TessellaExact.P2.partnerIndexFast exact index = some partnerIndex := by
     rw [TessellaExact.P2.partnerIndexFast_eq_spec]
     rw [TessellaExact.P2.partnerIndex, hcandidates]
   refine ⟨partnerIndex, hpartnerExact, hneIndex, ?_, hcandidates, hfast, ?_⟩
@@ -582,7 +579,7 @@ theorem generateTiles_pairs_closed_disk_half
   · left
     refine ⟨horder, ?_⟩
     have htile := TessellaExact.P2.mergeHalvesBy_contains_pair exact
-      (TessellaExact.P2.partnerIndexFast exact (TessellaExact.P2.seamBuckets exact))
+      (TessellaExact.P2.partnerIndexFast exact)
       index partnerIndex hindex hpartnerExact hfast horder
     simpa [TessellaExact.P2.generateTiles, TessellaExact.P2.mergeHalves_eq_list, exact] using htile
   · have hreverse : partnerIndex < index := by omega
@@ -641,14 +638,13 @@ theorem generateTiles_pairs_closed_disk_half
         · have := (legacyHalves_nodup (radius : ℝ) depth hr).getElem_inj_iff.mp
             (by simpa [legacy] using heq)
           exact (hcandidateNe this).elim
-    have hfastReverse : TessellaExact.P2.partnerIndexFast exact
-        (TessellaExact.P2.seamBuckets exact) partnerIndex = some index := by
+    have hfastReverse : TessellaExact.P2.partnerIndexFast exact partnerIndex = some index := by
       rw [TessellaExact.P2.partnerIndexFast_eq_spec]
       rw [TessellaExact.P2.partnerIndex, hpairReverse]
     right
     refine ⟨hreverse, ?_⟩
     have htile := TessellaExact.P2.mergeHalvesBy_contains_pair exact
-      (TessellaExact.P2.partnerIndexFast exact (TessellaExact.P2.seamBuckets exact))
+      (TessellaExact.P2.partnerIndexFast exact)
       partnerIndex index hpartnerExact hindex hfastReverse hreverse
     simpa [TessellaExact.P2.generateTiles, TessellaExact.P2.mergeHalves_eq_list, exact] using htile
 
