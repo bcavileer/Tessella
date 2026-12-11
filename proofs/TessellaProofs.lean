@@ -13,4 +13,5 @@ import TessellaProofs.WheelBoundary
 import TessellaProofs.WheelAffine
 import TessellaProofs.EdgeInvariant
 import TessellaProofs.WheelEdges
+import TessellaProofs.P3WheelEdges
 import TessellaProofs.P1Geometry

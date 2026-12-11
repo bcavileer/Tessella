@@ -33,6 +33,9 @@ check_axioms \
   TessellaProofs.p2_kept_half_has_exactly_one_retained_partner \
   TessellaProofs.WheelEdges
 check_axioms \
+  TessellaProofs.p3_wheel_interior_disk_has_unique_partner \
+  TessellaProofs.P3WheelEdges
+check_axioms \
   TessellaComplex.ExactP2.generateHalves_correspond \
   TessellaComplex.ExactP2
 check_axioms \
@@ -47,6 +50,12 @@ check_axioms \
 check_axioms \
   TessellaExact.P2.native_subdivision_intermediates_safe \
   TessellaNativeProofs.P2Bounds
+check_axioms \
+  TessellaExact.P3.native_p3_halves_int64_safe \
+  TessellaNativeProofs.P3Bounds
+check_axioms \
+  TessellaExact.P3.native_p3_subdivision_intermediates_safe \
+  TessellaNativeProofs.P3Bounds
 check_axioms \
   TessellaNative.penroseP2Floats_eq_renderPruned \
   TessellaNativeProofs.NativeP2
