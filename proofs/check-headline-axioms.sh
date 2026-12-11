@@ -45,6 +45,15 @@ check_axioms \
   TessellaComplex.ExactP2.generateTilesRotated_pairs_closed_disk_half \
   TessellaComplex.ExactP2
 check_axioms \
+  TessellaComplex.ExactP3.generateHalves_correspond \
+  TessellaComplex.ExactP3
+check_axioms \
+  TessellaComplex.ExactP3.generateTiles_pairs_closed_disk_half \
+  TessellaComplex.ExactP3
+check_axioms \
+  TessellaComplex.ExactP3.generateTilesRotated_pairs_closed_disk_half \
+  TessellaComplex.ExactP3
+check_axioms \
   TessellaExact.P2.native_halves_int64_safe \
   TessellaNativeProofs.P2Bounds
 check_axioms \
