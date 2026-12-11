@@ -19,6 +19,10 @@ jobs:
           cache: npm
       - name: Install Lean and VIR resources
         run: bash .devcontainer/setup-lean.sh
+        env:
+          TESSELLA_REQUIRE_LEAN: "1"
+      - name: Guard Lean VIR version
+        run: node scripts/check-lean-vir-version.mjs
       - run: npm ci
       - name: Typecheck
         run: npm run check
@@ -26,6 +30,8 @@ jobs:
         run: cd proofs && lake build
       - name: Lean headline axioms
         run: cd proofs && bash check-headline-axioms.sh
+      - name: Lean VIR package
+        run: cd proofs-wasm && lake build
       - name: Geometry unit tests
         run: npm test
       - name: Install Playwright Chromium
@@ -55,6 +61,10 @@ jobs:
           cache: npm
       - name: Install Lean and VIR resources
         run: bash .devcontainer/setup-lean.sh
+        env:
+          TESSELLA_REQUIRE_LEAN: "1"
+      - name: Guard Lean VIR version
+        run: node scripts/check-lean-vir-version.mjs
       - run: npm ci
       - name: Build for GitHub Pages
         run: npm run build

@@ -126,7 +126,7 @@
       "type": "shell",
       "command": "lake build TessellaWasmResources",
       "options": {
-        "cwd": "${workspaceFolder}/proofs"
+        "cwd": "${workspaceFolder}/proofs-wasm"
       }
     },
     {

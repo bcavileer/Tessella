@@ -17,6 +17,8 @@ export PATH="$HOME/.elan/bin:$PATH"
 cd proofs
 sh get-mathlib-cache.sh
 "$HOME/.elan/bin/lake" build
+cd ..
+cd proofs-wasm
 "$HOME/.elan/bin/lake" build TessellaWasmResources
 cd ..
 node scripts/ensure-lean-assets.mjs

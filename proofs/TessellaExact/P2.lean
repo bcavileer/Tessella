@@ -560,19 +560,35 @@ theorem mergeHalvesBy_contains_pair
 @[expose] def generateTiles (radius : Int) (depth : Nat) : Array Tile :=
   mergeHalves (generateHalves radius depth)
 
-/-- Flatten exact P2 tiles into `[kind, sides, re, im, ...]` Float records. -/
-@[expose] def tilesToFloats (tiles : Array Tile) : Array Float := Id.run do
+/-- Flatten exact P2 tiles into `[kind, vertexCount, x, y, ...]` Float records.
+`kind` is `0` for a kite and `1` for a dart. Exact coordinates are mapped into
+host space as `scale * rotation * z`; this Float conversion is the only place
+scale and rotation enter. -/
+@[expose] def tilesToFloats (tiles : Array Tile)
+    (scale : Float := 1.0) (rotation : Float := 0.0) : Array Float := Id.run do
+  let cosine := Float.cos rotation
+  let sine := Float.sin rotation
   let mut result := #[]
   for tile in tiles do
-    result := result.push (Float.ofNat tile.vertices.size)
     result := result.push (if tile.kind then 1.0 else 0.0)
+    result := result.push (Float.ofNat tile.vertices.size)
     for vertex in tile.vertices do
-      result := result.push vertex.toFloatRe
-      result := result.push vertex.toFloatIm
+      let re := vertex.toFloatRe
+      let im := vertex.toFloatIm
+      result := result.push (scale * (cosine * re - sine * im))
+      result := result.push (scale * (sine * re + cosine * im))
   return result
 
 /-- The bounded exact P2 host payload for the first prototype. -/
 @[expose] def generateFloats (radius : Int) (depth : Nat) : Array Float :=
   tilesToFloats (generateTiles radius depth)
+
+/-- Exact P2 output after production-shaped per-level pruning. The pruning box
+is in exact (unit-radius) coordinates; `scale` and `rotation` map the output to
+host space. -/
+@[expose] def generateFloatsPruned
+    (radius : Int) (depth : Nat) (box : FloatBox)
+    (scale : Float := 1.0) (rotation : Float := 0.0) : Array Float :=
+  tilesToFloats (mergeHalves (generateHalvesPruned radius depth box)) scale rotation
 
 end TessellaExact.P2

@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { initializeLeanGeometry } from '@/lib/lean-geometry';
-import { decodeLeanTiles } from '@/lib/lean-geometry-buffer';
+import { decodeGeneratorBuffer } from '../generator-boundary';
 import { useLeanNodeHost } from '@/lib/lean-geometry-node';
 import { Point } from '@/types/tiling';
 import { initialWheel, mergeHalves, subdivideP2 } from '../penrose';
@@ -33,11 +33,14 @@ it('matches the TypeScript P2 patch through the exact Lean VIR generator', async
   useLeanNodeHost();
   const program = await initializeLeanGeometry();
   const depth = 2;
-  const actual = decodeLeanTiles(program.call(
-    'TessellaWasm.Generator.penroseP2',
-    1000,
-    depth,
-  ));
+  const values = program.call('TessellaWasm.Generator.penroseP2', 1000, depth);
+  if (!Array.isArray(values)) throw new Error('invalid Lean buffer');
+  const actual = decodeGeneratorBuffer(values, {
+    tiling: 'penrose-p2',
+    bounds: { minX: 0, minY: 0, maxX: 0, maxY: 0 },
+    tileSize: 1,
+    detail: depth,
+  });
 
   let halves = initialWheel(1000, 'P2');
   for (let level = 0; level < depth; level++) {

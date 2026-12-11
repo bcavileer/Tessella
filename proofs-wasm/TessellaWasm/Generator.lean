@@ -46,4 +46,19 @@ def penroseP2 (radius depth : Float) : Array Float :=
       (TessellaExact.floatFloorInt radius)
       (Int.toNat (TessellaExact.floatFloorInt depth))
 
+/-- Production-shaped exact P2 generation with per-level box pruning. The wheel
+is generated exactly at radius 1; the pruning box is in that unit space, and
+`scale` and `rotation` map the output into host space. Output records are
+`[kind, vertexCount, x0, y0, ...]`. -/
+@[vir_export]
+def penroseP2Pruned
+    (scale rotation depth minX minY maxX maxY : Float) : Array Float :=
+  if scale <= 0.0 || depth < 0.0 || 7.0 < depth ||
+      maxX < minX || maxY < minY then
+    #[]
+  else
+    TessellaExact.P2.generateFloatsPruned 1
+      (Int.toNat (TessellaExact.floatFloorInt depth))
+      ⟨minX, minY, maxX, maxY⟩ scale rotation
+
 end TessellaWasm.Generator

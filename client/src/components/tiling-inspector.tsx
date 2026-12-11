@@ -89,6 +89,11 @@ export function TilingInspector({ tilingState }: { tilingState: TilingState }) {
                 {report.tiling.name} · {report.tiling.notation}
               </h3>
               <p className="text-gray-600">
+                Backend: {report.diagnostics.backend.id}
+                {report.diagnostics.backend.fallbackReason &&
+                  ` (fallback: ${report.diagnostics.backend.fallbackReason})`}
+              </p>
+              <p className="text-gray-600">
                 {formatNumber(report.summary.tileCount)} tiles in an 8 × 6 tile-size sample patch
               </p>
             </div>

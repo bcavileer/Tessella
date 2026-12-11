@@ -5,7 +5,6 @@ import { readPermalink } from '../client/src/lib/permalink';
 import { renderTilingSvg } from '../client/src/lib/tiling-svg';
 import { renderRotation } from '../client/src/lib/tiling-algorithms';
 import { inspectTiling } from '../client/src/lib/tilings/inspection';
-import { useLeanWorkerHost } from './lean-geometry';
 
 interface Env {
   RATE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
@@ -23,7 +22,6 @@ const inspectionParameters = new Set([
   'hexOrientation', 'penroseType', 'iterations', 'snubChirality',
 ]);
 let initialized: Promise<void> | undefined;
-useLeanWorkerHost();
 
 function initialize(): Promise<void> {
   if (!initialized) {

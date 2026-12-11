@@ -228,7 +228,9 @@ export interface PenroseSubdivisionPlan {
   initial: Tri[];
   steps: number;
   edge: number;
+  radius: number;
   paddedBounds: Bounds;
+  rotation: number;
 }
 
 export function planPenroseSubdivision(
@@ -269,7 +271,9 @@ export function planPenroseSubdivision(
     initial: initialWheel(radius, variant, rotation),
     steps,
     edge,
+    radius,
     paddedBounds,
+    rotation,
   };
 }
 

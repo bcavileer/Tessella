@@ -69,9 +69,10 @@ try {
   );
   const leanReport = await leanInspection.json();
   check(leanInspection.ok &&
+    leanReport.diagnostics.backend.id === 'typescript' &&
     leanReport.summary.vertexConfigurations.some(({ configuration }) => configuration === '3-4-6-4') &&
     leanReport.summary.unmatchedInteriorEdgeCount === 0,
-  'inspection endpoint runs the Lean rhombitrihexagonal generator in the Worker');
+  'inspection endpoint uses the TypeScript rhombitrihexagonal generator in the Worker');
 
   const vector = await request('/wallpaper?format=svg&width=300&height=200&tiling=square&rotation=45&tileSpacing=0.2&showGridLines=false');
   await requireOk(vector);

@@ -9,17 +9,21 @@ import { promisify } from 'node:util';
 const exec = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const proofs = path.join(root, 'proofs');
+const proofsWasm = path.join(root, 'proofs-wasm');
 const output = path.join(root, 'generated', 'lean-vir');
 const statePath = path.join(output, '.source-hash');
 const inputs = [
-  'lean-toolchain',
-  'lakefile.lean',
-  'lake-manifest.json',
-  'TessellaExact.lean',
-  'TessellaProofs.lean',
-  'TessellaExact',
-  'TessellaProofs/Q3Real.lean',
-  'TessellaWasm',
+  [proofs, 'lean-toolchain'],
+  [proofs, 'lakefile.lean'],
+  [proofs, 'lake-manifest.json'],
+  [proofs, 'TessellaExact.lean'],
+  [proofs, 'TessellaProofs.lean'],
+  [proofs, 'TessellaExact'],
+  [proofs, 'TessellaProofs/Q3Real.lean'],
+  [proofsWasm, 'lean-toolchain'],
+  [proofsWasm, 'lakefile.lean'],
+  [proofsWasm, 'lake-manifest.json'],
+  [proofsWasm, 'TessellaWasm'],
 ];
 
 async function visit(file) {
@@ -32,9 +36,10 @@ async function visit(file) {
 
 async function sourceHash() {
   const hash = createHash('sha256');
-  const files = (await Promise.all(inputs.map((item) => visit(path.join(proofs, item))))).flat().sort();
+  const files = (await Promise.all(inputs.map(([base, item]) => visit(path.join(base, item)))))
+    .flat().sort();
   for (const file of files) {
-    hash.update(path.relative(proofs, file));
+    hash.update(path.relative(root, file));
     hash.update('\0');
     hash.update(await readFile(file));
     hash.update('\0');
@@ -113,7 +118,7 @@ async function publishWorkerRuntime() {
   await mkdir(workerDirectory, { recursive: true });
   await copyFile(path.join(runtimeDirectory, 'runtime.wasm'), path.join(workerDirectory, 'runtime.wasm'));
   await cp(
-    path.join(proofs, '.lake', 'packages', 'lean_vir', 'web', 'src'),
+    path.join(proofsWasm, '.lake', 'packages', 'lean_vir', 'web', 'src'),
     path.join(workerDirectory, 'sdk'),
     { recursive: true },
   );
@@ -141,7 +146,7 @@ async function publish(hash) {
     mkdir(path.join(root, 'generated'), { recursive: true }));
   const temporary = await mkdtemp(path.join(root, 'generated', '.lean-vir-'));
   try {
-    await exec('lake', ['exe', 'publish_tessella_wasm', temporary], { cwd: proofs });
+    await exec('lake', ['exe', 'publish_tessella_wasm', temporary], { cwd: proofsWasm });
     await writeFile(path.join(temporary, '.source-hash'), `${hash}\n`);
     await rm(output, { recursive: true, force: true });
     await rename(temporary, output);
@@ -157,5 +162,10 @@ const hash = await sourceHash();
 if (await validExisting(hash)) {
   console.log(`Lean VIR assets are current (${hash.slice(0, 12)}).`);
 } else {
-  await publish(hash);
+  try {
+    await publish(hash);
+  } catch (error) {
+    if (process.env.TESSELLA_REQUIRE_LEAN === '1') throw error;
+    console.warn(`Lean VIR assets unavailable; continuing without the optional backend: ${error.message}`);
+  }
 }

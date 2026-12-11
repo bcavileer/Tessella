@@ -6,6 +6,10 @@ import {
   signedArea,
 } from './geometry';
 import { getTiling } from './index';
+import {
+  ActiveGeneratorBackend,
+  REGISTRY_GENERATOR_BACKEND,
+} from './generator-boundary';
 
 const MAX_INSPECTION_TILES = 10_000;
 const DEFAULT_SAMPLES = 256;
@@ -61,6 +65,7 @@ export interface TilingInspection {
   };
   diagnostics: {
     status: 'no-issues-detected' | 'issues-detected' | 'inconclusive';
+    backend: ActiveGeneratorBackend;
     unmatchedInteriorEdges: string[];
     nonManifoldEdges: string[];
     angleSumFailures: { point: Point; angleSum: number }[];
@@ -438,6 +443,7 @@ export async function inspectTiling(
     },
     diagnostics: {
       status: hasIssues ? 'issues-detected' : enoughSamples ? 'no-issues-detected' : 'inconclusive',
+      backend: { ...REGISTRY_GENERATOR_BACKEND },
       unmatchedInteriorEdges,
       nonManifoldEdges,
       angleSumFailures,

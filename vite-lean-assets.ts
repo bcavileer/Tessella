@@ -70,7 +70,11 @@ export function leanAssetsPlugin(root: string): Plugin {
       });
     },
     async closeBundle() {
-      await copyTree(source, path.join(output, 'lean-wasm'));
+      try {
+        await copyTree(source, path.join(output, 'lean-wasm'));
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+      }
     },
   };
 }
