@@ -18,7 +18,64 @@ structure Zeta10 where
   c1 : Int
   c2 : Int
   c3 : Int
-  deriving DecidableEq, Repr, Inhabited
+  deriving DecidableEq, Repr, Inhabited, Ord
+
+instance : BEq Zeta10 where
+  beq x y := x.c0 == y.c0 && x.c1 == y.c1 &&
+    x.c2 == y.c2 && x.c3 == y.c3
+
+instance : Hashable Zeta10 where
+  hash x := mixHash (mixHash (hash x.c0) (hash x.c1))
+    (mixHash (hash x.c2) (hash x.c3))
+
+instance : EquivBEq Zeta10 where
+  symm {a b} h := by
+    change (a.c0 == b.c0 && a.c1 == b.c1 &&
+      a.c2 == b.c2 && a.c3 == b.c3) = true at h
+    change (b.c0 == a.c0 && b.c1 == a.c1 &&
+      b.c2 == a.c2 && b.c3 == a.c3) = true
+    simp only [Bool.and_eq_true, beq_iff_eq] at h ⊢
+    rcases h with ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩
+    exact ⟨⟨⟨h0.symm, h1.symm⟩, h2.symm⟩, h3.symm⟩
+  trans {a b c} hab hbc := by
+    change (a.c0 == b.c0 && a.c1 == b.c1 &&
+      a.c2 == b.c2 && a.c3 == b.c3) = true at hab
+    change (b.c0 == c.c0 && b.c1 == c.c1 &&
+      b.c2 == c.c2 && b.c3 == c.c3) = true at hbc
+    change (a.c0 == c.c0 && a.c1 == c.c1 &&
+      a.c2 == c.c2 && a.c3 == c.c3) = true
+    simp only [Bool.and_eq_true, beq_iff_eq] at hab hbc ⊢
+    rcases hab with ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩
+    rcases hbc with ⟨⟨⟨k0, k1⟩, k2⟩, k3⟩
+    exact ⟨⟨⟨h0.trans k0, h1.trans k1⟩, h2.trans k2⟩, h3.trans k3⟩
+  rfl {a} := by
+    change (a.c0 == a.c0 && a.c1 == a.c1 &&
+      a.c2 == a.c2 && a.c3 == a.c3) = true
+    simp
+
+instance : LawfulBEq Zeta10 where
+  rfl {a} := by
+    change (a.c0 == a.c0 && a.c1 == a.c1 &&
+      a.c2 == a.c2 && a.c3 == a.c3) = true
+    simp
+  eq_of_beq {a b} h := by
+    change (a.c0 == b.c0 && a.c1 == b.c1 &&
+      a.c2 == b.c2 && a.c3 == b.c3) = true at h
+    simp only [Bool.and_eq_true, beq_iff_eq] at h
+    rcases h with ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩
+    cases a
+    cases b
+    simp_all
+
+instance : LawfulHashable Zeta10 where
+  hash_eq a b h := by
+    change (a.c0 == b.c0 && a.c1 == b.c1 &&
+      a.c2 == b.c2 && a.c3 == b.c3) = true at h
+    simp only [Bool.and_eq_true, beq_iff_eq] at h
+    rcases h with ⟨⟨⟨h0, h1⟩, h2⟩, h3⟩
+    cases a
+    cases b
+    simp_all
 
 namespace Zeta10
 
@@ -99,21 +156,36 @@ theorem zeta_cyclotomic :
     add (sub (add (sub (pow zeta 4) (pow zeta 3)) (pow zeta 2)) zeta) one = zero := by
   rfl
 
+/-- The small trigonometric constants used only at the Float boundary. -/
+@[noinline] def cosPiOverFive : Float :=
+  Float.cos (3.141592653589793 / 5.0)
+
+@[noinline] def cosTwoPiOverFive : Float :=
+  Float.cos (2.0 * 3.141592653589793 / 5.0)
+
+@[noinline] def cosThreePiOverFive : Float :=
+  Float.cos (3.0 * 3.141592653589793 / 5.0)
+
+@[noinline] def sinPiOverFive : Float :=
+  Float.sin (3.141592653589793 / 5.0)
+
+@[noinline] def sinTwoPiOverFive : Float :=
+  Float.sin (2.0 * 3.141592653589793 / 5.0)
+
+@[noinline] def sinThreePiOverFive : Float :=
+  Float.sin (3.0 * 3.141592653589793 / 5.0)
+
 /-- Floating conversion is only the host boundary, not part of exact equality. -/
 @[inline] def toFloatRe (x : Zeta10) : Float :=
-  let pi := 3.141592653589793
-  let z1 : Float := Float.cos (pi / 5.0)
-  let z2 : Float := Float.cos (2.0 * pi / 5.0)
-  let z3 : Float := Float.cos (3.0 * pi / 5.0)
-  Float.ofInt x.c0 + Float.ofInt x.c1 * z1 +
-    Float.ofInt x.c2 * z2 + Float.ofInt x.c3 * z3
+  Float.ofInt x.c0 + Float.ofInt x.c1 * cosPiOverFive +
+    Float.ofInt x.c2 * cosTwoPiOverFive +
+    Float.ofInt x.c3 * cosThreePiOverFive
 
 /-- Convert the imaginary part to a host Float at the execution boundary. -/
 @[inline] def toFloatIm (x : Zeta10) : Float :=
-  let pi := 3.141592653589793
-  let ζ := Float.sin (pi / 5.0)
-  Float.ofInt x.c1 * ζ + Float.ofInt x.c2 * Float.sin (2.0 * pi / 5.0) +
-    Float.ofInt x.c3 * Float.sin (3.0 * pi / 5.0)
+  Float.ofInt x.c1 * sinPiOverFive +
+    Float.ofInt x.c2 * sinTwoPiOverFive +
+    Float.ofInt x.c3 * sinThreePiOverFive
 
 end Zeta10
 

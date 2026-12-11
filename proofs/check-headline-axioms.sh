@@ -35,3 +35,6 @@ check_axioms \
 check_axioms \
   TessellaComplex.ExactP2.generateHalves_correspond \
   TessellaComplex.ExactP2
+check_axioms \
+  TessellaComplex.ExactP2.generateTiles_pairs_closed_disk_half \
+  TessellaComplex.ExactP2

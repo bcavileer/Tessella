@@ -472,7 +472,7 @@ theorem nonzero_determinant_shares_sign (a d z : ℝ)
     · exact (hz hz').elim
     · exact Or.inl (mul_pos ha hz')
 
-def SameSeamSegment (left right : Triangle) : Prop :=
+@[expose] def SameSeamSegment (left right : Triangle) : Prop :=
   (left.b = right.b ∧ left.c = right.c) ∨ (left.b = right.c ∧ left.c = right.b)
 
 theorem ordered_seam_partner_opposite_sides (tris : List Triangle)

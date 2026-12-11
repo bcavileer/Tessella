@@ -2,6 +2,9 @@ module
 
 public import TessellaComplex.P2
 public import TessellaExact.Zeta10
+public import Mathlib.FieldTheory.Minpoly.Field
+public import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
+public import Mathlib.Tactic.ComputeDegree
 
 /-!
 # Exact `ℤ[ζ₁₀]` interpretation
@@ -158,6 +161,14 @@ theorem toComplex_add (x y : Zeta10) :
   simp [toComplex, add]
   ring
 
+/-- The interpretation preserves normal-form subtraction. -/
+theorem toComplex_sub (x y : Zeta10) :
+    toComplex (sub x y) = toComplex x - toComplex y := by
+  cases x
+  cases y
+  simp [toComplex, sub]
+  ring
+
 /-- The interpretation preserves normal-form negation. -/
 theorem toComplex_neg (x : Zeta10) :
     toComplex (neg x) = -toComplex x := by
@@ -227,6 +238,135 @@ theorem toComplexHom_mulRaw (x y : Zeta10) :
     toComplexHom (mul x y) = toComplexHom x * toComplexHom y := by
   change toComplex (mul x y) = toComplex x * toComplex y
   exact toComplex_mul x y
+
+/-- Polynomial coefficient encoding of the executable normal form. -/
+noncomputable def toPolynomial (x : Zeta10) : Polynomial ℚ :=
+  Polynomial.C (x.c0 : ℚ) + Polynomial.C (x.c1 : ℚ) * Polynomial.X +
+    Polynomial.C (x.c2 : ℚ) * Polynomial.X ^ 2 +
+    Polynomial.C (x.c3 : ℚ) * Polynomial.X ^ 3
+
+theorem aeval_toPolynomial (x : Zeta10) :
+    (Polynomial.aeval ζ) (toPolynomial x) = toComplexHom x := by
+  simp [toPolynomial, toComplexHom, toComplex]
+
+theorem natDegree_toPolynomial_le (x : Zeta10) :
+    (toPolynomial x).natDegree ≤ 3 := by
+  let p0 : Polynomial ℚ := Polynomial.C (x.c0 : ℚ)
+  let p1 : Polynomial ℚ := Polynomial.C (x.c1 : ℚ) * Polynomial.X
+  let p2 : Polynomial ℚ := Polynomial.C (x.c2 : ℚ) * Polynomial.X ^ 2
+  let p3 : Polynomial ℚ := Polynomial.C (x.c3 : ℚ) * Polynomial.X ^ 3
+  have hp1 : p1.natDegree ≤ 1 := by
+    exact le_trans Polynomial.natDegree_mul_le (by simp [p1])
+  have hp2 : p2.natDegree ≤ 2 := by
+    exact le_trans Polynomial.natDegree_mul_le (by simp [p2])
+  have hp3 : p3.natDegree ≤ 3 := by
+    exact le_trans Polynomial.natDegree_mul_le (by simp [p3])
+  have h01 : (p0 + p1).natDegree ≤ 1 :=
+    le_trans (Polynomial.natDegree_add_le _ _)
+      (max_le (by simp [p0]) hp1)
+  have h012 : (p0 + p1 + p2).natDegree ≤ 2 :=
+    le_trans (Polynomial.natDegree_add_le _ _)
+      (max_le (le_trans h01 (by omega)) hp2)
+  have h : (p0 + p1 + p2 + p3).natDegree ≤ 3 :=
+    le_trans (Polynomial.natDegree_add_le _ _)
+      (max_le (le_trans h012 (by omega)) hp3)
+  simpa [toPolynomial, p0, p1, p2, p3] using h
+
+theorem toPolynomial_coeff0 (x : Zeta10) :
+    (toPolynomial x).coeff 0 = (x.c0 : ℚ) := by
+  change (Polynomial.C (x.c0 : ℚ)).coeff 0 +
+      (Polynomial.C (x.c1 : ℚ) * Polynomial.X).coeff 0 +
+      (Polynomial.C (x.c2 : ℚ) * Polynomial.X ^ 2).coeff 0 +
+      (Polynomial.C (x.c3 : ℚ) * Polynomial.X ^ 3).coeff 0 =
+    (x.c0 : ℚ)
+  simp [Polynomial.coeff_C_mul_X, Polynomial.coeff_C_mul_X_pow]
+
+theorem toPolynomial_coeff1 (x : Zeta10) :
+    (toPolynomial x).coeff 1 = (x.c1 : ℚ) := by
+  change (Polynomial.C (x.c0 : ℚ)).coeff 1 +
+      (Polynomial.C (x.c1 : ℚ) * Polynomial.X).coeff 1 +
+      (Polynomial.C (x.c2 : ℚ) * Polynomial.X ^ 2).coeff 1 +
+      (Polynomial.C (x.c3 : ℚ) * Polynomial.X ^ 3).coeff 1 =
+    (x.c1 : ℚ)
+  simp [Polynomial.coeff_C_mul_X, Polynomial.coeff_C_mul_X_pow]
+  rw [Mathlib.Tactic.ComputeDegree.coeff_intCast_ite]
+  simp
+
+theorem toPolynomial_coeff2 (x : Zeta10) :
+    (toPolynomial x).coeff 2 = (x.c2 : ℚ) := by
+  change (Polynomial.C (x.c0 : ℚ)).coeff 2 +
+      (Polynomial.C (x.c1 : ℚ) * Polynomial.X).coeff 2 +
+      (Polynomial.C (x.c2 : ℚ) * Polynomial.X ^ 2).coeff 2 +
+      (Polynomial.C (x.c3 : ℚ) * Polynomial.X ^ 3).coeff 2 =
+    (x.c2 : ℚ)
+  simp [Polynomial.coeff_C_mul_X, Polynomial.coeff_C_mul_X_pow]
+  rw [Mathlib.Tactic.ComputeDegree.coeff_intCast_ite,
+    Mathlib.Tactic.ComputeDegree.coeff_intCast_ite]
+  simp
+
+theorem toPolynomial_coeff3 (x : Zeta10) :
+    (toPolynomial x).coeff 3 = (x.c3 : ℚ) := by
+  change (Polynomial.C (x.c0 : ℚ)).coeff 3 +
+      (Polynomial.C (x.c1 : ℚ) * Polynomial.X).coeff 3 +
+      (Polynomial.C (x.c2 : ℚ) * Polynomial.X ^ 2).coeff 3 +
+      (Polynomial.C (x.c3 : ℚ) * Polynomial.X ^ 3).coeff 3 =
+    (x.c3 : ℚ)
+  simp [Polynomial.coeff_C_mul_X, Polynomial.coeff_C_mul_X_pow]
+  rw [Mathlib.Tactic.ComputeDegree.coeff_intCast_ite,
+    Mathlib.Tactic.ComputeDegree.coeff_intCast_ite]
+  simp
+
+theorem toPolynomial_ne_zero (x : Zeta10) (hx : x ≠ 0) :
+    toPolynomial x ≠ 0 := by
+  intro hp
+  apply hx
+  apply Zeta10.ext
+  · have h := congrArg (fun p => p.coeff 0) hp
+    rw [toPolynomial_coeff0] at h
+    norm_num at h
+    change x.c0 = 0
+    exact_mod_cast h
+  · have h := congrArg (fun p => p.coeff 1) hp
+    rw [toPolynomial_coeff1] at h
+    norm_num at h
+    change x.c1 = 0
+    exact_mod_cast h
+  · have h := congrArg (fun p => p.coeff 2) hp
+    rw [toPolynomial_coeff2] at h
+    norm_num at h
+    change x.c2 = 0
+    exact_mod_cast h
+  · have h := congrArg (fun p => p.coeff 3) hp
+    rw [toPolynomial_coeff3] at h
+    norm_num at h
+    change x.c3 = 0
+    exact_mod_cast h
+
+/-- The canonical four-coefficient interpretation is injective in `ℂ`. -/
+theorem toComplexHom_injective : Function.Injective toComplexHom := by
+  intro x y hxy
+  by_contra hne
+  let d : Zeta10 := x - y
+  have hd : d ≠ 0 := by
+    intro hz
+    apply hne
+    exact sub_eq_zero.mp hz
+  have heval : (Polynomial.aeval ζ) (toPolynomial d) = 0 := by
+    rw [aeval_toPolynomial, map_sub, hxy]
+    ring
+  have hdegree := minpoly.degree_le_of_ne_zero ℚ ζ
+    (toPolynomial_ne_zero d hd) heval
+  have hmin : minpoly ℚ ζ = Polynomial.cyclotomic 10 ℚ := by
+    symm
+    exact Polynomial.cyclotomic_eq_minpoly_rat
+      zeta_isPrimitiveRoot (by norm_num)
+  rw [hmin, Polynomial.degree_cyclotomic] at hdegree
+  norm_num at hdegree
+  have hpdegree := Polynomial.degree_le_natDegree (p := toPolynomial d)
+  have hbound := natDegree_toPolynomial_le d
+  have : (4 : WithBot ℕ) ≤ 3 :=
+    le_trans hdegree (le_trans hpdegree (WithBot.coe_le_coe.mpr hbound))
+  norm_num at this
 
 /-- Interpret integer coefficients as scalar Complex numbers. -/
 theorem toComplexHom_ofInt (n : Int) : toComplexHom (ofInt n) = (n : ℂ) :=
