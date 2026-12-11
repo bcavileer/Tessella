@@ -1,15 +1,16 @@
 module
 
+public import TessellaExact.P2
 public import Mathlib.NumberTheory.Real.GoldenRatio
 public import Mathlib.RingTheory.RootsOfUnity.Complex
 public import Mathlib.Analysis.Complex.Trigonometric
 
 /-!
-# Narrow Complex P2 model
+# Complex P2 model
 
-This module is an isolated foundation experiment. It models the P2
-Robinson-triangle generator directly over `ℂ`; the executable exact
-coefficient ring and its host export are intentionally separate.
+Models the P2 Robinson-triangle generator directly over `ℂ`, sharing the
+carrier-polymorphic `TessellaExact.P2.Half` and `TessellaExact.P2.Half.children`
+combinatorics with the executable `ℤ[ζ₁₀]` generator.
 -/
 
 @[expose] public section
@@ -17,28 +18,18 @@ coefficient ring and its host export are intentionally separate.
 namespace TessellaComplex.P2
 
 open Complex
+open TessellaExact.P2 (Kind Half)
 
 /-- A linearly interpolated point of a segment in the complex plane. -/
 def lineMap (a b : ℂ) (t : ℝ) : ℂ :=
   (1 - (t : ℂ)) * a + t * b
 
-/-- The common P2 half-triangle representation. -/
-structure Triangle where
-  /-- `false` is a kite half and `true` is a dart half. -/
-  kind : Bool
-  a : ℂ
-  b : ℂ
-  c : ℂ
+/-- The common P2 half-triangle representation over `ℂ`. -/
+abbrev Triangle := Half ℂ
 
 /-- The exact P2 Robinson subdivision used by the renderer. -/
 def children (tri : Triangle) (t : ℝ) : List Triangle :=
-  if tri.kind = false then
-    let q := lineMap tri.a tri.b t
-    let r := lineMap tri.b tri.c t
-    [⟨true, r, q, tri.b⟩, ⟨false, q, tri.a, r⟩, ⟨false, tri.c, tri.a, r⟩]
-  else
-    let p := lineMap tri.c tri.a t
-    [⟨true, tri.b, p, tri.a⟩, ⟨false, p, tri.c, tri.b⟩]
+  Half.children (fun a b => lineMap a b t) tri
 
 /-- Two halves have a directed P2 seam. -/
 def SameOrderedSeam (left right : Triangle) : Prop :=
@@ -67,7 +58,7 @@ noncomputable def wheelTriangle (radius rotation : ℝ) (i : Fin 5)
     (positive : Bool) : Triangle :=
   let axis := ray radius ((2 * Real.pi * (i : ℝ)) / 5 + rotation)
   let side := if positive then ζ else ζ⁻¹
-  ⟨false, axis, 0, axis * side⟩
+  ⟨.kite, axis, 0, axis * side⟩
 
 /-- The positive and negative seeds around one axis share the radius axis. -/
 theorem wheel_same_axis (radius rotation : ℝ) (i : Fin 5) :
@@ -93,29 +84,26 @@ theorem lineMap_mul (s a b : ℂ) (t : ℝ) :
 
 /-- P2 subdivision is invariant under a common complex multiplication. -/
 theorem children_mul (s : ℂ) (tri : Triangle) (t : ℝ) :
-    (children tri t).map (fun child =>
-      ⟨child.kind, s * child.a, s * child.b, s * child.c⟩) =
-      children ⟨tri.kind, s * tri.a, s * tri.b, s * tri.c⟩ t := by
-  cases tri with
-  | mk kind a b c =>
-    cases kind <;> simp [children, lineMap_mul]
+    (children tri t).map (Half.map (s * ·)) =
+      children (tri.map (s * ·)) t :=
+  Half.children_map (s * ·) _ _ (fun a b => lineMap_mul s a b t) tri
 
-/-- A false P2 child always has the paired half on the two-parent patch. -/
+/-- A kite P2 child always has the paired half on the two-parent patch. -/
 theorem false_children_have_partners (a b c d : ℂ) (t : ℝ)
-    (child : Triangle) (hc : child ∈ children ⟨false, a, b, c⟩ t) :
-    ∃ partner, (partner ∈ children ⟨false, a, b, c⟩ t ∨
-      partner ∈ children ⟨false, a, b, d⟩ t) ∧
+    (child : Triangle) (hc : child ∈ children ⟨.kite, a, b, c⟩ t) :
+    ∃ partner, (partner ∈ children ⟨.kite, a, b, c⟩ t ∨
+      partner ∈ children ⟨.kite, a, b, d⟩ t) ∧
       SameOrderedSeam child partner := by
-  simp only [children, ↓reduceIte, List.mem_cons, List.not_mem_nil, or_false] at hc
+  simp only [children, Half.children, List.mem_cons, List.not_mem_nil, or_false] at hc
   rcases hc with rfl | rfl | rfl
-  · refine ⟨⟨true, lineMap b d t, lineMap a b t, b⟩, Or.inr ?_, ?_⟩
-    · simp [children]
+  · refine ⟨⟨.dart, lineMap b d t, lineMap a b t, b⟩, Or.inr ?_, ?_⟩
+    · simp [children, Half.children]
     · simp [SameOrderedSeam]
-  · refine ⟨⟨false, c, a, lineMap b c t⟩, Or.inl ?_, ?_⟩
-    · simp [children]
+  · refine ⟨⟨.kite, c, a, lineMap b c t⟩, Or.inl ?_, ?_⟩
+    · simp [children, Half.children]
     · simp [SameOrderedSeam]
-  · refine ⟨⟨false, lineMap a b t, a, lineMap b c t⟩, Or.inl ?_, ?_⟩
-    · simp [children]
+  · refine ⟨⟨.kite, lineMap a b t, a, lineMap b c t⟩, Or.inl ?_, ?_⟩
+    · simp [children, Half.children]
     · simp [SameOrderedSeam]
 
 /-- The real and complex descriptions of the wheel rotation agree. -/

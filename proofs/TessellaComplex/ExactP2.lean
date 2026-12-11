@@ -20,15 +20,14 @@ open TessellaExact
 open TessellaComplex.P2
 
 /-- Interpret an exact half in the ideal Complex P2 model. -/
-noncomputable def toHalf (half : TessellaExact.P2.Half) : TessellaComplex.P2.Triangle :=
-  ⟨half.kind, Zeta10.toComplexHom half.a, Zeta10.toComplexHom half.b,
-    Zeta10.toComplexHom half.c⟩
+noncomputable def toHalf (half : TessellaExact.P2.ExactHalf) : TessellaComplex.P2.Triangle :=
+  half.map Zeta10.toComplexHom
 
 theorem toHalf_injective : Function.Injective toHalf := by
   intro left right h
   cases left
   cases right
-  simp only [toHalf, Triangle.mk.injEq] at h
+  simp only [toHalf, TessellaExact.P2.Half.map, TessellaExact.P2.Half.mk.injEq] at h
   rcases h with ⟨rfl, ha, hb, hc⟩
   have ha' := Zeta10.toComplexHom_injective ha
   have hb' := Zeta10.toComplexHom_injective hb
@@ -36,7 +35,7 @@ theorem toHalf_injective : Function.Injective toHalf := by
   simp [ha', hb', hc']
 
 theorem exact_sameSeam_to_legacy
-    (exactLeft exactRight : TessellaExact.P2.Half)
+    (exactLeft exactRight : TessellaExact.P2.ExactHalf)
     (legacyLeft legacyRight : TessellaProofs.Triangle)
     (hleft : toHalf exactLeft = ofTriangle legacyLeft)
     (hright : toHalf exactRight = ofTriangle legacyRight)
@@ -44,66 +43,67 @@ theorem exact_sameSeam_to_legacy
     TessellaProofs.SameSeamSegment legacyLeft legacyRight := by
   simp only [TessellaExact.P2.sameSeam, Bool.and_eq_true, Bool.or_eq_true,
     beq_iff_eq] at hs
-  have hbl := congrArg TessellaComplex.P2.Triangle.b hleft
-  have hcl := congrArg TessellaComplex.P2.Triangle.c hleft
-  have hbr := congrArg TessellaComplex.P2.Triangle.b hright
-  have hcr := congrArg TessellaComplex.P2.Triangle.c hright
+  have hbl := congrArg TessellaExact.P2.Half.b hleft
+  have hcl := congrArg TessellaExact.P2.Half.c hleft
+  have hbr := congrArg TessellaExact.P2.Half.b hright
+  have hcr := congrArg TessellaExact.P2.Half.c hright
   rcases hs with ⟨_, hdirect | hreverse⟩
   · rcases hdirect with ⟨hb, hc⟩
     rw [TessellaProofs.SameSeamSegment]
     apply Or.inl
     refine ⟨ofPoint_injective ?_, ofPoint_injective ?_⟩
-    · simpa [toHalf, ofTriangle] using
+    · simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle] using
         hbl.symm.trans ((congrArg Zeta10.toComplexHom hb).trans hbr)
-    · simpa [toHalf, ofTriangle] using
+    · simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle] using
         hcl.symm.trans ((congrArg Zeta10.toComplexHom hc).trans hcr)
   · rcases hreverse with ⟨hb, hc⟩
     rw [TessellaProofs.SameSeamSegment]
     apply Or.inr
     refine ⟨ofPoint_injective ?_, ofPoint_injective ?_⟩
-    · simpa [toHalf, ofTriangle] using
+    · simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle] using
         hbl.symm.trans ((congrArg Zeta10.toComplexHom hb).trans hcr)
-    · simpa [toHalf, ofTriangle] using
+    · simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle] using
         hcl.symm.trans ((congrArg Zeta10.toComplexHom hc).trans hbr)
 
 theorem legacy_sameSeam_to_exact
-    (exactLeft exactRight : TessellaExact.P2.Half)
+    (exactLeft exactRight : TessellaExact.P2.ExactHalf)
     (legacyLeft legacyRight : TessellaProofs.Triangle)
     (hleft : toHalf exactLeft = ofTriangle legacyLeft)
     (hright : toHalf exactRight = ofTriangle legacyRight)
     (hkind : legacyLeft.kind = legacyRight.kind)
     (hs : TessellaProofs.SameSeamSegment legacyLeft legacyRight) :
     TessellaExact.P2.sameSeam exactLeft exactRight = true := by
-  have hbl := congrArg TessellaComplex.P2.Triangle.b hleft
-  have hcl := congrArg TessellaComplex.P2.Triangle.c hleft
-  have hbr := congrArg TessellaComplex.P2.Triangle.b hright
-  have hcr := congrArg TessellaComplex.P2.Triangle.c hright
-  have hkind' := congrArg TessellaComplex.P2.Triangle.kind hleft
-  have hkind'' := congrArg TessellaComplex.P2.Triangle.kind hright
+  have hbl := congrArg TessellaExact.P2.Half.b hleft
+  have hcl := congrArg TessellaExact.P2.Half.c hleft
+  have hbr := congrArg TessellaExact.P2.Half.b hright
+  have hcr := congrArg TessellaExact.P2.Half.c hright
+  have hkind' := congrArg TessellaExact.P2.Half.kind hleft
+  have hkind'' := congrArg TessellaExact.P2.Half.kind hright
   simp only [TessellaExact.P2.sameSeam, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq]
   constructor
-  · have hkL : exactLeft.kind = legacyLeft.kind := by
-      simpa [toHalf, ofTriangle] using hkind'
-    have hkR : exactRight.kind = legacyRight.kind := by
-      simpa [toHalf, ofTriangle] using hkind''
-    exact (hkL.trans hkind).trans hkR.symm
+  · have hkL : exactLeft.kind = TessellaExact.P2.Kind.ofBool legacyLeft.kind := by
+      simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle] using hkind'
+    have hkR : exactRight.kind = TessellaExact.P2.Kind.ofBool legacyRight.kind := by
+      simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle] using hkind''
+    rw [hkL, hkR, hkind]
+    simp
   rw [TessellaProofs.SameSeamSegment] at hs
   rcases hs with ⟨hb, hc⟩ | ⟨hb, hc⟩
   · left
     constructor
     · exact Zeta10.toComplexHom_injective
-        (by simpa [toHalf, ofTriangle] using
-          hbl.trans ((congrArg (ofPoint) hb).trans hbr.symm))
+        (by simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle] using
+          hbl.trans ((congrArg ofPoint hb).trans hbr.symm))
     · exact Zeta10.toComplexHom_injective
-        (by simpa [toHalf, ofTriangle] using
+        (by simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle] using
           hcl.trans ((congrArg ofPoint hc).trans hcr.symm))
   · right
     constructor
     · exact Zeta10.toComplexHom_injective
-        (by simpa [toHalf, ofTriangle] using
+        (by simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle] using
           hbl.trans ((congrArg ofPoint hb).trans hcr.symm))
     · exact Zeta10.toComplexHom_injective
-        (by simpa [toHalf, ofTriangle] using
+        (by simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle] using
           hcl.trans ((congrArg ofPoint hc).trans hbr.symm))
 
 /-- The exact split parameter is the inverse golden ratio. -/
@@ -161,14 +161,11 @@ theorem toComplex_lineMap (a b : Zeta10) :
   ring
 
 /-- One exact P2 substitution step is exactly the Complex branch. -/
-theorem children_correspond (half : TessellaExact.P2.Half) :
+theorem children_correspond (half : TessellaExact.P2.ExactHalf) :
     (TessellaExact.P2.children half).map toHalf =
-      TessellaComplex.P2.children (toHalf half) Real.goldenRatio⁻¹ := by
-  cases half with
-  | mk kind a b c =>
-    cases kind <;>
-      simp [TessellaExact.P2.children, TessellaComplex.P2.children, toHalf,
-        toComplex_lineMap]
+      TessellaComplex.P2.children (toHalf half) Real.goldenRatio⁻¹ :=
+  TessellaExact.P2.Half.children_map Zeta10.toComplexHom TessellaExact.P2.lineMap
+    (fun a b => TessellaComplex.P2.lineMap a b Real.goldenRatio⁻¹) toComplex_lineMap half
 
 /-- `ℤ[ζ₁₀]` wheel axes are powers of the Complex root. -/
 theorem wheel_axis (radius : Int) (i : Nat) :
@@ -207,9 +204,11 @@ theorem wheelHalf_correspond (radius : Int) (i : Fin 5) (positive : Bool) :
           _ = ζ ^ 10 * ζ⁻¹ := by ring
           _ = ζ⁻¹ := by rw [zeta_wheel_closes]; ring
   cases positive
-  · simp [TessellaExact.P2.wheelHalf, toHalf, wheelTriangle, wheel_axis, hzeta,
+  · simp [TessellaExact.P2.wheelHalf, toHalf, TessellaExact.P2.Half.map,
+      wheelTriangle, wheel_axis, hzeta,
       Zeta10.toComplexHom_zero, Zeta10.toComplexHom.map_mul]
-  · simp [TessellaExact.P2.wheelHalf, toHalf, wheelTriangle, wheel_axis,
+  · simp [TessellaExact.P2.wheelHalf, toHalf, TessellaExact.P2.Half.map,
+      wheelTriangle, wheel_axis,
       Zeta10.toComplexHom_zeta, Zeta10.toComplexHom_zero,
       Zeta10.toComplexHom.map_mul]
 
@@ -250,21 +249,11 @@ theorem initialWheel_correspond (radius : Int) :
     wheelHalf_correspond_nat radius 4 (by norm_num) true]
 
 /-- One executable subdivision level maps to one Complex subdivision level. -/
-theorem subdivide_correspond (halves : List TessellaExact.P2.Half) :
+theorem subdivide_correspond (halves : List TessellaExact.P2.ExactHalf) :
     (TessellaExact.P2.subdivide halves).map toHalf =
       (halves.map toHalf).flatMap (fun tri =>
         TessellaComplex.P2.children tri Real.goldenRatio⁻¹) := by
-  induction halves with
-  | nil => rfl
-  | cons half rest ih =>
-      simp only [TessellaExact.P2.subdivide, List.flatMap_cons, List.map_append]
-      rw [children_correspond]
-      change children (toHalf half) Real.goldenRatio⁻¹ ++
-          (TessellaExact.P2.subdivide rest).map toHalf =
-        children (toHalf half) Real.goldenRatio⁻¹ ++
-          (rest.map toHalf).flatMap
-            (fun tri => TessellaComplex.P2.children tri Real.goldenRatio⁻¹)
-      rw [ih]
+  simp [TessellaExact.P2.subdivide, List.map_flatMap, List.flatMap_map, children_correspond]
 
 /-- Recursive ideal subdivision used by the correspondence statement. -/
 noncomputable def modelHalves (radius : ℝ) : Nat → List Triangle
@@ -350,10 +339,13 @@ theorem generateHalves_correspond (radius : Int) (depth : Nat) :
       modelHalves (radius : ℝ) depth := by
   induction depth with
   | zero =>
-      simpa [TessellaExact.P2.generateHalves, modelHalves] using
-        initialWheel_correspond radius
+      simpa [TessellaExact.P2.generateHalves, TessellaExact.P2.Half.iterateSubdivide,
+        modelHalves] using initialWheel_correspond radius
   | succ depth ih =>
-      rw [TessellaExact.P2.generateHalves, modelHalves, subdivide_correspond, ih]
+      change (TessellaExact.P2.subdivide (TessellaExact.P2.generateHalves radius depth)).map toHalf =
+        (modelHalves (radius : ℝ) depth).flatMap
+          (fun tri => TessellaComplex.P2.children tri Real.goldenRatio⁻¹)
+      rw [subdivide_correspond, ih]
 
 /-- The exact executable wheel is mapped to the legacy model whose finite-patch
     theorems are already established. -/
@@ -521,15 +513,15 @@ theorem generateTiles_pairs_closed_disk_half
     have hcorrP := generateHalves_at_corresponds_legacy radius depth
       partnerIndex hpartnerExact
     have hcorrI := generateHalves_at_corresponds_legacy radius depth index hindex
-    have hk := congrArg TessellaComplex.P2.Triangle.kind hcorrP
-    have hi := congrArg TessellaComplex.P2.Triangle.kind hcorrI
+    have hk := congrArg TessellaExact.P2.Half.kind hcorrP
+    have hi := congrArg TessellaExact.P2.Half.kind hcorrI
     calc
       (exact.get ⟨partnerIndex, hpartnerExact⟩).kind =
-          (legacy.get ⟨partnerIndex, hpartnerIndex⟩).kind := by
-            simpa [toHalf, ofTriangle, legacy, hlens] using hk
-      _ = tri.kind := hordered.1.symm
+          TessellaExact.P2.Kind.ofBool (legacy.get ⟨partnerIndex, hpartnerIndex⟩).kind := by
+            simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle, legacy, hlens] using hk
+      _ = TessellaExact.P2.Kind.ofBool tri.kind := by rw [hordered.1]
       _ = (exact.get ⟨index, hindex⟩).kind := by
-            simpa [toHalf, ofTriangle, legacy, tri, hlens] using hi.symm
+            simpa [toHalf, TessellaExact.P2.Half.map, ofTriangle, legacy, tri, hlens] using hi.symm
   have hsame : TessellaExact.P2.sameSeam
       (exact.get ⟨index, hindex⟩)
       (exact.get ⟨partnerIndex, hpartnerExact⟩) = true := by
