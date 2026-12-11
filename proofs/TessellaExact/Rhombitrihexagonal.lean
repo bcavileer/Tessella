@@ -59,21 +59,10 @@ theorem rhombitrihexagonal_all_base_edges_match :
 
 /-- Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the infinite
 3.4.6.4 rhombitrihexagonal tiling has a distinct reversed-edge partner. -/
-theorem rhombitrihexagonal_infinite_lattice_edge_partners
-    (i j : Int) (t : Nat) (ht : t < rhombitrihexagonalSpec.cellTiles.size)
-    (e : Nat) (he : e < rhombitrihexagonalSpec.cellTiles[t]!.vertices.size) :
-    ∃ (i' j' : Int) (t' e' : Nat),
-      t' < rhombitrihexagonalSpec.cellTiles.size ∧
-      e' < rhombitrihexagonalSpec.cellTiles[t']!.vertices.size ∧
-      (i' ≠ i ∨ j' ≠ j ∨ t' ≠ t) ∧
-      (rhombitrihexagonalSpec.tileAt i' j' t').vertices[e']! =
-        (rhombitrihexagonalSpec.tileAt i j t).vertices[
-          (e + 1) % rhombitrihexagonalSpec.cellTiles[t]!.vertices.size]! ∧
-      (rhombitrihexagonalSpec.tileAt i' j' t').vertices[
-          (e' + 1) % rhombitrihexagonalSpec.cellTiles[t']!.vertices.size]! =
-        (rhombitrihexagonalSpec.tileAt i j t).vertices[e]! :=
+theorem rhombitrihexagonal_infinite_lattice_edge_partners :
+    rhombitrihexagonalSpec.InfiniteEdgeMatched :=
   rhombitrihexagonalSpec.infinite_lattice_edge_partners
-    rhombitrihexagonal_all_base_edges_match i j t ht e he
+    rhombitrihexagonal_all_base_edges_match
 
 structure Point2 where
   x : Q3
