@@ -87,6 +87,54 @@ check_axioms \
   TessellaExact.rhombitrihexagonal_infinite_lattice_edge_partners \
   TessellaExact.Rhombitrihexagonal
 check_axioms \
+  TessellaExact.PeriodicSpec.mapped_infinite_edge_partners \
+  TessellaComplex.Transformations
+check_axioms \
+  TessellaExact.PeriodicSpec.isometry_tile_regular \
+  TessellaComplex.Transformations
+check_axioms \
+  TessellaExact.PeriodicSpec.affineMap_injective \
+  TessellaComplex.Transformations
+check_axioms \
+  TessellaExact.PeriodicSpec.affineMap_signed_area \
+  TessellaComplex.Transformations
+check_axioms \
+  TessellaExact.PeriodicSpec.triangleMap_vertices \
+  TessellaComplex.Transformations
+check_axioms \
+  TessellaExact.PeriodicSpec.triangleMap_injective \
+  TessellaComplex.Transformations
+check_axioms \
+  TessellaComplex.TruncatedSquare.infinite_edge_partners \
+  TessellaComplex.TruncatedSquare
+check_axioms \
+  TessellaComplex.TruncatedSquare.strict_turns \
+  TessellaComplex.TruncatedSquare
+check_axioms \
+  TessellaComplex.TruncatedSquare.signedArea2_pos \
+  TessellaComplex.TruncatedSquare
+check_axioms \
+  TessellaComplex.TruncatedSquare.cut_bounds \
+  TessellaComplex.TruncatedSquare
+check_axioms \
+  TessellaComplex.TruncatedSquare.regular_cut \
+  TessellaComplex.TruncatedSquare
+check_axioms \
+  TessellaComplex.TruncatedSquare.regular_vertex \
+  TessellaComplex.TruncatedSquare
+check_axioms \
+  TessellaComplex.TruncatedSquare.regular_offset \
+  TessellaComplex.TruncatedSquare
+check_axioms \
+  TessellaComplex.TruncatedSquare.zero_cut_octagon \
+  TessellaComplex.TruncatedSquare
+check_axioms \
+  TessellaComplex.TruncatedSquare.zero_cut_diamond \
+  TessellaComplex.TruncatedSquare
+check_axioms \
+  TessellaComplex.TruncatedSquare.square_vertex \
+  TessellaComplex.TruncatedSquare
+check_axioms \
   TessellaExact.Zeta8.ammannTile_unit_edges_and_pos_area \
   TessellaComplex.Zeta8
 check_axioms \

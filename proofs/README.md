@@ -39,6 +39,16 @@ implementation; they are not equivalence proofs.
   `3.6.3.6`, `3³.4²`, `3.12²`, `3².4.3.4`, `3⁴.6`, `3.4.6.4` over `ℤ[√3]`) have
   proved regular tiles and distinct reversed edge partners across every cell
   `(i, j) ∈ ℤ × ℤ` of the infinite lattice.
+- Any point map preserves those indexed edge-partner equalities; isometries
+  also preserve edge lengths and interior dot products. Invertible real affine
+  maps are injective and scale oriented triangle area by their determinant.
+  An explicit affine map sends an equilateral triangle to any triangle with
+  nonzero base and height.
+- The exact-real truncated-square model has distinct indexed reversed-edge
+  partners for every cell; for `0 < c < a/2`, its polygons have strict turns
+  and positive signed area. At the regular cut, its base vertices and lattice
+  offsets agree with the exact 4.8.8 specification. At zero cut its octagon
+  repeats the square corners and its diamond collapses to a point.
 - Ammann–Beenker dual tiles over `ℤ[ζ₈]` (`Φ₈(X) = X⁴ + 1`) have four unit
   edges and strictly positive signed area, and exact `ℤ[ζ₁₀]` Penrose P1
   pentagon, star, boat, and 36° diamond outlines have uniform nonzero edge
@@ -55,6 +65,10 @@ implementation; they are not equivalence proofs.
   (`generateFloatsPruned`); the exact pairing theorem covers the unpruned one.
 - Equivalence of a fixed-width implementation to the exact `Int` one.
 - Vertex configurations and plane coverage for the periodic tilings.
+- Coverage or non-overlap of transformed or parametric periodic tilings.
+  Distinct tile indices and matching edges alone do not prove these properties.
+- Equivalence of the exact-real truncation model to floating-point TypeScript:
+  the latter switches to square cells for `c < 1e-9`, not just at `c = 0`.
 
 ## Headline theorems
 
@@ -82,6 +96,12 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `penroseP3Floats_eq_renderPruned_int64_safe` | `TessellaNativeProofs/NativeP3` | Composes `penroseP3Floats_eq_renderPruned` with the `P3Bounds` signed-64-bit coefficient and `lineMap` intermediate guarantees directly from the `UInt32` guard. |
 | `penroseP3Floats_eq_empty_of_limit` | `TessellaNativeProofs/NativeP3` | If native P3 input validation passes and any subdivision level exceeds the size limit, the entry point returns an empty array. |
 | `rhombitrihexagonal_infinite_lattice_edge_partners` | `TessellaExact/Rhombitrihexagonal` | Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the infinite 3.4.6.4 lattice has a distinct reversed-edge partner. |
+| `mapped_infinite_edge_partners` | `TessellaComplex/Transformations` | Applying any point map to the embedded periodic vertices preserves their distinct-index reversed-edge partners; it does not prove nondegeneracy or coverage. |
+| `isometry_tile_regular` | `TessellaComplex/Transformations` | Isometries preserve the embedded regular tile's edge lengths and interior dot products. |
+| `affineMap_injective`, `affineMap_signed_area` | `TessellaComplex/Transformations` | A nonzero determinant makes the affine map injective, and the determinant scales oriented double area. |
+| `triangleMap_vertices`, `triangleMap_injective` | `TessellaComplex/Transformations` | The explicit triangle map sends unit equilateral vertices to the requested base and apex, and is injective for nonzero base and height. |
+| `infinite_edge_partners`, `strict_turns`, `signedArea2_pos`, `cut_bounds` | `TessellaComplex/TruncatedSquare` | Parametric cells have reversed edge partners; for the nonzero slider range and positive cell size the cut lies in `(0, a/2)`, giving strict turns and positive signed area. |
+| `regular_vertex`, `regular_offset`, `zero_cut_octagon`, `zero_cut_diamond`, `square_vertex` | `TessellaComplex/TruncatedSquare` | The regular-cut vertices and offsets match 4.8.8; at zero cut the vertices collapse to the existing square and a point. |
 | `ammannTile_unit_edges_and_pos_area` | `TessellaComplex/Zeta8` | Every Ammann–Beenker dual tile over `ℤ[ζ₈]` has four unit-length edges and strictly positive signed area. |
 | `star_edges_normSq` | `TessellaComplex/P1` | Every tip-to-notch and notch-to-tip edge of the exact `ℤ[ζ₁₀]` P1 star has the same nonzero squared edge length in `ℂ`. |
 
