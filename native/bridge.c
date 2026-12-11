@@ -63,11 +63,11 @@ int32_t tessella_run_rhombitrihexagonal(double min_x, double min_y, double max_x
 }
 
 TESSELLA_EXPORT(tessella_run_penrose_p2)
-int32_t tessella_run_penrose_p2(double scale, double rotation, double depth,
+int32_t tessella_run_penrose_p2(double scale, double rotation_steps, double depth,
                                 double min_x, double min_y, double max_x,
                                 double max_y) {
   if (tessella_init() != 0) return -1;
-  return tessella_keep(tessella_penrose_p2(scale, rotation, depth, min_x, min_y,
+  return tessella_keep(tessella_penrose_p2(scale, rotation_steps, depth, min_x, min_y,
                                            max_x, max_y));
 }
 

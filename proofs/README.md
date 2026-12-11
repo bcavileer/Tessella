@@ -142,7 +142,14 @@ CI checks that each depends only on `propext`, `Classical.choice` and
   an array of buckets indexed by a seam hash that is the same for either direction
   of a seam; `mergeHalves_fast_eq_spec` proves it
   returns exactly what the direct scan returns, and the scan remains as the
-  specification.
+  specification. Rotation is exact: `Zeta10.rotate k` multiplies by `ζ₁₀ ^ k`,
+  `generateHalvesRotated_eq_map` shows a rotated wheel generates the rotated
+  halves of the unrotated one (subdivision commutes with rotation), and
+  `mergeHalves_rotate` shows seam pairing commutes with it, so
+  `mergeHalves_generateHalvesRotated` gives the rotated tiles of the unrotated
+  patch. The pairing theorem above is about the unrotated unpruned generator;
+  these lemmas carry it to every rotation. Pruning has no theorem beyond
+  `generateHalvesPrunedRotated_subset` (it only drops halves).
 - `TessellaComplex/ExactP2.lean`: the correspondence and pairing theorems above.
 
 ## Layout and build
@@ -175,9 +182,10 @@ Node and in browsers, and `nativeGeneratorBackend` exposes it to the app. The
 renderer's default geometry path stays TypeScript, which is also the automatic
 fallback.
 
-The P2 entry point generates the exact wheel at radius 1 and prunes against a box
-in that unit space; host scale and rotation enter only when exact coordinates are
-converted to floats. Records are `[kind, vertexCount, x0, y0, ...]`, with kind
+The P2 entry point generates the exact wheel at radius 1, rotates it exactly by a
+whole number of 36° steps (the app only needs 0 or 1), and prunes against the
+host-aligned box in that unit space; only host scale enters when exact coordinates
+are converted to floats. Records are `[kind, vertexCount, x0, y0, ...]`, with kind
 `0` for a kite and `1` for a dart (3.4.6.4: `0` hexagon, `1` square, `2` triangle).
 
 The conformance suite compares each backend with the TypeScript generator,
@@ -200,9 +208,9 @@ takes about 100 ms to load and initialise.
 | --- | ---: | ---: | ---: | ---: |
 | 400 × 300 | 974 / 974 | 0.58 ms | 0.30 ms | 0.49 ms |
 | 800 × 600 | 2,270 / 2,270 | 1.3 ms | 0.69 ms | 1.2 ms |
-| 1600 × 1200 | 6,806 / 13,392 | 3.1 ms | 4.2 ms | 6.1 ms |
-| 2400 × 1800 | 13,886 / 27,032 | 6.2 ms | 8.9 ms | 12.9 ms |
-| 3200 × 2400 | 22,946 / 45,520 | 10.7 ms | 15.1 ms | 22.8 ms |
+| 1600 × 1200 | 6,806 / 6,806 | 3.4 ms | 2.1 ms | 3.3 ms |
+| 2400 × 1800 | 13,886 / 13,886 | 6.4 ms | 4.2 ms | 6.8 ms |
+| 3200 × 2400 | 22,946 / 22,946 | 10.6 ms | 7.0 ms | 11.0 ms |
 
 | 3.4.6.4 viewport | TypeScript | native Lean | WebAssembly |
 | --- | ---: | ---: | ---: |
@@ -214,14 +222,14 @@ What the numbers show:
 
 - **3.4.6.4 in WebAssembly is faster than TypeScript** (about 10%), and native
   Lean is nearly twice as fast.
-- **P2 in WebAssembly is faster than TypeScript** where the retained halves match
-  (rotation 0). The 1600 × 1200 and larger cases use a rotated wheel and retain
-  about twice as many halves, because the adapter prunes against the bounding box
-  of the rotated box; they are about 2 times slower than TypeScript.
+- **P2 in WebAssembly is on par with TypeScript** (0.8 to 1.1 times) at every size,
+  with the same retained halves, and native Lean is about 1.5 times faster. The
+  larger cases use a rotated wheel; rotating exactly and pruning in the host
+  frame removed the extra halves the old bounding box of the rotated viewport kept.
 - **WebAssembly is about 1.5 to 1.7 times slower than the same Lean compiled
   natively.**
-- **The merge is still the largest P2 cost** (about 64% natively at 3200 × 2400,
-  with subdivision 25% and float conversion 11%), down from 75% before the bucket
+- **The merge is still the largest P2 cost** (about 63% natively at 3200 × 2400,
+  with subdivision 25% and float conversion 12%), down from 75% before the bucket
   array replaced the hash map.
 
 ### What the profile found

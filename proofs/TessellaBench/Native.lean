@@ -8,7 +8,7 @@ Times the exact generators as ordinary compiled Lean, with no interpreter and
 no JavaScript. Floats arrive as decimal `UInt64` bit patterns so the exact
 inputs match the TypeScript benchmark in `scripts/bench-generators.mjs`.
 
-    bench_native p2 ITER SCALE ROTATION DEPTH MINX MINY MAXX MAXY
+    bench_native p2 ITER SCALE ROTSTEPS DEPTH MINX MINY MAXX MAXY
     bench_native rhombi ITER MINX MINY MAXX MAXY TILESIZE
 
 Each run prints one JSON line with the median time of every phase in ms.
@@ -37,22 +37,22 @@ def coordinateChecksum (values : Array Float) : Float := Id.run do
     offset := offset + 2 + 2 * count
   return sum
 
-@[noinline] def subdivide (depth : Nat) (box : P2.FloatBox) : List P2.Half :=
-  P2.generateHalvesPruned 1 depth box
+@[noinline] def subdivide (steps depth : Nat) (box : P2.FloatBox) : List P2.Half :=
+  P2.generateHalvesPrunedRotated steps 1 depth box
 
 @[noinline] def merge (halves : List P2.Half) : Array P2.Tile :=
   P2.mergeHalves halves
 
-@[noinline] def toFloats (tiles : Array P2.Tile) (scale rotation : Float) :
+@[noinline] def toFloats (tiles : Array P2.Tile) (scale : Float) :
     Array Float :=
-  P2.tilesToFloats tiles scale rotation
+  P2.tilesToFloats tiles scale 0.0
 
 @[noinline] def rhombi (minX minY maxX maxY tileSize : Float) : Array Float :=
   generateBoundsFloat minX minY maxX maxY tileSize
 
 def warmups : Nat := 3
 
-def runP2 (iterations : Nat) (scale rotation : Float) (depth : Nat)
+def runP2 (iterations : Nat) (scale : Float) (steps depth : Nat)
     (box : P2.FloatBox) : IO Unit := do
   let mut subdivideTimes : Array Nat := #[]
   let mut mergeTimes : Array Nat := #[]
@@ -68,13 +68,13 @@ def runP2 (iterations : Nat) (scale rotation : Float) (depth : Nat)
     let jitter := Float.ofNat i * 0.0
     let box' : P2.FloatBox := { box with minX := box.minX + jitter }
     let t0 ← IO.monoNanosNow
-    let halves := subdivide depth box'
+    let halves := subdivide steps depth box'
     halfCount := halves.length
     let t1 ← IO.monoNanosNow
     let tiles := merge halves
     tileCount := tiles.size
     let t2 ← IO.monoNanosNow
-    let floats := toFloats tiles scale rotation
+    let floats := toFloats tiles scale
     floatCount := floats.size
     let t3 ← IO.monoNanosNow
     checksum := coordinateChecksum floats
@@ -112,14 +112,14 @@ def runRhombi (iterations : Nat) (minX minY maxX maxY tileSize : Float) :
 
 def main (args : List String) : IO UInt32 := do
   match args with
-  | ["p2", iterations, scale, rotation, depth, minX, minY, maxX, maxY] =>
-    match iterations.toNat?, depth.toNat? with
-    | some n, some d =>
-      runP2 n (parseBits scale) (parseBits rotation) d
+  | ["p2", iterations, scale, steps, depth, minX, minY, maxX, maxY] =>
+    match iterations.toNat?, steps.toNat?, depth.toNat? with
+    | some n, some k, some d =>
+      runP2 n (parseBits scale) k d
         ⟨parseBits minX, parseBits minY, parseBits maxX, parseBits maxY⟩
       return 0
-    | _, _ =>
-      IO.eprintln "iterations and depth must be natural numbers"
+    | _, _, _ =>
+      IO.eprintln "iterations, rotation steps and depth must be natural numbers"
       return 1
   | ["rhombi", iterations, minX, minY, maxX, maxY, tileSize] =>
     match iterations.toNat? with
@@ -131,6 +131,6 @@ def main (args : List String) : IO UInt32 := do
       IO.eprintln "iterations must be a natural number"
       return 1
   | _ =>
-    IO.eprintln "usage: bench_native p2 ITER SCALE ROT DEPTH MINX MINY MAXX MAXY"
+    IO.eprintln "usage: bench_native p2 ITER SCALE ROTSTEPS DEPTH MINX MINY MAXX MAXY"
     IO.eprintln "       bench_native rhombi ITER MINX MINY MAXX MAXY TILESIZE"
     return 2

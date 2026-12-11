@@ -4,7 +4,7 @@
  * Lean benchmark executable on the same inputs.
  *
  *   smoke rhombi MINX MINY MAXX MAXY TILESIZE
- *   smoke p2 SCALE ROTATION DEPTH MINX MINY MAXX MAXY
+ *   smoke p2 SCALE ROTATION_STEPS DEPTH MINX MINY MAXX MAXY
  */
 #include <stdint.h>
 #include <stdio.h>

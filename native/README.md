@@ -14,15 +14,16 @@ runtime, the generated C and the bridge) and natively for testing.
 
 Output is one flat array of doubles, `[kind, vertexCount, x0, y0, ..., xN, yN]`
 per tile. Kind for 3.4.6.4 is `0` hexagon, `1` square, `2` triangle; for P2 it is
-`0` kite, `1` dart. P2 generates the exact wheel at radius 1 and prunes against
-a box in that unit space; `scale` and `rotation` apply only when exact
-coordinates become floats.
+`0` kite, `1` dart. P2 generates the exact wheel at radius 1, rotates it exactly by a
+whole number of 36° steps (multiplication by `ζ₁₀ ^ k`), and prunes against a
+host-aligned box in that unit space; `scale` applies only when exact coordinates
+become floats, so no float rotation is involved.
 
 | C function (bridge) | Returns |
 | --- | --- |
 | `int tessella_init(void)` | `0` on success; called by the others on first use |
 | `int32_t tessella_run_rhombitrihexagonal(minX, minY, maxX, maxY, tileSize)` | number of doubles, or `-1` if initialisation failed; empty for non-finite input, an inverted box, a non-positive tile size or more than 250,000 lattice cells |
-| `int32_t tessella_run_penrose_p2(scale, rotation, depth, minX, minY, maxX, maxY)` | number of doubles, or `-1`; empty for non-finite input, an inverted box, a non-positive scale, depth above 16 or a level retaining more than 1,000,000 halves |
+| `int32_t tessella_run_penrose_p2(scale, rotationSteps, depth, minX, minY, maxX, maxY)` | number of doubles, or `-1`; empty for non-finite input, an inverted box, a non-positive scale, a rotation that is not a whole number from 0 to 9, depth above 16 or a level retaining more than 1,000,000 halves |
 | `const double *tessella_result(void)` | pointer to the doubles of the latest result |
 | `void tessella_release(void)` | frees the latest result |
 

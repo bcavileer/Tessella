@@ -68,25 +68,13 @@ function timeWasm(run: () => unknown): number {
 }
 let wasmColdMs = Number.NaN;
 
-function rotate(x: number, y: number, angle: number) {
-  const c = Math.cos(angle);
-  const s = Math.sin(angle);
-  return { x: x * c - y * s, y: x * s + y * c };
-}
-
-// Same unit-space pruning box the Lean backend adapter uses.
-function unitBox(padded: Bounds, rotation: number, radius: number) {
-  const corners = [
-    rotate(padded.minX, padded.minY, -rotation),
-    rotate(padded.maxX, padded.minY, -rotation),
-    rotate(padded.maxX, padded.maxY, -rotation),
-    rotate(padded.minX, padded.maxY, -rotation),
-  ];
+// Same unit-space pruning box the Lean backend adapter uses: host aligned.
+function unitBox(padded: Bounds, radius: number) {
   return {
-    minX: Math.min(...corners.map((p) => p.x)) / radius,
-    minY: Math.min(...corners.map((p) => p.y)) / radius,
-    maxX: Math.max(...corners.map((p) => p.x)) / radius,
-    maxY: Math.max(...corners.map((p) => p.y)) / radius,
+    minX: padded.minX / radius,
+    minY: padded.minY / radius,
+    maxX: padded.maxX / radius,
+    maxY: padded.maxY / radius,
   };
 }
 
@@ -115,7 +103,8 @@ for (const [width, height] of [
   const bounds = centered(width, height);
   const params = { penroseType: 'P2' as const, iterations: DETAIL };
   const plan = planPenroseSubdivision(bounds, TILE_SIZE, params, 'P2');
-  const box = unitBox(plan.paddedBounds, plan.rotation, plan.radius);
+  const box = unitBox(plan.paddedBounds, plan.radius);
+  const rotationSteps = Math.round(plan.rotation / (Math.PI / 5));
   const request = {
     tiling: 'penrose-p2' as const,
     bounds,
@@ -127,11 +116,11 @@ for (const [width, height] of [
   const tsMs = time(() =>
     encodeGeneratorTiles(request, generatePenrose(bounds, TILE_SIZE, params)));
   const lean = runNative([
-    'p2', String(ITERATIONS), bits(plan.radius), bits(plan.rotation),
+    'p2', String(ITERATIONS), bits(plan.radius), String(rotationSteps),
     String(plan.steps), bits(box.minX), bits(box.minY), bits(box.maxX), bits(box.maxY),
   ]);
   const wasmCall = () => wasm!.penroseP2(
-    plan.radius, plan.rotation, plan.steps, box.minX, box.minY, box.maxX, box.maxY,
+    plan.radius, rotationSteps, plan.steps, box.minX, box.minY, box.maxX, box.maxY,
   );
   if (wasm && Number.isNaN(wasmColdMs)) {
     const start = performance.now();

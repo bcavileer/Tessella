@@ -12,9 +12,13 @@ export interface NativeCore {
   ): Float64Array;
   /** Size of the module's linear memory, which only grows. Steady-state calls must not raise it. */
   memoryBytes(): number;
-  /** Pruned exact P2 tiles; the wheel is exact at radius 1, the box is in that space. */
+  /**
+   * Pruned exact P2 tiles. The wheel is exact at radius 1, rotated exactly by
+   * `rotationSteps` (a whole number from 0 to 9) steps of 36 degrees; the box is
+   * in that unit, host-aligned space.
+   */
   penroseP2(
-    scale: number, rotation: number, depth: number,
+    scale: number, rotationSteps: number, depth: number,
     minX: number, minY: number, maxX: number, maxY: number,
   ): Float64Array;
 }

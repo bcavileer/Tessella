@@ -24,6 +24,9 @@ open TessellaExact
 /-- Largest P2 subdivision depth a host may request. -/
 def maxP2Depth : Float := 16.0
 
+/-- The largest rotation: `ζ₁₀ ^ 9`, the last of ten 36° steps. -/
+def maxP2RotationSteps : Float := 9.0
+
 /-- Most half-triangles any subdivision level may retain before the request is
 refused. Pruning keeps normal requests far below this; a box that does not
 prune (for example an infinite one) would otherwise grow without bound. -/
@@ -56,33 +59,34 @@ def rhombitrihexagonalFloats
       result := result.push (tileSize * vertex.y.toFloat)
   return result
 
-/-- Pruned exact P2 tiles. The wheel is generated exactly at radius 1 and
-pruned against the box in that unit space; `scale` and `rotation` map the
-output into host space. Non-finite input, an inverted box, a depth above
-`maxP2Depth` or a level retaining more than `maxP2Halves` returns an empty
-array. -/
+/-- Pruned exact P2 tiles. The wheel is generated exactly at radius 1, rotated
+exactly by `rotationSteps` steps of 36° (`ζ₁₀ ^ rotationSteps`, from 0 to 9), and
+pruned against the box in that unit host-aligned space; `scale` maps the output
+into host space. Non-finite input, a rotation that is not a whole number of steps
+from 0 to 9, an inverted box, a depth above `maxP2Depth` or a level retaining
+more than `maxP2Halves` returns an empty array. -/
 def penroseP2Floats
-    (scale rotation depth minX minY maxX maxY : Float) : FloatArray := Id.run do
+    (scale rotationSteps depth minX minY maxX maxY : Float) : FloatArray := Id.run do
   let mut result := FloatArray.emptyWithCapacity 0
-  if !allFinite [scale, rotation, depth, minX, minY, maxX, maxY] ||
+  if !allFinite [scale, rotationSteps, depth, minX, minY, maxX, maxY] ||
       scale <= 0.0 || depth < 0.0 || maxP2Depth < depth ||
+      rotationSteps < 0.0 || maxP2RotationSteps < rotationSteps ||
+      floatOfInt (floatFloorInt rotationSteps) != rotationSteps ||
       maxX < minX || maxY < minY then
     return result
   let box : P2.FloatBox := ⟨minX, minY, maxX, maxY⟩
-  let mut halves := P2.initialWheel 1
+  let mut halves := P2.rotatedWheel (Int.toNat (floatFloorInt rotationSteps)) 1
   for _ in [0:Int.toNat (floatFloorInt depth)] do
     halves := P2.subdividePruned halves box
     if maxP2Halves < halves.length then return result
-  let cosine := Float.cos rotation
-  let sine := Float.sin rotation
   for tile in P2.mergeHalves halves do
     result := result.push (floatOfNat tile.kind.toNat)
     result := result.push (floatOfNat tile.vertices.size)
     for vertex in tile.vertices do
       let re := vertex.toFloatRe
       let im := vertex.toFloatIm
-      result := result.push (scale * (cosine * re - sine * im))
-      result := result.push (scale * (sine * re + cosine * im))
+      result := result.push (scale * re)
+      result := result.push (scale * im)
   return result
 
 end TessellaNative
@@ -95,8 +99,8 @@ def tessellaRhombitrihexagonal
   TessellaNative.rhombitrihexagonalFloats minX minY maxX maxY tileSize
 
 /-- C entry point: `lean_object *tessella_penrose_p2(double scale, double
-rotation, double depth, double minX, double minY, double maxX, double maxY)`. -/
+rotationSteps, double depth, double minX, double minY, double maxX, double maxY)`. -/
 @[export tessella_penrose_p2]
 def tessellaPenroseP2
-    (scale rotation depth minX minY maxX maxY : Float) : FloatArray :=
-  TessellaNative.penroseP2Floats scale rotation depth minX minY maxX maxY
+    (scale rotationSteps depth minX minY maxX maxY : Float) : FloatArray :=
+  TessellaNative.penroseP2Floats scale rotationSteps depth minX minY maxX maxY

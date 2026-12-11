@@ -77,6 +77,15 @@ theorem inverseGoldenRatio_coeffs :
   else
     ⟨false, axis, Zeta10.zero, axis * Zeta10.pow Zeta10.zeta 9⟩
 
+/-- Rotate a half by `k` steps of 36° (multiplication by `ζ₁₀ ^ k`). -/
+@[expose] def Half.rotate (k : Nat) (half : Half) : Half :=
+  ⟨half.kind, Zeta10.rotate k half.a, Zeta10.rotate k half.b,
+    Zeta10.rotate k half.c⟩
+
+/-- Rotate a whole tile by `k` steps of 36°. -/
+@[expose] def Tile.rotate (k : Nat) (tile : Tile) : Tile :=
+  ⟨tile.kind, tile.vertices.map (Zeta10.rotate k)⟩
+
 /-- An integer-scaled, unrotated P2 wheel. -/
 @[expose] def initialWheel (radius : Int) : List Half :=
   [wheelHalf radius 0 false, wheelHalf radius 0 true,
@@ -426,5 +435,164 @@ host space. -/
     (radius : Int) (depth : Nat) (box : FloatBox)
     (scale : Float := 1.0) (rotation : Float := 0.0) : Array Float :=
   tilesToFloats (mergeHalves (generateHalvesPruned radius depth box)) scale rotation
+
+
+/-! ### Rotation
+
+Rotating by `ζ₁₀ ^ k` is exact: it commutes with subdivision and with seam
+pairing, so a rotated patch is the rotation of the unrotated one and the
+rotation never needs to be a Float. -/
+
+theorem lineMap_rotateStep (a b : Zeta10) :
+    lineMap (Zeta10.rotateStep a) (Zeta10.rotateStep b) =
+      Zeta10.rotateStep (lineMap a b) := by
+  cases a
+  cases b
+  simp only [lineMap, Zeta10.rotateStep, Zeta10.mk.injEq]
+  omega
+
+theorem lineMap_rotate (k : Nat) (a b : Zeta10) :
+    lineMap (Zeta10.rotate k a) (Zeta10.rotate k b) =
+      Zeta10.rotate k (lineMap a b) := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+      simp only [Zeta10.rotate]
+      rw [lineMap_rotateStep, ih]
+
+theorem children_rotate (k : Nat) (tri : Half) :
+    children (Half.rotate k tri) = (children tri).map (Half.rotate k) := by
+  cases tri with
+  | mk kind a b c =>
+    cases kind <;> simp [children, Half.rotate, lineMap_rotate]
+
+theorem subdivide_rotate (k : Nat) (halves : List Half) :
+    subdivide (halves.map (Half.rotate k)) =
+      (subdivide halves).map (Half.rotate k) := by
+  simp [subdivide, List.flatMap_map, List.map_flatMap, children_rotate]
+
+/-- The wheel rotated by `k` steps of 36°. -/
+@[expose] def rotatedWheel (k : Nat) (radius : Int) : List Half :=
+  (initialWheel radius).map (Half.rotate k)
+
+/-- Unpruned generation from a rotated wheel. -/
+@[expose] def generateHalvesRotated (k : Nat) (radius : Int) (depth : Nat) :
+    List Half :=
+  match depth with
+  | 0 => rotatedWheel k radius
+  | n + 1 => subdivide (generateHalvesRotated k radius n)
+
+theorem generateHalvesRotated_eq_map (k : Nat) (radius : Int) (depth : Nat) :
+    generateHalvesRotated k radius depth =
+      (generateHalves radius depth).map (Half.rotate k) := by
+  induction depth with
+  | zero => rfl
+  | succ n ih =>
+      simp only [generateHalvesRotated, generateHalves, ih]
+      exact subdivide_rotate k _
+
+/-- Pruned generation from a rotated wheel. The pruning box is in host space,
+so no rotation is applied to it. -/
+@[expose] def generateHalvesPrunedRotated
+    (k : Nat) (radius : Int) (depth : Nat) (box : FloatBox) : List Half :=
+  match depth with
+  | 0 => rotatedWheel k radius
+  | n + 1 => subdividePruned (generateHalvesPrunedRotated k radius n box) box
+
+theorem subdivide_mono {left right : List Half} (h : ∀ x, x ∈ left → x ∈ right) :
+    ∀ x, x ∈ subdivide left → x ∈ subdivide right := by
+  intro x hx
+  simp only [subdivide, List.mem_flatMap] at hx ⊢
+  obtain ⟨y, hy, hxy⟩ := hx
+  exact ⟨y, h y hy, hxy⟩
+
+/-- Pruning only drops halves: everything retained is a half of the unpruned,
+rotated generation. -/
+theorem generateHalvesPrunedRotated_subset (k : Nat) (radius : Int) (depth : Nat)
+    (box : FloatBox) :
+    ∀ x, x ∈ generateHalvesPrunedRotated k radius depth box →
+      x ∈ generateHalvesRotated k radius depth := by
+  induction depth with
+  | zero => intro x hx; exact hx
+  | succ n ih =>
+      intro x hx
+      simp only [generateHalvesPrunedRotated, subdividePruned, List.mem_filter] at hx
+      exact subdivide_mono ih x hx.1
+
+theorem rotate_beq (k : Nat) (x y : Zeta10) :
+    (Zeta10.rotate k x == Zeta10.rotate k y) = (x == y) := by
+  apply Bool.eq_iff_iff.mpr
+  simp only [beq_iff_eq]
+  exact ⟨Zeta10.rotate_injective k, fun h => h ▸ rfl⟩
+
+theorem sameSeam_rotate (k : Nat) (left right : Half) :
+    sameSeam (Half.rotate k left) (Half.rotate k right) = sameSeam left right := by
+  simp [sameSeam, Half.rotate, rotate_beq]
+
+theorem partnerCandidates_rotate (k : Nat) (halves : List Half) (index : Nat)
+    (hindex : index < halves.length) :
+    partnerCandidates (halves.map (Half.rotate k)) index =
+      partnerCandidates halves index := by
+  unfold partnerCandidates
+  simp only [List.length_map]
+  apply List.filter_congr
+  intro i hi
+  have hi' : i < halves.length := List.mem_range.mp hi
+  simp [getElem!_pos, hindex, hi', sameSeam_rotate]
+
+theorem partnerIndex_rotate (k : Nat) (halves : List Half) (index : Nat)
+    (hindex : index < halves.length) :
+    partnerIndex (halves.map (Half.rotate k)) index = partnerIndex halves index := by
+  unfold partnerIndex
+  rw [partnerCandidates_rotate k halves index hindex]
+
+theorem partnerIndex_lt (halves : List Half) (index j : Nat)
+    (h : partnerIndex halves index = some j) : j < halves.length := by
+  unfold partnerIndex at h
+  simp only at h
+  generalize hc : partnerCandidates halves index = c at h
+  match c, h, hc with
+  | [i], h, hc =>
+      have hji : i = j := by simpa using h
+      subst hji
+      have hmem : i ∈ partnerCandidates halves index := by rw [hc]; simp
+      unfold partnerCandidates at hmem
+      exact List.mem_range.mp (List.mem_filter.mp hmem).1
+  | [], h, _ => simp at h
+  | _ :: _ :: _, h, _ => simp at h
+
+/-- Rotation commutes with exact seam pairing. -/
+theorem mergeHalvesSpec_rotate (k : Nat) (halves : List Half) :
+    mergeHalvesSpec (halves.map (Half.rotate k)) =
+      (mergeHalvesSpec halves).map (Tile.rotate k) := by
+  unfold mergeHalvesSpec mergeHalvesBy
+  simp only [List.size_toArray, List.length_map, List.map_toArray, List.map_filterMap]
+  congr 1
+  apply filterMap_congr'
+  intro i hi
+  have hi' : i < halves.length := List.mem_range.mp hi
+  rw [partnerIndex_rotate k halves i hi']
+  cases hp : partnerIndex halves i with
+  | none => simp [Tile.rotate, Half.rotate, getElem!_pos, hi']
+  | some j =>
+      have hj := partnerIndex_lt halves i j hp
+      by_cases hij : i < j
+      · simp [Tile.rotate, Half.rotate, getElem!_pos, hi', hj, hij]
+      · simp [hij]
+
+/-- Rotation commutes with the fast merge too. -/
+theorem mergeHalves_rotate (k : Nat) (halves : List Half) :
+    mergeHalves (halves.map (Half.rotate k)) =
+      (mergeHalves halves).map (Tile.rotate k) := by
+  rw [mergeHalves_fast_eq_spec, mergeHalves_fast_eq_spec]
+  exact mergeHalvesSpec_rotate k halves
+
+/-- Tiles of a rotated wheel are the rotated tiles of the unrotated wheel. -/
+theorem mergeHalves_generateHalvesRotated (k : Nat) (radius : Int) (depth : Nat) :
+    mergeHalves (generateHalvesRotated k radius depth) =
+      (generateTiles radius depth).map (Tile.rotate k) := by
+  rw [generateHalvesRotated_eq_map, mergeHalves_rotate]
+  rfl
+
 
 end TessellaExact.P2

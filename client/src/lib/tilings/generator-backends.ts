@@ -26,34 +26,11 @@ export const typescriptGeneratorBackend: GeneratorBackend = {
   },
 };
 
-function rotate(point: Point, angle: number): Point {
-  const cosine = Math.cos(angle);
-  const sine = Math.sin(angle);
-  return {
-    x: point.x * cosine - point.y * sine,
-    y: point.x * sine + point.y * cosine,
-  };
-}
-
-function inverseRotatedBounds(bounds: P2GeneratorRequest['bounds'], angle: number) {
-  const corners = [
-    rotate({ x: bounds.minX, y: bounds.minY }, -angle),
-    rotate({ x: bounds.maxX, y: bounds.minY }, -angle),
-    rotate({ x: bounds.maxX, y: bounds.maxY }, -angle),
-    rotate({ x: bounds.minX, y: bounds.maxY }, -angle),
-  ];
-  return {
-    minX: Math.min(...corners.map((point) => point.x)),
-    minY: Math.min(...corners.map((point) => point.y)),
-    maxX: Math.max(...corners.map((point) => point.x)),
-    maxY: Math.max(...corners.map((point) => point.y)),
-  };
-}
-
 /**
  * What the compiled Lean P2 generator needs. It generates the exact wheel at
- * radius 1 and prunes against this box in that unit space; scale and rotation
- * apply only when it emits floats.
+ * radius 1, rotates it exactly by `rotationSteps` steps of 36 degrees, and prunes
+ * against the host-aligned padded box in that unit space; only `scale` applies
+ * when it emits floats.
  */
 function p2CoreCall(request: P2GeneratorRequest) {
   const plan = planPenroseSubdivision(
@@ -63,15 +40,20 @@ function p2CoreCall(request: P2GeneratorRequest) {
     'P2',
   );
   const radius = plan.radius;
-  const rotated = inverseRotatedBounds(plan.paddedBounds, plan.rotation);
+  const step = Math.PI / 5;
+  const rotationSteps = Math.round(plan.rotation / step);
+  if (Math.abs(plan.rotation - rotationSteps * step) > 1e-9) {
+    throw new Error(`P2 rotation ${plan.rotation} is not a whole number of 36 degree steps`);
+  }
+  const box = plan.paddedBounds;
   return {
     scale: radius,
-    rotation: plan.rotation,
+    rotationSteps,
     depth: plan.steps,
-    minX: rotated.minX / radius,
-    minY: rotated.minY / radius,
-    maxX: rotated.maxX / radius,
-    maxY: rotated.maxY / radius,
+    minX: box.minX / radius,
+    minY: box.minY / radius,
+    maxX: box.maxX / radius,
+    maxY: box.maxY / radius,
   };
 }
 
@@ -97,7 +79,7 @@ export const nativeGeneratorBackend: GeneratorBackend = {
     if (request.tiling === 'penrose-p2') {
       const call = p2CoreCall(request);
       return finishP2(request, core.penroseP2(
-        call.scale, call.rotation, call.depth, call.minX, call.minY, call.maxX, call.maxY,
+        call.scale, call.rotationSteps, call.depth, call.minX, call.minY, call.maxX, call.maxY,
       ));
     }
     const values = core.rhombitrihexagonal(

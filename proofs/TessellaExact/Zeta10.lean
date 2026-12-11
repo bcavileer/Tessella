@@ -158,6 +158,35 @@ theorem zeta_cyclotomic :
     add (sub (add (sub (pow zeta 4) (pow zeta 3)) (pow zeta 2)) zeta) one = zero := by
   rfl
 
+/-- Multiply by `ζ₁₀`, a rotation by 36°. Written out on coefficients so it
+costs four additions and no multiplications. -/
+@[expose, inline] def rotateStep (x : Zeta10) : Zeta10 :=
+  ⟨-x.c3, x.c0 + x.c3, x.c1 - x.c3, x.c2 + x.c3⟩
+
+theorem rotateStep_eq_mul (x : Zeta10) : rotateStep x = mul zeta x := by
+  simp only [rotateStep, mul, zeta]
+  congr 1 <;> simp
+
+/-- Multiply by `ζ₁₀ ^ k`: rotate by `k` steps of 36°. -/
+@[expose] def rotate : Nat → Zeta10 → Zeta10
+  | 0, x => x
+  | k + 1, x => rotateStep (rotate k x)
+
+theorem rotateStep_injective {x y : Zeta10} (h : rotateStep x = rotateStep y) :
+    x = y := by
+  cases x
+  cases y
+  simp only [rotateStep, Zeta10.mk.injEq] at h
+  obtain ⟨h0, h1, h2, h3⟩ := h
+  simp only [Zeta10.mk.injEq]
+  omega
+
+theorem rotate_injective (k : Nat) {x y : Zeta10} (h : rotate k x = rotate k y) :
+    x = y := by
+  induction k with
+  | zero => exact h
+  | succ k ih => exact ih (rotateStep_injective h)
+
 /-- The small trigonometric constants used only at the Float boundary. -/
 @[noinline] def cosPiOverFive : Float :=
   Float.cos (3.141592653589793 / 5.0)
