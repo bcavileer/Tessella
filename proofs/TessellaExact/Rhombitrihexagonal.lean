@@ -127,17 +127,17 @@ def tileIsRegular (tile : Tile) : Bool :=
       let interiorDot := (previous - current).dotNumerator (next - current)
       edgeLength == ⟨4, 0⟩ && interiorDot == expectedDot)
 
+@[expose, inline] def point2OfPointQ (p : PointQ 3) : Point2 :=
+  ⟨⟨p.x.a, p.x.b⟩, ⟨p.y.a, p.y.b⟩⟩
+
+@[expose] def tileOfPeriodic (tile : PeriodicTile 3) : Tile :=
+  { sides := tile.sides, vertices := tile.vertices.map point2OfPointQ }
+
 @[expose] def pointAt (points : Array Point2) (index : Nat) : Point2 :=
   points.getD index ⟨⟨0, 0⟩, ⟨0, 0⟩⟩
 
-@[expose] def hexVertices : Array Point2 := #[
-  ⟨⟨2, 0⟩, ⟨0, 0⟩⟩,
-  ⟨⟨1, 0⟩, ⟨0, 1⟩⟩,
-  ⟨⟨-1, 0⟩, ⟨0, 1⟩⟩,
-  ⟨⟨-2, 0⟩, ⟨0, 0⟩⟩,
-  ⟨⟨-1, 0⟩, ⟨0, -1⟩⟩,
-  ⟨⟨1, 0⟩, ⟨0, -1⟩⟩
-]
+@[expose] def hexVertices : Array Point2 :=
+  rhombiHexVertices.map point2OfPointQ
 
 @[expose] def squareOn (a b : Point2) : Tile :=
   let offset := Point2.rotateClockwise (b - a)
@@ -154,41 +154,38 @@ def tileIsRegular (tile : Tile) : Bool :=
     vertices := #[current, current + previousOffset, current + nextOffset]
   }
 
-/-- One lattice cell: one hexagon, three shared squares and two shared
-triangles. Translates of this cell form the 3.4.6.4 rhombitrihexagonal
-tiling. Edge length is one Q3 unit; callers scale the returned coordinates by
+/-- One lattice cell: derived directly from `rhombitrihexagonalSpec` so the
+native generator and the infinite-lattice edge-partner theorem share one source
+of truth. Edge length is one Q3 unit; callers scale the returned coordinates by
 their tile size. -/
-@[expose] def cellTiles : Array Tile := #[
-  { sides := 6, vertices := hexVertices },
-  squareOn (pointAt hexVertices 0) (pointAt hexVertices 1),
-  squareOn (pointAt hexVertices 2) (pointAt hexVertices 3),
-  squareOn (pointAt hexVertices 4) (pointAt hexVertices 5),
-  triangleAt 0,
-  triangleAt 1
-]
+@[expose] def cellTiles : Array Tile :=
+  rhombitrihexagonalSpec.cellTiles.map tileOfPeriodic
 
 theorem cell_shape_counts : cellTiles.map (fun tile => tile.sides) =
     #[6, 4, 4, 4, 3, 3] := by
-  simp [cellTiles, hexVertices, squareOn, triangleAt]
+  simp [cellTiles, tileOfPeriodic, rhombitrihexagonalSpec, rhombiHexVertices,
+    rhombiSquareOn, rhombiTriangleAt]
 
 theorem cell_vertex_counts : cellTiles.map (fun tile => tile.vertices.size) =
     #[6, 4, 4, 4, 3, 3] := by
-  simp [cellTiles, hexVertices, squareOn, triangleAt]
+  simp [cellTiles, tileOfPeriodic, rhombitrihexagonalSpec, rhombiHexVertices,
+    rhombiSquareOn, rhombiTriangleAt]
 
 theorem cell_nonempty : cellTiles.size = 6 := by
-  decide
+  simp [cellTiles, rhombitrihexagonalSpec]
 
 theorem all_cell_tiles_are_regular :
     cellTiles.all tileIsRegular = true := by
-  simp [cellTiles, tileIsRegular, expectedInteriorDotNumerator, hexVertices,
-    squareOn, triangleAt, pointAt] <;> decide
+  simp [cellTiles, tileOfPeriodic, point2OfPointQ, rhombitrihexagonalSpec,
+    rhombiHexVertices, rhombiSquareOn, rhombiTriangleAt,
+    tileIsRegular, expectedInteriorDotNumerator] <;> decide
 
-/-- Lattice steps between adjacent hexagons. -/
+/-- Lattice steps between adjacent hexagons, derived from `rhombitrihexagonalSpec`. -/
 @[expose] def latticeU : Point2 :=
-  ⟨⟨3, 1⟩, ⟨1, 1⟩⟩
+  point2OfPointQ rhombitrihexagonalSpec.latticeU
 
 @[expose] def latticeV : Point2 :=
-  ⟨⟨-3, -1⟩, ⟨1, 1⟩⟩
+  point2OfPointQ rhombitrihexagonalSpec.latticeV
 
 @[expose, inline] def translateTile (offset : Point2) (tile : Tile) : Tile :=
   { tile with vertices := tile.vertices.map (fun point => point + offset) }
@@ -228,7 +225,8 @@ theorem base_edges_have_partners :
     allBaseEdgesHavePartners nearbyPatch cellTiles = true := by
   simp [allBaseEdgesHavePartners, reversedEdgeExists, nearbyPatch, generateCells,
     cellTiles, translateTile, latticeU, latticeV,
-    hexVertices, squareOn, triangleAt, pointAt] <;> decide
+    tileOfPeriodic, point2OfPointQ, rhombitrihexagonalSpec,
+    rhombiHexVertices, rhombiSquareOn, rhombiTriangleAt] <;> decide
 
 def latticeCellAt (x y tileSize : Float) : Float × Float :=
   let sqrt3 := Float.sqrt 3.0
