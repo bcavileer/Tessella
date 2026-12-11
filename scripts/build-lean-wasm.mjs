@@ -72,6 +72,7 @@ if (flag('--clean')) rmSync(path.join(cache, 'obj'), { recursive: true, force: t
 async function download(url, file, sha256) {
   if (existsSync(file)) return;
   console.log(`download ${url}`);
+  mkdirSync(path.dirname(file), { recursive: true });
   const partial = `${file}.partial`;
   const response = await fetch(url, { redirect: 'follow' });
   if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
