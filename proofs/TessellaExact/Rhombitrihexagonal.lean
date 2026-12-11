@@ -47,24 +47,27 @@ structure Tile where
   vertices : Array Point2
   deriving Repr, BEq, Inhabited
 
-def expectedInteriorDotNumerator (sides : Nat) : Q3 :=
+def expectedInteriorDotNumerator (sides : Nat) : Option Q3 :=
   match sides with
-  | 3 => ⟨2, 0⟩
-  | 4 => ⟨0, 0⟩
-  | 6 => ⟨-2, 0⟩
-  | _ => ⟨0, 1⟩
+  | 3 => some ⟨2, 0⟩
+  | 4 => some ⟨0, 0⟩
+  | 6 => some ⟨-2, 0⟩
+  | _ => none
 
 def tileIsRegular (tile : Tile) : Bool :=
-  tile.vertices.size = tile.sides &&
-  (List.range tile.vertices.size).all (fun i =>
-    let current := tile.vertices[i]!
-    let next := tile.vertices[(i + 1) % tile.vertices.size]!
-    let previous := tile.vertices[(i + tile.vertices.size - 1) %
-      tile.vertices.size]!
-    let edgeLength := (next - current).squaredLengthNumerator
-    let interiorDot := (previous - current).dotNumerator (next - current)
-    edgeLength == ⟨4, 0⟩ &&
-      interiorDot == expectedInteriorDotNumerator tile.sides)
+  match expectedInteriorDotNumerator tile.sides with
+  | none => false
+  | some expectedDot =>
+    0 < tile.sides &&
+    tile.vertices.size == tile.sides &&
+    (List.range tile.vertices.size).all (fun i =>
+      let current := tile.vertices[i]!
+      let next := tile.vertices[(i + 1) % tile.vertices.size]!
+      let previous := tile.vertices[(i + tile.vertices.size - 1) %
+        tile.vertices.size]!
+      let edgeLength := (next - current).squaredLengthNumerator
+      let interiorDot := (previous - current).dotNumerator (next - current)
+      edgeLength == ⟨4, 0⟩ && interiorDot == expectedDot)
 
 @[expose] def pointAt (points : Array Point2) (index : Nat) : Point2 :=
   points.getD index ⟨⟨0, 0⟩, ⟨0, 0⟩⟩
@@ -183,9 +186,15 @@ def floatFloorInt (value : Float) : Int :=
 def floatCeilInt (value : Float) : Int :=
   value.ceil.toInt64.toInt
 
+/-- Maximum absolute lattice index accepted before `Float.toInt64` conversion,
+keeping all coordinates well inside exact IEEE-754 integer range (`< 2^53`) and
+preventing `Int64` saturation on extreme finite bounds. -/
+def maxLatticeIndexFloat : Float := floatOfNat 1000000000000
+
 /-- The inclusive lattice index window that `generateBounds` covers: a
 lattice-coordinate rectangle that includes every corner of the bounds, with one
-cell of padding for the tile extent. `none` for a non-positive tile size. -/
+cell of padding for the tile extent. `none` for a non-positive tile size or
+out-of-range/non-finite lattice coordinates. -/
 def boundsWindow
     (minX minY maxX maxY tileSize : Float) : Option (Int × Int × Int × Int) :=
   if tileSize <= 0.0 then
@@ -197,17 +206,25 @@ def boundsWindow
       latticeCellAt maxX maxY tileSize,
       latticeCellAt minX maxY tileSize
     ]
-    let indices := corners.foldl (fun (limits : Int × Int × Int × Int)
-        (point : Float × Float) =>
-      let (minI, maxI, minJ, maxJ) := limits
-      (min minI (floatFloorInt point.1),
-       max maxI (floatCeilInt point.1),
-       min minJ (floatFloorInt point.2),
-       max maxJ (floatCeilInt point.2))
-    ) (Int64.maxValue.toInt, Int64.minValue.toInt,
-       Int64.maxValue.toInt, Int64.minValue.toInt)
-    let (minI, maxI, minJ, maxJ) := indices
-    some (minI - 1, maxI + 1, minJ - 1, maxJ + 1)
+    let limit := maxLatticeIndexFloat
+    let allSafe := corners.all (fun p =>
+      p.1.isFinite && p.2.isFinite &&
+      -limit <= p.1 && p.1 <= limit &&
+      -limit <= p.2 && p.2 <= limit)
+    if !allSafe then
+      none
+    else
+      let indices := corners.foldl (fun (limits : Int × Int × Int × Int)
+          (point : Float × Float) =>
+        let (minI, maxI, minJ, maxJ) := limits
+        (min minI (floatFloorInt point.1),
+         max maxI (floatCeilInt point.1),
+         min minJ (floatFloorInt point.2),
+         max maxJ (floatCeilInt point.2))
+      ) (Int64.maxValue.toInt, Int64.minValue.toInt,
+         Int64.maxValue.toInt, Int64.minValue.toInt)
+      let (minI, maxI, minJ, maxJ) := indices
+      some (minI - 1, maxI + 1, minJ - 1, maxJ + 1)
 
 /-- Number of lattice cells `generateBounds` generates; each holds six tiles. -/
 def boundsCellCount (minX minY maxX maxY tileSize : Float) : Nat :=

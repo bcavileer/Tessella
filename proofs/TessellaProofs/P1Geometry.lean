@@ -84,25 +84,27 @@ theorem p1_pent_vertex_periodic (center : Point) (size rotation : ℝ) (k : ℕ)
       (2 * (k : ℝ) * (Real.pi / 5) + rotation) + 2 * Real.pi := by push_cast; ring
   simp only [p1PentVertex, heq, wheelRay, Real.cos_add_two_pi, Real.sin_add_two_pi]
 
-theorem p1_pent_outline_edges (center : Point) (size rotation : ℝ) (k : ℕ) (hk : k < 5) :
+theorem p1_pent_outline_edges (center : Point) (size rotation : ℝ) (k : ℕ) (hk : k < 5)
+    (hsize : size ≠ 0) :
     ∃ a b, (p1PentOutline center size rotation)[k]? = some a ∧
       (p1PentOutline center size rotation)[(k + 1) % 5]? = some b ∧
-      squaredDistance a b = size ^ 2 := by
+      a ≠ b ∧ squaredDistance a b = size ^ 2 := by
   have hv (j : ℕ) (hj : j < 5) :
       (p1PentOutline center size rotation)[j]? = some (p1PentVertex center size rotation j) := by
-    have h : j = 0 ∨ j = 1 ∨ j = 2 ∨ j = 3 ∨ j = 4 := by omega
-    rcases h with rfl | rfl | rfl | rfl | rfl <;>
-      simp [p1PentOutline, List.range, List.range.loop]
-  refine ⟨p1PentVertex center size rotation k, p1PentVertex center size rotation ((k + 1) % 5),
-    hv k hk, hv _ (Nat.mod_lt _ (by decide)), ?_⟩
-  by_cases h : k = 4
-  · subst k
-    have hp : p1PentVertex center size rotation 5 = p1PentVertex center size rotation 0 := by
-      simpa using p1_pent_vertex_periodic center size rotation 0
-    simpa [hp] using p1_pent_indexed_edge_squared center size rotation 4
-  · have hm : (k + 1) % 5 = k + 1 := Nat.mod_eq_of_lt (by omega)
-    rw [hm]
-    exact p1_pent_indexed_edge_squared center size rotation k
+    simp [p1PentOutline, hj]
+  have hlen : squaredDistance (p1PentVertex center size rotation k)
+      (p1PentVertex center size rotation ((k + 1) % 5)) = size ^ 2 := by
+    by_cases h : k = 4
+    · subst k
+      have hp : p1PentVertex center size rotation 5 = p1PentVertex center size rotation 0 := by
+        simpa using p1_pent_vertex_periodic center size rotation 0
+      simpa [hp] using p1_pent_indexed_edge_squared center size rotation 4
+    · have hm : (k + 1) % 5 = k + 1 := Nat.mod_eq_of_lt (by omega)
+      rw [hm]
+      exact p1_pent_indexed_edge_squared center size rotation k
+  exact ⟨p1PentVertex center size rotation k, p1PentVertex center size rotation ((k + 1) % 5),
+    hv k hk, hv _ (Nat.mod_lt _ (by decide)),
+    ne_of_squaredDistance_ne_zero (hlen.symm ▸ pow_ne_zero 2 hsize), hlen⟩
 
 noncomputable def p1DiamondOutline (center : Point) (size rotation : ℝ) : List Point :=
   let long := size * Real.cos (Real.pi / 10)
@@ -127,16 +129,20 @@ theorem p1_diamond_outline_rotated (center : Point) (size rotation : ℝ) :
   rw [h0, wheel_ray_rotate, wheel_ray_rotate, wheel_ray_rotate, hw]
   simp [wheelRay]
 
-theorem p1_diamond_outline_edges (center : Point) (size rotation : ℝ) (k : ℕ) (hk : k < 4) :
+theorem p1_diamond_outline_edges (center : Point) (size rotation : ℝ) (k : ℕ) (hk : k < 4)
+    (hsize : size ≠ 0) :
     ∃ a b, (p1DiamondOutline center size rotation)[k]? = some a ∧
       (p1DiamondOutline center size rotation)[(k + 1) % 4]? = some b ∧
-      squaredDistance a b = size ^ 2 := by
+      a ≠ b ∧ squaredDistance a b = size ^ 2 := by
+  have mk {a b : Point} (h : squaredDistance a b = size ^ 2) :
+      a ≠ b ∧ squaredDistance a b = size ^ 2 :=
+    ⟨ne_of_squaredDistance_ne_zero (h.symm ▸ pow_ne_zero 2 hsize), h⟩
   rw [p1_diamond_outline_rotated]
   have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 := by omega
   rcases h with rfl | rfl | rfl | rfl <;>
     simp only [List.map_cons, List.map_nil, List.getElem?_cons_zero,
       List.getElem?_cons_succ, Nat.reduceAdd, Nat.reduceMod, Option.some.injEq] <;>
-    (refine ⟨_, _, rfl, rfl, ?_⟩) <;>
+    refine ⟨_, _, rfl, rfl, mk ?_⟩ <;>
     rw [translate_preserves_squared_distance, rotate_preserves_squared_distance] <;>
     simp only [squaredDistance] <;> nlinarith [Real.sin_sq_add_cos_sq (Real.pi / 10)]
 
@@ -299,8 +305,8 @@ theorem p1_star_notch_turn_negative (center : Point) (radius rotation : ℝ)
   exact p1_star_notch_turn_negative_origin radius hr
 
 theorem p1_star_tip_turn_positive_origin (radius : ℝ) (hr : 0 < radius) :
-    twiceSignedArea (p1StarNotch radius (-(Real.pi / 5))) (p1StarTip radius 0)
-      (p1StarNotch radius (Real.pi / 5)) > 0 := by
+    0 < twiceSignedArea (p1StarNotch radius (-(Real.pi / 5))) (p1StarTip radius 0)
+      (p1StarNotch radius (Real.pi / 5)) := by
   have hphi : 1 < goldenRatio := golden_ratio_properties.1
   have hphi₀ : 0 < goldenRatio := lt_trans zero_lt_one hphi
   have hcos : Real.cos (Real.pi / 5) = goldenRatio / 2 := by
@@ -329,9 +335,9 @@ theorem p1_star_tip_turn_positive_origin (radius : ℝ) (hr : 0 < radius) :
 
 theorem p1_star_tip_turn_positive (center : Point) (radius rotation : ℝ)
     (hr : 0 < radius) :
-    twiceSignedArea (translatePoint center (p1StarNotch radius (-(Real.pi / 5) + rotation)))
+    0 < twiceSignedArea (translatePoint center (p1StarNotch radius (-(Real.pi / 5) + rotation)))
       (translatePoint center (p1StarTip radius rotation))
-      (translatePoint center (p1StarNotch radius (Real.pi / 5 + rotation))) > 0 := by
+      (translatePoint center (p1StarNotch radius (Real.pi / 5 + rotation))) := by
   rw [translate_preserves_signed_area]
   have h₀ : p1StarNotch radius (-(Real.pi / 5) + rotation) =
       rotatePoint rotation (p1StarNotch radius (-(Real.pi / 5))) :=
@@ -413,19 +419,25 @@ theorem p1_star_indexed_wrapped_edge_squared
     exact p1_star_indexed_next_edge_squared center size rotation k
 
 /-- Every consecutive pair in the modeled closed star outline has squared length `size ^ 2`. -/
-theorem p1_star_outline_edges (center : Point) (size rotation : ℝ) (k : Nat) (hk : k < 5) :
+theorem p1_star_outline_edges (center : Point) (size rotation : ℝ) (k : Nat) (hk : k < 5)
+    (hsize : size ≠ 0) :
     ∃ a b c, (p1StarOutline center size rotation)[2 * k]? = some a ∧
       (p1StarOutline center size rotation)[2 * k + 1]? = some b ∧
       (p1StarOutline center size rotation)[(2 * k + 2) % 10]? = some c ∧
-      squaredDistance a b = size ^ 2 ∧ squaredDistance c b = size ^ 2 := by
+      a ≠ b ∧ b ≠ c ∧ squaredDistance a b = size ^ 2 ∧ squaredDistance b c = size ^ 2 := by
   have hi : (2 * k + 2) % 10 = 2 * ((k + 1) % 5) := by omega
   have hk' : (k + 1) % 5 < 5 := Nat.mod_lt _ (by decide)
+  have h1 := p1_star_indexed_edge_squared center size rotation k
+  have h2 : squaredDistance (p1StarNotchAt center size rotation k)
+      (p1StarTipAt center size rotation ((k + 1) % 5)) = size ^ 2 := by
+    rw [squaredDistance_comm]
+    exact p1_star_indexed_wrapped_edge_squared center size rotation k hk
   refine ⟨p1StarTipAt center size rotation k, p1StarNotchAt center size rotation k,
     p1StarTipAt center size rotation ((k + 1) % 5),
     (p1_star_outline_vertices center size rotation k hk).1,
     (p1_star_outline_vertices center size rotation k hk).2, ?_,
-    p1_star_indexed_edge_squared center size rotation k,
-    p1_star_indexed_wrapped_edge_squared center size rotation k hk⟩
+    ne_of_squaredDistance_ne_zero (h1.symm ▸ pow_ne_zero 2 hsize),
+    ne_of_squaredDistance_ne_zero (h2.symm ▸ pow_ne_zero 2 hsize), h1, h2⟩
   rw [hi]
   exact (p1_star_outline_vertices center size rotation ((k + 1) % 5) hk').1
 
@@ -453,8 +465,9 @@ theorem p1_star_indexed_notch_turn (center : Point) (size rotation : ℝ) (k : N
 
 theorem p1_star_indexed_tip_turn (center : Point) (size rotation : ℝ) (k : Nat)
     (hs : 0 < size) :
-    twiceSignedArea (p1StarNotchAt center size rotation k) (p1StarTipAt center size rotation (k + 1))
-      (p1StarNotchAt center size rotation (k + 1)) > 0 := by
+    0 < twiceSignedArea (p1StarNotchAt center size rotation k)
+      (p1StarTipAt center size rotation (k + 1))
+      (p1StarNotchAt center size rotation (k + 1)) := by
   let radius := size / (2 * Real.sin (Real.pi / 5))
   let angle := 2 * ((k + 1 : Nat) : ℝ) * (Real.pi / 5) + rotation
   have hsin : 0 < Real.sin (Real.pi / 5) :=
@@ -466,12 +479,12 @@ theorem p1_star_indexed_tip_turn (center : Point) (size rotation : ℝ) (k : Nat
   have heq₂ : Real.pi / 5 + angle =
       (2 * ((k + 1 : Nat) : ℝ) + 1) * (Real.pi / 5) + rotation := by
     dsimp [angle]; ring
-  change twiceSignedArea
+  change 0 < twiceSignedArea
     (translatePoint center (p1StarNotch radius
       ((2 * (k : ℝ) + 1) * (Real.pi / 5) + rotation)))
     (translatePoint center (p1StarTip radius angle))
     (translatePoint center (p1StarNotch radius
-      ((2 * ((k + 1 : Nat) : ℝ) + 1) * (Real.pi / 5) + rotation))) > 0
+      ((2 * ((k + 1 : Nat) : ℝ) + 1) * (Real.pi / 5) + rotation)))
   rw [← heq₀, ← heq₂]
   exact h
 
@@ -482,7 +495,7 @@ theorem p1_star_outline_turns (center : Point) (size rotation : ℝ) (k : Nat)
       (p1StarOutline center size rotation)[2 * k + 1]? = some b ∧
       (p1StarOutline center size rotation)[(2 * k + 2) % 10]? = some c ∧
       (p1StarOutline center size rotation)[(2 * k + 3) % 10]? = some d ∧
-      twiceSignedArea a b c < 0 ∧ twiceSignedArea b c d > 0 := by
+      twiceSignedArea a b c < 0 ∧ 0 < twiceSignedArea b c d := by
   have hi : (2 * k + 2) % 10 = 2 * ((k + 1) % 5) := by omega
   have hj : (2 * k + 3) % 10 = 2 * ((k + 1) % 5) + 1 := by omega
   have hk' : (k + 1) % 5 < 5 := Nat.mod_lt _ (by decide)
@@ -490,9 +503,9 @@ theorem p1_star_outline_turns (center : Point) (size rotation : ℝ) (k : Nat)
       twiceSignedArea (p1StarTipAt center size rotation k)
         (p1StarNotchAt center size rotation k)
         (p1StarTipAt center size rotation ((k + 1) % 5)) < 0 ∧
-      twiceSignedArea (p1StarNotchAt center size rotation k)
+      0 < twiceSignedArea (p1StarNotchAt center size rotation k)
         (p1StarTipAt center size rotation ((k + 1) % 5))
-        (p1StarNotchAt center size rotation ((k + 1) % 5)) > 0 := by
+        (p1StarNotchAt center size rotation ((k + 1) % 5)) := by
     by_cases h : k = 4
     · subst k
       have htip : p1StarTipAt center size rotation 5 = p1StarTipAt center size rotation 0 := by
@@ -575,18 +588,20 @@ theorem p1_boat_base_edge_squared (center : Point) (size rotation : ℝ) :
   field_simp [hp, hs]
   nlinarith [hx]
 
-theorem squaredDistance_comm (a b : Point) : squaredDistance a b = squaredDistance b a := by
-  simp [squaredDistance]; ring
-
-theorem p1_boat_outline_edges (center : Point) (size rotation : ℝ) (k : ℕ) (hk : k < 7) :
+theorem p1_boat_outline_edges (center : Point) (size rotation : ℝ) (k : ℕ) (hk : k < 7)
+    (hsize : size ≠ 0) :
     ∃ a b, (p1BoatOutline center size rotation)[k]? = some a ∧
       (p1BoatOutline center size rotation)[(k + 1) % 7]? = some b ∧
-      squaredDistance a b = size ^ 2 := by
+      a ≠ b ∧ squaredDistance a b = size ^ 2 := by
+  have mk {a b : Point} (h : squaredDistance a b = size ^ 2) :
+      a ≠ b ∧ squaredDistance a b = size ^ 2 :=
+    ⟨ne_of_squaredDistance_ne_zero (h.symm ▸ pow_ne_zero 2 hsize), h⟩
   rw [p1_boat_outline_star_vertices]
   have h : k = 0 ∨ k = 1 ∨ k = 2 ∨ k = 3 ∨ k = 4 ∨ k = 5 ∨ k = 6 := by omega
   rcases h with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;>
     simp only [List.getElem?_cons_zero, List.getElem?_cons_succ,
-      Nat.reduceAdd, Nat.reduceMod, Option.some.injEq] <;> (refine ⟨_, _, rfl, rfl, ?_⟩)
+      Nat.reduceAdd, Nat.reduceMod, Option.some.injEq] <;>
+    refine ⟨_, _, rfl, rfl, mk ?_⟩
   · exact p1_star_indexed_edge_squared center size rotation 4
   · rw [squaredDistance_comm]
     have he : p1StarTipAt center size rotation 5 = p1StarTipAt center size rotation 0 := by

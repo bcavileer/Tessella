@@ -81,7 +81,7 @@ theorem p2_similarity_determinant (scale rotation : ℝ) (a b c : Point) :
   linear_combination scale ^ 2 *
     ((a.x - c.x) * (b.y - c.y) - (a.y - c.y) * (b.x - c.x)) * h
 
-theorem p2_similarity_triangle_in_half_plane (scale rotation : ℝ) (_hs : 0 ≤ scale)
+theorem p2_similarity_triangle_in_half_plane (scale rotation : ℝ)
     (line1 line2 : Point) (tri : Triangle) (h : TriangleInHalfPlane line1 line2 tri) :
     TriangleInHalfPlane ((p2Similarity scale rotation).apply line1)
       ((p2Similarity scale rotation).apply line2)
@@ -136,12 +136,12 @@ theorem p3_descendant_similarity (scale rotation axisRotation : ℝ)
   exact hs
 
 theorem p2_wheel_seeds_inside_transformed_outer_edge (scale rotation : ℝ)
-    (hs : 0 ≤ scale) (i : ℕ) (positive : Bool) (hi : i < 5) :
+    (i : ℕ) (positive : Bool) (hi : i < 5) :
     TriangleInHalfPlane (p2WheelTriangle scale rotation 0 true).a
       (p2WheelTriangle scale rotation 0 true).c
       (p2WheelTriangle scale rotation i positive) := by
   have hcanonical := p2_wheel_seeds_inside_first_outer_edge i positive hi
-  have hsim := p2_similarity_triangle_in_half_plane scale rotation hs
+  have hsim := p2_similarity_triangle_in_half_plane scale rotation
     (wheelRay 1 0) (wheelRay 1 (Real.pi / 5))
     (p2WheelTriangle 1 0 i positive) hcanonical
   rw [p2_similarity_wheel_triangle] at hsim
@@ -170,6 +170,6 @@ theorem p2_wheel_second_level_has_unmatched_half_general (scale rotation : ℝ)
       (ne_of_gt hs) (by norm_num) hb hd hs'
     right
     exact fun j sign hj =>
-      p2_wheel_seeds_inside_transformed_outer_edge scale rotation (le_of_lt hs) j sign hj
+      p2_wheel_seeds_inside_transformed_outer_edge scale rotation j sign hj
 
 end TessellaProofs
