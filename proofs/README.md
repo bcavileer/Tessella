@@ -206,11 +206,11 @@ takes about 100 ms to load and initialise.
 
 | P2 viewport | retained halves (TS / Lean) | TypeScript | native Lean | WebAssembly |
 | --- | ---: | ---: | ---: | ---: |
-| 400 × 300 | 974 / 974 | 0.58 ms | 0.30 ms | 0.49 ms |
-| 800 × 600 | 2,270 / 2,270 | 1.3 ms | 0.69 ms | 1.2 ms |
-| 1600 × 1200 | 6,806 / 6,806 | 3.4 ms | 2.1 ms | 3.3 ms |
-| 2400 × 1800 | 13,886 / 13,886 | 6.4 ms | 4.2 ms | 6.8 ms |
-| 3200 × 2400 | 22,946 / 22,946 | 10.6 ms | 7.0 ms | 11.0 ms |
+| 400 × 300 | 974 / 974 | 0.56 ms | 0.24 ms | 0.46 ms |
+| 800 × 600 | 2,270 / 2,270 | 0.85 ms | 0.51 ms | 0.85 ms |
+| 1600 × 1200 | 6,806 / 6,806 | 2.7 ms | 1.6 ms | 2.4 ms |
+| 2400 × 1800 | 13,886 / 13,886 | 5.2 ms | 4.4 ms | 5.9 ms |
+| 3200 × 2400 | 22,946 / 22,946 | 9.4 ms | 5.5 ms | 8.2 ms |
 
 | 3.4.6.4 viewport | TypeScript | native Lean | WebAssembly |
 | --- | ---: | ---: | ---: |
@@ -222,15 +222,17 @@ What the numbers show:
 
 - **3.4.6.4 in WebAssembly is faster than TypeScript** (about 10%), and native
   Lean is nearly twice as fast.
-- **P2 in WebAssembly is on par with TypeScript** (0.8 to 1.1 times) at every size,
-  with the same retained halves, and native Lean is about 1.5 times faster. The
-  larger cases use a rotated wheel; rotating exactly and pruning in the host
-  frame removed the extra halves the old bounding box of the rotated viewport kept.
+- **P2 in WebAssembly is on par with or slightly faster than TypeScript** (0.8 to
+  1.1 times) at every size, with the same retained halves, and native Lean is
+  about 1.5 to 2 times faster. The larger cases use a rotated wheel; rotating
+  exactly and pruning in the host frame removed the extra halves the old bounding
+  box of the rotated viewport kept.
 - **WebAssembly is about 1.5 to 1.7 times slower than the same Lean compiled
   natively.**
-- **The merge is still the largest P2 cost** (about 63% natively at 3200 × 2400,
-  with subdivision 25% and float conversion 12%), down from 75% before the bucket
-  array replaced the hash map.
+- **The merge is still the largest P2 cost** (about 53% natively at 3200 × 2400,
+  with subdivision 31% and float conversion 16%), down from 75% before the bucket
+  array replaced the hash map and the seam hash stopped going through Lean's
+  generic `Int` hash.
 
 ### What the profile found
 
