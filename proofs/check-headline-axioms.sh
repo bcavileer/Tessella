@@ -68,3 +68,6 @@ check_axioms \
 check_axioms \
   TessellaExact.rhombitrihexagonal_infinite_lattice_edge_partners \
   TessellaExact.Rhombitrihexagonal
+check_axioms \
+  TessellaExact.Zeta8.ammannTile_unit_edges_and_pos_area \
+  TessellaComplex.Zeta8
