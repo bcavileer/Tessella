@@ -211,9 +211,18 @@ theorem list_eq_singleton_of_nodup {list : List Nat} {value : Nat}
           obtain ⟨hnot, _⟩ := List.nodup_cons.mp hnodup
           exact (hnot hdup).elim
 
+/-- A cheap hash of an exact point: a multiply-add of its coefficients taken as
+64-bit integers (wrapping for huge ones). Equal points hash equal, which is all
+the merge's correctness needs. -/
+@[expose, inline] def zetaHash (x : Zeta10) : UInt64 :=
+  (Int64.ofInt x.c0).toUInt64 * 0x9E3779B97F4A7C15 +
+    (Int64.ofInt x.c1).toUInt64 * 0xC2B2AE3D27D4EB4F +
+    (Int64.ofInt x.c2).toUInt64 * 0x165667B19E3779F9 +
+    (Int64.ofInt x.c3).toUInt64 * 0x27D4EB2F165667C5
+
 /-- Orientation-independent hash of a half's seam: reversing the seam gives the
 same value, so both halves of a pair land in one bucket. -/
-@[expose] def seamHash (half : Half) : UInt64 := hash half.b + hash half.c
+@[expose] def seamHash (half : Half) : UInt64 := zetaHash half.b + zetaHash half.c
 
 @[expose] def bucketIndex (size : UInt64) (half : Half) : Nat :=
   (seamHash half % size).toNat
@@ -250,14 +259,14 @@ theorem get_modify (acc : Array (List Nat)) (i k : Nat) (f : List Nat → List N
   have hk' : k < (acc.modify i f).size := by simpa using hk
   simp [getElem!_pos, hk, Array.getElem_modify]
 
-theorem buildBuckets_fold (values : Array Half) (size : UInt64)
-    (m : Nat) :
+/-- The bucket invariant, for any index function: the hash arithmetic stays
+opaque, so the kernel never has to unfold it. -/
+theorem bucketFold_generic (f : Nat → Nat) (size m : Nat) :
     let acc := (List.range m).foldl
-      (fun acc i => acc.modify (bucketIndex size values[i]!) (i :: ·))
-      (Array.replicate size.toNat ([] : List Nat))
-    acc.size = size.toNat ∧ ∀ k, k < size.toNat →
-      (∀ j, j ∈ acc[k]! ↔ (j < m ∧ bucketIndex size values[j]! = k)) ∧
-      (acc[k]!).Nodup := by
+      (fun acc i => acc.modify (f i) (i :: ·))
+      (Array.replicate size ([] : List Nat))
+    acc.size = size ∧ ∀ k, k < size →
+      (∀ j, j ∈ acc[k]! ↔ (j < m ∧ f j = k)) ∧ (acc[k]!).Nodup := by
   induction m with
   | zero =>
       simp only [List.range_zero, List.foldl_nil, Array.size_replicate, true_and]
@@ -273,7 +282,7 @@ theorem buildBuckets_fold (values : Array Half) (size : UInt64)
       intro k hk
       obtain ⟨hmk, hnd⟩ := hmem k hk
       rw [get_modify _ _ _ _ (by omega)]
-      by_cases hkm : bucketIndex size values[m]! = k
+      by_cases hkm : f m = k
       · simp only [hkm, ite_true]
         refine ⟨fun j => ?_, ?_⟩
         · simp only [List.mem_cons, hmk]
@@ -294,6 +303,16 @@ theorem buildBuckets_fold (values : Array Half) (size : UInt64)
         · rintro ⟨h1, h2⟩
           have : j ≠ m := by rintro rfl; exact hkm h2
           exact ⟨by omega, h2⟩
+
+theorem buildBuckets_fold (values : Array Half) (size : UInt64)
+    (m : Nat) :
+    let acc := (List.range m).foldl
+      (fun acc i => acc.modify (bucketIndex size values[i]!) (i :: ·))
+      (Array.replicate size.toNat ([] : List Nat))
+    acc.size = size.toNat ∧ ∀ k, k < size.toNat →
+      (∀ j, j ∈ acc[k]! ↔ (j < m ∧ bucketIndex size values[j]! = k)) ∧
+      (acc[k]!).Nodup :=
+  bucketFold_generic (fun i => bucketIndex size values[i]!) size.toNat m
 
 @[expose] def bucketCount (n : Nat) : UInt64 := n.toUInt64 ||| 1
 
