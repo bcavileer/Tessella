@@ -20,6 +20,10 @@ lean_lib TessellaExact
 lean_lib TessellaNative where
   roots := #[`TessellaNative.Entry]
 
+/-- Bounds and loop-correspondence proofs for the native exact entry points. -/
+@[default_target]
+lean_lib TessellaNativeProofs
+
 /-- Native (non-interpreted) generator benchmark; see `TessellaBench/Native.lean`. -/
 lean_exe bench_native where
   root := `TessellaBench.Native

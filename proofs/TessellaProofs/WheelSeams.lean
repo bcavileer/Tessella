@@ -11,8 +11,7 @@ def SameOrderedSeam (left right : Triangle) : Prop :=
   left.kind = right.kind ∧ left.b = right.b ∧ left.c = right.c
 
 def SameUnorderedSeam (left right : Triangle) : Prop :=
-  left.kind = right.kind ∧
-    ((left.b = right.b ∧ left.c = right.c) ∨ (left.b = right.c ∧ left.c = right.b))
+  left.kind = right.kind ∧ SameSeamSegment left right
 
 def p2SeamAngleIndex (i : ℕ) (positive : Bool) : ℤ :=
   2 * (i : ℤ) + if positive then 1 else -1
@@ -369,7 +368,7 @@ theorem p2_same_seam_alone_does_not_pair_children (t : ℝ) (ht : t < 1) :
     simp only [p2Children, left, right, ↓reduceIte, List.mem_cons, List.not_mem_nil,
       or_false] at hp
     rcases hp with h | h <;> rcases h with rfl | rfl | rfl <;>
-      norm_num [child, SameUnorderedSeam, lerp] at *
+      norm_num [child, SameUnorderedSeam, SameSeamSegment, lerp] at *
     rcases hs with h | ⟨h, _⟩ <;> linarith
 
 theorem p2_wheel_first_level_has_distinct_seam_partner (radius rotation t : ℝ)

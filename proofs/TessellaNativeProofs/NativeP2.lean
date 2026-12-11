@@ -1,7 +1,7 @@
 module
 
 public import TessellaNative.Entry
-public import TessellaComplex.P2Bounds
+public import TessellaNativeProofs.P2Bounds
 import Init.Data.Range.Lemmas
 
 /-!
@@ -10,7 +10,7 @@ import Init.Data.Range.Lemmas
 The loop theorems describe the actual `forIn` expression elaborated from the
 entry point, including its early return. Because `rotationSteps` and `depth`
 arrive as typed `UInt32` values, the validation guard directly implies the
-numeric bounds needed by `TessellaComplex.P2Bounds`.
+numeric bounds needed by `TessellaNativeProofs.P2Bounds`.
 -/
 
 public section

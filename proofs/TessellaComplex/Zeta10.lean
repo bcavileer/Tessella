@@ -14,7 +14,7 @@ structure is pulled back along `toComplex_injective`, avoiding manual axiom
 boilerplate.
 -/
 
-@[expose] public section
+public section
 
 namespace TessellaExact.Zeta10
 
@@ -34,7 +34,7 @@ instance : NatCast Zeta10 := ⟨fun n => ofInt (Int.ofNat n)⟩
 instance : IntCast Zeta10 := ⟨ofInt⟩
 
 /-- Evaluate normal-form coefficients in the Complex primitive root. -/
-noncomputable def toComplex (x : Zeta10) : ℂ :=
+@[expose] noncomputable def toComplex (x : Zeta10) : ℂ :=
   (x.c0 : ℂ) + (x.c1 : ℂ) * ζ + (x.c2 : ℂ) * ζ ^ 2 +
     (x.c3 : ℂ) * ζ ^ 3
 
@@ -210,7 +210,7 @@ noncomputable instance : CommRing Zeta10 :=
     toComplex_ofInt
 
 /-- The single ring homomorphism used for exact-generator transfer. -/
-noncomputable def toComplexHom : Zeta10 →+* ℂ where
+@[expose] noncomputable def toComplexHom : Zeta10 →+* ℂ where
   toFun := toComplex
   map_zero' := toComplex_zero
   map_one' := toComplex_one
