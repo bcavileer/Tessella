@@ -16,9 +16,10 @@ function generate(
   const s = tileSize;
   const u = { x: s, y: 0 };
   const v = { x: s / 2, y: (Math.sqrt(3) * s) / 2 };
-  const handedness = params.snubChirality === 'left' ? -1 : 1;
+  // Reflection across the x-axis maps triangular indices (i, j) to (i+j, -j).
+  const centerSlope = params.snubChirality === 'left' ? -2 : 3;
   const isHexCenter = (i: number, j: number) =>
-    ((i + handedness * 3 * j) % 7 + 7) % 7 === 0;
+    ((i + centerSlope * j) % 7 + 7) % 7 === 0;
   const tiles: Tile[] = [];
 
   forEachLatticeCell(bounds, u, v, 3 * s, (p, i, j) => {

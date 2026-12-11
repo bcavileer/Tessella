@@ -23,6 +23,8 @@
 lean_object *initialize_tessellaProofs_TessellaNative_Entry(uint8_t builtin);
 void lean_initialize_runtime_module(void);
 lean_object *tessella_rhombitrihexagonal(double, double, double, double, double);
+lean_object *tessella_periodic(uint32_t, uint32_t, double, double, double,
+                               double, double, double);
 lean_object *tessella_penrose_p2(double, uint32_t, uint32_t, double, double,
                                  double, double);
 lean_object *tessella_penrose_p3(double, uint32_t, uint32_t, double, double,
@@ -30,6 +32,8 @@ lean_object *tessella_penrose_p3(double, uint32_t, uint32_t, double, double,
 
 static int tessella_ready = 0;
 static lean_object *tessella_result_object = NULL;
+
+void tessella_release(void);
 
 /* Initialise the Lean runtime and the generator modules. Returns 0 on success. */
 TESSELLA_EXPORT(tessella_init)
@@ -70,6 +74,29 @@ static int parse_u32_in_range(double value, uint32_t max_value, uint32_t *out) {
   if ((double)parsed != value) return 0;
   *out = parsed;
   return 1;
+}
+
+/* -2 means an invalid or resource-limited periodic request. */
+TESSELLA_EXPORT(tessella_run_periodic)
+int32_t tessella_run_periodic(double tiling, double variant, double param,
+                              double min_x, double min_y, double max_x,
+                              double max_y, double tile_size) {
+  if (tessella_init() != 0) return -1;
+  uint32_t parsed_tiling = 0;
+  uint32_t parsed_variant = 0;
+  if (!parse_u32_in_range(tiling, 9, &parsed_tiling) ||
+      !parse_u32_in_range(variant, 2, &parsed_variant)) {
+    tessella_release();
+    return -2;
+  }
+  lean_object *array = tessella_periodic(parsed_tiling, parsed_variant, param,
+                                         min_x, min_y, max_x, max_y, tile_size);
+  if (lean_sarray_size(array) == 0) {
+    lean_dec_ref(array);
+    tessella_release();
+    return -2;
+  }
+  return tessella_keep(array);
 }
 
 TESSELLA_EXPORT(tessella_run_penrose_p2)

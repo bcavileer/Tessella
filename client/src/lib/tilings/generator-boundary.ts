@@ -1,4 +1,4 @@
-import { Point, Tile } from '@/types/tiling';
+import { PatternParameters, Point, Tile, TilingType } from '@/types/tiling';
 import { Bounds, makeTile } from './geometry';
 
 export type GeneratorBackendId = 'typescript' | 'native';
@@ -17,22 +17,25 @@ export interface P3GeneratorRequest {
   detail: number;
 }
 
-export interface RhombitrihexagonalGeneratorRequest {
-  tiling: 'rhombitrihexagonal';
+export type PeriodicTiling = Exclude<TilingType, 'penrose' | 'ammann-beenker'>;
+
+export interface PeriodicGeneratorRequest {
+  tiling: PeriodicTiling;
   bounds: Bounds;
   tileSize: number;
+  params?: PatternParameters;
 }
 
 export type GeneratorRequest =
-  P2GeneratorRequest | P3GeneratorRequest | RhombitrihexagonalGeneratorRequest;
+  P2GeneratorRequest | P3GeneratorRequest | PeriodicGeneratorRequest;
 
-export const GENERATOR_BOUNDARY_CONTRACT = `Generate P2 tiles for (viewport box, tile size, detail) as one flat Float64 buffer.
+export const GENERATOR_BOUNDARY_CONTRACT = `Generate periodic or Penrose P2/P3 tiles as one flat Float64 buffer.
 For each tile emit [kind, vertexCount, x0, y0, ..., xN, yN]. Coordinates use
 finite world-space units. P2 kind 0 is a kite half/full kite and kind 1 is a
 dart half/full dart; paired quads use cyclic vertex order [a1, seam-b,
 a2, seam-c], while an unmatched boundary half appears as the triangle
-[a, b, c]. Rhombitrihexagonal requests use kind 0=hexagon, 1=square,
-2=triangle and preserve the backend's cyclic vertex order. The viewport box is
+[a, b, c]. Periodic kinds follow each tiling's shape colors; rhombitrihexagonal
+uses kind 0=hexagon, 1=square, 2=triangle. The viewport box is
 the final intersection target; subdivision may use a padded planning box.`;
 
 export interface GeneratorBackend {
@@ -57,6 +60,25 @@ export function finiteKind(kind: unknown, request: GeneratorRequest): kind is nu
       : kind === 0 || kind === 1 || kind === 2);
 }
 
+function validTileShape(request: GeneratorRequest, kind: number, vertices: number): boolean {
+  switch (request.tiling) {
+    case 'penrose-p2':
+    case 'penrose-p3': return (kind === 0 || kind === 1) && (vertices === 3 || vertices === 4);
+    case 'square': return kind === 0 && vertices === 4;
+    case 'triangular': return (kind === 0 || kind === 1) && vertices === 3;
+    case 'hexagonal': return kind === 0 && vertices === 6;
+    case 'truncated-square': return (kind === 0 && (vertices === 4 || vertices === 8)) ||
+      (kind === 1 && vertices === 4);
+    case 'trihexagonal': return (kind === 0 && vertices === 6) || (kind === 1 && vertices === 3);
+    case 'elongated-triangular': return (kind === 0 && vertices === 4) || (kind === 1 && vertices === 3);
+    case 'snub-hexagonal': return (kind === 0 && vertices === 3) || (kind === 1 && vertices === 6);
+    case 'truncated-hexagonal': return (kind === 0 && vertices === 12) || (kind === 1 && vertices === 3);
+    case 'snub-square': return (kind === 0 && vertices === 4) || (kind === 1 && vertices === 3);
+    case 'rhombitrihexagonal': return (kind === 0 && vertices === 6) ||
+      (kind === 1 && vertices === 4) || (kind === 2 && vertices === 3);
+  }
+}
+
 export function decodeGeneratorBuffer(
   buffer: ArrayLike<number>,
   request: GeneratorRequest,
@@ -68,7 +90,7 @@ export function decodeGeneratorBuffer(
     const vertexCount = values[offset++];
     if (!finiteKind(kind, request) ||
         !Number.isInteger(vertexCount) ||
-        (vertexCount !== 3 && vertexCount !== 4 && vertexCount !== 6) ||
+        !validTileShape(request, kind, vertexCount) ||
         offset + vertexCount * 2 > values.length) {
       throw new Error('Generator backend returned a malformed tile buffer.');
     }
@@ -93,8 +115,8 @@ export function encodeGeneratorTiles(
   const values: number[] = [];
   for (const tile of tiles) {
     const kind = tile.colorIndex ?? 0;
-    if (!finiteKind(kind, request)) {
-      throw new Error('Cannot encode an invalid generator tile kind.');
+    if (!finiteKind(kind, request) || !validTileShape(request, kind, tile.vertices.length)) {
+      throw new Error('Cannot encode an invalid generator tile kind or vertex count.');
     }
     values.push(kind, tile.vertices.length);
     for (const vertex of tile.vertices) {
