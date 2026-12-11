@@ -168,49 +168,34 @@ theorem children_correspond (half : TessellaExact.P2.ExactHalf) :
     (fun a b => TessellaComplex.P2.lineMap a b Real.goldenRatio⁻¹) toComplex_lineMap half
 
 /-- `ℤ[ζ₁₀]` wheel axes are powers of the Complex root. -/
-theorem wheel_axis (radius : Int) (i : Nat) :
-    Zeta10.toComplexHom
-      (Zeta10.scale (Zeta10.pow Zeta10.zeta (2 * i)) radius) =
-        ray (radius : ℝ) (2 * Real.pi * (i : ℝ) / 5) := by
-  have hscale : Zeta10.scale (Zeta10.pow Zeta10.zeta (2 * i)) radius =
-      Zeta10.mul (Zeta10.ofInt radius) (Zeta10.pow Zeta10.zeta (2 * i)) := by
-    let p := Zeta10.pow Zeta10.zeta (2 * i)
-    cases p
-    apply Zeta10.ext <;> simp [Zeta10.scale, Zeta10.ofInt, Zeta10.mul]
-  rw [hscale]
-  have hr := Zeta10.toComplexHom_ofInt radius
-  have hp := Zeta10.toComplexHom_powRaw Zeta10.zeta (2 * i)
-  rw [Zeta10.toComplexHom_mulRaw, hr, hp, Zeta10.toComplexHom_zeta]
+theorem wheel_axis_eq (radius : Int) (i : Nat) :
+    (radius : ℂ) * ζ ^ (2 * i) = ray (radius : ℝ) (2 * Real.pi * (i : ℝ) / 5) := by
   have hu : unit (2 * Real.pi * (i : ℝ) / 5) = ζ ^ (2 * i) := by
     rw [show 2 * Real.pi * (i : ℝ) / 5 =
       ((2 * i : ℕ) : ℝ) * (Real.pi / 5) by push_cast; ring,
       unit_nat_mul, unit_pi_div_five]
   simp [ray, hu]
 
+theorem wheel_axis (radius : Int) (i : Nat) :
+    Zeta10.toComplexHom
+      (Zeta10.scale (Zeta10.pow Zeta10.zeta (2 * i)) radius) =
+        ray (radius : ℝ) (2 * Real.pi * (i : ℝ) / 5) := by
+  simp [wheel_axis_eq]
+
 /-- One exact wheel seed agrees with the Complex wheel seed. -/
 theorem wheelHalf_correspond (radius : Int) (i : Fin 5) (positive : Bool) :
     toHalf (TessellaExact.P2.wheelHalf radius i positive) =
       wheelTriangle (radius : ℝ) 0 i positive := by
-  have hzeta : Zeta10.toComplexHom (Zeta10.pow Zeta10.zeta 9) = ζ⁻¹ := by
-    have hp := Zeta10.toComplexHom_pow Zeta10.zeta 9
-    rw [Zeta10.toComplexHom_zeta] at hp
+  have hzeta : ζ ^ 9 = ζ⁻¹ := by
     calc
-      Zeta10.toComplexHom (Zeta10.pow Zeta10.zeta 9) = ζ ^ 9 := hp
-      _ = ζ⁻¹ := by
-        calc
-          ζ ^ 9 = ζ ^ 9 * 1 := by ring
-          _ = ζ ^ 9 * (ζ * ζ⁻¹) := by rw [mul_inv_cancel₀
-              (zeta_isPrimitiveRoot.ne_zero (by norm_num))]
-          _ = ζ ^ 10 * ζ⁻¹ := by ring
-          _ = ζ⁻¹ := by rw [zeta_wheel_closes]; ring
-  cases positive
-  · simp [TessellaExact.P2.wheelHalf, toHalf, TessellaExact.P2.Half.map,
-      wheelTriangle, wheel_axis, hzeta,
-      Zeta10.toComplexHom_zero, Zeta10.toComplexHom.map_mul]
-  · simp [TessellaExact.P2.wheelHalf, toHalf, TessellaExact.P2.Half.map,
-      wheelTriangle, wheel_axis,
-      Zeta10.toComplexHom_zeta, Zeta10.toComplexHom_zero,
-      Zeta10.toComplexHom.map_mul]
+      ζ ^ 9 = ζ ^ 9 * 1 := by ring
+      _ = ζ ^ 9 * (ζ * ζ⁻¹) := by rw [mul_inv_cancel₀
+          (zeta_isPrimitiveRoot.ne_zero (by norm_num))]
+      _ = ζ ^ 10 * ζ⁻¹ := by ring
+      _ = ζ⁻¹ := by rw [zeta_wheel_closes]; ring
+  cases positive <;>
+    simp [TessellaExact.P2.wheelHalf, toHalf, TessellaExact.P2.Half.map,
+      wheelTriangle, wheel_axis_eq, hzeta]
 
 /-- Natural-indexed wrapper for the concrete executable wheel. -/
 theorem wheelHalf_correspond_nat (radius : Int) (i : Nat) (hi : i < 5)

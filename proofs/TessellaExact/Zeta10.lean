@@ -113,7 +113,7 @@ instance : Sub Zeta10 := ⟨sub⟩
 instance : Mul Zeta10 := ⟨mul⟩
 
 /-- Raise an element to a natural power. -/
-instance : HPow Zeta10 Nat Zeta10 := ⟨pow⟩
+instance : Pow Zeta10 Nat := ⟨pow⟩
 
 /-- The generator satisfies the tenth root equation exactly. -/
 theorem zeta_pow_ten : pow zeta 10 = one := by
