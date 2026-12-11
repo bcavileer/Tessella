@@ -1,5 +1,6 @@
 import TessellaExact.Rhombitrihexagonal
 import TessellaExact.P2
+import TessellaExact.P3
 
 /-!
 # Native generator benchmark
@@ -47,6 +48,16 @@ def coordinateChecksum (values : Array Float) : Float := Id.run do
     Array Float :=
   P2.tilesToFloats tiles scale 0.0
 
+@[noinline] def subdivideP3 (steps depth : Nat) (box : P2.FloatBox) : List P3.ExactHalf :=
+  P3.generateHalvesPrunedRotated steps 1 depth box
+
+@[noinline] def mergeP3 (halves : List P3.ExactHalf) : Array P3.Tile :=
+  P3.mergeHalves halves
+
+@[noinline] def toFloatsP3 (tiles : Array P3.Tile) (scale : Float) :
+    Array Float :=
+  P3.tilesToFloats tiles scale
+
 @[noinline] def rhombi (minX minY maxX maxY tileSize : Float) : Array Float :=
   generateBoundsFloat minX minY maxX maxY tileSize
 
@@ -91,6 +102,43 @@ def runP2 (iterations : Nat) (scale : Float) (steps depth : Nat)
      s!"\"mergeMs\":{medianMs mergeTimes}," ++
      s!"\"floatsMs\":{medianMs floatTimes}}")
 
+def runP3 (iterations : Nat) (scale : Float) (steps depth : Nat)
+    (box : P2.FloatBox) : IO Unit := do
+  let mut subdivideTimes : Array Nat := #[]
+  let mut mergeTimes : Array Nat := #[]
+  let mut floatTimes : Array Nat := #[]
+  let mut totalTimes : Array Nat := #[]
+  let mut halfCount := 0
+  let mut tileCount := 0
+  let mut floatCount := 0
+  let mut checksum := 0.0
+  for i in [0:iterations + warmups] do
+    let jitter := Float.ofNat i * 0.0
+    let box' : P2.FloatBox := { box with minX := box.minX + jitter }
+    let t0 ← IO.monoNanosNow
+    let halves := subdivideP3 steps depth box'
+    halfCount := halves.length
+    let t1 ← IO.monoNanosNow
+    let tiles := mergeP3 halves
+    tileCount := tiles.size
+    let t2 ← IO.monoNanosNow
+    let floats := toFloatsP3 tiles scale
+    floatCount := floats.size
+    let t3 ← IO.monoNanosNow
+    checksum := coordinateChecksum floats
+    if i ≥ warmups then
+      subdivideTimes := subdivideTimes.push (t1 - t0)
+      mergeTimes := mergeTimes.push (t2 - t1)
+      floatTimes := floatTimes.push (t3 - t2)
+      totalTimes := totalTimes.push (t3 - t0)
+  IO.println
+    (s!"\{\"kind\":\"p3\",\"halves\":{halfCount},\"tiles\":{tileCount}," ++
+     s!"\"floats\":{floatCount},\"checksum\":{checksum},\"iterations\":{iterations}," ++
+     s!"\"totalMs\":{medianMs totalTimes}," ++
+     s!"\"subdivideMs\":{medianMs subdivideTimes}," ++
+     s!"\"mergeMs\":{medianMs mergeTimes}," ++
+     s!"\"floatsMs\":{medianMs floatTimes}}")
+
 def runRhombi (iterations : Nat) (minX minY maxX maxY tileSize : Float) :
     IO Unit := do
   let mut times : Array Nat := #[]
@@ -116,6 +164,15 @@ def main (args : List String) : IO UInt32 := do
     match iterations.toNat?, steps.toNat?, depth.toNat? with
     | some n, some k, some d =>
       runP2 n (parseBits scale) k d
+        ⟨parseBits minX, parseBits minY, parseBits maxX, parseBits maxY⟩
+      return 0
+    | _, _, _ =>
+      IO.eprintln "iterations, rotation steps and depth must be natural numbers"
+      return 1
+  | ["p3", iterations, scale, steps, depth, minX, minY, maxX, maxY] =>
+    match iterations.toNat?, steps.toNat?, depth.toNat? with
+    | some n, some k, some d =>
+      runP3 n (parseBits scale) k d
         ⟨parseBits minX, parseBits minY, parseBits maxX, parseBits maxY⟩
       return 0
     | _, _, _ =>

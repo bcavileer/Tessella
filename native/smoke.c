@@ -15,6 +15,8 @@ int tessella_init(void);
 int32_t tessella_run_rhombitrihexagonal(double, double, double, double, double);
 int32_t tessella_run_penrose_p2(double, double, double, double, double, double,
                                 double);
+int32_t tessella_run_penrose_p3(double, double, double, double, double, double,
+                                double);
 const double *tessella_result(void);
 void tessella_release(void);
 
@@ -50,6 +52,15 @@ int main(int argc, char **argv) {
         arg(argv, 7), arg(argv, 8));
     if (length < 0) return 1;
     report("p2", length);
+    tessella_release();
+    return 0;
+  }
+  if (argc == 9 && strcmp(argv[1], "p3") == 0) {
+    int32_t length = tessella_run_penrose_p3(
+        arg(argv, 2), arg(argv, 3), arg(argv, 4), arg(argv, 5), arg(argv, 6),
+        arg(argv, 7), arg(argv, 8));
+    if (length < 0) return 1;
+    report("p3", length);
     tessella_release();
     return 0;
   }

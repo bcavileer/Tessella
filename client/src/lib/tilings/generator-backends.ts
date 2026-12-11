@@ -7,8 +7,8 @@ import {
   encodeGeneratorTiles,
   GeneratorBackend,
   P2GeneratorRequest,
+  P3GeneratorRequest,
 } from './generator-boundary';
-import { Point } from '@/types/tiling';
 
 export const typescriptGeneratorBackend: GeneratorBackend = {
   id: 'typescript',
@@ -21,29 +21,36 @@ export const typescriptGeneratorBackend: GeneratorBackend = {
         request.tileSize,
         { penroseType: 'P2', iterations: request.detail },
       )
-      : generateRhombitrihexagonal(request.bounds, request.tileSize);
+      : request.tiling === 'penrose-p3'
+        ? generatePenrose(
+          request.bounds,
+          request.tileSize,
+          { penroseType: 'P3', iterations: request.detail },
+        )
+        : generateRhombitrihexagonal(request.bounds, request.tileSize);
     return encodeGeneratorTiles(request, tiles);
   },
 };
 
 /**
- * What the compiled Lean P2 generator needs. It generates the exact wheel at
- * radius 1, rotates it exactly by `rotationSteps` steps of 36 degrees, and prunes
- * against the host-aligned padded box in that unit space; only `scale` applies
- * when it emits floats.
+ * What the compiled Lean P2/P3 generators need. They generate the exact wheel
+ * at radius 1, rotate it exactly by `rotationSteps` steps of 36 degrees, and
+ * prune against the host-aligned padded box in that unit space; only `scale`
+ * applies when they emit floats.
  */
-function p2CoreCall(request: P2GeneratorRequest) {
+function penroseCoreCall(request: P2GeneratorRequest | P3GeneratorRequest) {
+  const variant = request.tiling === 'penrose-p2' ? 'P2' : 'P3';
   const plan = planPenroseSubdivision(
     request.bounds,
     request.tileSize,
-    { penroseType: 'P2', iterations: request.detail },
-    'P2',
+    { penroseType: variant, iterations: request.detail },
+    variant,
   );
   const radius = plan.radius;
   const step = Math.PI / 5;
   const rotationSteps = Math.round(plan.rotation / step);
   if (Math.abs(plan.rotation - rotationSteps * step) > 1e-9) {
-    throw new Error(`P2 rotation ${plan.rotation} is not a whole number of 36 degree steps`);
+    throw new Error(`${variant} rotation ${plan.rotation} is not a whole number of 36 degree steps`);
   }
   const box = plan.paddedBounds;
   return {
@@ -57,7 +64,10 @@ function p2CoreCall(request: P2GeneratorRequest) {
   };
 }
 
-function finishP2(request: P2GeneratorRequest, values: ArrayLike<number>): Float64Array {
+function finishPenrose(
+  request: P2GeneratorRequest | P3GeneratorRequest,
+  values: ArrayLike<number>,
+): Float64Array {
   const raw = decodeGeneratorBuffer(values, request)
     .filter((tile) => boundsIntersect(bbox(tile.vertices), request.bounds));
   return encodeGeneratorTiles(request, raw);
@@ -76,11 +86,16 @@ export const nativeGeneratorBackend: GeneratorBackend = {
   },
   async generate(request) {
     const core = await initializeNativeCore();
-    if (request.tiling === 'penrose-p2') {
-      const call = p2CoreCall(request);
-      return finishP2(request, core.penroseP2(
-        call.scale, call.rotationSteps, call.depth, call.minX, call.minY, call.maxX, call.maxY,
-      ));
+    if (request.tiling === 'penrose-p2' || request.tiling === 'penrose-p3') {
+      const call = penroseCoreCall(request);
+      const raw = request.tiling === 'penrose-p2'
+        ? core.penroseP2(
+          call.scale, call.rotationSteps, call.depth, call.minX, call.minY, call.maxX, call.maxY,
+        )
+        : core.penroseP3(
+          call.scale, call.rotationSteps, call.depth, call.minX, call.minY, call.maxX, call.maxY,
+        );
+      return finishPenrose(request, raw);
     }
     const values = core.rhombitrihexagonal(
       request.bounds.minX, request.bounds.minY, request.bounds.maxX, request.bounds.maxY,

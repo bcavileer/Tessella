@@ -75,6 +75,15 @@ check_axioms \
   TessellaNative.penroseP2Floats_eq_empty_of_limit \
   TessellaNativeProofs.NativeP2
 check_axioms \
+  TessellaNative.penroseP3Floats_eq_renderPruned \
+  TessellaNativeProofs.NativeP3
+check_axioms \
+  TessellaNative.penroseP3Floats_eq_renderPruned_int64_safe \
+  TessellaNativeProofs.NativeP3
+check_axioms \
+  TessellaNative.penroseP3Floats_eq_empty_of_limit \
+  TessellaNativeProofs.NativeP3
+check_axioms \
   TessellaExact.rhombitrihexagonal_infinite_lattice_edge_partners \
   TessellaExact.Rhombitrihexagonal
 check_axioms \

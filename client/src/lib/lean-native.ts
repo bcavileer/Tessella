@@ -21,6 +21,14 @@ export interface NativeCore {
     scale: number, rotationSteps: number, depth: number,
     minX: number, minY: number, maxX: number, maxY: number,
   ): Float64Array;
+  /**
+   * Pruned exact P3 tiles. Same unit-wheel, 36-degree rotation step, and
+   * host-aligned box contract as `penroseP2`.
+   */
+  penroseP3(
+    scale: number, rotationSteps: number, depth: number,
+    minX: number, minY: number, maxX: number, maxY: number,
+  ): Float64Array;
 }
 
 interface CoreExports {
@@ -29,6 +37,9 @@ interface CoreExports {
   tessella_init(): number;
   tessella_run_rhombitrihexagonal(a: number, b: number, c: number, d: number, e: number): number;
   tessella_run_penrose_p2(
+    a: number, b: number, c: number, d: number, e: number, f: number, g: number,
+  ): number;
+  tessella_run_penrose_p3(
     a: number, b: number, c: number, d: number, e: number, f: number, g: number,
   ): number;
   tessella_result(): number;
@@ -131,6 +142,7 @@ export async function instantiateNativeCore(wasm: BufferSource): Promise<NativeC
     memoryBytes: () => core.memory.buffer.byteLength,
     rhombitrihexagonal: (...args) => collect(core.tessella_run_rhombitrihexagonal(...args)),
     penroseP2: (...args) => collect(core.tessella_run_penrose_p2(...args)),
+    penroseP3: (...args) => collect(core.tessella_run_penrose_p3(...args)),
   };
 }
 

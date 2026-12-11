@@ -10,6 +10,13 @@ export interface P2GeneratorRequest {
   detail: number;
 }
 
+export interface P3GeneratorRequest {
+  tiling: 'penrose-p3';
+  bounds: Bounds;
+  tileSize: number;
+  detail: number;
+}
+
 export interface RhombitrihexagonalGeneratorRequest {
   tiling: 'rhombitrihexagonal';
   bounds: Bounds;
@@ -17,7 +24,7 @@ export interface RhombitrihexagonalGeneratorRequest {
 }
 
 export type GeneratorRequest =
-  P2GeneratorRequest | RhombitrihexagonalGeneratorRequest;
+  P2GeneratorRequest | P3GeneratorRequest | RhombitrihexagonalGeneratorRequest;
 
 export const GENERATOR_BOUNDARY_CONTRACT = `Generate P2 tiles for (viewport box, tile size, detail) as one flat Float64 buffer.
 For each tile emit [kind, vertexCount, x0, y0, ..., xN, yN]. Coordinates use
@@ -45,7 +52,9 @@ export const REGISTRY_GENERATOR_BACKEND: ActiveGeneratorBackend = { id: 'typescr
 
 export function finiteKind(kind: unknown, request: GeneratorRequest): kind is number {
   return Number.isInteger(kind) &&
-    (request.tiling === 'penrose-p2' ? kind === 0 || kind === 1 : kind === 0 || kind === 1 || kind === 2);
+    (request.tiling === 'penrose-p2' || request.tiling === 'penrose-p3'
+      ? kind === 0 || kind === 1
+      : kind === 0 || kind === 1 || kind === 2);
 }
 
 export function decodeGeneratorBuffer(

@@ -33,6 +33,18 @@ const REQUESTS: GeneratorRequest[] = [
     detail: 4,
   },
   {
+    tiling: 'penrose-p3',
+    bounds: { minX: -120, minY: -90, maxX: 120, maxY: 90 },
+    tileSize: 40,
+    detail: 2,
+  },
+  {
+    tiling: 'penrose-p3',
+    bounds: { minX: -800, minY: -600, maxX: 800, maxY: 600 },
+    tileSize: 40,
+    detail: 4,
+  },
+  {
     tiling: 'rhombitrihexagonal',
     bounds: { minX: -160, minY: -120, maxX: 160, maxY: 120 },
     tileSize: 30,
@@ -115,14 +127,15 @@ describe.each(REQUESTS)('$tiling backend conformance', (request) => {
     const expected = decodeGeneratorBuffer(reference, request);
     const result = await backend.generate(request);
     const actual = decodeGeneratorBuffer(result, request);
-    const isP2 = request.tiling === 'penrose-p2';
-    // P2 coordinates scale with the wheel radius, so allow a relative error.
-    const patchRadius = isP2
+    const isPenrose = request.tiling === 'penrose-p2' || request.tiling === 'penrose-p3';
+    const penroseVariant = request.tiling === 'penrose-p2' ? 'P2' : 'P3';
+    // Penrose coordinates scale with the wheel radius, so allow a relative error.
+    const patchRadius = isPenrose
       ? planPenroseSubdivision(
         request.bounds,
         request.tileSize,
-        { penroseType: 'P2', iterations: request.detail },
-        'P2',
+        { penroseType: penroseVariant, iterations: request.detail },
+        penroseVariant,
       ).radius
       : 1;
     const tolerance = 1e-9 * Math.max(1, patchRadius);
@@ -139,9 +152,9 @@ describe.each(REQUESTS)('$tiling backend conformance', (request) => {
       maxX: request.bounds.maxX * 0.5,
       maxY: request.bounds.maxY * 0.5,
     };
-    const edgeEpsilon = isP2 ? 1e-4 : 1e-8;
+    const edgeEpsilon = isPenrose ? 1e-4 : 1e-8;
     expect(checkEdgeToEdge(actual, core, edgeEpsilon).mismatched).toEqual([]);
-    const coverage = checkCoverage(actual, core, 256, isP2 ? 1e-3 : 1e-8);
+    const coverage = checkCoverage(actual, core, 256, isPenrose ? 1e-3 : 1e-8);
     expect(coverage.gaps).toEqual([]);
     expect(coverage.overlaps).toEqual([]);
     expect(actual.every((tile) => boundsIntersect(bbox(tile.vertices), request.bounds))).toBe(true);
@@ -194,6 +207,7 @@ it.skipIf(!nativeBuilt)('keeps the native core\'s memory flat across repeated ca
   const calls = [
     () => core.rhombitrihexagonal(-960, -540, 960, 540, 30),
     () => core.penroseP2(1000, 0, 7, -0.3, -0.3, 0.3, 0.3),
+    () => core.penroseP3(1000, 0, 7, -0.3, -0.3, 0.3, 0.3),
   ];
   for (const call of calls) {
     for (let i = 0; i < 5; i++) call(); // warm up: first calls size the heap

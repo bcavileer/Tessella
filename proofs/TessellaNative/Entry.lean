@@ -2,6 +2,7 @@ module
 
 public import TessellaExact.Rhombitrihexagonal
 public import TessellaExact.P2
+public import TessellaExact.P3
 
 /-!
 # Native core entry points
@@ -97,6 +98,38 @@ into host space. Non-finite input, an inverted box, a rotation above
     if maxP2Halves < halves.length then return empty
   return renderP2Halves scale halves
 
+/-- Merge exact P3 halves and write them into the host `FloatArray` format. -/
+@[expose] def renderP3Halves (scale : Float) (halves : List P3.ExactHalf) : FloatArray := Id.run do
+  let mut result := FloatArray.emptyWithCapacity 0
+  for tile in P3.mergeHalves halves do
+    result := result.push (floatOfNat tile.kind.toNat)
+    result := result.push (floatOfNat tile.vertices.size)
+    for vertex in tile.vertices do
+      let re := P3.toFloatReShifted vertex
+      let im := P3.toFloatImShifted vertex
+      result := result.push (scale * re)
+      result := result.push (scale * im)
+  return result
+
+/-- Pruned exact P3 tiles. The wheel is generated exactly at radius 1, rotated
+exactly by `rotationSteps` steps of 36° (`ζ₁₀ ^ rotationSteps`, from 0 to 9),
+shifted by `-π/10` at the Float boundary to match the host frame, and pruned
+against the box in that unit space; `scale` maps the output into host space. -/
+@[expose] def penroseP3Floats
+    (scale : Float) (rotationSteps depth : UInt32)
+    (minX minY maxX maxY : Float) : FloatArray := Id.run do
+  let empty := FloatArray.emptyWithCapacity 0
+  if !allFinite [scale, minX, minY, maxX, maxY] ||
+      scale <= 0.0 || maxP2Depth < depth || maxP2RotationSteps < rotationSteps ||
+      maxX < minX || maxY < minY then
+    return empty
+  let box : P2.FloatBox := ⟨minX, minY, maxX, maxY⟩
+  let mut halves := P3.rotatedWheel rotationSteps.toNat 1
+  for _ in [0:depth.toNat] do
+    halves := P3.subdividePruned halves box
+    if maxP2Halves < halves.length then return empty
+  return renderP3Halves scale halves
+
 end TessellaNative
 
 /-- C entry point: `lean_object *tessella_rhombitrihexagonal(double minX, double
@@ -113,3 +146,11 @@ def tessellaPenroseP2
     (scale : Float) (rotationSteps depth : UInt32)
     (minX minY maxX maxY : Float) : FloatArray :=
   TessellaNative.penroseP2Floats scale rotationSteps depth minX minY maxX maxY
+
+/-- C entry point: `lean_object *tessella_penrose_p3(double scale, uint32_t
+rotationSteps, uint32_t depth, double minX, double minY, double maxX, double maxY)`. -/
+@[export tessella_penrose_p3]
+def tessellaPenroseP3
+    (scale : Float) (rotationSteps depth : UInt32)
+    (minX minY maxX maxY : Float) : FloatArray :=
+  TessellaNative.penroseP3Floats scale rotationSteps depth minX minY maxX maxY
