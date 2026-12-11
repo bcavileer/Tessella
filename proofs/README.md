@@ -24,6 +24,10 @@ implementation; they are not equivalence proofs.
 - An exact `ℤ[ζ₁₀]` P2 generator corresponds to the `ℂ` model at every depth,
   its fast merge equals a simple specification, and the closed-disk pairing
   theorem holds for its emitted tiles.
+- For the unit P2 wheel with rotation steps 0–9, all coefficients in the
+  Float-box-pruned rotated generator are bounded by `7^depth`. Through depth 16
+  they fit in signed 64 bits, as do the intermediate additions and subtractions
+  in each `lineMap` subdivision.
 - The exact 3.4.6.4 generator has regular tiles and reversed edge partners in a
   surrounding patch.
 
@@ -35,8 +39,10 @@ implementation; they are not equivalence proofs.
   patch validity.
 - Floating-point equivalence, the production seed-sizing calculation, and
   quantised seam keys in the TypeScript merge.
-- Any statement about the Float-box-pruned exact generator
+- Pairing or coverage guarantees for the Float-box-pruned exact generator
   (`generateFloatsPruned`); the exact pairing theorem covers the unpruned one.
+- Equivalence of the native entry point's bounded loop to the recursive pruned
+  generator, or equivalence of a fixed-width implementation to the exact one.
 - Vertex configurations and plane coverage for 3.4.6.4.
 
 ## Headline theorems
@@ -49,6 +55,8 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `p2_kept_half_has_exactly_one_retained_partner` | `TessellaProofs/WheelEdges` | With wheel radius `edge · φⁿ`, a `3 · edge` padded box whose corners lie in the closed `0.9 × radius` disk, and a retained half whose bounding box meets the unpadded target: it has one same-kind partner, they are the only two list entries on the seam, both survive pruning, and the list has no duplicates. |
 | `generateHalves_correspond` | `TessellaComplex/ExactP2` | The exact `ℤ[ζ₁₀]` halves map through one ring homomorphism to the recursive `ℂ` model, for every depth. |
 | `generateTiles_pairs_closed_disk_half` | `TessellaComplex/ExactP2` | For the unpruned exact generator (nonzero integer radius, unrotated wheel), a half with a seam endpoint in the closed `0.9 × radius` disk has exactly one same-kind partner, and `generateTiles` emits that merged pair. |
+| `native_halves_int64_safe` | `TessellaComplex/P2Bounds` | Unit-wheel coefficients in the Float-box-pruned rotated generator fit in signed 64 bits through depth 16, for rotation steps 0–9 and any pruning box. |
+| `native_subdivision_intermediates_safe` | `TessellaComplex/P2Bounds` | Every intermediate in the next `lineMap` subdivision fits in signed 64 bits at depths below 16, under the same conditions. |
 
 ## Module guide
 
@@ -148,9 +156,10 @@ CI checks that each depends only on `propext`, `Classical.choice` and
   `mergeHalves_rotate` shows seam pairing commutes with it, so
   `mergeHalves_generateHalvesRotated` gives the rotated tiles of the unrotated
   patch. The pairing theorem above is about the unrotated unpruned generator;
-  these lemmas carry it to every rotation. Pruning has no theorem beyond
-  `generateHalvesPrunedRotated_subset` (it only drops halves).
+  these lemmas carry it to every rotation.
 - `TessellaComplex/ExactP2.lean`: the correspondence and pairing theorems above.
+- `TessellaComplex/P2Bounds.lean`: coefficient and intermediate bounds for the
+  recursive rotated generator, including after Float-box pruning.
 
 ## Layout and build
 

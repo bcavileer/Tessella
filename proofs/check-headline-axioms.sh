@@ -38,3 +38,9 @@ check_axioms \
 check_axioms \
   TessellaComplex.ExactP2.generateTiles_pairs_closed_disk_half \
   TessellaComplex.ExactP2
+check_axioms \
+  TessellaExact.P2.native_halves_int64_safe \
+  TessellaComplex.P2Bounds
+check_axioms \
+  TessellaExact.P2.native_subdivision_intermediates_safe \
+  TessellaComplex.P2Bounds
