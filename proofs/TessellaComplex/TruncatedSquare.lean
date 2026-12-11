@@ -1,0 +1,153 @@
+module
+
+public import TessellaExact.PeriodicTilings
+public import TessellaComplex.QuadraticInt
+import Mathlib.Tactic.FinCases
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+
+/-!
+# Parametric truncated-square edges
+
+The two polygons are the cut square and the diamond at the cell's origin.
+This models the nonzero-cut branch of the renderer; the zero-cut branch is a
+single square, not an octagon and a collapsed diamond.
+-/
+
+public section
+
+namespace TessellaComplex.TruncatedSquare
+
+abbrev sides (t : Fin 2) : Nat := if t.val = 0 then 8 else 4
+
+noncomputable def vertex (a c : ℝ) (t : Fin 2) : Fin (sides t) → ℂ :=
+  match t with
+  | 0 => ![⟨c, 0⟩, ⟨a - c, 0⟩, ⟨a, c⟩, ⟨a, a - c⟩,
+           ⟨a - c, a⟩, ⟨c, a⟩, ⟨0, a - c⟩, ⟨0, c⟩]
+  | 1 => ![⟨c, 0⟩, ⟨0, c⟩, ⟨-c, 0⟩, ⟨0, -c⟩]
+
+noncomputable def tileVertex (a c : ℝ) (i j : ℤ)
+    (t : Fin 2) (e : Fin (sides t)) : ℂ :=
+  vertex a c t e + ⟨(i : ℝ) * a, (j : ℝ) * a⟩
+
+def next (t : Fin 2) (e : Fin (sides t)) : Fin (sides t) :=
+  ⟨(e.val + 1) % sides t, Nat.mod_lt _ (by fin_cases t <;> decide)⟩
+
+local macro "finish_edge" : tactic =>
+  `(tactic| first
+    | (left; omega)
+    | (right; left; omega)
+    | (right; right; decide)
+    | (apply Complex.ext <;>
+        simp [tileVertex, vertex, next, sides, Fin.isValue] <;> push_cast <;> ring))
+
+/-- Every directed edge has a reversed partner belonging to another tile.
+No inequality hypotheses are needed for the endpoint equalities. -/
+theorem infinite_edge_partners (a c : ℝ) (i j : ℤ)
+    (t : Fin 2) (e : Fin (sides t)) :
+    ∃ (i' j' : ℤ) (t' : Fin 2) (e' : Fin (sides t')),
+      (i' ≠ i ∨ j' ≠ j ∨ t' ≠ t) ∧
+      tileVertex a c i' j' t' e' = tileVertex a c i j t (next t e) ∧
+      tileVertex a c i' j' t' (next t' e') = tileVertex a c i j t e := by
+  fin_cases t <;> fin_cases e
+  case «0».«0» => refine ⟨i, j - 1, 0, 4, ?_, ?_, ?_⟩ <;> finish_edge
+  case «0».«1» => refine ⟨i + 1, j, 1, 1, ?_, ?_, ?_⟩ <;> finish_edge
+  case «0».«2» => refine ⟨i + 1, j, 0, 6, ?_, ?_, ?_⟩ <;> finish_edge
+  case «0».«3» => refine ⟨i + 1, j + 1, 1, 2, ?_, ?_, ?_⟩ <;> finish_edge
+  case «0».«4» => refine ⟨i, j + 1, 0, 0, ?_, ?_, ?_⟩ <;> finish_edge
+  case «0».«5» => refine ⟨i, j + 1, 1, 3, ?_, ?_, ?_⟩ <;> finish_edge
+  case «0».«6» => refine ⟨i - 1, j, 0, 2, ?_, ?_, ?_⟩ <;> finish_edge
+  case «0».«7» => refine ⟨i, j, 1, 0, ?_, ?_, ?_⟩ <;> finish_edge
+  case «1».«0» => refine ⟨i, j, 0, 7, ?_, ?_, ?_⟩ <;> finish_edge
+  case «1».«1» => refine ⟨i - 1, j, 0, 1, ?_, ?_, ?_⟩ <;> finish_edge
+  case «1».«2» => refine ⟨i - 1, j - 1, 0, 3, ?_, ?_, ?_⟩ <;> finish_edge
+  case «1».«3» => refine ⟨i, j - 1, 0, 5, ?_, ?_, ?_⟩ <;> finish_edge
+
+/-- Every consecutive pair of edges makes a strict left turn for a proper
+cut, so neither polygon has a zero-length edge or a collinear corner. -/
+theorem strict_turns (a c : ℝ) (hc : 0 < c) (hcut : 2 * c < a)
+    (t : Fin 2) (e : Fin (sides t)) :
+    let p := vertex a c t e
+    let q := vertex a c t (next t e)
+    let r := vertex a c t (next t (next t e))
+    (q - p).re * (r - q).im - (q - p).im * (r - q).re > 0 := by
+  fin_cases t <;> fin_cases e <;>
+    simp [vertex, next, sides, Fin.isValue, Complex.sub_re, Complex.sub_im] <;> nlinarith
+
+/-- Signed double area from the shoelace formula. -/
+noncomputable def signedArea2 (a c : ℝ) (t : Fin 2) : ℝ :=
+  ∑ e : Fin (sides t),
+    ((vertex a c t e).re * (vertex a c t (next t e)).im -
+      (vertex a c t e).im * (vertex a c t (next t e)).re)
+
+theorem signedArea2_pos (a c : ℝ) (hc : 0 < c) (hcut : 2 * c < a)
+    (t : Fin 2) : 0 < signedArea2 a c t := by
+  fin_cases t <;>
+    simp [signedArea2, vertex, next, sides, Fin.sum_univ_succ, Fin.isValue] <;>
+    nlinarith [sq_nonneg (a - 2 * c), sq_nonneg c]
+
+/-- The renderer's cut formula stays strictly between zero and half a cell
+throughout its nonzero parameter range. -/
+theorem cut_bounds (a t : ℝ) (ha : 0 < a) (ht : 0 < t) (ht1 : t ≤ 1) :
+    0 < t * (a / (2 + √2)) ∧ 2 * (t * (a / (2 + √2))) < a := by
+  have hs : 0 < √(2 : ℝ) := Real.sqrt_pos.2 (by norm_num)
+  have hd : 0 < 2 + √(2 : ℝ) := by linarith
+  constructor
+  · positivity
+  · have h : 2 * t * a < a * (2 + √(2 : ℝ)) := by nlinarith
+    have h' : (2 * t * a) / (2 + √(2 : ℝ)) < a := (div_lt_iff₀ hd).2 h
+    convert h' using 1
+    ring
+
+theorem regular_cut : (1 : ℝ) * ((2 + √2) / (2 + √2)) = 1 := by
+  have hd : (2 : ℝ) + √2 ≠ 0 := by positivity
+  simp [hd]
+
+/-- At the regular cut, the parametric cell has exactly the vertices in the
+existing exact 4.8.8 specification, embedded in `ℂ`. -/
+theorem regular_vertex (t : Fin 2) (e : Fin (sides t)) :
+    vertex (2 + √2) 1 t e =
+      TessellaExact.PointQ.toComplex 1
+        TessellaExact.truncatedSquareSpec.cellTiles[t.val]!.vertices[e.val]! := by
+  fin_cases t <;> fin_cases e <;>
+    simp [vertex, sides, Fin.isValue, TessellaExact.truncatedSquareSpec,
+      TessellaExact.p2, TessellaExact.q2, TessellaExact.PointQ.toComplex,
+      TessellaExact.QuadraticInt.toReal] <;> ring
+
+/-- The renderer's zero-cut branch is the ordinary square cell. -/
+noncomputable def squareVertex (a : ℝ) : Fin 4 → ℂ :=
+  ![⟨0, 0⟩, ⟨a, 0⟩, ⟨a, a⟩, ⟨0, a⟩]
+
+theorem square_vertex (e : Fin 4) :
+    squareVertex 1 e =
+      TessellaExact.PointQ.toComplex 1
+        TessellaExact.squareSpec.cellTiles[0]!.vertices[e.val]! := by
+  fin_cases e <;>
+    simp [squareVertex, TessellaExact.squareSpec, TessellaExact.p2, TessellaExact.q2,
+      TessellaExact.PointQ.toComplex, TessellaExact.QuadraticInt.toReal]
+
+/-- At zero cut the octagon repeats the four square corners; the renderer
+therefore emits the square directly instead of retaining repeated vertices. -/
+theorem zero_cut_octagon (a : ℝ) (e : Fin 8) :
+    vertex a 0 0 e =
+      squareVertex a ⟨((e.val + 1) / 2) % 4, Nat.mod_lt _ (by decide)⟩ := by
+  fin_cases e <;> simp [vertex, squareVertex, Fin.isValue]
+
+theorem zero_cut_diamond (a : ℝ) (e : Fin 4) : vertex a 0 1 e = 0 := by
+  fin_cases e <;> apply Complex.ext <;> simp [vertex, Fin.isValue]
+
+/-- The regular-cut model and the exact specification also use the same
+lattice translations. -/
+theorem regular_offset (i j : ℤ) :
+    TessellaExact.PointQ.toComplex 1
+        (TessellaExact.truncatedSquareSpec.cellOffset i j) =
+      ⟨(i : ℝ) * (2 + √2), (j : ℝ) * (2 + √2)⟩ := by
+  rw [TessellaExact.PeriodicSpec.cellOffset, TessellaExact.PointQ.toComplex_add]
+  apply Complex.ext <;>
+    simp [TessellaExact.truncatedSquareSpec, TessellaExact.p2, TessellaExact.q2,
+      TessellaExact.PointQ.toComplex, TessellaExact.PointQ.scale,
+      TessellaExact.QuadraticInt.toReal, TessellaExact.QuadraticInt.scale] <;>
+    ring
+
+end TessellaComplex.TruncatedSquare
