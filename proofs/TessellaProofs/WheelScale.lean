@@ -12,12 +12,8 @@ theorem inverse_golden_ratio_squared : inverseGoldenRatio ^ 2 + inverseGoldenRat
   nlinarith [golden_ratio_properties.2.2.1]
 
 theorem squaredDistance_symmetric (a b : Point) :
-    squaredDistance a b = squaredDistance b a := by
-  simp [squaredDistance]
-  ring
-
-theorem squaredDistance_self (a : Point) : squaredDistance a a = 0 := by
-  simp [squaredDistance]
+    squaredDistance a b = squaredDistance b a :=
+  squaredDistance_comm a b
 
 theorem squaredDistance_lerp_left (a b c : Point) (t : ℝ) :
     squaredDistance (lerp a b t) c =

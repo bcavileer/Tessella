@@ -70,6 +70,7 @@ try {
   const refused = [
     ['rhombi NaN bounds', ['rhombi', 'nan', '0', '10', '10', '30']],
     ['rhombi infinite bounds', ['rhombi', '-inf', '-inf', 'inf', 'inf', '30']],
+    ['rhombi enormous finite bounds', ['rhombi', '1e30', '1e30', '1e31', '1e31', '30']],
     ['rhombi tiny tile size', ['rhombi', '-960', '-540', '960', '540', '0.000001']],
     ['rhombi inverted bounds', ['rhombi', '10', '10', '-10', '-10', '30']],
     ['rhombi zero tile size', ['rhombi', '-960', '-540', '960', '540', '0']],

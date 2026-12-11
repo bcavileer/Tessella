@@ -433,31 +433,6 @@ theorem p2_wheel_seam_at_most_two (radius rotation : ℝ)
       p2_wheel_level_pair_disjoint radius rotation hr n l r hl hright hne)
     tri partner other htri hpartner hother hne hs.2 ho
 
-theorem p2_wheel_interior_disk_seam_has_partner (radius rotation : ℝ)
-    (hr : radius ≠ 0) (n : ℕ) (tri : Triangle) (p : Point)
-    (htri : tri ∈ triangleLevels (fun x => p2Children x inverseGoldenRatio)
-      (p2WheelRoots radius rotation) n)
-    (hp : p = tri.b ∨ p = tri.c)
-    (hinside : squaredDistance p wheelOrigin < (9 / 10 * radius) ^ 2) :
-    ∃ partner, partner ∈ triangleLevels (fun x => p2Children x inverseGoldenRatio)
-      (p2WheelRoots radius rotation) n ∧ partner ≠ tri ∧ SameOrderedSeam tri partner := by
-  apply p2_wheel_interior_seam_has_partner radius rotation hr n tri htri
-  intro hboundary
-  obtain ⟨hb, hc⟩ :=
-    p2_boundary_edge_endpoint_outside_nine_tenths radius rotation n
-      (p2TriangleEdge tri .bc) hboundary
-  cases hp with
-  | inl hp =>
-    subst p
-    have hb' : (9 / 10 * radius) ^ 2 ≤ squaredDistance tri.b wheelOrigin := by
-      cases hkind : tri.kind <;> simpa [p2TriangleEdge, hkind] using hb
-    exact (not_lt_of_ge hb') hinside
-  | inr hp =>
-    subst p
-    have hc' : (9 / 10 * radius) ^ 2 ≤ squaredDistance tri.c wheelOrigin := by
-      cases hkind : tri.kind <;> simpa [p2TriangleEdge, hkind] using hc
-    exact (not_lt_of_ge hc') hinside
-
 theorem p2_wheel_closed_disk_seam_has_partner (radius rotation : ℝ)
     (hr : radius ≠ 0) (n : ℕ) (tri : Triangle) (p : Point)
     (htri : tri ∈ triangleLevels (fun x => p2Children x inverseGoldenRatio)
@@ -472,7 +447,6 @@ theorem p2_wheel_closed_disk_seam_has_partner (radius rotation : ℝ)
     p2_boundary_edge_endpoint_radial_bound radius rotation n
       (p2TriangleEdge tri .bc) hboundary
   have hfactor := wheel_inradius_factor_exceeds_nine_tenths
-  have hnine : 0 ≤ (9 / 10 : ℝ) := by norm_num
   have hcos : 0 ≤ Real.cos (Real.pi / 10) :=
     le_of_lt (Real.cos_pos_of_mem_Ioo ⟨by linarith [Real.pi_pos],
       by linarith [Real.pi_pos]⟩)
@@ -483,11 +457,8 @@ theorem p2_wheel_closed_disk_seam_has_partner (radius rotation : ℝ)
         add_pos_of_nonneg_of_pos hcos (by norm_num)
       have h := mul_pos (sub_pos.mpr hfactor) hsum
       nlinarith
-    rcases lt_or_gt_of_ne hr with hrneg | hrpos
-    · have hr2 : 0 < radius ^ 2 := sq_pos_of_ne_zero (ne_of_lt hrneg)
-      nlinarith [mul_lt_mul_of_pos_right hsq hr2]
-    · have hr2 : 0 < radius ^ 2 := sq_pos_of_pos hrpos
-      nlinarith [mul_lt_mul_of_pos_right hsq hr2]
+    have hr2 : 0 < radius ^ 2 := sq_pos_of_ne_zero hr
+    nlinarith [mul_lt_mul_of_pos_right hsq hr2]
   obtain ⟨hb, hc⟩ := hradial
   cases hp with
   | inl hp =>
@@ -525,13 +496,17 @@ theorem p2_kept_half_has_exactly_one_retained_partner
     (edge rotation : ℝ) (bounds padded : Box) (n : ℕ) (visible : Triangle)
     (hedge : 0 < edge) (htarget : ValidBox bounds)
     (hpadded : padded = ExpandBox bounds (3 * edge))
-    (hcorner00 : padded.minX ^ 2 + padded.minY ^ 2 ≤
+    (hcorner00 : (ExpandBox bounds (2 * edge)).minX ^ 2 +
+      (ExpandBox bounds (2 * edge)).minY ^ 2 ≤
       (9 / 10 * (edge * goldenRatio ^ n)) ^ 2)
-    (hcorner01 : padded.minX ^ 2 + padded.maxY ^ 2 ≤
+    (hcorner01 : (ExpandBox bounds (2 * edge)).minX ^ 2 +
+      (ExpandBox bounds (2 * edge)).maxY ^ 2 ≤
       (9 / 10 * (edge * goldenRatio ^ n)) ^ 2)
-    (hcorner10 : padded.maxX ^ 2 + padded.minY ^ 2 ≤
+    (hcorner10 : (ExpandBox bounds (2 * edge)).maxX ^ 2 +
+      (ExpandBox bounds (2 * edge)).minY ^ 2 ≤
       (9 / 10 * (edge * goldenRatio ^ n)) ^ 2)
-    (hcorner11 : padded.maxX ^ 2 + padded.maxY ^ 2 ≤
+    (hcorner11 : (ExpandBox bounds (2 * edge)).maxX ^ 2 +
+      (ExpandBox bounds (2 * edge)).maxY ^ 2 ≤
       (9 / 10 * (edge * goldenRatio ^ n)) ^ 2)
     (hvisible : visible ∈ triangleLevels
       (prunedChildren (fun x => p2Children x inverseGoldenRatio) padded)
@@ -540,7 +515,7 @@ theorem p2_kept_half_has_exactly_one_retained_partner
     ∃ partner, (partner ∈ triangleLevels
       (prunedChildren (fun x => p2Children x inverseGoldenRatio) padded)
       (p2WheelRoots (edge * goldenRatio ^ n) rotation) n ∧
-      partner ≠ visible ∧ visible.kind = partner.kind ∧
+      partner ≠ visible ∧
       SameOrderedSeam visible partner ∧
       ∀ other, other ∈ triangleLevels
         (prunedChildren (fun x => p2Children x inverseGoldenRatio) padded)
@@ -552,6 +527,7 @@ theorem p2_kept_half_has_exactly_one_retained_partner
   classical
   let radius := edge * goldenRatio ^ n
   let step := fun tri : Triangle => p2Children tri inverseGoldenRatio
+  let inner := ExpandBox bounds (2 * edge)
   have hradius : radius ≠ 0 :=
     ne_of_gt (mul_pos hedge (pow_pos (lt_trans zero_lt_one golden_ratio_properties.1) n))
   obtain ⟨point, hpbox, hbounds⟩ := nondisjoint_boxes_have_common_point
@@ -566,18 +542,6 @@ theorem p2_kept_half_has_exactly_one_retained_partner
       (p2_wheel_seed_scale_shape radius rotation k.1 k.2) hvdesc
     simpa [radius, wheel_final_scale] using hshape
   obtain ⟨ha, hc⟩ := p2_scale_shape_seam_distance_bound visible edge hvshape
-  have hca : squaredDistance visible.c visible.a ≤ (2 * edge) ^ 2 := by
-    cases hkind : visible.kind <;> simp only [P2ScaleShape, hkind, ↓reduceIte] at hvshape
-    · rcases hvshape with ⟨_, _, hac⟩
-      rw [squaredDistance_symmetric, hac]
-      have ht : inverseGoldenRatio ^ 2 ≤ 1 := by
-        nlinarith [inverse_golden_ratio_range.1, inverse_golden_ratio_range.2,
-          sq_nonneg (1 - inverseGoldenRatio)]
-      have hs := mul_le_mul_of_nonneg_right ht (sq_nonneg edge)
-      nlinarith
-    · rcases hvshape with ⟨_, _, hac⟩
-      rw [squaredDistance_symmetric, hac]
-      nlinarith [sq_nonneg edge]
   have hbc : TriangleInBox visible
       ⟨visible.b.x - 2 * edge, visible.b.y - 2 * edge,
         visible.b.x + 2 * edge, visible.b.y + 2 * edge⟩ := by
@@ -587,35 +551,16 @@ theorem p2_kept_half_has_exactly_one_retained_partner
     simp [InBox]
     linarith
   have hpnear := triangle_bounding_box_subset hbc hpbox
-  have hbPadded : InBox visible.b padded := by
-    simp only [hpadded, InBox, ExpandBox]
+  have hbInner : InBox visible.b inner := by
+    simp only [inner, InBox, ExpandBox]
     simp only [InBox] at hpnear hbounds
     rcases hpnear with ⟨p0, p1, p2, p3⟩
     rcases hbounds with ⟨q0, q1, q2, q3⟩
-    exact ⟨by nlinarith [hedge], by nlinarith [hedge], by nlinarith [hedge],
-      by nlinarith [hedge]⟩
-  have hcPadded : InBox visible.c padded := by
-    have hmargin : 0 ≤ 2 * edge := by linarith
-    have hcbox : TriangleInBox visible
-        ⟨visible.c.x - 2 * edge, visible.c.y - 2 * edge,
-          visible.c.x + 2 * edge, visible.c.y + 2 * edge⟩ := by
-      refine ⟨squaredDistance_in_vertex_box visible.a visible.c (2 * edge) hmargin
-        (by rwa [squaredDistance_symmetric] at hca),
-        squaredDistance_in_vertex_box visible.b visible.c (2 * edge) hmargin
-        (by rwa [squaredDistance_symmetric] at hc), ?_⟩
-      simp [InBox]
-      linarith
-    have hpnear' := triangle_bounding_box_subset hcbox hpbox
-    simp only [hpadded, InBox, ExpandBox]
-    simp only [InBox] at hpnear' hbounds
-    rcases hpnear' with ⟨p0, p1, p2, p3⟩
-    rcases hbounds with ⟨q0, q1, q2, q3⟩
-    exact ⟨by nlinarith [hedge], by nlinarith [hedge], by nlinarith [hedge],
-      by nlinarith [hedge]⟩
+    exact ⟨by linarith, by linarith, by linarith, by linarith⟩
   have hbDisk : squaredDistance visible.b wheelOrigin ≤ (9 / 10 * radius) ^ 2 := by
-    have h := box_in_disk_of_corners padded visible.b (9 / 10 * radius) hbPadded
-      (by simpa [radius] using hcorner00) (by simpa [radius] using hcorner01)
-      (by simpa [radius] using hcorner10) (by simpa [radius] using hcorner11)
+    have h := box_in_disk_of_corners inner visible.b (9 / 10 * radius) hbInner
+      (by simpa [radius, inner] using hcorner00) (by simpa [radius, inner] using hcorner01)
+      (by simpa [radius, inner] using hcorner10) (by simpa [radius, inner] using hcorner11)
     simpa [squaredDistance, wheelOrigin] using h
   obtain ⟨partner, hpfull, hpne, hs, hunique⟩ :=
     p2_wheel_interior_disk_has_unique_partner radius rotation hradius n visible visible.b
@@ -625,7 +570,7 @@ theorem p2_kept_half_has_exactly_one_retained_partner
   obtain ⟨otherRoot, hotherRoot, hpdesc⟩ := (mem_triangleLevels step _ n partner).mp hpfull
   obtain ⟨j, hj, rfl⟩ := List.mem_map.mp hotherRoot
   have hs' : SameUnorderedSeam visible partner := ⟨hs.1, Or.inl hs.2⟩
-  obtain ⟨hretainVisible, hretainPartner⟩ :=
+  obtain ⟨_, hretainPartner⟩ :=
     p2_wheel_same_seam_pair_survives_three_edge_halo edge rotation bounds n i.1 j.1
       i.2 j.2 visible partner (le_of_lt hedge) htarget hvdesc hpdesc hmeet hs'
   have hpartnerMem : partner ∈ triangleLevels
@@ -635,15 +580,12 @@ theorem p2_kept_half_has_exactly_one_retained_partner
     exact ⟨p2WheelTriangle radius rotation j.1 j.2, by
       apply List.mem_map.mpr
       exact ⟨j, hj, rfl⟩, by simpa [hpadded, step] using hretainPartner⟩
-  have hvisibleMem : visible ∈ triangleLevels
-      (prunedChildren (fun x => p2Children x inverseGoldenRatio) padded)
-      (p2WheelRoots (edge * goldenRatio ^ n) rotation) n := hvisible
   have hnodup : (triangleLevels
       (prunedChildren (fun x => p2Children x inverseGoldenRatio) padded)
       (p2WheelRoots (edge * goldenRatio ^ n) rotation) n).Nodup :=
     p2_pruned_wheel_levels_nodup (edge * goldenRatio ^ n) rotation padded hradius n
   refine ⟨partner, ?_, hnodup⟩
-  refine ⟨hpartnerMem, hpne, hs.1, hs, ?_⟩
+  refine ⟨hpartnerMem, hpne, hs, ?_⟩
   intro other ho hseg
   exact hunique other (hfullList.mem ho) hseg
 
