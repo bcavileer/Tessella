@@ -74,9 +74,19 @@ async function download(url, file, sha256) {
   console.log(`download ${url}`);
   mkdirSync(path.dirname(file), { recursive: true });
   const partial = `${file}.partial`;
-  const response = await fetch(url, { redirect: 'follow' });
-  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
-  await pipeline(Readable.fromWeb(response.body), createWriteStream(partial));
+  // Retry so a brief network hiccup does not fail the build.
+  for (let attempt = 1; ; attempt++) {
+    try {
+      const response = await fetch(url, { redirect: 'follow' });
+      if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+      await pipeline(Readable.fromWeb(response.body), createWriteStream(partial));
+      break;
+    } catch (error) {
+      if (attempt >= 3) throw error;
+      console.log(`download attempt ${attempt} failed (${error.message}); retrying`);
+      await new Promise((resolve) => setTimeout(resolve, attempt * 15000));
+    }
+  }
   if (sha256) {
     const hash = createHash('sha256');
     await pipeline(createReadStream(partial), hash);

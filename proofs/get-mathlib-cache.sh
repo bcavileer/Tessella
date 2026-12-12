@@ -14,5 +14,12 @@ if [ -z "$modules" ]; then
 fi
 
 echo "Downloading prebuilt Mathlib for:" $modules
-# shellcheck disable=SC2086
-lake exe cache get $modules
+# Retry so a brief network hiccup does not fail the build.
+for attempt in 1 2 3; do
+  # shellcheck disable=SC2086
+  lake exe cache get $modules && exit 0
+  [ "$attempt" -lt 3 ] || break
+  echo "Mathlib download attempt $attempt failed; retrying in $((attempt * 15))s" >&2
+  sleep $((attempt * 15))
+done
+exit 1
