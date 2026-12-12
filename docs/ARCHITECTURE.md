@@ -61,12 +61,13 @@ there is no TypeScript generator or automatic generation fallback. Invalid
 requests and resource-limit refusals are surfaced to the host. GPU paths can
 consume validated flat records directly, avoiding a temporary object scene.
 
-The experimental `?periodicWgsl=1` path renders hexagons directly in WebGPU.
-Lean emits the WGSL vertex functions and exact lattice metadata from
-`hexagonalSpec` and the generator's shared orientation transform. The host
-rebases lattice coordinates in `f64`, bounds `i32` indices and draws only
-the current visible window; grout shrinks fills, while three owned edges per
-cell overlay the original grid. The tile count is reported as unavailable
+The experimental `?periodicWgsl=1` path renders all ten periodic tilings
+directly in WebGPU. Lean emits WGSL vertex functions, cell topology and lattice
+metadata from the periodic specifications and shared generator transforms.
+Continuous truncated squares use a cell builder shared with the CPU generator.
+The host rebases lattice coordinates in `f64`, bounds `i32` indices and draws
+only the current visible window; grout shrinks fills, while owned edges overlay
+the original grid. The tile count is reported as unavailable
 because this path does not materialize or filter the Wasm tile records.
 Missing or mismatched generated assets, unavailable WebGPU, unsupported
 color/grid modes, oversized windows and precision or edge-key limits return to
@@ -74,11 +75,13 @@ the existing Wasm renderer. The asset checksum detects mismatched build
 outputs, not malicious tampering. Canvas, export, inspection and Worker paths
 continue to use Wasm. Periodic CPU generation retries with a small edge-safe
 margin if the normal navigation buffer exceeds the Wasm cell limit. The WGSL
-path has a separate one-million-cell visible draw limit; its padded reuse
-coverage is not subject to the Wasm limit.
+path has separate one-million-cell and three-million-instance draw limits;
+its padded reuse coverage is not subject to the Wasm limit.
 
-Lean proves idealized AST/spec correspondence and the integer intermediate
-bounds, not the WGSL printer, GPU implementation or floating-point accuracy.
+Lean proves idealized quadratic expression correspondence and the hexagonal
+integer intermediate bounds, and checks edge ownership for the ten fixed
+specifications. These checks do not verify the WGSL printer, GPU
+implementation or floating-point accuracy.
 The WebGPU parity tests sample those remaining boundaries; they are not proofs.
 See [performance](PERFORMANCE.md) for the software-renderer benchmark and its
 limitations.

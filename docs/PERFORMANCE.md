@@ -16,7 +16,8 @@ compute timings do not include the same merge and export work.
 
 ## Experimental periodic WGSL
 
-Build the experimental asset with `npm run build:wgsl`, then run
+Build the experimental assets for all ten periodic tilings with
+`npm run build:wgsl`, then run
 `npm run bench:periodic-wgsl`. The harness uses the original 257,049-candidate
 flat-hex bounds, a 1280×720 desktop Chromium viewport and two measured warm
 runs per case. It compares Wasm generation and packing into WebGL2 against the
@@ -32,7 +33,9 @@ grid and 1,839–1,894 ms with grid, with under 1 ms host window preparation,
 no geometry packing and about 0.64 GiB sampled peak RSS. The shader prepared
 the same 257,049-cell coverage but drew 47,089 / 47,961 visible-window cells.
 
-These are paired software-renderer measurements, not hardware GPU results or
+These measurements cover the specialized hexagonal path only; they do not
+establish performance for the generalized periodic renderer. They are paired
+software-renderer measurements, not hardware GPU results or
 presentation latency. The earlier unrestricted baseline was approximately
 325–376 ms backend, 132–151 ms packing and 0.93 GiB sampled RSS; its harness
 and resource limits differ. The experimental grid is slower in this

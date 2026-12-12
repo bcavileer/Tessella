@@ -54,6 +54,45 @@ def tileKind (tiling tile sides : Nat) : Nat :=
   | 8 => if sides == 4 then 0 else 1
   | _ => if sides == 6 then 0 else if sides == 4 then 1 else 2
 
+/-- Output frame shared by the periodic generator and shader metadata. -/
+def periodicFrame (tiling variant : Nat) (size : Float) : Option Frame :=
+  let sqrt3 := Float.sqrt 3.0
+  let half := size / 2.0
+  let plain : Frame := ⟨half, 0.0, 0.0, half, 0.0, 0.0⟩
+  match tiling with
+  | 0 =>
+    if variant != 0 then none
+    else some ⟨size, 0.0, 0.0, size, 0.0, 0.0⟩
+  | 1 =>
+    let (base, apexX, apexY) :=
+      match variant with
+      | 0 => (1.0, 0.5, sqrt3 / 2.0)
+      | 1 => (0.8, 0.4, 1.2)
+      | 2 => (1.1, 1.1 * 0.3, 0.9)
+      | _ => (0.0, 0.0, 0.0)
+    if 2 < variant then none
+    else some ⟨half * base, half * (2.0 * apexX - base) / sqrt3,
+      0.0, half * 2.0 * apexY / sqrt3, 0.0, 0.0⟩
+  | 2 =>
+    if 1 < variant then none
+    else
+      let (xx, yx) := hexOrient Neg.neg (variant == 0) half 0.0
+      let (xy, yy) := hexOrient Neg.neg (variant == 0) 0.0 half
+      some ⟨xx, xy, yx, yy, 0.0, 0.0⟩
+  | 4 | 5 | 7 | 9 => if variant == 0 then some plain else none
+  | 6 =>
+    if 1 < variant then none
+    else some (if variant == 0 then plain else ⟨half, 0.0, 0.0, -half, 0.0, 0.0⟩)
+  | 8 =>
+    if 1 < variant then none
+    else
+      let cos := Float.sqrt (2.0 + sqrt3) / 2.0
+      let sin := Float.sqrt (2.0 - sqrt3) / 2.0
+      let sign := if variant == 0 then 1.0 else -1.0
+      some ⟨half * cos, -half * sin, sign * half * sin,
+        sign * half * cos, -half * (cos - sin), -sign * half * (sin + cos)⟩
+  | _ => none
+
 /-- Generate transformed exact cells in a conservative guarded window. The
 result includes padded cells; the host filters against the viewport. -/
 def render {d : Int} (spec : PeriodicSpec d) (sqrtD : Float) (frame : Frame)
@@ -97,12 +136,34 @@ def render {d : Int} (spec : PeriodicSpec d) (sqrtD : Float) (frame : Frame)
           result := result.push y
   return some result
 
+/-- Operations used by the parameterized cut-square cell. -/
+structure CutSquareOps (α : Type) where
+  zero : α
+  two : α
+  sqrtTwo : α
+  add : α → α → α
+  sub : α → α → α
+  mul : α → α → α
+  div : α → α → α
+  neg : α → α
+
+/-- Cut-square parameters and vertices, shared by the CPU and shader emitters. -/
+def cutSquareCell {α : Type} (op : CutSquareOps α) (size level : α) :
+    α × α × Array (Nat × Array (α × α)) :=
+  let a := op.mul size op.two
+  let c := op.mul level (op.div a (op.add op.two op.sqrtTwo))
+  let octagon := #[(c, op.zero), (op.sub a c, op.zero), (a, c), (a, op.sub a c),
+    (op.sub a c, a), (c, a), (op.zero, op.sub a c), (op.zero, c)]
+  let diamond := #[(c, op.zero), (op.zero, c), (op.neg c, op.zero), (op.zero, op.neg c)]
+  (a, c, #[(0, octagon), (1, diamond)])
+
 /-- Cut-square cells use Float parameters at the output boundary, since an
 arbitrary slider value is not necessarily in `ℤ[√2]`. -/
 def renderTruncatedSquare (minX minY maxX maxY size level : Float)
     (maxCells : Nat) : Option FloatArray := Id.run do
-  let a := size * 2.0
-  let c := level * (a / (2.0 + Float.sqrt 2.0))
+  let ops : CutSquareOps Float :=
+    ⟨0.0, 2.0, Float.sqrt 2.0, (· + ·), (· - ·), (· * ·), (· / ·), Neg.neg⟩
+  let (a, c, tiles) := cutSquareCell ops size level
   if !a.isFinite || !c.isFinite then return none
   if c < 1.0e-9 then
     return render squareSpec (Float.sqrt 2.0) ⟨a, 0.0, 0.0, a, 0.0, 0.0⟩
@@ -110,9 +171,6 @@ def renderTruncatedSquare (minX minY maxX maxY size level : Float)
   let some window :=
     PeriodicSpec.boundsWindowFloat a 0.0 0.0 a minX minY maxX maxY a maxCells
     | return none
-  let octagon := #[(c, 0.0), (a - c, 0.0), (a, c), (a, a - c),
-    (a - c, a), (c, a), (0.0, a - c), (0.0, c)]
-  let diamond := #[(c, 0.0), (0.0, c), (-c, 0.0), (0.0, -c)]
   let mut result := FloatArray.emptyWithCapacity 0
   let countI := Int.toNat (window.maxI - window.minI) + 1
   let countJ := Int.toNat (window.maxJ - window.minJ) + 1
@@ -123,7 +181,7 @@ def renderTruncatedSquare (minX minY maxX maxY size level : Float)
       if !fitsInt64 i || !fitsInt64 j then return none
       let x0 := floatOfInt i * a
       let y0 := floatOfInt j * a
-      for (kind, vertices) in #[(0, octagon), (1, diamond)] do
+      for (kind, vertices) in tiles do
         result := result.push (floatOfNat kind)
         result := result.push (floatOfNat vertices.size)
         for (x, y) in vertices do
@@ -144,62 +202,37 @@ choice, and triangular variant 2 is scalene. -/
     none
   else
     let sqrt3 := Float.sqrt 3.0
-    let half := size / 2.0
-    let plain : Frame := ⟨half, 0.0, 0.0, half, 0.0, 0.0⟩
     match tiling with
     | 0 =>
-      if variant != 0 then none
-      else
-        let frame : Frame := ⟨size, 0.0, 0.0, size, 0.0, 0.0⟩
-        render squareSpec (Float.sqrt 2.0) frame tiling minX minY maxX maxY maxCells
+      let frame ← periodicFrame tiling variant size
+      render squareSpec (Float.sqrt 2.0) frame tiling minX minY maxX maxY maxCells
     | 1 =>
-      let (base, apexX, apexY) :=
-        match variant with
-        | 0 => (1.0, 0.5, sqrt3 / 2.0)
-        | 1 => (0.8, 0.4, 1.2)
-        | 2 => (1.1, 1.1 * 0.3, 0.9)
-        | _ => (0.0, 0.0, 0.0)
-      if 2 < variant then none
-      else
-        let frame : Frame := ⟨half * base, half * (2.0 * apexX - base) / sqrt3,
-          0.0, half * 2.0 * apexY / sqrt3, 0.0, 0.0⟩
-        render triangularSpec sqrt3 frame tiling minX minY maxX maxY maxCells
+      let frame ← periodicFrame tiling variant size
+      render triangularSpec sqrt3 frame tiling minX minY maxX maxY maxCells
     | 2 =>
-      if 1 < variant then none
-      else
-        let (xx, yx) := hexOrient Neg.neg (variant == 0) half 0.0
-        let (xy, yy) := hexOrient Neg.neg (variant == 0) 0.0 half
-        let frame := Frame.mk xx xy yx yy 0.0 0.0
-        render hexagonalSpec sqrt3 frame tiling minX minY maxX maxY maxCells
+      let frame ← periodicFrame tiling variant size
+      render hexagonalSpec sqrt3 frame tiling minX minY maxX maxY maxCells
     | 3 =>
       if variant != 0 || param < 0.0 || 1.0 < param then none
       else renderTruncatedSquare minX minY maxX maxY size param maxCells
     | 4 =>
-      if variant != 0 then none
-      else render trihexagonalSpec sqrt3 plain tiling minX minY maxX maxY maxCells
+      let frame ← periodicFrame tiling variant size
+      render trihexagonalSpec sqrt3 frame tiling minX minY maxX maxY maxCells
     | 5 =>
-      if variant != 0 then none
-      else render elongatedTriangularSpec sqrt3 plain tiling minX minY maxX maxY maxCells
+      let frame ← periodicFrame tiling variant size
+      render elongatedTriangularSpec sqrt3 frame tiling minX minY maxX maxY maxCells
     | 6 =>
-      if 1 < variant then none
-      else
-        let frame := if variant == 0 then plain else Frame.mk half 0.0 0.0 (-half) 0.0 0.0
-        render snubHexagonalSpec sqrt3 frame tiling minX minY maxX maxY maxCells
+      let frame ← periodicFrame tiling variant size
+      render snubHexagonalSpec sqrt3 frame tiling minX minY maxX maxY maxCells
     | 7 =>
-      if variant != 0 then none
-      else render truncatedHexagonalSpec sqrt3 plain tiling minX minY maxX maxY maxCells
+      let frame ← periodicFrame tiling variant size
+      render truncatedHexagonalSpec sqrt3 frame tiling minX minY maxX maxY maxCells
     | 8 =>
-      if 1 < variant then none
-      else
-        let cos := Float.sqrt (2.0 + sqrt3) / 2.0
-        let sin := Float.sqrt (2.0 - sqrt3) / 2.0
-        let sign := if variant == 0 then 1.0 else -1.0
-        let frame : Frame := ⟨half * cos, -half * sin, sign * half * sin,
-          sign * half * cos, -half * (cos - sin), -sign * half * (sin + cos)⟩
-        render snubSquareSpec sqrt3 frame tiling minX minY maxX maxY maxCells
+      let frame ← periodicFrame tiling variant size
+      render snubSquareSpec sqrt3 frame tiling minX minY maxX maxY maxCells
     | 9 =>
-      if variant != 0 then none
-      else render rhombitrihexagonalSpec sqrt3 plain tiling minX minY maxX maxY maxCells
+      let frame ← periodicFrame tiling variant size
+      render rhombitrihexagonalSpec sqrt3 frame tiling minX minY maxX maxY maxCells
     | _ => none
 
 end TessellaExact.PeriodicGenerator

@@ -300,15 +300,18 @@ They do not compare against the removed TypeScript generators.
 ### Experimental WGSL generation
 
 `npm run build:wgsl` runs a Lean executable that emits
-`generated/lean-wgsl/hexagonal.wgsl` from `hexagonalSpec` and the same
-orientation transform used by the periodic generator. It also emits lattice
-metadata for host-side window selection. `?periodicWgsl=1` opts into an
-experimental WebGPU renderer that uses these geometry functions for hexagonal
-fills and owned grid edges; the ordinary Wasm path remains the default.
+the specialized hexagonal shader and general periodic shaders from the exact
+specifications and shared generator transforms. It emits lattice metadata for
+host-side window selection. The continuously variable truncated-square cell
+is shared with the CPU generator, with a separate asset for its zero-cut case.
+`?periodicWgsl=1` opts into an experimental WebGPU renderer for all ten
+periodic tilings, including fills and owned grid edges; the ordinary Wasm path
+remains the default.
 
-Lean proves that the idealized expressions give the exact lattice vertices
-and that their integer intermediates fit `i32` when each relative lattice
-index is within ±1,000,000. These theorems do not verify the WGSL printer,
+Lean proves correspondence for idealized quadratic expressions and proves
+that the specialized hexagonal intermediates fit `i32` when each relative
+lattice index is within ±1,000,000. It also checks edge ownership for the ten
+fixed specifications. These results do not verify the WGSL printer,
 GPU compiler or driver, or floating-point rounding. Run
 `npm run test:periodic-wgsl` to compile the emitted functions with headless
 WebGPU and check sample vertices; this is not a rendering-parity test.

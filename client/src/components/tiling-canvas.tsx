@@ -460,7 +460,8 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           runtime.canAttemptGpu() &&
           !runtime.isReady(tilingState.currentTiling, tilingState, size.width, size.height, size.ratio) &&
           !runtime.hasActiveGpu() &&
-          !(gpuExperiments.periodicWgsl && tilingState.currentTiling === 'hexagonal')
+          !(gpuExperiments.periodicWgsl && tilingState.currentTiling !== 'penrose' &&
+            tilingState.currentTiling !== 'ammann-beenker')
         ) {
           if ((!offscreenCanvasRef.current || needsBufferUpdate()) && !await renderToBuffer()) return;
           if (!blitToScreen()) {

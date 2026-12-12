@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, readFile, rmdir, unlink } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { chromium } from 'playwright';
@@ -86,7 +86,5 @@ try {
   console.log('Lean-emitted hexagonal WGSL compiled and 36 vertex positions matched.');
 } finally {
   await browser?.close();
-  await unlink(artifact).catch((error) => { if (error.code !== 'ENOENT') throw error; });
-  await unlink(path.join(directory, 'hexagonal.json')).catch((error) => { if (error.code !== 'ENOENT') throw error; });
-  await rmdir(directory);
+  await rm(directory, { recursive: true, force: true });
 }

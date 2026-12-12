@@ -8,6 +8,9 @@ import { gpuExperiments } from './gpu-experiments';
 import { EDGE_KEY_LIMIT, EDGE_KEY_SCALE } from './gpu-edge-keys';
 import { hexWindowForBounds } from './periodic-wgsl';
 import type { HexWindow, PeriodicShaderAssets } from './periodic-wgsl';
+import { generalPeriodicWindowForBounds } from './periodic-general-wgsl';
+import type { GeneralPeriodicAssets, GeneralPeriodicWindow } from './periodic-general-wgsl';
+import type { PeriodicTiling } from './tilings/generator-boundary';
 
 const VERTEX_FLOATS = 6;
 const VERTEX_BYTES = VERTEX_FLOATS * 4;
@@ -1224,6 +1227,76 @@ fn hexVertex(cell: vec2i, vertex: u32) -> vec2f {
 }
 `;
 
+const GENERAL_PERIODIC_ENTRY_POINTS = `
+struct PeriodicData {
+  window: vec4i,
+  frame: vec4f,
+  parameters: vec4f,
+  color0: vec4f,
+  color1: vec4f,
+  color2: vec4f,
+};
+@group(0) @binding(1) var<uniform> periodic: PeriodicData;
+fn periodicCell(instance: u32) -> vec2i {
+  let countJ = u32(periodic.window.z);
+  return vec2i(periodic.window.x + i32(instance / countJ), periodic.window.y + i32(instance % countJ));
+}
+fn periodicPoint(cell: vec2i, tile: u32, vertex: u32) -> vec2f {
+  let p = periodic_vertex(cell.x, cell.y, tile, vertex, periodic.parameters.y);
+  return vec2f(periodic.frame.x * p.x + periodic.frame.y * p.y,
+    periodic.frame.z * p.x + periodic.frame.w * p.y);
+}
+fn periodicCenter(cell: vec2i, tile: u32, count: u32) -> vec2f {
+  var center = vec2f(0.0);
+  for (var index = 0u; index < count; index++) {
+    center += periodicPoint(cell, tile, index);
+  }
+  return center / f32(count);
+}
+@vertex fn periodicFill(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance: u32) -> VertexOutput {
+  let tileCount = u32(periodic.window.w);
+  let tile = instance % tileCount;
+  let cell = periodicCell(instance / tileCount);
+  let info = periodic_tile_info(tile);
+  let center = periodicCenter(cell, tile, info.x);
+  let edge = vertex / 3u;
+  let corner = vertex % 3u;
+  var position = center;
+  if (edge < info.x && corner != 0u) {
+    let original = periodicPoint(cell, tile, (edge + corner - 1u) % info.x);
+    position = center + (original - center) * periodic.parameters.x;
+  }
+  var color = periodic.color0.xyz;
+  if (info.y == 1u) { color = periodic.color1.xyz; }
+  if (info.y == 2u) { color = periodic.color2.xyz; }
+  var output: VertexOutput;
+  output.position = clipPosition(position);
+  output.hsl = color;
+  output.colorOffset = 0.0;
+  return output;
+}
+@vertex fn periodicLine(@builtin(vertex_index) corner: u32, @builtin(instance_index) instance: u32) -> LineOutput {
+  let edgeCount = u32(periodic.parameters.z);
+  let cell = periodicCell(instance / edgeCount);
+  let owned = periodic_owned_edge(instance % edgeCount);
+  let count = periodic_tile_info(owned.x).x;
+  let a = periodicPoint(cell, owned.x, owned.y);
+  let b = periodicPoint(cell, owned.x, (owned.y + 1u) % count);
+  let useEnd = corner == 1u || corner == 2u || corner == 4u;
+  let side = select(-1.0, 1.0, corner == 0u || corner == 1u || corner == 3u);
+  let delta = b - a;
+  let edgeLength = length(delta);
+  var normal = vec2f(0.0);
+  if (edgeLength > 0.0) { normal = vec2f(-delta.y, delta.x) / edgeLength; }
+  let position = select(a, b, useEnd)
+    + normal * side * ((uniforms.modes.z * 0.5 + 1.0 / uniforms.view.z) / uniforms.transform.z);
+  var output: LineOutput;
+  output.position = clipPosition(position);
+  output.side = side;
+  return output;
+}
+`;
+
 function prepareWebGpuCapture(
   device: GPUDevice, encoder: GPUCommandEncoder, texture: GPUTexture,
   format: GPUTextureFormat, width: number, height: number,
@@ -1629,18 +1702,20 @@ export async function createWebGpuRenderer(
 const periodicPipelines = new WeakMap<GPUDevice, Map<string, Promise<WebGpuPipelines>>>();
 
 async function periodicPipeline(
-  device: GPUDevice, format: GPUTextureFormat, shader: string,
+  device: GPUDevice, format: GPUTextureFormat, shader: string, general = false,
 ): Promise<WebGpuPipelines> {
   let cache = periodicPipelines.get(device);
   if (!cache) {
     cache = new Map();
     periodicPipelines.set(device, cache);
   }
-  const key = `${format}:${shader}`;
+  const key = `${format}:${general}:${shader}`;
   const existing = cache.get(key);
   if (existing) return existing;
   const promise = (async () => {
-    const module = device.createShaderModule({ code: `${WGSL}\n${shader}\n${PERIODIC_ENTRY_POINTS}` });
+    const module = device.createShaderModule({
+      code: `${WGSL}\n${shader}\n${general ? GENERAL_PERIODIC_ENTRY_POINTS : PERIODIC_ENTRY_POINTS}`,
+    });
     const errors = (await module.getCompilationInfo()).messages.filter((message) => message.type === 'error');
     if (errors.length) throw new Error(errors.map((message) => message.message).join('\n'));
     const target: GPUColorTargetState = {
@@ -1652,12 +1727,12 @@ async function periodicPipeline(
     };
     const [fill, line] = await Promise.all([
       device.createRenderPipelineAsync({
-        layout: 'auto', vertex: { module, entryPoint: 'hexFill' },
+        layout: 'auto', vertex: { module, entryPoint: general ? 'periodicFill' : 'hexFill' },
         fragment: { module, entryPoint: 'fragmentMain', targets: [target] },
         primitive: { topology: 'triangle-list' }, multisample: { count: WEBGPU_SAMPLE_COUNT },
       }),
       device.createRenderPipelineAsync({
-        layout: 'auto', vertex: { module, entryPoint: 'hexLine' },
+        layout: 'auto', vertex: { module, entryPoint: general ? 'periodicLine' : 'hexLine' },
         fragment: { module, entryPoint: 'lineFragmentMain', targets: [target] },
         primitive: { topology: 'triangle-list' }, multisample: { count: WEBGPU_SAMPLE_COUNT },
       }),
@@ -1781,6 +1856,126 @@ export async function createWebGpuPeriodicRenderer(
       void device.queue.onSubmittedWorkDone().then(
         () => { uniformBuffer.destroy(); hexBuffer.destroy(); },
         () => { uniformBuffer.destroy(); hexBuffer.destroy(); },
+      );
+    },
+    failure() { return failureMessage; },
+  };
+}
+
+export async function createWebGpuGeneralPeriodicRenderer(
+  canvas: HTMLCanvasElement, type: PeriodicTiling, window: GeneralPeriodicWindow, assets: GeneralPeriodicAssets,
+  width: number, height: number, diagnostics: string[], allowFallbackAdapter = false,
+  allowCapture = false,
+): Promise<GpuRenderer & { environment: Partial<GpuEnvironment> }> {
+  const { adapter, device } = await sharedWebGpuDevice(allowFallbackAdapter);
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  const pipelines = await periodicPipeline(device, format, assets.shader, true);
+  const context = canvas.getContext('webgpu');
+  if (!context) throw new Error('Unable to create a WebGPU canvas context.');
+  context.configure({
+    device, format, alphaMode: 'opaque',
+    usage: allowCapture ? GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC : GPUTextureUsage.RENDER_ATTACHMENT,
+  });
+  const uniformBuffer = device.createBuffer({ size: UNIFORM_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const periodicBuffer = device.createBuffer({ size: 96, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const bindGroupFor = (pipeline: GPURenderPipeline) => device.createBindGroup({
+    layout: pipeline.getBindGroupLayout(0),
+    entries: [
+      { binding: 0, resource: { buffer: uniformBuffer } },
+      { binding: 1, resource: { buffer: periodicBuffer } },
+    ],
+  });
+  const fillBindGroup = bindGroupFor(pipelines.fill);
+  const lineBindGroup = bindGroupFor(pipelines.line);
+  let multisampleTexture: GPUTexture | null = null;
+  let capturePromise: Promise<Uint8ClampedArray> | null = null;
+  let destroyed = false;
+  let failureMessage: string | null = null;
+  const listeners = new Set<(message: string) => void>();
+  const unsubscribe = subscribeToWebGpuFailures(device, (message) => {
+    if (destroyed) return;
+    failureMessage = message;
+    diagnostics.push(message);
+    listeners.forEach((listener) => listener(message));
+  });
+  return {
+    environment: {
+      webgpuVendor: adapter.info.vendor, webgpuArchitecture: adapter.info.architecture,
+      webgpuDescription: adapter.info.description, webgpuFallbackAdapter: adapter.info.isFallbackAdapter,
+      webgpuTimestampQuery: adapter.features.has('timestamp-query'),
+    },
+    draw(options, capture = false) {
+      if (destroyed) throw new Error('The WebGPU periodic renderer has been destroyed.');
+      const ratio = Math.min(canvas.width / width, canvas.height / height);
+      const pad = options.renderStyle.gridVisible ? options.renderStyle.gridWidth + 4 : 2;
+      const frame = geometryFrameBounds(options, width, height, pad, pad);
+      if (!containsGeometryBounds(window.bounds, frame)) {
+        throw new Error('Experimental periodic view is outside its prepared coverage.');
+      }
+      const visible = generalPeriodicWindowForBounds(type, options, frame, assets.metadata);
+      if (!visible) throw new Error('Experimental periodic view exceeds its supported resource or precision range.');
+      device.queue.writeBuffer(uniformBuffer, 0, gpuUniforms(options, width, height, ratio, visible.origin));
+      const data = new ArrayBuffer(96);
+      new Int32Array(data, 0, 4).set([visible.minI, visible.minJ, visible.countJ, assets.metadata.tiles.length]);
+      const values = new Float32Array(data, 16);
+      values.set(visible.frame.slice(0, 4), 0);
+      values.set([
+        1 - Math.max(0, Math.min(0.9, options.renderStyle.groutWidth)),
+        options.patternParams?.truncationLevel ?? 1, assets.metadata.edgeCount, 0,
+      ], 4);
+      const staticOptions = options.motion
+        ? { ...options, motion: { ...options.motion, colors: 'off' as const, colorPhase: 0 } }
+        : options;
+      for (let kind = 0; kind < 3; kind++) {
+        values.set([...rgbToHsl(sceneTileColorAt(staticOptions, 0, 0, kind)), 0], 8 + kind * 4);
+      }
+      device.queue.writeBuffer(periodicBuffer, 0, data);
+      const texture = context.getCurrentTexture();
+      if (!multisampleTexture || multisampleTexture.width !== texture.width ||
+          multisampleTexture.height !== texture.height) {
+        multisampleTexture?.destroy();
+        multisampleTexture = device.createTexture({
+          size: { width: texture.width, height: texture.height }, format,
+          sampleCount: WEBGPU_SAMPLE_COUNT, usage: GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+      }
+      const grout = hexRgb(options.renderStyle.groutColor);
+      const encoder = device.createCommandEncoder();
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [{
+          view: multisampleTexture.createView(), resolveTarget: texture.createView(),
+          clearValue: { r: grout[0], g: grout[1], b: grout[2], a: 1 }, loadOp: 'clear', storeOp: 'discard',
+        } satisfies GPURenderPassColorAttachment],
+      });
+      pass.setPipeline(pipelines.fill);
+      pass.setBindGroup(0, fillBindGroup);
+      const cells = visible.countI * visible.countJ;
+      pass.draw(Math.max(...assets.metadata.tiles.map((tile) => tile.length)) * 3,
+        cells * assets.metadata.tiles.length);
+      if (options.renderStyle.gridVisible) {
+        pass.setPipeline(pipelines.line);
+        pass.setBindGroup(0, lineBindGroup);
+        pass.draw(EDGE_QUAD_VERTICES, cells * assets.metadata.edgeCount);
+      }
+      pass.end();
+      const readCapture = capture
+        ? prepareWebGpuCapture(device, encoder, texture, format, canvas.width, canvas.height) : null;
+      device.queue.submit([encoder.finish()]);
+      capturePromise = readCapture ? readCapture() : null;
+    },
+    updateScene() { throw new Error('A periodic renderer cannot accept packed geometry.'); },
+    subscribeFailure(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+    async capture() { return capturePromise; },
+    async flush() { await device.queue.onSubmittedWorkDone(); },
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      unsubscribe();
+      listeners.clear();
+      multisampleTexture?.destroy();
+      void device.queue.onSubmittedWorkDone().then(
+        () => { uniformBuffer.destroy(); periodicBuffer.destroy(); },
+        () => { uniformBuffer.destroy(); periodicBuffer.destroy(); },
       );
     },
     failure() { return failureMessage; },

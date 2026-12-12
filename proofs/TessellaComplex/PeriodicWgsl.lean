@@ -30,6 +30,7 @@ noncomputable def eval (i j : Int) (halfSize : ℝ) : {type : ShaderType} →
   | _, .imul left right => eval i j halfSize left * eval i j halfSize right
   | _, .toFloat value => (eval i j halfSize value : ℝ)
   | _, .sqrtThree => √(3 : ℝ)
+  | _, .sqrtRadicand value => √(value : ℝ)
   | _, .halfSize => halfSize
   | _, .fadd left right => eval i j halfSize left + eval i j halfSize right
   | _, .fmul left right => eval i j halfSize left * eval i j halfSize right
@@ -45,6 +46,23 @@ theorem quadratic_eval (i j : Int) (halfSize : ℝ) (vertex u v : QuadraticInt 3
   rw [QuadraticInt.toReal_add, QuadraticInt.toReal_add,
     QuadraticInt.toReal_scale, QuadraticInt.toReal_scale]
   simp only [QuadraticInt.toReal]
+  push_cast
+  ring
+
+theorem periodicQuadratic_eval (d : Nat) (i j : Int) (halfSize : ℝ)
+    (vertex u v : QuadraticInt (Int.ofNat d)) :
+    eval i j halfSize (periodicQuadratic vertex u v) =
+      (vertex + (u.scale i + v.scale j)).toReal := by
+  simp only [eval, periodicQuadratic, coefficient]
+  change _ = QuadraticInt.toReal
+    (QuadraticInt.add vertex (QuadraticInt.add (u.scale i) (v.scale j)))
+  rw [QuadraticInt.toReal_add, QuadraticInt.toReal_add,
+    QuadraticInt.toReal_scale, QuadraticInt.toReal_scale]
+  simp only [QuadraticInt.toReal]
+  simp only [Int.toNat]
+  have root_cast : √((Int.ofNat d : Int) : ℝ) = √(d : ℝ) := by
+    congr 1
+  rw [root_cast]
   push_cast
   ring
 

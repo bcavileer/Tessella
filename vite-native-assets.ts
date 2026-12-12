@@ -8,6 +8,15 @@ import type { Plugin } from 'vite';
 // and a production build copies it.
 const publicDirectory = 'lean-native';
 const fileName = 'tessella-core.wasm';
+const periodicNames = [
+  'square', 'triangular', 'hexagonal', 'truncated-square', 'truncated-square-zero',
+  'trihexagonal', 'elongated-triangular', 'snub-hexagonal', 'truncated-hexagonal',
+  'snub-square', 'rhombitrihexagonal',
+];
+const shaderFiles = [
+  'hexagonal.wgsl', 'hexagonal.json',
+  ...periodicNames.flatMap((name) => [`periodic-${name}.wgsl`, `periodic-${name}.json`]),
+];
 
 export function leanNativeAssetsPlugin(root: string): Plugin {
   const source = path.join(root, 'generated', 'lean-native', fileName);
@@ -25,8 +34,7 @@ export function leanNativeAssetsPlugin(root: string): Plugin {
     configureServer(server) {
       server.middlewares.use(async (request: IncomingMessage, response: ServerResponse, next) => {
         const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
-        const shaderFile = pathname === `${shaderPrefix}hexagonal.wgsl` ? 'hexagonal.wgsl'
-          : pathname === `${shaderPrefix}hexagonal.json` ? 'hexagonal.json' : null;
+        const shaderFile = shaderFiles.find((file) => pathname === `${shaderPrefix}${file}`);
         if (shaderFile) {
           try {
             const bytes = await readFile(path.join(shaderSource, shaderFile));
@@ -70,7 +78,7 @@ export function leanNativeAssetsPlugin(root: string): Plugin {
         }
         throw error;
       }
-      for (const shaderFile of ['hexagonal.wgsl', 'hexagonal.json']) {
+      for (const shaderFile of shaderFiles) {
         try {
           const target = path.join(output, 'lean-wgsl');
           await mkdir(target, { recursive: true });
