@@ -1,5 +1,6 @@
-import { positionHash } from '@/lib/creative';
-import { SceneGeometry, RenderOptions, effectivePan, sceneTileColor } from '@/lib/tiling-algorithms';
+import { positionHash, positionHashAt } from '@/lib/creative';
+import { SceneGeometrySource, FlatBufferSceneGeometrySource, RenderOptions, effectivePan, sceneTileColor, sceneTileColorAt } from '@/lib/tiling-algorithms';
+import { forEachGeneratorRecord } from './tilings/generator-boundary';
 import { Point } from '@/types/tiling';
 import { performanceCapture } from './performance-capture';
 import { sampleGpuRender } from './gpu-timing';
@@ -269,11 +270,11 @@ class EdgeSet {
   }
 
   /** Returns true the first time an undirected edge is seen. */
-  add(a: Point, b: Point): boolean {
-    let ax = Math.round(a.x * EDGE_KEY_SCALE);
-    let ay = Math.round(a.y * EDGE_KEY_SCALE);
-    let bx = Math.round(b.x * EDGE_KEY_SCALE);
-    let by = Math.round(b.y * EDGE_KEY_SCALE);
+  add(startX: number, startY: number, endX: number, endY: number): boolean {
+    let ax = Math.round(startX * EDGE_KEY_SCALE);
+    let ay = Math.round(startY * EDGE_KEY_SCALE);
+    let bx = Math.round(endX * EDGE_KEY_SCALE);
+    let by = Math.round(endY * EDGE_KEY_SCALE);
     if (Math.max(Math.abs(ax), Math.abs(ay), Math.abs(bx), Math.abs(by)) > EDGE_KEY_LIMIT) return true;
     if (bx < ax || (bx === ax && by < ay)) {
       [ax, bx] = [bx, ax];
@@ -304,13 +305,312 @@ class EdgeSet {
 const MAX_CHUNKS_PER_AXIS = 32;
 const TILES_PER_CHUNK = 64;
 
+function flatCenter(values: Float64Array, offset: number, count: number, center: Float64Array): void {
+  let x = 0;
+  let y = 0;
+  for (let index = 0; index < count; index++) {
+    x += values[offset + index * 2];
+    y += values[offset + index * 2 + 1];
+  }
+  center[0] = x / count;
+  center[1] = y / count;
+}
+
+function flatX(values: Float64Array, offset: number, index: number, centerX: number, factor: number): number {
+  const x = values[offset + index * 2];
+  return centerX + (x - centerX) * factor;
+}
+
+function flatY(values: Float64Array, offset: number, index: number, centerY: number, factor: number): number {
+  const y = values[offset + index * 2 + 1];
+  return centerY + (y - centerY) * factor;
+}
+
+function flatSignedArea(
+  values: Float64Array, offset: number, count: number, centerX: number, centerY: number, factor: number,
+): number {
+  let area = 0;
+  const originX = flatX(values, offset, 0, centerX, factor);
+  const originY = flatY(values, offset, 0, centerY, factor);
+  for (let index = 0; index < count; index++) {
+    const next = (index + 1) % count;
+    const ax = flatX(values, offset, index, centerX, factor) - originX;
+    const ay = flatY(values, offset, index, centerY, factor) - originY;
+    const bx = flatX(values, offset, next, centerX, factor) - originX;
+    const by = flatY(values, offset, next, centerY, factor) - originY;
+    area += ax * by - bx * ay;
+  }
+  return area / 2;
+}
+
+function flatCross(
+  values: Float64Array, offset: number, a: number, b: number, c: number,
+  centerX: number, centerY: number, factor: number,
+): number {
+  const ax = flatX(values, offset, a, centerX, factor);
+  const ay = flatY(values, offset, a, centerY, factor);
+  const bx = flatX(values, offset, b, centerX, factor);
+  const by = flatY(values, offset, b, centerY, factor);
+  const cx = flatX(values, offset, c, centerX, factor);
+  const cy = flatY(values, offset, c, centerY, factor);
+  return (bx - ax) * (cy - ay) - (by - ay) * (cx - ax);
+}
+
+function flatPointInTriangle(
+  values: Float64Array, offset: number, point: number, a: number, b: number, c: number,
+  orientation: number, centerX: number, centerY: number, factor: number,
+): boolean {
+  const epsilon = 1e-7;
+  return orientation * flatCross(values, offset, a, b, point, centerX, centerY, factor) >= -epsilon &&
+    orientation * flatCross(values, offset, b, c, point, centerX, centerY, factor) >= -epsilon &&
+    orientation * flatCross(values, offset, c, a, point, centerX, centerY, factor) >= -epsilon;
+}
+
+function triangulateFlatPolygon(
+  values: Float64Array, offset: number, count: number, centerX: number, centerY: number, factor: number,
+  remaining: Int32Array, triangles: Uint32Array,
+): number {
+  if (count < 3) return 0;
+  if (count === 3) {
+    triangles[0] = 0;
+    triangles[1] = 1;
+    triangles[2] = 2;
+    return 3;
+  }
+  const area = flatSignedArea(values, offset, count, centerX, centerY, factor);
+  if (Math.abs(area) < 1e-8) return 0;
+  const orientation = Math.sign(area);
+  for (let index = 0; index < count; index++) remaining[index] = index;
+  let remainingCount = count;
+  let outputCount = 0;
+  while (remainingCount > 3) {
+    let clipped = false;
+    for (let index = 0; index < remainingCount; index++) {
+      const previous = remaining[(index + remainingCount - 1) % remainingCount];
+      const current = remaining[index];
+      const next = remaining[(index + 1) % remainingCount];
+      if (orientation * flatCross(values, offset, previous, current, next, centerX, centerY, factor) <= 1e-8) continue;
+      let containsPoint = false;
+      for (let candidate = 0; candidate < remainingCount; candidate++) {
+        const point = remaining[candidate];
+        if (point !== previous && point !== current && point !== next &&
+            flatPointInTriangle(values, offset, point, previous, current, next, orientation,
+              centerX, centerY, factor)) {
+          containsPoint = true;
+          break;
+        }
+      }
+      if (containsPoint) continue;
+      triangles[outputCount++] = previous;
+      triangles[outputCount++] = current;
+      triangles[outputCount++] = next;
+      remaining.copyWithin(index, index + 1, remainingCount);
+      remainingCount--;
+      clipped = true;
+      break;
+    }
+    if (!clipped) throw new Error('Unable to triangulate a non-convex tile.');
+  }
+  triangles[outputCount++] = remaining[0];
+  triangles[outputCount++] = remaining[1];
+  triangles[outputCount++] = remaining[2];
+  return outputCount;
+}
+
+function writeVertexValues(
+  destination: Float32Array, offset: number, x: number, y: number,
+  hsl: [number, number, number], colorOffset: number,
+): number {
+  destination[offset] = x;
+  destination[offset + 1] = y;
+  destination[offset + 2] = hsl[0];
+  destination[offset + 3] = hsl[1];
+  destination[offset + 4] = hsl[2];
+  destination[offset + 5] = colorOffset;
+  return offset + VERTEX_FLOATS;
+}
+
+function packFlatBufferScene(
+  scene: FlatBufferSceneGeometrySource, options: RenderOptions, gridDedup: boolean, origin: Point, started: number | null,
+): PackedScene {
+  const values = scene.flatBuffer;
+  const request = scene.generatorRequest;
+  const staticOptions: RenderOptions = options.motion
+    ? { ...options, motion: { ...options.motion, colors: 'off', colorPhase: 0 } }
+    : options;
+  const gridVisible = options.renderStyle.gridVisible;
+  const center = new Float64Array(2);
+  let sceneMinX = Infinity;
+  let sceneMinY = Infinity;
+  let sceneMaxX = -Infinity;
+  let sceneMaxY = -Infinity;
+  let edgeCapacity = 0;
+  let maxVertexCount = 0;
+  let tileIndex = 0;
+  forEachGeneratorRecord(values, request, (offset, count) => {
+    flatCenter(values, offset, count, center);
+    const centerX = center[0];
+    const centerY = center[1];
+    sceneMinX = Math.min(sceneMinX, centerX);
+    sceneMinY = Math.min(sceneMinY, centerY);
+    sceneMaxX = Math.max(sceneMaxX, centerX);
+    sceneMaxY = Math.max(sceneMaxY, centerY);
+    if (gridVisible) edgeCapacity += count;
+    maxVertexCount = Math.max(maxVertexCount, count);
+    tileIndex++;
+  });
+  if (tileIndex !== scene.length) throw new Error('Flat geometry record count changed during GPU packing.');
+
+  const perAxis = Math.max(1, Math.min(MAX_CHUNKS_PER_AXIS, Math.ceil(Math.sqrt(scene.length / TILES_PER_CHUNK))));
+  const chunkCount = perAxis * perAxis;
+  const cellWidth = (sceneMaxX - sceneMinX) / perAxis || 1;
+  const cellHeight = (sceneMaxY - sceneMinY) / perAxis || 1;
+  const chunkOf = new Uint16Array(scene.length);
+  const chunkBounds = new Float64Array(chunkCount * 4);
+  for (let chunk = 0; chunk < chunkCount; chunk++) {
+    chunkBounds.set([Infinity, Infinity, -Infinity, -Infinity], chunk * 4);
+  }
+  const chunkRanges = new Uint32Array(chunkCount * 4);
+  const edgeSet = gridVisible ? new EdgeSet(gridDedup ? edgeCapacity : 0) : null;
+  const ownedEdges = new Uint8Array(edgeCapacity);
+  const factor = 1 - scene.groutSpacing;
+  let edgeSlot = 0;
+  let triangleVertexCount = 0;
+  let edgeCount = 0;
+  tileIndex = 0;
+  forEachGeneratorRecord(values, request, (offset, count, kind) => {
+    flatCenter(values, offset, count, center);
+    const centerX = center[0];
+    const centerY = center[1];
+    const column = Math.min(perAxis - 1, Math.floor((centerX - sceneMinX) / cellWidth));
+    const row = Math.min(perAxis - 1, Math.floor((centerY - sceneMinY) / cellHeight));
+    const chunk = row * perAxis + column;
+    chunkOf[tileIndex++] = chunk;
+    const boundsOffset = chunk * 4;
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (let index = 0; index < count; index++) {
+      const x = values[offset + index * 2];
+      const y = values[offset + index * 2 + 1];
+      if (x < minX) minX = x;
+      if (y < minY) minY = y;
+      if (x > maxX) maxX = x;
+      if (y > maxY) maxY = y;
+    }
+    chunkBounds[boundsOffset] = Math.min(chunkBounds[boundsOffset], minX);
+    chunkBounds[boundsOffset + 1] = Math.min(chunkBounds[boundsOffset + 1], minY);
+    chunkBounds[boundsOffset + 2] = Math.max(chunkBounds[boundsOffset + 2], maxX);
+    chunkBounds[boundsOffset + 3] = Math.max(chunkBounds[boundsOffset + 3], maxY);
+    let tileTriangles = 0;
+    if (count === 3) tileTriangles = 3;
+    else if (count > 3 && Math.abs(flatSignedArea(values, offset, count, centerX, centerY, factor)) >= 1e-8) {
+      tileTriangles = (count - 2) * 3;
+    }
+    let tileEdges = 0;
+    if (edgeSet) {
+      for (let index = 0; index < count; index++, edgeSlot++) {
+        const next = (index + 1) % count;
+        const ax = values[offset + index * 2];
+        const ay = values[offset + index * 2 + 1];
+        const bx = values[offset + next * 2];
+        const by = values[offset + next * 2 + 1];
+        if (Math.hypot(bx - ax, by - ay) === 0 || (gridDedup && !edgeSet.add(ax, ay, bx, by))) continue;
+        ownedEdges[edgeSlot] = 1;
+        tileEdges++;
+      }
+    }
+    chunkRanges[boundsOffset + 1] += tileTriangles;
+    chunkRanges[boundsOffset + 3] += tileEdges;
+    triangleVertexCount += tileTriangles;
+    edgeCount += tileEdges;
+  });
+
+  const vertexCursor = new Uint32Array(chunkCount);
+  const edgeCursor = new Uint32Array(chunkCount);
+  for (let chunk = 0, vertex = 0, edge = 0; chunk < chunkCount; chunk++) {
+    const offset = chunk * 4;
+    chunkRanges[offset] = vertex;
+    chunkRanges[offset + 2] = edge;
+    vertexCursor[chunk] = vertex * VERTEX_FLOATS;
+    edgeCursor[chunk] = edge * EDGE_FLOATS;
+    vertex += chunkRanges[offset + 1];
+    edge += chunkRanges[offset + 3];
+  }
+
+  const output = new Float32Array(triangleVertexCount * VERTEX_FLOATS);
+  const edges = new Float32Array(edgeCount * EDGE_FLOATS);
+  const colors = new Map<string, [number, number, number]>();
+  const remaining = new Int32Array(maxVertexCount);
+  const triangles = new Uint32Array(Math.max(0, maxVertexCount - 2) * 3);
+  edgeSlot = 0;
+  tileIndex = 0;
+  forEachGeneratorRecord(values, request, (offset, count, kind) => {
+    flatCenter(values, offset, count, center);
+    const centerX = center[0];
+    const centerY = center[1];
+    const chunk = chunkOf[tileIndex++];
+    const color = sceneTileColorAt(staticOptions, centerX, centerY, kind);
+    let hsl = colors.get(color);
+    if (!hsl) {
+      hsl = rgbToHsl(color);
+      if (colors.size < 256) colors.set(color, hsl);
+    }
+    const colorOffset = positionHashAt(centerX, centerY) / 0x100000000;
+    let filled = vertexCursor[chunk];
+    const triangleCount = triangulateFlatPolygon(values, offset, count, centerX, centerY, factor, remaining, triangles);
+    for (let index = 0; index < triangleCount; index++) {
+      const vertex = triangles[index];
+      filled = writeVertexValues(
+        output, filled, flatX(values, offset, vertex, centerX, factor) - origin.x,
+        flatY(values, offset, vertex, centerY, factor) - origin.y, hsl, colorOffset,
+      );
+    }
+    vertexCursor[chunk] = filled;
+    if (gridVisible) {
+      let edgeOffset = edgeCursor[chunk];
+      for (let index = 0; index < count; index++, edgeSlot++) {
+        if (!ownedEdges[edgeSlot]) continue;
+        const next = (index + 1) % count;
+        edges[edgeOffset] = values[offset + index * 2] - origin.x;
+        edges[edgeOffset + 1] = values[offset + index * 2 + 1] - origin.y;
+        edges[edgeOffset + 2] = values[offset + next * 2] - origin.x;
+        edges[edgeOffset + 3] = values[offset + next * 2 + 1] - origin.y;
+        edgeOffset += EDGE_FLOATS;
+      }
+      edgeCursor[chunk] = edgeOffset;
+    }
+  });
+  for (let chunk = 0; chunk < chunkCount; chunk++) {
+    const offset = chunk * 4;
+    if (vertexCursor[chunk] !== (chunkRanges[offset] + chunkRanges[offset + 1]) * VERTEX_FLOATS ||
+        edgeCursor[chunk] !== (chunkRanges[offset + 2] + chunkRanges[offset + 3]) * EDGE_FLOATS) {
+      throw new Error('GPU scene packing wrote an unexpected number of vertices.');
+    }
+  }
+
+  const result = { vertices: output, triangleVertexCount, edges, edgeCount, chunkBounds, chunkRanges, origin };
+  if (started !== null) performanceCapture.event('geometry-packing', {
+    durationMs: performance.now() - started,
+    detail: {
+      thread: 'main', tiles: scene.length, bytes: packedSceneBytes(result),
+      triangleVertices: result.triangleVertexCount, gridEdges: result.edgeCount, chunks: chunkCount,
+      gridDedup: gridDedup ? 1 : 0,
+    },
+  }, performance.timeOrigin + started);
+  return result;
+}
+
+function isFlatBufferSceneSource(scene: SceneGeometrySource): scene is FlatBufferSceneGeometrySource {
+  return 'flatBuffer' in scene && 'generatorRequest' in scene && 'groutSpacing' in scene;
+}
+
 // Sizes the output first so large scenes never build intermediate JavaScript number arrays.
 // Tiles are grouped into spatial chunks so renderers can skip off-screen geometry.
 export function packScene(
-  scene: SceneGeometry[], options: RenderOptions, gridDedup = gpuExperiments.gridDedup,
+  scene: SceneGeometrySource, options: RenderOptions, gridDedup = gpuExperiments.gridDedup,
   origin: Point = { x: 0, y: 0 },
 ): PackedScene {
   const started = performanceCapture.isRecording() ? performance.now() : null;
+  if (isFlatBufferSceneSource(scene)) return packFlatBufferScene(scene, options, gridDedup, origin, started);
   const staticOptions: RenderOptions = options.motion
     ? { ...options, motion: { ...options.motion, colors: 'off', colorPhase: 0 } }
     : options;
@@ -320,12 +620,12 @@ export function packScene(
   let sceneMinY = Infinity;
   let sceneMaxX = -Infinity;
   let sceneMaxY = -Infinity;
-  for (const { tile } of scene) {
+  scene.forEach(({ tile }) => {
     sceneMinX = Math.min(sceneMinX, tile.center.x);
     sceneMinY = Math.min(sceneMinY, tile.center.y);
     sceneMaxX = Math.max(sceneMaxX, tile.center.x);
     sceneMaxY = Math.max(sceneMaxY, tile.center.y);
-  }
+  });
   const perAxis = Math.max(1, Math.min(MAX_CHUNKS_PER_AXIS, Math.ceil(Math.sqrt(scene.length / TILES_PER_CHUNK))));
   const chunkCount = perAxis * perAxis;
   const cellWidth = (sceneMaxX - sceneMinX) / perAxis || 1;
@@ -338,7 +638,7 @@ export function packScene(
   const chunkRanges = new Uint32Array(chunkCount * 4);
 
   let edgeCapacity = 0;
-  if (gridVisible) for (const { tile } of scene) edgeCapacity += tile.vertices.length;
+  if (gridVisible) scene.forEach(({ tile }) => { edgeCapacity += tile.vertices.length; });
   const edgeSet = gridVisible ? new EdgeSet(gridDedup ? edgeCapacity : 0) : null;
   // One flag per tile edge, in packing order: whether this tile owns (draws) the edge.
   const ownedEdges = new Uint8Array(edgeCapacity);
@@ -365,7 +665,8 @@ export function packScene(
       for (let i = 0; i < tile.vertices.length; i++, edgeSlot++) {
         const a = tile.vertices[i];
         const b = tile.vertices[(i + 1) % tile.vertices.length];
-        if (Math.hypot(b.x - a.x, b.y - a.y) === 0 || (gridDedup && !edgeSet.add(a, b))) continue;
+        if (Math.hypot(b.x - a.x, b.y - a.y) === 0 ||
+            (gridDedup && !edgeSet.add(a.x, a.y, b.x, b.y))) continue;
         ownedEdges[edgeSlot] = 1;
         tileEdges++;
       }

@@ -36,10 +36,11 @@ theorem pointFitsInt64_sound {d : Int} (point : PointQ d)
 
 theorem native_window_count_le
     (ux uy vx vy minX minY maxX maxY reach : Float)
+    (maxCells : Nat)
     (window : PeriodicSpec.CellWindow)
     (h : PeriodicSpec.boundsWindowFloat ux uy vx vy minX minY maxX maxY reach
-      TessellaNative.maxPeriodicCells = some window) :
-    window.count ≤ TessellaNative.maxPeriodicCells :=
+      maxCells = some window) :
+    window.count ≤ maxCells :=
   PeriodicSpec.boundsWindowFloat_count_le _ _ _ _ _ _ _ _ _ _ _ h
 
 end TessellaExact.PeriodicGenerator

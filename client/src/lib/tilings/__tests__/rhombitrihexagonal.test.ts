@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Bounds } from '../geometry';
-import { rhombitrihexagonalTiling } from '../rhombitrihexagonal';
+import { getTiling } from '../index';
 import { checkCoverage, checkEdgeToEdge } from './helpers';
 
 const BOUNDS: Bounds = { minX: -400, minY: -400, maxX: 400, maxY: 400 };
@@ -10,7 +10,7 @@ const CORE: Bounds = { minX: -250, minY: -250, maxX: 250, maxY: 250 };
 describe('rhombitrihexagonal tiling', () => {
   it('has the same geometry from the Lean generator at multiple scales', async () => {
     for (const tileSize of [20, 40, 80]) {
-      const tiles = await rhombitrihexagonalTiling.generate(BOUNDS, tileSize, {});
+      const tiles = await getTiling('rhombitrihexagonal').generate(BOUNDS, tileSize, {});
       const coverage = checkCoverage(tiles, CORE, 2_000);
       const edges = checkEdgeToEdge(tiles, CORE);
 
@@ -24,7 +24,7 @@ describe('rhombitrihexagonal tiling', () => {
 
   it('generates bounded translated patches', async () => {
     const bounds = { minX: 1_000, minY: -2_000, maxX: 1_120, maxY: -1_900 };
-    const tiles = await rhombitrihexagonalTiling.generate(bounds, 30, {});
+    const tiles = await getTiling('rhombitrihexagonal').generate(bounds, 30, {});
     expect(tiles.length).toBeGreaterThan(10);
     const margin = 12 * 30;
     for (const tile of tiles) {

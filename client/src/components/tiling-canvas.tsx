@@ -63,6 +63,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const [isRenderingActive, setIsRenderingActive] = useState(false);
   const [compositeVisible, setCompositeVisible] = useState(false);
   const [penroseError, setPenroseError] = useState<string | null>(null);
+  const [renderError, setRenderError] = useState<string | null>(null);
   const [penroseBuilding, setPenroseBuilding] = useState(false);
   const [showPenroseBuilding, setShowPenroseBuilding] = useState(false);
   const buildIndicatorRef = useRef<ReturnType<typeof createBuildIndicator> | null>(null);
@@ -424,6 +425,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   // Main render function that decides whether to re-render buffer or just blit
   const renderTiling = useCallback(() => {
     if (!size.width || !size.height) return;
+    setRenderError(null);
     
     // Clear idle timeout since we're actively rendering
     if (isIdleTimeoutRef.current) {
@@ -431,118 +433,125 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     }
     
     const render = async () => {
-      const canvas = canvasRef.current;
-      const runtime = gpuRuntimeRef.current;
-      if (!canvas || !runtime) return;
-      if (tilingState.currentTiling === 'penrose' && tilingState.patternParams.penroseType !== 'P1') {
-        const request = ++penroseRequestRef.current;
-        penroseRunningRef.current = true;
-        setPenroseBuilding(true);
-        try {
-          await renderPenroseFrame(tilingState, request);
-        } catch (error) {
-          if (penroseRequestRef.current === request) {
-            setPenroseError(error instanceof Error ? error.message : String(error));
+      try {
+        const canvas = canvasRef.current;
+        const runtime = gpuRuntimeRef.current;
+        if (!canvas || !runtime) return;
+        if (tilingState.currentTiling === 'penrose' && tilingState.patternParams.penroseType !== 'P1') {
+          const request = ++penroseRequestRef.current;
+          penroseRunningRef.current = true;
+          setPenroseBuilding(true);
+          try {
+            await renderPenroseFrame(tilingState, request);
+          } catch (error) {
+            if (penroseRequestRef.current === request) {
+              setPenroseError(error instanceof Error ? error.message : String(error));
+            }
+          } finally {
+            if (penroseRequestRef.current === request) {
+              penroseRunningRef.current = false;
+              setPenroseBuilding(false);
+            }
           }
-        } finally {
-          if (penroseRequestRef.current === request) {
-            penroseRunningRef.current = false;
-            setPenroseBuilding(false);
+          return;
+        }
+        penroseRequestRef.current++;
+        if (penroseRunningRef.current) {
+          penroseRunningRef.current = false;
+          runtime.cancelPreparation();
+          setPenroseBuilding(false);
+        }
+        setPenroseError(null);
+        setCanvasState((prev) => prev.buildTime === undefined ? prev : {
+          ...prev, buildTime: undefined, geometryBuildTime: undefined, frameTime: undefined,
+        });
+        if (
+          runtime.canAttemptGpu() &&
+          !runtime.isReady(tilingState.currentTiling, tilingState, size.width, size.height, size.ratio) &&
+          !runtime.hasActiveGpu()
+        ) {
+          if ((!offscreenCanvasRef.current || needsBufferUpdate()) && !await renderToBuffer()) return;
+          if (!blitToScreen()) {
+            if (!await renderToBuffer()) return;
+            blitToScreen();
           }
-        }
-        return;
-      }
-      penroseRequestRef.current++;
-      if (penroseRunningRef.current) {
-        penroseRunningRef.current = false;
-        runtime.cancelPreparation();
-        setPenroseBuilding(false);
-      }
-      setPenroseError(null);
-      setCanvasState((prev) => prev.buildTime === undefined ? prev : {
-        ...prev, buildTime: undefined, geometryBuildTime: undefined, frameTime: undefined,
-      });
-      if (
-        runtime.canAttemptGpu() &&
-        !runtime.isReady(tilingState.currentTiling, tilingState, size.width, size.height, size.ratio) &&
-        !runtime.hasActiveGpu()
-      ) {
-        if ((!offscreenCanvasRef.current || needsBufferUpdate()) && !await renderToBuffer()) return;
-        if (!blitToScreen()) {
-          if (!await renderToBuffer()) return;
-          blitToScreen();
-        }
-        clearPenroseFrame();
-        setActiveRenderer('canvas', 'gpu-not-ready');
-        setCanvasState((prev) => ({
-          ...prev,
-          renderer: 'canvas',
-          rendererFallback: runtime.fallbackReason(),
-          rendererDetail: null,
-          width: canvas.width,
-          height: canvas.height,
-        }));
-        if (gpuWarmupFrameRef.current === null) {
-          gpuWarmupFrameRef.current = requestAnimationFrame(() => {
-            gpuWarmupAfterPaintRef.current = requestAnimationFrame(() => {
-              void runtime.warm(
-                tilingState.currentTiling,
-                tilingState,
-                size.width,
-                size.height,
-                size.ratio,
-                { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
-              ).then(() => {
-                gpuWarmupFrameRef.current = null;
-                gpuWarmupAfterPaintRef.current = null;
-                if (mountedRef.current) triggerRenderRef.current();
-              }).catch((error) => {
-                gpuWarmupFrameRef.current = null;
-                gpuWarmupAfterPaintRef.current = null;
-                if (mountedRef.current) {
-                  onAnimationError(error instanceof Error ? error.message : 'GPU preparation failed.');
-                }
+          clearPenroseFrame();
+          setActiveRenderer('canvas', 'gpu-not-ready');
+          setCanvasState((prev) => ({
+            ...prev,
+            renderer: 'canvas',
+            rendererFallback: runtime.fallbackReason(),
+            rendererDetail: null,
+            width: canvas.width,
+            height: canvas.height,
+          }));
+          if (gpuWarmupFrameRef.current === null) {
+            gpuWarmupFrameRef.current = requestAnimationFrame(() => {
+              gpuWarmupAfterPaintRef.current = requestAnimationFrame(() => {
+                void runtime.warm(
+                  tilingState.currentTiling,
+                  tilingState,
+                  size.width,
+                  size.height,
+                  size.ratio,
+                  { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
+                ).then(() => {
+                  gpuWarmupFrameRef.current = null;
+                  gpuWarmupAfterPaintRef.current = null;
+                  if (mountedRef.current) triggerRenderRef.current();
+                }).catch((error) => {
+                  gpuWarmupFrameRef.current = null;
+                  gpuWarmupAfterPaintRef.current = null;
+                  if (mountedRef.current) {
+                    onAnimationError(error instanceof Error ? error.message : 'GPU preparation failed.');
+                  }
+                });
               });
             });
-          });
+          }
+          setIdleState();
+          return;
         }
+        const gpuResult = await runtime.render(
+          tilingState.currentTiling,
+          tilingState,
+          size.width,
+          size.height,
+          size.ratio,
+          { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
+        );
+        if (gpuResult.stale) return;
+        if (gpuResult.submissionStart !== undefined && performanceCapture.isRecording()) {
+          performanceCapture.event('static-draw-submission', {
+            durationMs: gpuResult.renderTime, detail: { renderer: gpuResult.kind },
+          }, performance.timeOrigin + gpuResult.submissionStart);
+        }
+        if (gpuResult.kind === 'canvas') {
+          if ((!offscreenCanvasRef.current || needsBufferUpdate()) && !await renderToBuffer()) return;
+          if (!blitToScreen()) {
+            if (!await renderToBuffer()) return;
+            blitToScreen();
+          }
+        }
+        clearPenroseFrame();
+        setActiveRenderer(gpuResult.kind, 'static-render');
+        setCanvasState((prev) => ({
+          ...prev,
+          renderer: gpuResult.kind,
+          rendererFallback: gpuResult.fallback,
+          rendererDetail: gpuResult.rendererDetail,
+          tileCount: gpuResult.kind === 'canvas' ? prev.tileCount : gpuResult.tileCount,
+          tileCountAvailable: gpuResult.kind === 'canvas' ? prev.tileCountAvailable : gpuResult.tileCount >= 0,
+          renderTime: gpuResult.renderTime,
+          fps: gpuResult.kind === 'canvas' ? prev.fps : 60,
+        }));
         setIdleState();
-        return;
+      } catch (error) {
+        if (!mountedRef.current) return;
+        setRenderError(error instanceof Error ? error.message : String(error));
+        setIsRenderingActive(false);
+        setPenroseBuilding(false);
       }
-      const gpuResult = await runtime.render(
-        tilingState.currentTiling,
-        tilingState,
-        size.width,
-        size.height,
-        size.ratio,
-        { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
-      );
-      if (gpuResult.stale) return;
-      if (gpuResult.submissionStart !== undefined && performanceCapture.isRecording()) {
-        performanceCapture.event('static-draw-submission', {
-          durationMs: gpuResult.renderTime, detail: { renderer: gpuResult.kind },
-        }, performance.timeOrigin + gpuResult.submissionStart);
-      }
-      if (gpuResult.kind === 'canvas') {
-        if ((!offscreenCanvasRef.current || needsBufferUpdate()) && !await renderToBuffer()) return;
-        if (!blitToScreen()) {
-          if (!await renderToBuffer()) return;
-          blitToScreen();
-        }
-      }
-      clearPenroseFrame();
-      setActiveRenderer(gpuResult.kind, 'static-render');
-      setCanvasState((prev) => ({
-        ...prev,
-        renderer: gpuResult.kind,
-        rendererFallback: gpuResult.fallback,
-        rendererDetail: gpuResult.rendererDetail,
-        tileCount: gpuResult.kind === 'canvas' ? prev.tileCount : gpuResult.tileCount,
-        tileCountAvailable: gpuResult.kind === 'canvas' ? prev.tileCountAvailable : gpuResult.tileCount >= 0,
-        renderTime: gpuResult.renderTime,
-        fps: gpuResult.kind === 'canvas' ? prev.fps : 60,
-      }));
-      setIdleState();
     };
     void render();
   }, [tilingState, needsBufferUpdate, renderToBuffer, blitToScreen, setIdleState, size, canvasRef, renderPenroseFrame, clearPenroseFrame]);
@@ -1124,9 +1133,14 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         height={Math.round(size.height * size.ratio)}
       />
 
-      {(showPenroseBuilding || penroseError) && (
-        <div role="status" className="absolute bottom-4 left-4 rounded bg-white/90 p-2 text-sm text-slate-800 shadow">
-          {penroseError ? `Rendering failed: ${penroseError}. The previous frame is retained when available.` : 'Building P2/P3 frame…'}
+      {(showPenroseBuilding || penroseError || renderError) && (
+        <div
+          role={penroseError || renderError ? 'alert' : 'status'}
+          className="absolute bottom-4 left-4 rounded bg-white/90 p-2 text-sm text-slate-800 shadow"
+        >
+          {renderError || penroseError
+            ? `Rendering failed: ${renderError ?? penroseError}. The previous frame is retained when available.`
+            : 'Building P2/P3 frame…'}
           {showPenroseBuilding && (
             <Button variant="outline" size="sm" disabled={!penroseBuilding} onClick={() => {
               penroseRequestRef.current++;

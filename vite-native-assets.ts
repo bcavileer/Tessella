@@ -4,9 +4,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { Plugin } from 'vite';
 
 // The WebAssembly build of the Lean generators (npm run build:wasm). The app
-// fetches it from `lean-native/tessella-core.wasm` when the native backend is
-// used, so the dev server serves it and a production build copies it when
-// present.
+// fetches it from `lean-native/tessella-core.wasm`, so the dev server serves it
+// and a production build copies it.
 const publicDirectory = 'lean-native';
 const fileName = 'tessella-core.wasm';
 
@@ -45,7 +44,10 @@ export function leanNativeAssetsPlugin(root: string): Plugin {
         await mkdir(target, { recursive: true });
         await copyFile(source, path.join(target, fileName));
       } catch (error) {
-        if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+          throw new Error('The WebAssembly core was not built. Run npm run build:wasm.', { cause: error });
+        }
+        throw error;
       }
     },
   };

@@ -1,5 +1,5 @@
 import { Bounds } from '@/lib/tilings/geometry';
-import { PenroseSubdivisionPlan, Tri } from '@/lib/tilings/penrose';
+import { PenroseSubdivisionPlan, Tri } from '@/lib/tilings/penrose-planning';
 import { GpuRenderer, subscribeToWebGpuFailures } from '@/lib/gpu-renderer';
 import { RenderOptions, effectivePan, sceneTileColor } from '@/lib/tiling-algorithms';
 import { performanceCapture } from './performance-capture';

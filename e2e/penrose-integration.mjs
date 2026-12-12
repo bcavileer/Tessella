@@ -19,7 +19,7 @@ try {
     await page.goto(base);
     const comparisons = await page.evaluate(async () => {
       const { INITIAL_STATE } = await import('/src/lib/permalink.ts');
-      const { effectivePan, generateGeometry, renderRotation, TilingRenderer } = await import('/src/lib/tiling-algorithms.ts');
+      const { effectivePan, generateGeometryAsync, renderRotation, TilingRenderer } = await import('/src/lib/tiling-algorithms.ts');
       const results = [];
       for (const [variant, ratio, rotation, pan, gridWidth] of [
         ['P2', 1, 37, 250, 0.75], ['P3', 2, 73, -1e9, 2],
@@ -31,7 +31,7 @@ try {
           patternParams: { ...INITIAL_STATE.patternParams, penroseType: variant, iterations: 6 },
           renderStyle: { ...INITIAL_STATE.renderStyle, gridVisible: true, gridWidth },
         };
-        const scene = generateGeometry('penrose', options, width, height, pad, pad);
+        const scene = await generateGeometryAsync('penrose', options, width, height, pad, pad);
         const canvas = document.createElement('canvas');
         canvas.width = (width + 2 * pad) * ratio;
         canvas.height = (height + 2 * pad) * ratio;
@@ -208,6 +208,93 @@ try {
       const fraction = mismatch / pixels;
       assert.ok(mean < 1 && fraction < 0.01, `${variant} ${renderer}: mean ${mean}, mismatch ${fraction}`);
       console.log(`${variant} at ${panX},${panY}, DPR ${ratio}, rotation ${rotation}: Canvas/${renderer} mean ${mean.toFixed(3)}, mismatch ${fraction.toFixed(4)}`);
+    }
+  }
+
+  {
+    const images = [];
+    for (const renderer of ['canvas', 'webgl2']) {
+      const context = await browser.newContext({ viewport: { width: 900, height: 600 } });
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      await page.addInitScript((selection) => localStorage.setItem('tessella.renderer.v1', selection), renderer);
+      const url = new URL(base);
+      url.search = new URLSearchParams({
+        tiling: 'penrose', penroseType: 'P1', iterations: '5', zoom: '1',
+        panX: '0', panY: '0', rotation: '0',
+        renderStyle: JSON.stringify({ gridVisible: true, gridColor: '#000000', gridWidth: 1, groutWidth: 0.12 }),
+      }).toString();
+      await page.goto(url.href);
+      if (renderer === 'canvas') {
+        await page.locator('canvas[data-active-renderer="true"]:not([aria-hidden="true"])')
+          .waitFor({ timeout: 30000 });
+      } else {
+        await page.locator('canvas[data-active-renderer="true"][aria-hidden="true"]')
+          .waitFor({ state: 'attached', timeout: 30000 });
+      }
+      await page.waitForTimeout(600);
+      const image = await page.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => {
+        const scratch = document.createElement('canvas');
+        scratch.width = canvas.width;
+        scratch.height = canvas.height;
+        const context = scratch.getContext('2d');
+        context.drawImage(canvas, 0, 0);
+        const pixels = context.getImageData(0, 0, canvas.width, canvas.height);
+        return { width: canvas.width, height: canvas.height, data: Array.from(pixels.data) };
+      });
+      assert.deepEqual(errors, [], `P1 ${renderer}: page errors`);
+      assert.ok(image.data.some((value, index) => index % 4 !== 3 && value < 240),
+        `P1 ${renderer}: visible geometry`);
+      images.push(image);
+
+      if (renderer === 'canvas') {
+        await page.getByRole('button', { name: 'Export Image' }).click();
+        await page.getByRole('combobox', { name: 'Export Format' }).click();
+        await page.getByRole('option', { name: /SVG/ }).click();
+        let download = page.waitForEvent('download');
+        await page.getByRole('button', { name: 'Download' }).click();
+        const svg = await readFile(await (await download).path(), 'utf8');
+        assert.ok(svg.includes('<polygon') && !svg.includes('<image'), 'P1 SVG contains vector geometry');
+
+        await page.getByRole('button', { name: 'Export Image' }).click();
+        await page.getByRole('combobox', { name: 'Export Format' }).click();
+        await page.getByRole('option', { name: /PNG/ }).click();
+        download = page.waitForEvent('download');
+        await page.getByRole('button', { name: 'Download' }).click();
+        const png = await readFile(await (await download).path());
+        assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a', 'P1 PNG signature');
+
+        await page.getByRole('button', { name: 'Export Image' }).click();
+        await page.getByRole('combobox', { name: 'Export Format' }).click();
+        await page.getByRole('option', { name: /JPEG/ }).click();
+        download = page.waitForEvent('download');
+        await page.getByRole('button', { name: 'Download' }).click();
+        const jpeg = await readFile(await (await download).path());
+        assert.equal(jpeg[0], 0xff, 'P1 JPEG start marker');
+        assert.equal(jpeg[1], 0xd8, 'P1 JPEG start marker');
+      }
+      await context.close();
+    }
+    for (const [renderer, image] of [['WebGL', images[1]]]) {
+      assert.equal(images[0].width, image.width);
+      assert.equal(images[0].height, image.height);
+      let total = 0;
+      let mismatch = 0;
+      for (let i = 0; i < images[0].data.length; i += 4) {
+        let worst = 0;
+        for (let channel = 0; channel < 3; channel++) {
+          const error = Math.abs(images[0].data[i + channel] - image.data[i + channel]);
+          total += error;
+          worst = Math.max(worst, error);
+        }
+        if (worst > 24) mismatch++;
+      }
+      const pixels = images[0].data.length / 4;
+      const mean = total / (pixels * 3);
+      const fraction = mismatch / pixels;
+      assert.ok(mean <= 6 && fraction <= 0.12, `P1 Canvas/${renderer}: mean ${mean}, mismatch ${fraction}`);
+      console.log(`P1 at default view: Canvas/${renderer} mean ${mean.toFixed(3)}, mismatch ${fraction.toFixed(4)}`);
     }
   }
 

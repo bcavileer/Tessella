@@ -16,7 +16,7 @@ try {
   await page.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
   await page.goto(`http://127.0.0.1:${address.port}/`);
   const results = await page.evaluate(async () => {
-    const { TilingRenderer, generateGeometry } = await import('/src/lib/tiling-algorithms.ts');
+    const { TilingRenderer, generateGeometryAsync } = await import('/src/lib/tiling-algorithms.ts');
     const { createWebGl2Renderer, packScene } = await import('/src/lib/gpu-renderer.ts');
     const { INITIAL_STATE } = await import('/src/lib/permalink.ts');
     const cases = [
@@ -25,13 +25,13 @@ try {
       { ratio: 1.8, width: 0.75, rotation: 0 },
       { ratio: 1.8, width: 8, rotation: 17 },
     ];
-    return cases.map(({ ratio, width, rotation }) => {
+    return Promise.all(cases.map(async ({ ratio, width, rotation }) => {
       const options = {
         ...INITIAL_STATE, rotation,
         renderStyle: { ...INITIAL_STATE.renderStyle, gridColor: '#000000', gridWidth: width },
       };
       const off = { ...options, renderStyle: { ...options.renderStyle, gridVisible: false } };
-      const scene = generateGeometry('hexagonal', options, 200, 200);
+      const scene = await generateGeometryAsync('hexagonal', options, 200, 200);
       const size = 200 * ratio;
       const canvas = document.createElement('canvas');
       canvas.width = canvas.height = size;
@@ -74,7 +74,7 @@ try {
       } finally {
         gpu.destroy();
       }
-    });
+    }));
   });
   for (const result of results) {
     const ratio = result.gpuDarkening / result.cpuDarkening;

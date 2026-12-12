@@ -22,26 +22,20 @@ and export PNG, JPG or SVG stills or share a link. The app is an installable
 PWA. On phones, tap **Controls** to open the pattern and appearance drawer.
 Scroll over the canvas to zoom, or use Ctrl+wheel.
 
-## Provably correct generators
+## Exact and verified geometry generators
 
 Behind every picture is a generator that computes where each tile goes. A
 pattern can look right while hiding tiny cracks, overlaps or incomplete tiles at
 some zoom level nobody checked, and ordinary tests only verify the samples you
 thought to try.
 
-Tessella's goal is to remove that doubt by making the generators provably
-correct. We write exact generators in [Lean](https://lean-lang.org/) and prove
-that their tiles cover the region, never overlap and join into complete shapes
-at every level of detail — then compile that same Lean code to WebAssembly so
-the browser runs what was proved rather than a separate hand-written copy.
-
-This work is in progress: Penrose **P2** and **P3** and all ten periodic
-patterns have Lean generators compiled to WebAssembly, with proofs for parts
-of their geometry. The live browser renderer still uses the TypeScript
-generators. We are building this in the open to the standards of the
-Lean mathematics community, welcoming guidance and aiming to contribute
-general-purpose parts upstream. See [proofs/README.md](proofs/README.md) for
-what is proved, what is not, and benchmarks.
+Tessella implements its tiling generators in [Lean](https://lean-lang.org/)
+and compiles them to WebAssembly. The browser, Worker and inspection tools use
+that shared generator core; tile generation is separate from rendering.
+Formal proofs cover specific exact models and native correspondences, while
+floating-point pruning, output conversion and whole-patch coverage remain
+partly tested rather than fully proved. See [proofs/README.md](proofs/README.md)
+for the precise proof boundaries and current benchmark method.
 
 ## Run locally
 

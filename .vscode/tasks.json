@@ -145,7 +145,7 @@
       "dependsOn": [
         "Verify: Core",
         "Lean: Build",
-        "Lean: WASM Resources",
+        "Lean: Build WASM Core",
         "Build: Production"
       ],
       "problemMatcher": []

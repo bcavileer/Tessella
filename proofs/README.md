@@ -3,10 +3,10 @@
 This Lean 4.37 project formalises the geometry behind Tessella's tilings and
 builds executable generators with exact-integer geometry. Proofs cover
 specified exact models and explicitly stated native correspondence; Float-based
-selection and output are not exact-real computations. The models describe algorithms in
-[`client/src/lib/tilings/`](../client/src/lib/tilings), not the shipped
-TypeScript itself. Focused TypeScript tests sample the models against the
-implementation; they are not equivalence proofs.
+selection and output are not exact-real computations. The compiled Lean
+generators are the runtime source for tile geometry. Focused tests sample their
+native output and check geometry invariants; they are regression tests, not
+proofs of global tiling validity or floating-point accuracy.
 
 ## Status
 
@@ -33,9 +33,10 @@ implementation; they are not equivalence proofs.
   in each `lineMap` subdivision.
 - For inputs accepted by the native P2 entry point (`UInt32` `rotationSteps` and
   `depth`), its subdivision loop agrees with the recursive pruned generator
-  until the half-count limit is exceeded, and its guard directly implies the
-  numeric hypotheses of the signed-64-bit coefficient and intermediate bounds;
-  exceeding the limit at any level makes the entry point return an empty array.
+  until the half-count limit is exceeded. The signed-64-bit coefficient and
+  intermediate bounds additionally require depth at most 16; the runtime allows
+  depth 48 and uses arbitrary-precision integers. The checked export rejects
+  limit violations rather than treating them as empty patches.
 - All 10 uniform periodic tilings (`4⁴`, `4.8.8` over `ℤ[√2]`; `3⁶`, `6³`,
   `3.6.3.6`, `3³.4²`, `3.12²`, `3².4.3.4`, `3⁴.6`, `3.4.6.4` over `ℤ[√3]`) have
   proved regular tiles and distinct reversed edge partners across every cell
@@ -50,17 +51,23 @@ implementation; they are not equivalence proofs.
   and positive signed area. At the regular cut, its base vertices and lattice
   offsets agree with the exact 4.8.8 specification. At zero cut its octagon
   repeats the square corners and its diamond collapses to a point.
-- The periodic generator checks its Float inputs and lattice window, limits
-  requests to 50,000 cells, and checks exact integer coordinates before fixed-
-  width conversion. The guard proofs establish the cell-count cap, rejected
-  non-finite inputs, checked lattice-window corners, and the meaning of the
-  integer-range checks.
+- The periodic generator checks its Float inputs and lattice window, enforces
+  the positive cell limit supplied by its host, and checks exact integer
+  coordinates before fixed-width conversion. The guard proofs establish the
+  cell-count bound relative to that parameter, rejected non-finite inputs,
+  checked lattice-window corners, and the meaning of the integer-range checks.
 - Ammann–Beenker dual tiles over `ℤ[ζ₈]` (`Φ₈(X) = X⁴ + 1`) have four unit
   edges and strictly positive signed area. Every tile in a successful native
   Ammann–Beenker export is passed to the renderer as such an exact tile.
-  Exact `ℤ[ζ₁₀]` Penrose P1
-  pentagon, star, boat, and 36° diamond outlines have uniform nonzero edge
-  length in `ℂ`.
+  The P1 deflation factor maps to `φ⁻²` in `ℂ`; each exact outline sent to the
+  native renderer has the common nonzero P1 edge length. The explicit checked
+  P1 coefficient bound implies signed-64-bit safety before Float conversion;
+  every vertex in a successful native export passes that check, and both level
+  scale sequences satisfy it through depth 24. The centers and outline vertices
+  on any modeled P1 substitution path also fit signed 64 bits through depth 24,
+  including when candidate flags are changed. The executable generator's
+  returned centers and exact outline vertices, including those passed to a
+  successful native export, satisfy these bounds.
 
 **Not proved**
 
@@ -68,21 +75,33 @@ implementation; they are not equivalence proofs.
 - Matching rules, the infinite aperiodic tiling, aperiodicity, P1 substitution
   and P1 patch validity.
 - Floating-point equivalence, the production seed-sizing calculation, and
-  quantised seam keys in the TypeScript merge.
+  quantised seam-key equivalence in the runtime Lean merge.
 - Pairing or coverage guarantees for the Float-box-pruned exact generator
   (`generateFloatsPruned`); the exact pairing theorem covers the unpruned one.
 - Equivalence of a fixed-width implementation to the exact `Int` one.
 - Vertex configurations and plane coverage for the periodic tilings.
 - Coverage or non-overlap of transformed or parametric periodic tilings.
   Distinct tile indices and matching edges alone do not prove these properties.
-- Equivalence of the exact-real truncation model to floating-point TypeScript:
-  the latter switches to square cells for `c < 1e-9`, not just at `c = 0`.
+- Equivalence of the exact-real truncation model to the runtime Float
+  implementation: it switches to square cells for `c < 1e-9`, not just at
+  `c = 0`.
 - Formal viewport coverage or floating-point accuracy of the periodic native
   generator's lattice window and output; conformance is tested, not proved.
 - Correctness of the Ammann–Beenker Float grid selection, ambiguity margin,
   viewport pruning, emitted Float coordinates, or global coverage and
   non-overlap. The near-integer check is a conservative heuristic, not a
   certified error bound.
+- P1 substitution correctness, the collision predicate and bucket lookup,
+  Float pruning or emitted Float accuracy. The signed-64-bit coordinate bounds
+  do not prove that every intermediate of the arbitrary-precision collision or
+  bucket calculations fits signed 64 bits.
+
+The P1 native geometry tests independently check prototile shapes, sampled
+coverage and edge matching in several viewports. They also compare the tiles
+retained for a viewport with those retained using a larger pruning box, including
+boxes whose edges coincide with or lie close to a tile vertex. These finite
+checks do not establish coverage, non-overlap or pruning accuracy for all
+inputs.
 
 ## Headline theorems
 
@@ -103,12 +122,12 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `native_subdivision_intermediates_safe` | `TessellaNativeProofs/P2Bounds` | Every intermediate in the next P2 `lineMap` subdivision fits in signed 64 bits at depths below 16, under the same conditions. |
 | `native_p3_halves_int64_safe` | `TessellaNativeProofs/P3Bounds` | Unit-wheel P3 coefficients in the Float-box-pruned rotated generator fit in signed 64 bits through depth 16, for rotation steps 0–9 and any pruning box. |
 | `native_p3_subdivision_intermediates_safe` | `TessellaNativeProofs/P3Bounds` | Every intermediate in the next P3 `lineMap` subdivision fits in signed 64 bits at depths below 16, under the same conditions. |
-| `penroseP2Floats_eq_renderPruned` | `TessellaNativeProofs/NativeP2` | If native input validation passes and no subdivision level exceeds the size limit, the entry point renders the recursive pruned halves. |
-| `penroseP2Floats_eq_renderPruned_int64_safe` | `TessellaNativeProofs/NativeP2` | Composes `penroseP2Floats_eq_renderPruned` with the `P2Bounds` signed-64-bit coefficient and `lineMap` intermediate guarantees directly from the `UInt32` guard. |
-| `penroseP2Floats_eq_empty_of_limit` | `TessellaNativeProofs/NativeP2` | If native input validation passes and any subdivision level exceeds the size limit, the entry point returns an empty array. |
-| `penroseP3Floats_eq_renderPruned` | `TessellaNativeProofs/NativeP3` | If native P3 input validation passes and no subdivision level exceeds the size limit, the entry point renders the recursive pruned P3 halves. |
-| `penroseP3Floats_eq_renderPruned_int64_safe` | `TessellaNativeProofs/NativeP3` | Composes `penroseP3Floats_eq_renderPruned` with the `P3Bounds` signed-64-bit coefficient and `lineMap` intermediate guarantees directly from the `UInt32` guard. |
-| `penroseP3Floats_eq_empty_of_limit` | `TessellaNativeProofs/NativeP3` | If native P3 input validation passes and any subdivision level exceeds the size limit, the entry point returns an empty array. |
+| `penroseP2Floats_eq_renderPruned`, `penroseP2Checked_eq_renderPruned` | `TessellaNativeProofs/NativeP2` | If native input validation passes and no subdivision level exceeds the size limit, the checked export renders the recursive pruned halves. |
+| `penroseP2Floats_eq_renderPruned_int64_safe` | `TessellaNativeProofs/NativeP2` | Composes the correspondence with signed-64-bit coefficient and `lineMap` intermediate guarantees, assuming depth at most 16. |
+| `penroseP2Floats_eq_empty_of_limit`, `penroseP2Checked_eq_none_of_limit` | `TessellaNativeProofs/NativeP2` | If a valid request exceeds the size limit, the checked export refuses it and the legacy FloatArray wrapper returns an empty array. |
+| `penroseP3Floats_eq_renderPruned`, `penroseP3Checked_eq_renderPruned` | `TessellaNativeProofs/NativeP3` | If native P3 input validation passes and no subdivision level exceeds the size limit, the checked export renders the recursive pruned P3 halves. |
+| `penroseP3Floats_eq_renderPruned_int64_safe` | `TessellaNativeProofs/NativeP3` | Composes the correspondence with signed-64-bit coefficient and `lineMap` intermediate guarantees, assuming depth at most 16. |
+| `penroseP3Floats_eq_empty_of_limit`, `penroseP3Checked_eq_none_of_limit` | `TessellaNativeProofs/NativeP3` | If a valid request exceeds the size limit, the checked export refuses it and the legacy FloatArray wrapper returns an empty array. |
 | `rejects_nonfinite_inputs`, `fitsInt64_sound`, `pointFitsInt64_sound`, `native_window_count_le` | `TessellaNativeProofs/NativePeriodic` | Non-finite inputs are refused; successful integer checks imply signed-64-bit bounds; a returned lattice window respects the cell cap. |
 | `safeWindowIndex_sound`, `boundsWindowFloat_corners_safe` | `TessellaExact/PeriodicLattice` | When a window is returned, every expanded viewport corner in lattice coordinates passed the finite and magnitude checks applied before conversion. |
 | `rhombitrihexagonal_infinite_lattice_edge_partners` | `TessellaExact/Rhombitrihexagonal` | Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the infinite 3.4.6.4 lattice has a distinct reversed-edge partner. |
@@ -120,6 +139,9 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `regular_vertex`, `regular_offset`, `zero_cut_octagon`, `zero_cut_diamond`, `square_vertex` | `TessellaComplex/TruncatedSquare` | The regular-cut vertices and offsets match 4.8.8; at zero cut the vertices collapse to the existing square and a point. |
 | `ammannTile_unit_edges_and_pos_area` | `TessellaComplex/Zeta8` | Every Ammann–Beenker dual tile over `ℤ[ζ₈]` has four unit-length edges and strictly positive signed area. |
 | `native_renders_generated_tiles` | `TessellaNativeProofs/NativeAmmannBeenker` | A successful native export renders tiles from the guarded generator, each with exact unit edges and positive signed area before Float conversion. |
+| `deflation_toComplex`, `outline_edge_normSq` | `TessellaComplex/P1` | Exact P1 deflation maps to `φ⁻²`; every edge in an exact renderer outline has the common squared length. |
+| `levelScales_safe_through_depth`, `substitution_path_int64`, `substitution_path_vertices_int64`, `generate_int64_safe`, `p1_export_int64_safe` | `TessellaNativeProofs/P1Bounds`, `P1Provenance`, `NativeP1` | Through depth 24, returned exact P1 centers and outline vertices fit signed 64 bits, including those rendered by successful native exports. The arbitrary-precision intermediate computations are not covered. |
+| `safePoint_int64`, `safePoint_bucket_int64`, `render_points_safe`, `p1_export_renders_exact_outlines` | `TessellaNativeProofs/P1Bounds`, `NativeP1` | Checked coordinates and bucket inputs fit signed 64 bits; successful exports check all rendered vertices and render exact outlines with the proved edge lengths. |
 | `star_edges_normSq` | `TessellaComplex/P1` | Every tip-to-notch and notch-to-tip edge of the exact `ℤ[ζ₁₀]` P1 star has the same nonzero squared edge length in `ℂ`. |
 
 ## Module guide
@@ -208,6 +230,9 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 - `TessellaExact/AmmannBeenker.lean` uses guarded Float multigrid selection to
   construct exact `ℤ[ζ₈]` tiles. `TessellaNativeProofs/NativeAmmannBeenker.lean`
   connects those tiles and their individual geometry to the native export.
+- `TessellaExact/P1Generator.lean` implements exact P1 substitutions, exact
+  center/rotation deduplication and exact-arithmetic candidate tests, with
+  Float viewport pruning and explicit resource and conversion checks.
 - `TessellaComplex/Zeta10.lean`: its `CommRing` structure, a ring homomorphism
   into `ℂ`, and `toComplexHom_injective`.
 - `TessellaComplex/P2.lean`, `P2Bridge.lean`: the P2 model over `ℂ` (wheel
@@ -257,8 +282,9 @@ compiles Lean's runtime, the generated C and the bridge to
 `generated/lean-native/tessella-core.wasm` (gitignored; the Vite dev server serves
 it and a production build copies it). `client/src/lib/lean-native.ts` loads it in
 Node and in browsers, and `nativeGeneratorBackend` exposes it to the app. The
-renderer's default geometry path stays TypeScript, which is also the automatic
-fallback.
+browser registry, Worker and inspection tools use this core directly. There is
+no TypeScript tile-generator fallback: module-load errors and resource refusals
+are surfaced to the host.
 
 The P2 entry point generates the exact wheel at radius 1, rotates it exactly by a
 whole number of 36° steps (the app only needs 0 or 1), and prunes against the
@@ -266,51 +292,22 @@ host-aligned box in that unit space; only host scale enters when exact coordinat
 are converted to floats. Records are `[kind, vertexCount, x0, y0, ...]`, with kind
 `0` for a kite and `1` for a dart (3.4.6.4: `0` hexagon, `1` square, `2` triangle).
 
-The conformance suite compares each backend with the TypeScript generator,
-within `10⁻⁹` of the wheel radius for P2 and `10⁻⁹` for 3.4.6.4. The unit tests
-also fail if the module's memory keeps growing across repeated calls.
+The geometry suites test native output for coverage and edge matching in
+bounded samples, prototile shape invariants, distant coordinates, P2/P3
+viewport continuity, explicit refusal behavior and steady-state Wasm memory.
+They do not compare against the removed TypeScript generators.
 
 ### Measurements
 
-`node scripts/bench-generators.mjs` times the same requests three ways: the
-TypeScript generators, the exact Lean generators compiled natively
-(`cd proofs && lake build bench_native`), and the WebAssembly build run under
-Node. Medians from the development container (Node 26), not hardware claims.
-TypeScript time is generate plus flatten to a `Float64Array`; native Lean and
-WebAssembly time is subdivide, merge and float conversion, without the final
-viewport filter, and WebAssembly also copies its result out of linear memory.
-Tile size 40, detail 4; viewport sizes are in pixels. The WebAssembly module
-takes about 100 ms to load and initialise.
-
-| P2 viewport | retained halves (TS / Lean) | TypeScript | native Lean | WebAssembly |
-| --- | ---: | ---: | ---: | ---: |
-| 400 × 300 | 974 / 974 | 0.56 ms | 0.24 ms | 0.46 ms |
-| 800 × 600 | 2,270 / 2,270 | 0.85 ms | 0.51 ms | 0.85 ms |
-| 1600 × 1200 | 6,806 / 6,806 | 2.7 ms | 1.6 ms | 2.4 ms |
-| 2400 × 1800 | 13,886 / 13,886 | 5.2 ms | 4.4 ms | 5.9 ms |
-| 3200 × 2400 | 22,946 / 22,946 | 9.4 ms | 5.5 ms | 8.2 ms |
-
-| 3.4.6.4 viewport | TypeScript | native Lean | WebAssembly |
-| --- | ---: | ---: | ---: |
-| 800 × 600 | 0.54 ms | 0.29 ms | 0.49 ms |
-| 1920 × 1080 | 1.9 ms | 1.0 ms | 1.7 ms |
-| 3840 × 2160 | 6.7 ms | 3.6 ms | 6.0 ms |
-
-What the numbers show:
-
-- **3.4.6.4 in WebAssembly is faster than TypeScript** (about 10%), and native
-  Lean is nearly twice as fast.
-- **P2 in WebAssembly is on par with or slightly faster than TypeScript** (0.8 to
-  1.1 times) at every size, with the same retained halves, and native Lean is
-  about 1.5 to 2 times faster. The larger cases use a rotated wheel; rotating
-  exactly and pruning in the host frame removed the extra halves the old bounding
-  box of the rotated viewport kept.
-- **WebAssembly is about 1.5 to 1.7 times slower than the same Lean compiled
-  natively.**
-- **The merge is still the largest P2 cost** (about 53% natively at 3200 × 2400,
-  with subdivision 31% and float conversion 16%), down from 75% before the bucket
-  array replaced the hash map and the seam hash stopped going through Lean's
-  generic `Int` hash.
+`node scripts/bench-generators.mjs [--iterations N]` compares matched requests
+from the same Lean source compiled natively and to WebAssembly. Build the
+benchmark executable with `lake build bench_native` and the Wasm module with
+`npm run build:wasm` first. The script reports P2 subdivision/merge/float-export
+phases from native Lean and compares those totals and tile counts with Wasm;
+the Wasm timings include copying flat records out of linear memory and counting
+their tile/half records. It also compares rhombitrihexagonal output through
+periodic generator ID 9. Results depend on the machine and are written under
+ignored `tmp/bench-results`; no TypeScript baseline is retained.
 
 ### What the profile found
 
@@ -337,4 +334,5 @@ Lean 4.36's generated stdlib leaked one object per `Float.ofNat` and
 and was never released. WebAssembly is 32-bit, so memory grew by several
 megabytes per call. Lean 4.37 releases it. `npm run native:leaks` builds the same
 runtime configuration as a 32-bit native program and runs it under Valgrind,
-failing if retained heap grows between 1 and 20 calls.
+failing if retained heap grows between 1 and 5 calls. Deep high-precision paths
+are checked separately by the WebAssembly memory-flatness tests.

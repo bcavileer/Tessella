@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateGeometry, getTileColor, renderRotation } from '@/lib/tiling-algorithms';
+import { generateGeometryAsync, getTileColor, renderRotation } from '@/lib/tiling-algorithms';
 import { ColorScheme, Tile } from '@/types/tiling';
 import { DEFAULT_MOTION, DEFAULT_PALETTE, advanceAnimationPhases, animationFrameInterval, customTileColor, displayRefreshInterval, gpuFrameInterval, nextRefreshAlignedDeadline, cycleTileColor, formatRotationTime, nextAnimationFrameDeadline, positionHash } from '@/lib/creative';
 import { INITIAL_STATE } from '@/lib/permalink';
@@ -120,7 +120,7 @@ describe('tile colors', () => {
     expect(animationFrameInterval(2500, 1800, true)).toBe(normal);
   });
 
-  it('keeps animated geometry independent of rotation phase', () => {
+  it('keeps animated geometry independent of rotation phase', async () => {
     const state = {
       ...INITIAL_STATE,
       currentTiling: 'penrose' as const,
@@ -128,11 +128,11 @@ describe('tile colors', () => {
     };
     const next = { ...state, motion: { ...state.motion, rotationPhase: 0.8 } };
     expect(renderRotation(next)).toBe(288);
-    expect(generateGeometry('penrose', next, 200, 150))
-      .toEqual(generateGeometry('penrose', state, 200, 150));
+    expect(await generateGeometryAsync('penrose', next, 200, 150))
+      .toEqual(await generateGeometryAsync('penrose', state, 200, 150));
   });
 
-  it.each(['P2', 'P3'] as const)('preserves visible %s tiles when animation is enabled', (penroseType) => {
+  it.each(['P2', 'P3'] as const)('preserves visible %s tiles when animation is enabled', async (penroseType) => {
     const state = {
       ...INITIAL_STATE,
       patternParams: { ...INITIAL_STATE.patternParams, penroseType },
@@ -140,13 +140,13 @@ describe('tile colors', () => {
     const width = 400;
     const height = 300;
     const visible = { minX: 0, minY: 0, maxX: width, maxY: height };
-    const onScreen = (scene: ReturnType<typeof generateGeometry>) =>
+    const onScreen = (scene: Awaited<ReturnType<typeof generateGeometryAsync>>) =>
       scene.filter(({ tile }) => boundsIntersect(bbox(tile.vertices), visible));
-    const still = onScreen(generateGeometry('penrose', state, width, height, width * 0.75, height * 0.75));
-    const rotated = onScreen(generateGeometry('penrose', {
+    const still = onScreen(await generateGeometryAsync('penrose', state, width, height, width * 0.75, height * 0.75));
+    const rotated = onScreen(await generateGeometryAsync('penrose', {
       ...state, motion: { ...DEFAULT_MOTION, rotate: true },
     }, width, height));
-    const cycling = onScreen(generateGeometry('penrose', {
+    const cycling = onScreen(await generateGeometryAsync('penrose', {
       ...state, motion: { ...DEFAULT_MOTION, colors: 'sync' },
     }, width, height));
     expect(rotated).toEqual(still);

@@ -1,5 +1,5 @@
 import { packScene } from './gpu-renderer';
-import { countVisibleTiles, generateGeometryAsync, RenderOptions } from './tiling-algorithms';
+import { countVisibleTiles, generateFlatGeometryAsync, RenderOptions, SceneGeometry } from './tiling-algorithms';
 import { TilingType } from '@/types/tiling';
 import { encodeGeometry } from './geometry-transfer';
 
@@ -20,26 +20,29 @@ self.addEventListener('message', async (event: MessageEvent<GeometryRequest>) =>
   try {
     const { type, options, width, height, measure, gridDedup, includeScene, padX, padY, sceneOnly } = event.data;
     const generationStart = measure ? performance.now() : 0;
-    const scene = await generateGeometryAsync(
+    const source = await generateFlatGeometryAsync(
       type, options, width, height, padX ?? width * 0.75, padY ?? height * 0.75,
     );
+    const scene: SceneGeometry[] | null = includeScene ? [] : null;
+    if (scene) source.forEach((geometry) => scene.push(geometry));
+    const geometrySource = scene ?? source;
     const packingStart = measure ? performance.now() : 0;
-    const origin = includeScene && scene.length ? scene[0].tile.center : undefined;
+    const origin = scene?.length ? scene[0].tile.center : undefined;
     const composite = type === 'penrose' && options.patternParams?.penroseType !== 'P1';
     const packingOptions = composite
       ? { ...options, renderStyle: { ...options.renderStyle, gridVisible: false } }
       : options;
-    const packed = sceneOnly ? null : packScene(scene, packingOptions, gridDedup, origin);
+    const packed = sceneOnly ? null : packScene(geometrySource, packingOptions, gridDedup, origin);
     const timings = measure ? {
       generationEpoch: performance.timeOrigin + generationStart,
       generationMs: packingStart - generationStart,
       packingEpoch: performance.timeOrigin + packingStart,
       packingMs: performance.now() - packingStart,
-      visibleTiles: countVisibleTiles(scene, options, width, height),
+      visibleTiles: countVisibleTiles(geometrySource, options, width, height),
       sentEpoch: performance.timeOrigin + performance.now(),
     } : null;
-    const geometry = includeScene ? encodeGeometry(scene) : null;
-    self.postMessage({ packed, tileCount: scene.length, timings, geometry }, {
+    const geometry = scene ? encodeGeometry(scene) : null;
+    self.postMessage({ packed, tileCount: geometrySource.length, timings, geometry }, {
       transfer: [
         ...(packed ? [packed.vertices.buffer, packed.edges.buffer, packed.chunkBounds.buffer, packed.chunkRanges.buffer] : []),
         ...(geometry ? [geometry.values.buffer] : []),

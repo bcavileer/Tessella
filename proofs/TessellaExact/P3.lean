@@ -158,12 +158,20 @@ For `z = c0 + c1·ζ + c2·ζ² + c3·ζ³`, `z · exp(-iπ/10)` has basis angle
   Float.sin (3.0 * 3.141592653589793 / 10.0)
 
 @[inline] def toFloatReShifted (x : Zeta10) : Float :=
-  (floatOfInt x.c0 + floatOfInt x.c1) * cosPiOverTen +
-    floatOfInt x.c2 * cosThreePiOverTen
+  if Zeta10.smallForFloat x then
+    (floatOfInt x.c0 + floatOfInt x.c1) * cosPiOverTen +
+      floatOfInt x.c2 * cosThreePiOverTen
+  else
+    Zeta10.fixedToFloat ((x.c0 + x.c1) * Zeta10.fixedSin72 +
+      x.c2 * Zeta10.fixedSin36)
 
 @[inline] def toFloatImShifted (x : Zeta10) : Float :=
-  (floatOfInt x.c1 - floatOfInt x.c0) * sinPiOverTen +
-    floatOfInt x.c2 * sinThreePiOverTen + floatOfInt x.c3
+  if Zeta10.smallForFloat x then
+    (floatOfInt x.c1 - floatOfInt x.c0) * sinPiOverTen +
+      floatOfInt x.c2 * sinThreePiOverTen + floatOfInt x.c3
+  else
+    Zeta10.fixedToFloat ((x.c1 - x.c0) * Zeta10.fixedCos72 +
+      x.c2 * Zeta10.fixedCos36 + x.c3 * Zeta10.conversionScale)
 
 @[expose, inline] def intersectsBox (half : ExactHalf) (box : P2.FloatBox) : Bool :=
   let aX := toFloatReShifted half.a

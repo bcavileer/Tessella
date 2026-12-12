@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { Bounds } from '../geometry';
-import { ammannBeenkerTiling } from '../ammann-beenker';
+import { getTiling } from '../index';
 import { anglesMatch, checkCoverage, polygonAngles } from './helpers';
 
 const BOUNDS: Bounds = { minX: -300, minY: -300, maxX: 300, maxY: 300 };
 const CORE: Bounds = { minX: -200, minY: -200, maxX: 200, maxY: 200 };
 
 describe('Ammann-Beenker tiling', () => {
-  it('covers the plane without gaps or overlaps', () => {
-    const tiles = ammannBeenkerTiling.generate(BOUNDS, 40, {});
+  it('covers the plane without gaps or overlaps', async () => {
+    const tiles = await getTiling('ammann-beenker').generate(BOUNDS, 40, {});
     expect(tiles.length).toBeGreaterThan(50);
     const coverage = checkCoverage(tiles, CORE, 1500);
     expect(coverage.sampled).toBeGreaterThan(800);
@@ -22,8 +22,8 @@ describe('Ammann-Beenker tiling', () => {
     ).toHaveLength(0);
   });
 
-  it('consists only of squares and 45° rhombi with unit edge length', () => {
-    const tiles = ammannBeenkerTiling.generate(BOUNDS, 40, {});
+  it('consists only of squares and 45° rhombi with unit edge length', async () => {
+    const tiles = await getTiling('ammann-beenker').generate(BOUNDS, 40, {});
     let squares = 0;
     let rhombi = 0;
     for (const t of tiles) {
