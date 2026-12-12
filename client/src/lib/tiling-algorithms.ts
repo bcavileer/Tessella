@@ -76,6 +76,8 @@ export function sceneTileColorAt(
   return options.motion ? cycleTileColorAt(color, centerX, centerY, options.motion) : color;
 }
 
+// Preserve overlapping P2/P3 world-space tiles across rebuilds; `vertices` are fills.
+// Concave P1 fills may be grout-inset; grids use original edges at fixed-pixel width.
 export interface SceneGeometry {
   tile: Tile;
   vertices: Point[];

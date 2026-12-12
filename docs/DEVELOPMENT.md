@@ -5,13 +5,35 @@ Node.js 24 and Node.js 26 or newer are also supported.
 
 ```bash
 npm install
-npm run build:wasm   # required before tests, Worker or production build
-npm run build:wgsl   # required generated periodic shaders and metadata
+npm run build:wasm   # required by native/Wasm tests when run directly
+npm run build:wgsl   # required by generated periodic WGSL tests when run directly
 npm run dev          # Vite on :5000
 npm run check        # TypeScript
-npm test             # Vitest (set TESSELLA_REQUIRE_NATIVE=1 to require the Wasm artifact)
+npm run test:fast    # pure, no-I/O Vitest subset; explicit file list
+npm test -- --bail=1 # complete Vitest suite; normal client/geometry ceiling
+npm test -- --changed --bail=1 # Vitest tests affected by changed files
+npm run test:all     # full local verification; reserve for cross-cutting/release changes
 npm run build        # static production build
 ```
+
+`npm run test:all` runs typecheck, Lean proofs and headline-axiom checks,
+WGSL/Wasm generation, native audit and smoke checks, all Vitest and browser /
+Worker / GPU suites, and the production build. It is a local convenience; CI
+keeps these checks as separate steps for clear failure reporting and artifact
+handling. It requires the Lean toolchain and Playwright Chromium and excludes
+the specialized `native:leaks` profile and performance benchmarks.
+
+Vitest supports path and case targeting, for example:
+
+```bash
+npm test -- --bail=1 client/src/lib/tilings/__tests__/permalink.test.ts
+npm test -- --bail=1 client/src/lib/tilings/__tests__/permalink.test.ts -t "round-trips"
+npm test -- --lastFailed --bail=1
+```
+
+The changed-file filter is Vitest-only; it does not infer dependencies for
+separate E2E or Lean commands. Run the matching E2E script directly for those
+changes.
 
 For browser and Worker tests, install Chromium and its dependencies first:
 
@@ -23,6 +45,9 @@ npm run test:pwa
 npm run test:worker
 npm run test:gpu-grid
 npm run test:gpu-parity
+npm run test:periodic-wgsl
+npm run test:periodic-wgsl-parity
+npm run test:penrose-integration
 ```
 
 To reuse a running Vite server, set
