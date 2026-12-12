@@ -4,6 +4,7 @@ import { PeriodicTiling } from '@/lib/tilings/generator-boundary';
 import { periodicVariant } from '@/lib/tilings/generator-backends';
 import { EDGE_KEY_LIMIT, EDGE_KEY_SCALE } from './gpu-edge-keys';
 import { periodicShaderSupported } from './periodic-wgsl';
+import { loadPeriodicAssetPair } from './periodic-assets';
 
 type Quadratic = [number, number];
 type ExactPoint = [Quadratic, Quadratic];
@@ -96,13 +97,9 @@ export function loadGeneralPeriodicAssets(
   const existing = assetCache.get(name);
   if (existing) return existing;
   const loading = (async () => {
-    const base = `${import.meta.env.BASE_URL}lean-wgsl/periodic-${name}`;
-    const [shaderResponse, metadataResponse] = await Promise.all([fetch(`${base}.wgsl`), fetch(`${base}.json`)]);
-    if (!shaderResponse.ok || !metadataResponse.ok) {
-      throw new Error(`Lean-generated ${name} shader assets are unavailable. Run npm run build:wgsl.`);
-    }
-    const shader = await shaderResponse.text();
-    const metadata = parseMetadata(await metadataResponse.json());
+    const pair = await loadPeriodicAssetPair(`periodic-${name}`);
+    const shader = pair.shader;
+    const metadata = parseMetadata(pair.metadata);
     let signature = 2166136261;
     const bytes = new TextEncoder().encode(shader);
     for (let index = 0; index < bytes.length; index++) {

@@ -50,8 +50,9 @@ pruning regression tests sample the compiled generator.
 The [native entry points](../proofs/TessellaNative/Entry.lean) export P1, P2, P3,
 Ammann–Beenker and all ten periodic tilings through a [C bridge](../native/bridge.c). The
 [WebAssembly build](../scripts/build-lean-wasm.mjs) compiles Lean-generated C,
-the required runtime and the bridge into `lean-native/tessella-core.wasm`.
-The [loader](../client/src/lib/lean-native.ts) initializes the runtime and
+the required runtime and the bridge into `generated/lean-native/tessella-core.wasm`.
+Vite emits a hashed Wasm asset for browser loading; the Cloudflare Worker
+imports the original generated module. The [loader](../client/src/lib/lean-native.ts) initializes the runtime and
 copies each result out of WebAssembly memory.
 
 The [generator boundary](../client/src/lib/tilings/generator-boundary.ts)
@@ -65,6 +66,7 @@ The default WebGPU path renders all ten periodic tilings directly with WGSL
 when supported; `?periodicWgsl=0` disables it for comparison or troubleshooting.
 Lean emits WGSL vertex functions, cell topology and lattice
 metadata from the periodic specifications and shared generator transforms.
+Vite bundles the generated shaders and metadata into hashed JavaScript chunks.
 Continuous truncated squares use a cell builder shared with the CPU generator.
 The host rebases lattice coordinates in `f64`, bounds `i32` indices and draws
 only the current visible window; grout shrinks fills, while owned edges overlay
@@ -86,6 +88,11 @@ implementation or floating-point accuracy.
 The WebGPU parity tests sample those remaining boundaries; they are not proofs.
 See [performance](PERFORMANCE.md) for the software-renderer benchmark and its
 limitations.
+
+The production service worker uses Workbox precaching for offline operation,
+including the hashed Wasm and shader chunks. A waiting update is activated
+only after confirmation; all open Tessella tabs then reload. Offline startup
+requires an earlier successful online installation.
 
 [Inspection](API.md#inspection) and geometry tests check bounded samples of
 native output. These tests are regression checks, not proofs of global coverage

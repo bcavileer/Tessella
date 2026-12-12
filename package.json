@@ -22,6 +22,7 @@
     "test:gpu-parity": "node e2e/gpu-parity.mjs",
     "test:periodic-wgsl": "node e2e/periodic-wgsl.mjs",
     "test:periodic-wgsl-parity": "node e2e/periodic-wgsl-parity.mjs",
+    "test:pwa": "node e2e/pwa-update.mjs",
     "test:worker": "node e2e/wallpaper-api.mjs",
     "bench:generators": "node scripts/bench-generators.mjs",
     "bench:periodic-wgsl": "node scripts/bench-periodic-wgsl.mjs",
@@ -66,6 +67,7 @@
     "tailwindcss": "^3.4.17",
     "typescript": "5.6.3",
     "vite": "^8.4.1",
+    "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
     "wrangler": "^4.171.0"
   }

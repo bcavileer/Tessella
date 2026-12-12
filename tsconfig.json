@@ -13,7 +13,7 @@
     "skipLibCheck": true,
     "allowImportingTsExtensions": true,
     "moduleResolution": "bundler",
-    "types": ["node", "vite/client", "@webgpu/types"],
+    "types": ["node", "vite/client", "vite-plugin-pwa/client", "@webgpu/types"],
     "paths": {
       "@/*": ["./client/src/*"]
     }

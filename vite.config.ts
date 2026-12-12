@@ -5,6 +5,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { leanNativeAssetsPlugin } from "./vite-native-assets.ts";
+import { VitePWA } from "vite-plugin-pwa";
 
 function benchmarkRecorder() {
   return {
@@ -173,7 +174,23 @@ function performanceRecorder() {
 }
 
 export default defineConfig({
-  plugins: [react(), benchmarkRecorder(), performanceRecorder(), leanNativeAssetsPlugin(import.meta.dirname)],
+  plugins: [
+    react(), benchmarkRecorder(), performanceRecorder(), leanNativeAssetsPlugin(import.meta.dirname),
+    VitePWA({
+      registerType: "prompt",
+      injectRegister: false,
+      manifest: false,
+      includeAssets: ["manifest.json"],
+      workbox: {
+        clientsClaim: true,
+        skipWaiting: false,
+        cleanupOutdatedCaches: true,
+        globPatterns: ["**/*.{js,css,html,wasm,svg,png,ico,webp}"],
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        importScripts: ["legacy-cache-cleanup.js"],
+      },
+    }),
+  ],
   define: {
     "import.meta.env.VITE_APP_VERSION": JSON.stringify(
       JSON.parse(readFileSync(path.resolve(import.meta.dirname, "package.json"), "utf8")).version,

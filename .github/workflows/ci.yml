@@ -65,6 +65,8 @@ jobs:
         run: npm run test:e2e
         env:
           FORCE_COLOR: "1"
+      - name: Offline and update tests
+        run: npm run test:pwa
       - name: Wallpaper API tests
         run: npm run test:worker
 
