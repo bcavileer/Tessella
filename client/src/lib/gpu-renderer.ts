@@ -167,10 +167,9 @@ function cross(a: Point, b: Point, c: Point): number {
 }
 
 function pointInTriangle(p: Point, a: Point, b: Point, c: Point, orientation: number): boolean {
-  const epsilon = 1e-7;
-  return orientation * cross(a, b, p) >= -epsilon &&
-    orientation * cross(b, c, p) >= -epsilon &&
-    orientation * cross(c, a, p) >= -epsilon;
+  return orientation * cross(a, b, p) >= 0 &&
+    orientation * cross(b, c, p) >= 0 &&
+    orientation * cross(c, a, p) >= 0;
 }
 
 export function triangulatePolygon(points: Point[]): [Point, Point, Point][] {
@@ -363,10 +362,9 @@ function flatPointInTriangle(
   values: Float64Array, offset: number, point: number, a: number, b: number, c: number,
   orientation: number, centerX: number, centerY: number, factor: number,
 ): boolean {
-  const epsilon = 1e-7;
-  return orientation * flatCross(values, offset, a, b, point, centerX, centerY, factor) >= -epsilon &&
-    orientation * flatCross(values, offset, b, c, point, centerX, centerY, factor) >= -epsilon &&
-    orientation * flatCross(values, offset, c, a, point, centerX, centerY, factor) >= -epsilon;
+  return orientation * flatCross(values, offset, a, b, point, centerX, centerY, factor) >= 0 &&
+    orientation * flatCross(values, offset, b, c, point, centerX, centerY, factor) >= 0 &&
+    orientation * flatCross(values, offset, c, a, point, centerX, centerY, factor) >= 0;
 }
 
 function triangulateFlatPolygon(

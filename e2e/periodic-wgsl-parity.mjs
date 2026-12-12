@@ -171,9 +171,9 @@ try {
     const cases = [
       ['square', {}],
       ...['equilateral', 'isosceles', 'scalene'].map((triangleType) => ['triangular', { triangleType }]),
-      ...[0, 0.000000000001, 0.99e-9 * (2 + Math.sqrt(2)) / 70, 0.2, 0.5, 1]
+      ...[0, 0.000000000001, 0.99e-9 * (2 + Math.sqrt(2)) / 70,
+        1.01e-9 * (2 + Math.sqrt(2)) / 70, 0.2, 0.5, 1]
         .map((truncationLevel) => ['truncated-square', { truncationLevel }]),
-      ['truncated-square', { truncationLevel: 1.01e-9 * (2 + Math.sqrt(2)) / 70 }, { nearZeroReference: true }],
       ['trihexagonal', {}], ['elongated-triangular', {}],
       ...['right', 'left'].map((snubChirality) => ['snub-hexagonal', { snubChirality }]),
       ['truncated-hexagonal', {}],
@@ -198,10 +198,7 @@ try {
         const assets = await loadGeneralPeriodicAssets(type, options);
         const window = generalPeriodicWindow(type, options, width, height, assets.metadata);
         if (!window) throw new Error(`${type} ${JSON.stringify(params)} was unexpectedly rejected.`);
-        const referenceOptions = extra.nearZeroReference
-          ? { ...options, patternParams: { ...options.patternParams, truncationLevel: 0 } }
-          : options;
-        const source = await generateFlatGeometryAsync(type, referenceOptions, width, height, width * 0.75, height * 0.75);
+        const source = await generateFlatGeometryAsync(type, options, width, height, width * 0.75, height * 0.75);
         const first = surface(), second = surface();
         let packed;
         try {
@@ -232,7 +229,7 @@ try {
             if (worst > 24) mismatch++;
           }
           if (colors.size < 3) throw new Error(`${type} produced a blank or monochrome reference.`);
-          results.push({ type, params, gridVisible, checksum, nearZeroReference: !!extra.nearZeroReference,
+          results.push({ type, params, gridVisible, checksum,
             mean: absolute / (width * height * 3), mismatch: mismatch / (width * height) });
         } finally {
           standard.destroy();
@@ -246,8 +243,7 @@ try {
   });
   for (const result of generalResults) {
     console.log(`${result.type} ${JSON.stringify(result.params)}, grid ${result.gridVisible}: `
-      + `mean ${result.mean.toFixed(3)}, mismatch ${(result.mismatch * 100).toFixed(2)}%`
-      + (result.nearZeroReference ? ' (zero-truncation reference)' : ''));
+      + `mean ${result.mean.toFixed(3)}, mismatch ${(result.mismatch * 100).toFixed(2)}%`);
     assert.ok(result.mean <= 2 && result.mismatch <= 0.03, 'Periodic WGSL parity failed');
   }
   for (let index = 0; index < generalResults.length; index += 2) {
@@ -350,6 +346,13 @@ try {
             ? await runtime.render('square', options, width, height, 1, surfaces) : null;
           const recovered = mode === 'recovery' || mode === 'general-recovery'
             ? await runtime.render(firstType, INITIAL_STATE, width, height, 1, surfaces) : null;
+          const nearZeroFallback = mode === 'off'
+            ? await runtime.render('truncated-square', {
+              ...INITIAL_STATE, tileSize: 35, zoomLevel: 0.8, panX: 61, panY: -37, rotation: 23,
+              patternParams: { ...INITIAL_STATE.patternParams,
+                truncationLevel: 1.01e-9 * (2 + Math.sqrt(2)) / 70 },
+            }, width, height, 1, surfaces)
+            : null;
           const periodic = [];
           if (mode === 'default') {
             for (const [type, params] of [
@@ -366,7 +369,7 @@ try {
               periodic.push({ type, detail: result.rendererDetail, tileCount: result.tileCount });
             }
           }
-          return { first, moved, second, recovered, periodic, workerStarts };
+          return { first, moved, second, recovered, nearZeroFallback, periodic, workerStarts };
         } finally {
           window.Worker = OriginalWorker;
           runtime.destroy();
@@ -394,6 +397,10 @@ try {
         if (result.second) {
           assert.notEqual(result.second.rendererDetail, 'Lean-generated periodic WGSL');
           assert.equal(result.second.kind, mode === 'no-webgpu' ? 'webgl2' : 'webgpu');
+        }
+        if (mode === 'off') {
+          assert.equal(result.nearZeroFallback.kind, 'webgpu');
+          assert.ok(result.nearZeroFallback.tileCount > 0);
         }
         if (mode !== 'off') {
           assert.ok(result.first.fallback, `Expected a diagnostic for ${mode}`);

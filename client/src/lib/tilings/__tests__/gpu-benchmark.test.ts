@@ -87,6 +87,29 @@ describe('GPU benchmark statistics', () => {
     expect(packScene(flat, options, true)).toEqual(packScene(objects, options, true));
   });
 
+  it.each([0, 10000, 4000000])('packs near-zero truncation at pan %s', async (panX) => {
+    const options = {
+      ...INITIAL_STATE,
+      tileSize: 35,
+      panX,
+      panY: -panX,
+      rotation: 23,
+      patternParams: {
+        ...INITIAL_STATE.patternParams,
+        truncationLevel: 1.01e-9 * (2 + Math.sqrt(2)) / 70,
+      },
+      renderStyle: { ...INITIAL_STATE.renderStyle, groutWidth: 0.12 },
+    };
+    const flat = await generateFlatGeometryAsync('truncated-square', options, 320, 240);
+    const objects = await generateGeometryAsync('truncated-square', options, 320, 240);
+    for (const gridVisible of [false, true]) {
+      const state = { ...options, renderStyle: { ...options.renderStyle, gridVisible } };
+      const packed = packScene(flat, state);
+      expect(packed.triangleVertexCount).toBeGreaterThan(0);
+      expect(packed).toEqual(packScene(objects, state));
+    }
+  });
+
   it('computes stable percentiles and FPS from whole frames', () => {
     expect(frameStatistics([1, 2, 3, 4], [10, 20, 30, 40])).toEqual({
       samples: 4,
