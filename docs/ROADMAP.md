@@ -1,0 +1,335 @@
+# Tessella roadmap
+
+This is a prioritized direction, not a commitment to implement every idea.
+Within each tier, milestones are ordered; later tiers can be researched in
+parallel, but should not displace the next concrete milestone without review.
+Each milestone needs its own scoped design and review before implementation.
+
+## Current foundation
+
+- The registry contains ten uniform periodic tilings and the Penrose P1/P2/P3
+  and Ammann-Beenker families. `4.6.12` is the missing uniform tiling.
+- Executable Lean generators compile through C to WebAssembly, shared by the
+  browser, inspection tools and Worker. Supported periodic scenes can instead
+  use Lean-emitted WGSL for direct WebGPU rendering. See
+  [architecture](ARCHITECTURE.md).
+- P2/P3 use fixed world-space scale and a cancellable geometry Worker;
+  WebGPU/WebGL2 fills use a Canvas grid, with Canvas fallback. Navigation
+  continuity has regression coverage; it is not a universal proof.
+- Exact P2/P3 finite-wheel substitution, coverage and edge/pairing properties
+  are proved under stated hypotheses. Periodic exact specifications have
+  regularity and infinite-lattice edge-partner proofs. These are substantial
+  results, not proofs of every runtime viewport or infinite tiling.
+- Float pruning and conversion, P1 patch validity, Ammann-Beenker grid
+  selection, periodic plane coverage and GPU output remain partially tested or
+  unproved. See the precise [proof boundaries](../proofs/README.md#status).
+- The educational atlas, inspection, appearance controls, exports and offline
+  update flow exist; the Worker implementation includes inspection locally.
+  Repository code does not establish what is currently deployed.
+
+## Tier 0: complete and explain the foundation
+
+### 0.1 Complete the uniform catalog
+
+Add `4.6.12` (truncated trihexagonal), starting with an independently checked
+exact cell and lattice. Extend the existing periodic specification, native
+boundary, registry, education and emitted WGSL; use Wasm fallback wherever
+the direct GPU path is unsupported. Follow the patterns in
+[PeriodicTilings.lean](../proofs/TessellaExact/PeriodicTilings.lean),
+[Entry.lean](../proofs/TessellaNative/Entry.lean), the
+[registry](../client/src/lib/tilings/index.ts), and the
+[WGSL emitter](../proofs/TessellaWgsl/Hexagonal.lean). A quadratic `√3`
+representation is a candidate, not an assumption to substitute for deriving
+and validating the cell.
+
+**Exit:** exact regularity and distinct edge partners are established in Lean;
+independent tests check vertex configuration, sampled coverage and edge
+matching; controls, inspection, exports, Worker and GPU/fallback parity are
+checked. Do not equate these checks with a plane-coverage proof. Correct the
+stale P3 first-level-only statement in the proof module guide; consider emitter
+naming separately only if useful.
+
+### 0.2 Make proof scope understandable in the atlas
+
+Design a maintainable association between patterns, theorem statements,
+assumptions and implementation boundaries. Surface concise, accurate
+explanations in [About](../client/src/components/tiling-about.tsx) and
+[Inspector](../client/src/components/tiling-inspector.tsx), distinguishing
+exact model theorems from sampled diagnostics and runtime behavior.
+
+**Exit:** each displayed claim links to an existing theorem or documented
+test, identifies relevant hypotheses and limitations, and has focused tests
+preventing stale or misleading claims. The inspector must not imply a sampled
+patch proves the plane.
+
+## Tier 1: close the verification gap
+
+### 1.1 Prove periodic plane tilings
+
+Build a reusable argument for coverage, disjoint interiors and vertex
+configurations of the existing periodic cells, then apply it to `4.6.12`.
+Extend to permitted transforms and truncated-square parameters with their
+actual domains. Indexed edge partners alone do not establish coverage.
+
+**Exit:** Lean theorems explicitly state the geometric domains and establish
+the three properties for each covered specification; any uncovered parameter,
+Float implementation or host conversion remains documented as such.
+
+### 1.2 Connect proofs to the periodic GPU path
+
+Extend the integer-intermediate safety work in
+[PeriodicWgsl.lean](../proofs/TessellaExact/PeriodicWgsl.lean) beyond the
+specialized hexagonal expression, including parametric truncated squares.
+Investigate the emitter, ownership and Float error boundaries separately;
+measure the generalized WGSL path against equivalent Wasm-backed workloads
+on real hardware, including grid, startup and presentation.
+
+**Exit:** accepted index ranges and proved versus tested boundaries are
+explicit; shader/parity/fallback tests cover variants and limits. Publish
+reproducible hardware measurements with device, workload and limitations;
+software-renderer results are not hardware claims.
+
+### 1.3 Strengthen aperiodic generators
+
+Prioritize proof steps that connect the shipped generator to the exact model:
+
+1. Bridge P2/P3 Float-box pruning, seam pairing and seed sizing to their
+   unpruned exact theorems; establish numerical conversion error bounds or
+   conservative certified alternatives.
+2. Prove P1 substitution, collision/bucket behavior and patch
+   coverage/non-overlap; investigate matching rules and aperiodicity as
+   separate, larger theorems.
+3. Give Ammann-Beenker grid selection and pruning exact or certified
+   numerical bounds, then address global coverage and non-overlap.
+
+**Exit:** each result states precisely what the executable path guarantees,
+including input and resource limits; theorem assumptions, remaining Float
+gaps and independent regression tests are recorded in
+[proofs/README.md](../proofs/README.md).
+
+### 1.4 Contribute reusable work upstream
+
+Identify a small, generally useful Lean/Mathlib contribution, such as a
+quadratic or cyclotomic construction, geometry lemma, or toolchain improvement.
+Check existing upstream APIs and contribution requirements before extracting.
+
+**Exit:** a self-contained, tested and documented candidate is ready for
+community review; any external submission requires separate authorization.
+
+### 1.5 Strengthen proof-development safeguards
+
+Explore human-reviewed theorem blueprints and signature-drift checks,
+incomplete-proof detection and wider axiom auditing beyond the current headline
+set. Use Lean compiler and goal feedback; assess Lean MCP, `lean4-skills` or
+an orchestration tool such as OpenGauss only if a real proof task justifies it.
+Consider isolated helper-lemma attempts and bounded escalation for difficult
+goals without making an unattended proving system a prerequisite.
+
+**Exit:** any adopted checks detect weakened statements and unfinished or
+unexpectedly axiomatic proofs without claiming executable Lean must be
+removed from the runtime. Document scope, limitations and reviewed exceptions.
+
+## Tier 2: topology and living tilings
+
+### 2.1 Establish stable identity and adjacency
+
+Design bounded tile identities and edge/vertex adjacency, including boundary
+and incomplete-neighborhood semantics, from the exact generators rather than
+assuming the tolerance-based [inspector](../client/src/lib/tilings/inspection.ts)
+already exposes a persistent graph. Decide how graph state survives pan,
+regeneration, zoom and exports.
+
+**Exit:** deterministic graph tests cover periodic and aperiodic patches,
+shared edges, concave P1 shapes, incomplete boundaries and navigation; memory
+budgets and failures are explicit.
+
+### 2.2 Derive duals and investigate morphs
+
+Use the graph to construct and validate the eleven Laves duals, including
+rhombille, Cairo and tetrakis square. Treat continuous gap-free primal-to-dual
+morphing as a separate geometric problem, not an automatic consequence of
+having a graph.
+
+**Exit:** independently checked dual incidence, face geometry and boundary
+handling; any morph demonstrates coverage and non-overlap throughout its
+parameter range or clearly states its limits.
+
+### 2.3 Coloring and simulations
+
+Investigate adjacent-distinct coloring, including Penrose three-coloring
+work by Sibley, Wagon, Babilon and McClure; verify
+each algorithm and its scope. Start a bounded Game of Life experiment with
+explicitly chosen edge or vertex neighborhoods, boundary behavior and
+reproducible initial state. Explore Penrose Life, fractional and multi-ring
+rules, Brian's Brain, Lenia, flood/wave fields, Gray-Scott reaction-diffusion,
+Langton's Ant and other turmites. Longer-term graph-physics ideas include
+Ising models, percolation and quantum walks.
+
+**Exit:** coloring checks every represented adjacency; simulation tests specify
+rules, update order, missing neighbors and reproducibility. Claims about
+gliders or isotropy require evidence, not inference from aperiodicity.
+
+## Tier 3: new mathematical worlds
+
+### 3.1 Exact aperiodic monotiles
+
+Research sourced Hat and Spectre constructions and matching/reflection
+conventions. Prototype an exact Lean generator and native export with explicit
+tile identity, then investigate proof of the construction and aperiodicity.
+
+**Exit:** an independently checked construction, bounded output and
+coverage/overlap tests, with exact statements of what has and has not been
+proved. Do not present a finite patch as an aperiodicity proof.
+
+### 3.2 Cut-and-project and phasons
+
+Investigate independently sourced Penrose and Ammann-Beenker cut-and-project
+models, acceptance windows, boundary ambiguities and efficient bounded
+queries, including the proposed 5D Penrose and 4D Ammann-Beenker models.
+Prototype a separate mode before considering links or replacement of existing
+patches. Study perpendicular-space movement and local phason flips;
+an E8 Coxeter-plane/6D-window projection and potential 30-fold structure are
+further research questions, not a guaranteed tiling.
+
+**Exit:** specify which tiling is generated, window and boundary conventions,
+determinism, coverage, query costs and resource limits; test overlapping views
+and compare to independent references. Never imply arbitrary-distance queries
+are free or silently change existing navigation.
+
+### 3.3 E8 projection explorer
+
+Explore a doubled-integer basis and root enumeration in Lean, and use simple
+reflections and Coxeter-plane projection for an interactive visualization. Prove
+finite algebraic properties separately from numerical projection; investigate
+the 240 roots, 6,720 nearest-neighbor edges and finite shell counts against
+independent sources. Candidate Lean results include evenness, unimodularity,
+self-duality, root inner products and checked shell counts against the
+proposed E4 identity. Explore emitting roots and edges from Lean into
+Wasm/WebGPU, ring and inner-product filters, root-coordinate inspection and
+interactive 8D projection-plane rotation.
+
+**Exit:** exact root and edge counts and invariants have independent checks
+and clearly scoped Lean theorems; projection and plane rotation have
+reproducible numerical checks and accessible controls. Measure frame rate on
+named hardware before making a performance claim.
+
+### 3.4 Diffraction and packing
+
+Prototype finite-patch Fourier/reciprocal-space visualization, with windowing,
+resolution and finite-sample limitations made visible. Explore square and
+hexagonal circle-packing/Voronoi overlays and exact lattice-density proofs.
+Potential controls include lattice basis vectors, inscribed circles, kissing
+points, density and kissing-number readouts; investigate multi-radius packings
+for other periodic tilings. Compare periodic, quasiperiodic and random
+examples and use the audio/harmonics analogy as educational intuition, not
+as proof that a wave pattern constructs a specific tiling.
+
+**Exit:** known periodic cases and controlled synthetic signals validate the
+visualization; explain that finite spectra are not proofs of infinite Bragg
+peaks or aperiodicity. State the lattice and normalization for density claims.
+
+### 3.5 Cohn-Elkies and Viazovska exploration
+
+Explore q-series, quadrature and sampled linear programming. Independently
+validate formulas, numerical stability, truncation, tail errors and behavior
+at singular limits before relying on an implementation. Explore interactive
+plots of `a`, `b`, `f` and Fourier-transform functions, a rescaled tail and
+A2/E8 shell comparison; investigate
+cross-dimensional sampled LP experiments with their limits clearly labeled.
+Separately scope a Lean lattice Cohn-Elkies statement with all required analytic
+assumptions; the extension to arbitrary packings is a further theorem.
+
+**Exit:** a visualization reports its numerical domain and error evidence;
+sampled signs, sampled LP feasibility and finite sums are never labeled
+certified global inequalities, rigorous upper bounds or proofs.
+
+## Tier 4: performance, motion and making
+
+### 4.1 High-scale GPU and resilience
+
+Investigate far-coordinate precision in experimental
+[Penrose compute](../client/src/lib/gpu-penrose-compute.ts), using a
+CPU-prefix, higher-precision representation or another measured approach.
+Separately investigate GPU grid equivalence, dense-view memory limits and
+rotation/zoom reuse. Reassess generation, P1 collision filtering, packing,
+transfer, instancing, line cost and Worker startup against the current
+Lean/Wasm pipeline. For compute, evaluate flat buffers, parallel subdivision
+passes and indirect drawing; compare direct periodic fragment/pentagrid
+experiments as distinct approaches rather than silently replacing patches.
+Prior captures identify possible raster and overdraw effects; they do not
+establish the cause of the 1x appearance or a general fix.
+
+**Exit:** bounded GPU experiments demonstrate geometry and appearance parity
+against the existing path over near/far, dense and transformed cases; test
+overflow, cancellation, device loss and fallback. Measure generation, upload,
+grid, presentation and peak memory on identified hardware before promotion.
+
+### 4.2 Kinetic and expanded geometry
+
+Prototype a smooth, bounded wandering camera and substitution zoom while
+preserving stable world geometry. Explore independent color waves, including
+the fiber-optic effect, alongside existing rotation and color animation.
+Later investigate square and triangular hinged/auxetic mechanisms; Hankin
+Islamic star contact-angle sweeps; Escher-like symmetry-coupled Bezier edge
+deformations; Truchet motif rotations; and cursor-responsive 2.5D tile
+extrusion. Investigate overlays for the 17 wallpaper groups and Poincare-disk
+hyperbolic tilings with Mobius drift.
+
+After the uniform catalog, explore 2-, 3-, 4- and 5-uniform tilings, convex
+pentagon and hexagon families, and triangle/quadrilateral families. Published
+classification counts, including 15 pentagon families, need independent
+verification before becoming product claims. Define which modes intentionally
+open gaps or change topology instead of calling every animation a valid plane
+tiling.
+
+**Exit:** each mode has explicit continuity, validity, accessibility,
+sharing and export semantics; review visual behavior before broad rollout.
+
+### 4.3 Fabrication
+
+Explore kerf-compensated SVG and 3D-printable tile meshes with configurable
+tolerances, bevels and interlocking notches, beginning with a bounded validated
+patch.
+
+**Exit:** document units, duplicate/shared edges, kerf conventions and
+manufacturing limits; validate output with independent tools and physical
+samples before describing it as fabrication-ready.
+
+### 4.4 Operations and release
+
+Reassess Worker deployment state, concurrency/cost limits, internationalization
+and any DNS/DNSSEC work only when needed. A configured Codespaces prebuild is
+not proof that an actual prebuilt workspace contains every dependency.
+
+**Exit:** deployment, DNS and production changes receive separate approval;
+validate the actual target environment rather than inferring it from code.
+
+### 4.5 Exploratory mathematics and native graphics
+
+Explore possible educational visualizations or bounded computational
+experiments for Heesch numbers,
+convex aperiodic monotiles, low-dimensional translational tilings,
+Hadwiger-Nelson coloring, Kobon triangles and constrained square/rectangle
+or polyomino tilings. Check current primary sources and precise definitions
+before describing any problem as open or claiming a bound.
+
+The `wgpu-hal`/Vulkan/DX12 native tessellation-interop discussion and potential
+WebGPU/Chromium upstream reproductions are research leads if a concrete native
+use case or browser limitation emerges; they are not prerequisites for the
+browser renderer. Evaluate device features, synchronization, measurements and
+upstream APIs before adopting an implementation.
+
+**Exit:** any experiment states its bounded question and independent
+validation; finite searches do not resolve an infinite or open problem.
+
+## Guardrails
+
+- Preserve valid geometry and avoid abrupt wholesale P2/P3 changes during
+  navigation. Keep generation separate from drawing.
+- Keep transforms and appearance consistent across Canvas, GPU, permalinks,
+  SVG and applicable Worker/export paths. Grout reveals background; grid
+  follows original edges at screen-constant width. P1 polygons can be concave.
+- Keep proof claims tied to exact statements and assumptions. Headline axiom
+  checks, finite tests and hardware measurements answer different questions.
+- Review changes incrementally. Do not commit, push, deploy or alter DNS without
+  explicit authorization; do not infer production status from local code.

@@ -64,5 +64,5 @@ the dev container, contribution guidance and deployment.
 - [Wallpaper and inspection API](docs/API.md) — local Worker usage.
 - [Architecture](docs/ARCHITECTURE.md) — geometry, rendering, state and tests.
 - [Performance](docs/PERFORMANCE.md) — captures and benchmarking.
-- [Ideas](docs/IDEAS.md) — possible future directions.
+- [Roadmap](docs/ROADMAP.md) — prioritized next steps and proof boundaries.
 - [Lean proofs and exact generators](proofs/README.md) — proved theorems, limitations, WebAssembly builds and benchmarks.
