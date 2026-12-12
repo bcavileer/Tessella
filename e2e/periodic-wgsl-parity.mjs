@@ -257,27 +257,20 @@ try {
     await testPage.route('**/__wgsl_test**', (route) =>
       route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
     if (mode === 'missing') {
-      await testPage.route('**/lean-wgsl/hexagonal.wgsl', (route) => route.fulfill({ status: 404, body: 'missing' }));
+      await testPage.route((url) => url.pathname.endsWith('/lean-wgsl/hexagonal.wgsl'),
+        (route) => route.fulfill({ status: 404, body: 'missing' }));
     }
     if (mode === 'mismatched') {
-      await testPage.route('**/lean-wgsl/hexagonal.json', async (route) => {
-        const response = await route.fetch();
-        const metadata = await response.json();
-        metadata.shaderHash = (metadata.shaderHash + 1) >>> 0;
-        await route.fulfill({ response, json: metadata });
-      });
+      await testPage.route((url) => url.pathname.endsWith('/lean-wgsl/hexagonal.wgsl'),
+        (route) => route.fulfill({ contentType: 'text/javascript', body: 'export default "mismatched shader";' }));
     }
     if (mode === 'general-missing') {
-      await testPage.route('**/lean-wgsl/periodic-square.wgsl', (route) =>
+      await testPage.route((url) => url.pathname.endsWith('/lean-wgsl/periodic-square.wgsl'), (route) =>
         route.fulfill({ status: 404, body: 'missing' }));
     }
     if (mode === 'general-mismatched') {
-      await testPage.route('**/lean-wgsl/periodic-square.json', async (route) => {
-        const response = await route.fetch();
-        const metadata = await response.json();
-        metadata.shaderHash = (metadata.shaderHash + 1) >>> 0;
-        await route.fulfill({ response, json: metadata });
-      });
+      await testPage.route((url) => url.pathname.endsWith('/lean-wgsl/periodic-square.wgsl'),
+        (route) => route.fulfill({ contentType: 'text/javascript', body: 'export default "mismatched shader";' }));
     }
     if (mode === 'no-webgpu') {
       await testPage.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
@@ -305,6 +298,7 @@ try {
         : mode === 'no-dedup' ? '?gridDedup=0' : '';
       await testPage.goto(`http://127.0.0.1:${address.port}/__wgsl_test${flag}`);
       const result = await testPage.evaluate(async (mode) => {
+        await import('/src/lib/lean-native-browser.ts');
         const { InteractiveGpuRuntime } = await import('/src/lib/gpu-runtime.ts');
         const { INITIAL_STATE } = await import('/src/lib/permalink.ts');
         const width = 360, height = 240;

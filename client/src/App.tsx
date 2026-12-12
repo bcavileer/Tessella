@@ -3,6 +3,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import Home from "@/pages/home";
 import NotFound from "@/pages/not-found";
+import { PwaUpdate } from "@/components/pwa-update";
 
 // Support sub-path deploys (e.g. GitHub Pages at /Tessella/).
 const routerBase = import.meta.env.BASE_URL.replace(/\/$/, "");
@@ -22,6 +23,7 @@ function App() {
   return (
     <TooltipProvider>
       <Toaster />
+      <PwaUpdate />
       <AppRouter />
     </TooltipProvider>
   );

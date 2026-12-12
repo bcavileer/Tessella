@@ -6,7 +6,7 @@ Node.js 24 and Node.js 26 or newer are also supported.
 ```bash
 npm install
 npm run build:wasm   # required before tests, Worker or production build
-npm run build:wgsl   # periodic WebGPU shaders; falls back to Wasm if absent
+npm run build:wgsl   # required generated periodic shaders and metadata
 npm run dev          # Vite on :5000
 npm run check        # TypeScript
 npm test             # Vitest (set TESSELLA_REQUIRE_NATIVE=1 to require the Wasm artifact)
@@ -18,6 +18,7 @@ For browser and Worker tests, install Chromium and its dependencies first:
 ```bash
 npx playwright install --with-deps chromium
 npm run test:e2e
+npm run test:pwa
 npm run test:worker
 npm run test:gpu-grid
 npm run test:gpu-parity

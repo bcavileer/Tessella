@@ -2,13 +2,47 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      if ('serviceWorker' in navigator) {
+        let controlled = Boolean(navigator.serviceWorker.controller);
+        let reloading = false;
+        const reloadOnce = () => {
+          if (!reloading) {
+            reloading = true;
+            location.reload();
+          }
+        };
+        // The controller can change after the HTML response but before this script runs.
+        const checkDocument = async () => {
+          if (!navigator.serviceWorker.controller || reloading) return;
+          try {
+            const response = await fetch('%BASE_URL%index.html', { cache: 'no-store' });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            const current = document.head.cloneNode(true);
+            const latest = new DOMParser().parseFromString(await response.text(), 'text/html').head;
+            for (const head of [current, latest]) {
+              head.querySelectorAll('style, link[rel="modulepreload"]').forEach((node) => node.remove());
+            }
+            if (current.innerHTML !== latest.innerHTML) reloadOnce();
+          } catch (error) {
+            console.error('Tessella: Could not check the active app version:', error);
+          }
+        };
+        navigator.serviceWorker.addEventListener('controllerchange', () => {
+          if (controlled) reloadOnce();
+          else if (document.readyState !== 'loading') void checkDocument();
+          controlled = true;
+        });
+        document.addEventListener('DOMContentLoaded', () => void checkDocument(), { once: true });
+      }
+    </script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1" />
     <title>Tessella - Mathematical Tiling Explorer</title>
     <meta name="description" content="Explore beautiful mathematical tilings and tessellations. Interactive canvas with regular, semi-regular, and non-periodic patterns including Penrose tilings." />
     <meta name="keywords" content="tessellation, tiling, mathematics, geometry, patterns, Penrose, hexagonal, triangular, interactive" />
     
     <!-- PWA Manifest -->
-    <link rel="manifest" href="/manifest.json" />
+    <link rel="manifest" href="%BASE_URL%manifest.json" />
     
     <!-- PWA Meta Tags -->
     <meta name="mobile-web-app-capable" content="yes" />
@@ -18,11 +52,11 @@
     <meta name="theme-color" content="#6366f1" />
     
     <!-- Favicon and App Icons -->
-    <link rel="icon" type="image/x-icon" href="/favicon.ico" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png" />
-    <link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
-    <link rel="apple-touch-icon" sizes="180x180" href="/apple-icon-180x180.png" />
+    <link rel="icon" type="image/x-icon" href="%BASE_URL%favicon.ico" />
+    <link rel="icon" type="image/png" sizes="16x16" href="%BASE_URL%favicon-16x16.png" />
+    <link rel="icon" type="image/png" sizes="32x32" href="%BASE_URL%favicon-32x32.png" />
+    <link rel="icon" type="image/png" sizes="96x96" href="%BASE_URL%favicon-96x96.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="%BASE_URL%apple-icon-180x180.png" />
     
     <!-- DNS prefetch for faster external resource loading -->
     <link rel="dns-prefetch" href="//fonts.googleapis.com" />

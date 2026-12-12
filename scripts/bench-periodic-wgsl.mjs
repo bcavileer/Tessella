@@ -45,6 +45,7 @@ try {
           console.log(`  ${mode}, grid ${gridVisible}: ${iteration === 0 ? 'warm-up' : `run ${iteration}`} complete`));
         const results = await page.evaluate(async ({ mode, gridVisible }) => {
           const { instantiateNativeCore } = await import('/src/lib/lean-native.ts');
+          const { wasmUrl } = await import('/src/lib/lean-native-browser.ts');
           const { filterGeneratorBuffer } = await import('/src/lib/tilings/generator-boundary.ts');
           const { sceneGeometryFromBuffer, geometryFrameBounds } = await import('/src/lib/tiling-algorithms.ts');
           const { packScene, createWebGl2Renderer, createWebGpuPeriodicRenderer } = await import('/src/lib/gpu-renderer.ts');
@@ -59,7 +60,7 @@ try {
           };
           const request = { tiling: 'hexagonal', bounds, tileSize: 40, params: { hexOrientation: 'flat' } };
           const core = mode === 'wasm-webgl2'
-            ? await instantiateNativeCore(await (await fetch('/lean-native/tessella-core.wasm')).arrayBuffer(), { maxPeriodicCells: 300000 })
+            ? await instantiateNativeCore(await (await fetch(wasmUrl)).arrayBuffer(), { maxPeriodicCells: 300000 })
             : null;
           const samples = [];
           for (let iteration = 0; iteration < 3; iteration++) {

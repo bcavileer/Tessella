@@ -279,9 +279,10 @@ bash check-headline-axioms.sh
 `TessellaNative` exports the exact generators as C entry points, and
 [`../native`](../native) holds the bridge and runtime shims. `npm run build:wasm`
 compiles Lean's runtime, the generated C and the bridge to
-`generated/lean-native/tessella-core.wasm` (gitignored; the Vite dev server serves
-it and a production build copies it). `client/src/lib/lean-native.ts` loads it in
-Node and in browsers, and `nativeGeneratorBackend` exposes it to the app. The
+`generated/lean-native/tessella-core.wasm` (gitignored). Vite emits a hashed
+browser asset; the Cloudflare Worker imports the generated Wasm directly.
+The host-specific loaders configure `client/src/lib/lean-native.ts`, and
+`nativeGeneratorBackend` exposes it to the app. The
 browser registry, Worker and inspection tools use this core directly. There is
 no TypeScript tile-generator fallback: module-load errors and resource refusals
 are surfaced to the host.
@@ -306,6 +307,8 @@ host-side window selection. The continuously variable truncated-square cell
 is shared with the CPU generator, with a separate asset for its zero-cut case.
 The WebGPU renderer uses these shaders by default for all ten periodic
 tilings, including fills and owned grid edges, with automatic Wasm fallback.
+The generated WGSL and metadata are required for Vite builds and are bundled
+into hashed JavaScript chunks.
 Use `?periodicWgsl=0` to disable the direct path.
 
 Lean proves correspondence for idealized quadratic expressions and proves

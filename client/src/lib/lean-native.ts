@@ -189,18 +189,9 @@ export async function instantiateNativeCore(
 }
 
 let corePromise: Promise<NativeCore> | null = null;
-let hostLoader: () => Promise<NativeCore> = loadFromServer;
-
-async function loadFromServer(): Promise<NativeCore> {
-  const baseUrl = (import.meta as ImportMeta & { env: { BASE_URL: string } }).env.BASE_URL;
-  const origin = globalThis.location?.origin ?? 'http://localhost/';
-  const url = new URL('lean-native/tessella-core.wasm', new URL(baseUrl, origin));
-  const response = await fetch(url);
-  if (!response.ok) {
-    throw new Error(`Unable to load the native core: HTTP ${response.status}`);
-  }
-  return instantiateNativeCore(await response.arrayBuffer());
-}
+let hostLoader: () => Promise<NativeCore> = async () => {
+  throw new Error('The native core host loader has not been configured.');
+};
 
 /** Replaces how the core is loaded (Node tests and Workers supply their own). */
 export function setNativeCoreLoader(loader: () => Promise<NativeCore>): void {

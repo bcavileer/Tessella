@@ -2,6 +2,7 @@ import { geometryVisibleBounds, RenderOptions } from '@/lib/tiling-algorithms';
 import { Bounds } from '@/lib/tilings/geometry';
 import { EDGE_KEY_LIMIT, EDGE_KEY_SCALE } from './gpu-edge-keys';
 import { gpuExperiments } from './gpu-experiments';
+import { loadPeriodicAssetPair } from './periodic-assets';
 
 type Quadratic = [number, number];
 type ExactPoint = [Quadratic, Quadratic];
@@ -48,15 +49,7 @@ function isOrientation(value: unknown): value is Orientation {
 let assetsPromise: Promise<PeriodicShaderAssets> | null = null;
 export function loadPeriodicShaderAssets(): Promise<PeriodicShaderAssets> {
   return assetsPromise ??= (async () => {
-    const base = `${import.meta.env.BASE_URL}lean-wgsl/`;
-    const [shaderResponse, metadataResponse] = await Promise.all([
-      fetch(`${base}hexagonal.wgsl`), fetch(`${base}hexagonal.json`),
-    ]);
-    if (!shaderResponse.ok || !metadataResponse.ok) {
-      throw new Error('Lean-generated hexagonal shader assets are unavailable. Run npm run build:wgsl.');
-    }
-    const shader = await shaderResponse.text();
-    const metadata: unknown = await metadataResponse.json();
+    const { shader, metadata } = await loadPeriodicAssetPair('hexagonal');
     if (!metadata || typeof metadata !== 'object') {
       throw new Error('Lean-generated hexagonal metadata is invalid.');
     }

@@ -203,14 +203,12 @@ async function main() {
       Object.defineProperty(navigator, 'gpu', {
         value: { requestAdapter: async () => null },
       });
-      const originalFetch = window.fetch;
-      window.fetch = (input, init) => {
-        const url = input instanceof Request ? input.url : String(input);
-        return url.endsWith('/lean-wgsl/periodic-square.wgsl')
-          ? new Promise((resolve) => setTimeout(() => resolve(new Response('missing', { status: 404 })), 1500))
-          : originalFetch(input, init);
-      };
     });
+    await stalledGpuPage.route((url) => url.pathname.endsWith('/lean-wgsl/periodic-square.wgsl'),
+      async (route) => {
+        await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.fulfill({ status: 404, body: 'missing' });
+      });
     await stalledGpuPage.goto(testUrl('tiling=square'), { waitUntil: 'domcontentloaded' });
     await stalledGpuPage.waitForFunction(() => {
       const canvas = document.querySelector('canvas[data-active-renderer="true"]');
@@ -233,7 +231,7 @@ async function main() {
       window.setTimeout = (handler, delay, ...args) =>
         original(handler, delay === 300 ? 5000 : delay, ...args);
     });
-    await gpuFallbackPage.route('**/lean-wgsl/periodic-square.wgsl', (route) =>
+    await gpuFallbackPage.route((url) => url.pathname.endsWith('/lean-wgsl/periodic-square.wgsl'), (route) =>
       route.fulfill({ status: 404, body: 'missing' }));
     await gpuFallbackPage.goto(testUrl('tiling=square'), { waitUntil: 'domcontentloaded' });
     await gpuFallbackPage.locator('canvas[aria-hidden="true"][data-active-renderer="true"]')
@@ -559,46 +557,6 @@ async function main() {
     await page.goBack({ waitUntil: 'networkidle' });
     await page.waitForTimeout(1200);
     check(await page.getByRole('heading', { name: 'Hexagonal Tiling', exact: true }).isVisible(), 'browser back restores previous link');
-    await page.waitForFunction(async () =>
-      navigator.serviceWorker.controller && await caches.match(location.href, { ignoreSearch: true })
-    );
-    const shaderFiles = ['lean-wgsl/cache-test.wgsl', 'lean-wgsl/cache-test.json'];
-    await page.context().route('**/lean-wgsl/cache-test.*', (route) =>
-      route.fulfill({ contentType: 'text/plain', body: 'fresh shader fixture' }));
-    const shaderContents = await page.evaluate(async (files) => {
-      const cacheName = (await caches.keys()).find((name) => name.startsWith('tessella-'));
-      if (!cacheName) throw new Error('Tessella service worker cache is unavailable.');
-      const cache = await caches.open(cacheName);
-      const contents = [];
-      for (const file of files) {
-        const url = new URL(file, document.baseURI).href;
-        await cache.put(url, new Response('stale shader'));
-        const response = await fetch(url);
-        if (!response.ok) throw new Error(`Shader request failed: ${response.status}`);
-        contents.push(await response.text());
-      }
-      return contents;
-    }, shaderFiles);
-    check(shaderContents.every((content) => content !== 'stale shader'),
-      'periodic shaders refresh stale cached assets while online');
-    await page.waitForFunction(async (files) => {
-      const responses = await Promise.all(files.map((file) => caches.match(new URL(file, document.baseURI))));
-      return (await Promise.all(responses.map((response) => response?.text())))
-        .every((content) => content && content !== 'stale shader');
-    }, shaderFiles);
-    await page.context().unroute('**/lean-wgsl/cache-test.*');
-    await page.context().setOffline(true);
-    try {
-      const offlineShaders = await page.evaluate(async (files) =>
-        Promise.all(files.map(async (file) => (await fetch(new URL(file, document.baseURI))).text())), shaderFiles);
-      check(offlineShaders.every((content, index) => content === shaderContents[index]),
-        'periodic shaders remain available offline after caching');
-      await page.goto(testUrl('tiling=triangular&offline=uncached'), { waitUntil: 'load' });
-      check(await page.getByRole('heading', { name: 'Triangular Tiling', exact: true }).isVisible(), 'a new link opens offline after the app is cached');
-    } finally {
-      await page.context().setOffline(false);
-    }
-
     console.log('Rotation center:');
     const rotationPage = await browser.newPage({ viewport: { width: 900, height: 600 } });
     rotationPage.on('pageerror', (error) => pageErrors.push(error.message));
