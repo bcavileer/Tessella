@@ -21,6 +21,11 @@ export function PatternControls({ tilingState, onStateChange }: PatternControlsP
     });
   };
 
+  const thumbShapes: Partial<Record<keyof PatternParameters, 'square' | 'triangle' | 'hexagon'>> = {
+    truncationLevel: 'triangle',
+    iterations: 'hexagon',
+  };
+
   const renderControl = (control: ParamControl) => {
     if (control.kind === 'select') {
       const value = (patternParams[control.key] as string) ?? control.defaultValue;
@@ -60,6 +65,7 @@ export function PatternControls({ tilingState, onStateChange }: PatternControlsP
           max={control.max}
           step={control.step}
           className="w-full"
+          thumbShape={thumbShapes[control.key] ?? 'square'}
           aria-label={control.label}
         />
         <div className="text-xs text-muted-foreground mt-1">{control.format(value)}</div>

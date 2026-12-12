@@ -96,11 +96,11 @@ export function PaletteEditor({ palette, onChange }: PaletteEditorProps) {
         <div className="space-y-3">
           <div>
             <Label className="mb-2 block text-sm">Gradient angle: {palette.angle}°</Label>
-            <Slider aria-label="Gradient angle" min={0} max={360} step={15} value={[palette.angle]} onValueChange={([angle]) => update({ angle })} />
+            <Slider aria-label="Gradient angle" thumbShape="hexagon" min={0} max={360} step={15} value={[palette.angle]} onValueChange={([angle]) => update({ angle })} />
           </div>
           <div>
             <Label className="mb-2 block text-sm">Gradient repeat: {palette.scale} tiles</Label>
-            <Slider aria-label="Gradient repeat" min={1} max={100} step={1} value={[palette.scale]} onValueChange={([scale]) => update({ scale })} />
+            <Slider aria-label="Gradient repeat" thumbShape="square" min={1} max={100} step={1} value={[palette.scale]} onValueChange={([scale]) => update({ scale })} />
           </div>
         </div>
       )}

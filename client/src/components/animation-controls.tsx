@@ -28,7 +28,7 @@ function SpeedControl({ name, cycle, speed, onChange }: { name: string; cycle: s
         <Label>Speed: {speed}×</Label>
         <span className="text-muted-foreground">1 {cycle} in {duration}</span>
       </div>
-      <Slider aria-label={name} aria-valuetext={`${speed} times; 1 ${cycle} in ${duration}`}
+      <Slider aria-label={name} thumbShape={name === 'Rotation speed' ? 'triangle' : 'square'} aria-valuetext={`${speed} times; 1 ${cycle} in ${duration}`}
         min={0} max={SPEED_STEPS} step={1} value={[speedPosition]}
         onValueChange={([position]) => onChange(
           Number((MIN_ANIMATION_SPEED * SPEED_RATIO ** (position / SPEED_STEPS)).toPrecision(4)),
@@ -41,7 +41,7 @@ function PhaseControl({ name, phase, onChange }: { name: string; phase: number; 
   return (
     <div>
       <Label className="mb-2 block text-sm">Phase: {Math.round(phase * 100)}%</Label>
-      <Slider aria-label={name} min={0} max={1} step={0.01} value={[phase]} onValueChange={([value]) => onChange(value)} />
+      <Slider aria-label={name} thumbShape={name === 'Rotation phase' ? 'hexagon' : 'triangle'} min={0} max={1} step={0.01} value={[phase]} onValueChange={([value]) => onChange(value)} />
     </div>
   );
 }

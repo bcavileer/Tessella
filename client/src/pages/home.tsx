@@ -10,7 +10,7 @@ import { PWAInstallPrompt } from '@/components/pwa-install-prompt';
 import { TilingState, TilingType, CanvasState, MotionSettings, AnimationPhases, RotationCenter } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Menu, X } from 'lucide-react';
+import { Menu, MoreHorizontal, X } from 'lucide-react';
 import { useTheme } from '@/hooks/use-theme';
 import {
   Dialog as DiagnosticsDialog,
@@ -77,6 +77,7 @@ export default function Home() {
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [isMobile, setIsMobile] = useState(() => window.matchMedia('(max-width: 639px)').matches);
   const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
+  const [headerActionsOpen, setHeaderActionsOpen] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [fullscreenError, setFullscreenError] = useState<string | null>(null);
   const [rendererSelection, setRendererSelection] = useState<RendererSelection>(
@@ -87,6 +88,8 @@ export default function Home() {
   const sidebarRef = useRef<HTMLElement>(null);
   const mobileControlsButtonRef = useRef<HTMLButtonElement>(null);
   const desktopSidebarButtonRef = useRef<HTMLButtonElement>(null);
+  const headerActionsRef = useRef<HTMLDivElement>(null);
+  const headerActionsButtonRef = useRef<HTMLButtonElement>(null);
   const fullscreenButtonRef = useRef<HTMLButtonElement>(null);
   const wasFullscreenRef = useRef(false);
   const displayedPenroseFrame = useRef<DisplayedPenroseFrame | null>(null);
@@ -141,6 +144,27 @@ export default function Home() {
     query.addEventListener('change', onChange);
     return () => query.removeEventListener('change', onChange);
   }, []);
+
+  useEffect(() => {
+    const closeActionsOnOutsidePointer = (event: PointerEvent) => {
+      const actions = headerActionsRef.current;
+      if (!headerActionsOpen || actions?.contains(event.target as Node)) return;
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return;
+      setHeaderActionsOpen(false);
+    };
+    const closeActionsOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !headerActionsOpen ||
+        document.querySelector('[role="dialog"][data-state="open"]')) return;
+      setHeaderActionsOpen(false);
+      headerActionsButtonRef.current?.focus();
+    };
+    document.addEventListener('pointerdown', closeActionsOnOutsidePointer);
+    document.addEventListener('keydown', closeActionsOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeActionsOnOutsidePointer);
+      document.removeEventListener('keydown', closeActionsOnEscape);
+    };
+  }, [headerActionsOpen]);
 
   useEffect(() => {
     warnInvalidLink(initialLink.invalid);
@@ -423,7 +447,6 @@ export default function Home() {
   );
   const sidebarContent = (
     <>
-      {isMobile && <div className="px-6 pb-3">{themeControl}</div>}
       <div className="tessella-tiling-selector">
         <TilingSidebar currentTiling={tilingState.currentTiling} onTilingSelect={handleTilingSelect} />
       </div>
@@ -462,92 +485,10 @@ export default function Home() {
       </div>}
       {benchmarkMode && <GpuBenchmark />}
       {parityMode && <GpuParity />}
-      {/* Header */}
-      {!isMobile && <header className="tessella-header border-b border-border bg-card z-50 relative flex-shrink-0">
-        <div className="tessella-header-content max-w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-          <div className="flex justify-between items-center h-16">
-            <div className="tessella-logo flex flex-wrap items-center gap-x-3 gap-y-2">
-              <Button
-                ref={desktopSidebarButtonRef}
-                variant="ghost"
-                size="sm"
-                onClick={toggleSidebar}
-                className="sidebar-toggle-btn text-muted-foreground hover:text-primary p-2"
-                title={sidebarCollapsed ? "Show Sidebar" : "Hide Sidebar"}
-                aria-label={sidebarCollapsed ? "Show Sidebar" : "Hide Sidebar"}
-                aria-expanded={!sidebarCollapsed}
-              >
-                {sidebarCollapsed ? <Menu className="h-5 w-5" /> : <X className="h-5 w-5" />}
-              </Button>
-              <div className="w-9 h-9 overflow-hidden flex items-center justify-center">
-                <img 
-                  src={`${import.meta.env.BASE_URL}tessella-mark.svg`}
-                  alt=""
-                  className="w-9 h-9 object-contain"
-                />
-              </div>
-              <div>
-                <h1 className="font-display text-2xl leading-none text-foreground">Tessella</h1>
-                <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">A tiling atlas</p>
-              </div>
-            </div>
-            <div className="hidden items-center gap-5 sm:flex">
-              <div aria-hidden="true" className="atlas-rule" />
-            </div>
-          </div>
-        </div>
-      </header>}
-
-      <div className="tessella-layout flex flex-1 min-h-0">
-        {/* Sidebar */}
-        {!isMobile && <aside
-          ref={sidebarRef}
-          aria-hidden={sidebarCollapsed}
-          className={`tessella-sidebar bg-card shadow-sm border-r border-border flex flex-col overflow-y-auto flex-shrink-0 transition-all duration-300 ease-in-out ${
-            sidebarCollapsed 
-              ? '-ml-64 sm:-ml-72 lg:-ml-80 w-64 sm:w-72 lg:w-80' 
-              : 'ml-0 w-64 sm:w-72 lg:w-80'
-          }`} 
-          style={{ minWidth: sidebarCollapsed ? '0' : '16rem' }}
-        >
-          {sidebarContent}
-        </aside>}
-        {isMobile && (
-          <Dialog.Root open={mobileControlsOpen} onOpenChange={setMobileControlsOpen}>
-            <Dialog.Portal>
-              <Dialog.Overlay className="fixed inset-0 z-50" />
-              <Dialog.Content
-                aria-describedby={undefined}
-                className="fixed inset-y-0 left-0 z-50 w-[min(280px,calc(100vw-48px))] overflow-y-auto bg-card shadow-lg"
-                onCloseAutoFocus={(event) => {
-                  event.preventDefault();
-                  if (window.matchMedia('(max-width: 639px)').matches) {
-                    mobileControlsButtonRef.current?.focus();
-                  } else {
-                    desktopSidebarButtonRef.current?.focus();
-                  }
-                }}
-              >
-                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card px-3 py-2">
-                  <Dialog.Title className="font-semibold text-foreground">Controls</Dialog.Title>
-                  <Dialog.Close asChild>
-                    <Button variant="ghost" size="sm" aria-label="Close controls">
-                      <X className="h-5 w-5" />
-                    </Button>
-                  </Dialog.Close>
-                </div>
-                {sidebarContent}
-              </Dialog.Content>
-            </Dialog.Portal>
-          </Dialog.Root>
-        )}
-
-        {/* Main Content */}
-        <main className="tessella-main flex-1 flex flex-col min-w-0 min-h-0">
-          {isMobile && <h1 className="sr-only">Tessella</h1>}
-          {/* Toolbar */}
-          <div className="tessella-toolbar bg-card border-b border-border p-2 sm:p-4 flex flex-wrap gap-2 items-center justify-between">
-            {isMobile && (
+      <header className="tessella-header relative z-50 flex-shrink-0 border-b border-border bg-card">
+        <div className="tessella-header-content relative mx-auto flex max-w-full items-center gap-3 px-2 py-2 sm:px-4 lg:px-6">
+          <div className="tessella-logo flex shrink-0 items-center gap-2 sm:gap-3">
+            {isMobile ? (
               <Button
                 ref={mobileControlsButtonRef}
                 variant="outline"
@@ -555,28 +496,78 @@ export default function Home() {
                 onClick={() => setMobileControlsOpen(true)}
                 aria-haspopup="dialog"
                 aria-expanded={mobileControlsOpen}
-                className="order-1"
+                className="header-controls-button"
               >
                 <Menu className="h-4 w-4" />
                 Controls
               </Button>
+            ) : (
+              <Button
+                ref={desktopSidebarButtonRef}
+                variant="ghost"
+                size="sm"
+                onClick={toggleSidebar}
+                className="sidebar-toggle-btn text-muted-foreground hover:text-primary p-2"
+                title={sidebarCollapsed ? 'Show Sidebar' : 'Hide Sidebar'}
+                aria-label={sidebarCollapsed ? 'Show Sidebar' : 'Hide Sidebar'}
+                aria-expanded={!sidebarCollapsed}
+              >
+                {sidebarCollapsed ? <Menu className="h-5 w-5" /> : <X className="h-5 w-5" />}
+              </Button>
             )}
-            <div className="tessella-tiling-info order-3 sm:order-none flex flex-1 basis-full sm:basis-auto flex-wrap items-center gap-x-4 min-w-0 sm:flex-col sm:items-start sm:gap-1">
-              <h2 className="font-display text-xl sm:text-3xl sm:leading-none text-foreground">
-                {currentTilingDef?.name || 'Unknown Tiling'}
-              </h2>
-              <div className="text-sm text-muted-foreground">
-                {currentTilingDef.periodic ? 'Vertex configuration' : 'Pattern family'}:{' '}
-                {tilingState.currentTiling === 'truncated-square' && tilingState.patternParams.truncationLevel === 0
-                  ? '4.4.4.4'
-                  : currentTilingDef.notation}
-              </div>
+            <img
+              src={`${import.meta.env.BASE_URL}tessella-mark.svg`}
+              alt=""
+              className="h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9"
+            />
+            <div>
+              <h1 className={isMobile ? 'sr-only' : 'font-display text-xl leading-none text-foreground sm:text-2xl'}>
+                Tessella
+              </h1>
+              <p className={`mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground ${isMobile ? 'hidden' : ''}`}>
+                A tiling atlas
+              </p>
             </div>
-            
-            <div className="atlas-actions order-2 sm:order-none flex flex-wrap items-center gap-2 sm:gap-3">
-              {!isMobile && themeControl}
+          </div>
+
+          <div className="tessella-header-tiling min-w-0 flex-1">
+            <h2 className="font-display text-lg leading-tight text-foreground sm:text-xl">
+              {currentTilingDef?.name || 'Unknown Tiling'}
+            </h2>
+            <p className="text-xs text-muted-foreground sm:text-sm">
+              {currentTilingDef.periodic ? 'Vertex configuration' : 'Pattern family'}:{' '}
+              {tilingState.currentTiling === 'truncated-square' && tilingState.patternParams.truncationLevel === 0
+                ? '4.4.4.4'
+                : currentTilingDef.notation}
+            </p>
+            {canvasState.rendererFallback && (
+              <span role="status" className="text-xs text-destructive">
+                {canvasState.renderer.toUpperCase()} fallback
+              </span>
+            )}
+          </div>
+
+          <div
+            ref={headerActionsRef}
+            className="tessella-header-actions"
+            data-open={headerActionsOpen}
+          >
+            <Button
+              ref={headerActionsButtonRef}
+              variant="outline"
+              size="icon"
+              aria-label="More actions"
+              aria-expanded={headerActionsOpen}
+              aria-controls="header-actions-menu"
+              title="More actions"
+              onClick={() => setHeaderActionsOpen((open) => !open)}
+            >
+              <MoreHorizontal className="h-5 w-5" />
+            </Button>
+            <div id="header-actions-menu" className="atlas-actions">
+              {themeControl}
               <TilingAbout tilingState={tilingState} />
-              {!isMobile && <LearningGuide />}
+              <LearningGuide />
               <TilingInspector tilingState={tilingState} />
               <DiagnosticsDialog>
                 <DialogTrigger asChild>
@@ -666,12 +657,57 @@ export default function Home() {
                   </div>
                 </DialogContent>
               </DiagnosticsDialog>
-              {canvasState.rendererFallback && (
-                <span role="status" className="text-xs text-destructive">{canvasState.renderer.toUpperCase()} fallback</span>
-              )}
             </div>
           </div>
+        </div>
+      </header>
 
+      <div className="tessella-layout flex flex-1 min-h-0">
+        {/* Sidebar */}
+        {!isMobile && <aside
+          ref={sidebarRef}
+          aria-hidden={sidebarCollapsed}
+          className={`tessella-sidebar bg-card shadow-sm border-r border-border flex flex-col overflow-y-auto flex-shrink-0 transition-all duration-300 ease-in-out ${
+            sidebarCollapsed
+              ? '-ml-64 sm:-ml-72 lg:-ml-80 w-64 sm:w-72 lg:w-80'
+              : 'ml-0 w-64 sm:w-72 lg:w-80'
+          }`}
+          style={{ minWidth: sidebarCollapsed ? '0' : '16rem' }}
+        >
+          {sidebarContent}
+        </aside>}
+        {isMobile && (
+          <Dialog.Root open={mobileControlsOpen} onOpenChange={setMobileControlsOpen}>
+            <Dialog.Portal>
+              <Dialog.Overlay className="fixed inset-0 z-50" />
+              <Dialog.Content
+                aria-describedby={undefined}
+                className="fixed inset-y-0 left-0 z-50 w-[min(280px,calc(100vw-48px))] overflow-y-auto bg-card shadow-lg"
+                onCloseAutoFocus={(event) => {
+                  event.preventDefault();
+                  if (window.matchMedia('(max-width: 639px)').matches) {
+                    mobileControlsButtonRef.current?.focus();
+                  } else {
+                    desktopSidebarButtonRef.current?.focus();
+                  }
+                }}
+              >
+                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card px-3 py-2">
+                  <Dialog.Title className="font-semibold text-foreground">Controls</Dialog.Title>
+                  <Dialog.Close asChild>
+                    <Button variant="ghost" size="sm" aria-label="Close controls">
+                      <X className="h-5 w-5" />
+                    </Button>
+                  </Dialog.Close>
+                </div>
+                {sidebarContent}
+              </Dialog.Content>
+            </Dialog.Portal>
+          </Dialog.Root>
+        )}
+
+        {/* Main Content */}
+        <main className="tessella-main flex-1 flex flex-col min-w-0 min-h-0">
           <div className="atlas-spread">
             <div className="atlas-plate">
               <div ref={canvasWrapperRef} className="tessella-canvas-wrapper flex-1 flex flex-col min-w-0 min-h-0">
