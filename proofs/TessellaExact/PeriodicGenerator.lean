@@ -114,9 +114,13 @@ def render {d : Int} (spec : PeriodicSpec d) (sqrtD : Float) (frame : Frame)
   let some window :=
     PeriodicSpec.boundsWindowFloat ux uy vx vy minX minY maxX maxY reach maxCells
     | return none
-  let mut result := FloatArray.emptyWithCapacity 0
   let countI := Int.toNat (window.maxI - window.minI) + 1
   let countJ := Int.toNat (window.maxJ - window.minJ) + 1
+  let mut floatsPerCell := 0
+  for tile in spec.cellTiles do
+    floatsPerCell := floatsPerCell + 2 + 2 * tile.vertices.size
+  let capacity := countI * countJ * floatsPerCell
+  let mut result := FloatArray.emptyWithCapacity capacity
   for di in [0:countI] do
     let i := window.minI + Int.ofNat di
     for dj in [0:countJ] do

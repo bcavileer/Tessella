@@ -304,5 +304,11 @@ const linkOutput = await exec(clangxx, [
   `@${rsp}`, '-o', outWasm,
 ]);
 if (linkOutput.trim()) console.log(linkOutput.trim());
+if (!PROFILE) {
+  const optimized = `${outWasm}.oz.tmp`;
+  execFileSync(path.join(root, 'node_modules', '.bin', 'wasm-opt'), ['-Oz', outWasm, '-o', optimized]);
+  renameSync(optimized, outWasm);
+  console.log('post-link wasm-opt -Oz');
+}
 const size = statSync(outWasm).size;
 console.log(`wrote ${path.relative(root, outWasm)} (${(size / 1024).toFixed(0)} KiB)`);
