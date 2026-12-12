@@ -19,10 +19,11 @@ whole number of 36° steps (multiplication by `ζ₁₀ ^ k`), and prunes agains
 host-aligned box in that unit space; `scale` applies only when exact coordinates
 become floats, so no float rotation is involved.
 
-`tessella_run_periodic` covers the ten periodic registry entries in order:
+`tessella_run_periodic` covers the eleven periodic registry entries in order:
 square `0`, triangular `1`, hexagonal `2`, truncated square `3`, trihexagonal
 `4`, elongated triangular `5`, snub hexagonal `6`, truncated hexagonal `7`,
-snub square `8`, and rhombitrihexagonal `9`. Variant `0` is the default;
+snub square `8`, rhombitrihexagonal `9`, and truncated trihexagonal `10`.
+Variant `0` is the default;
 triangular variants `1` and `2` are isosceles and scalene, hexagonal variant
 `1` is flat, and snub variant `1` is left-handed. Other tilings require
 variant `0`. `param` is the truncation level for truncated square and must be

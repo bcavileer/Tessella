@@ -35,6 +35,7 @@ public def main (args : List String) : IO UInt32 := do
     writeSpec directory "truncated-hexagonal" truncatedHexagonalSpec 7
     writeSpec directory "snub-square" snubSquareSpec 8
     writeSpec directory "rhombitrihexagonal" rhombitrihexagonalSpec 9
+    writeSpec directory "truncated-trihexagonal" truncatedTrihexagonalSpec 10
     IO.println s!"wrote {output}"
     return 0
   | _ =>

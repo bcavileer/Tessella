@@ -52,6 +52,7 @@ def tileKind (tiling tile sides : Nat) : Nat :=
   | 4 | 5 | 7 => if tile == 0 then 0 else 1
   | 6 => if sides == 6 then 1 else 0
   | 8 => if sides == 4 then 0 else 1
+  | 10 => if sides == 6 then 0 else if sides == 4 then 1 else 2
   | _ => if sides == 6 then 0 else if sides == 4 then 1 else 2
 
 /-- Output frame shared by the periodic generator and shader metadata. -/
@@ -80,6 +81,9 @@ def periodicFrame (tiling variant : Nat) (size : Float) : Option Frame :=
       let (xy, yy) := hexOrient Neg.neg (variant == 0) 0.0 half
       some ⟨xx, xy, yx, yy, 0.0, 0.0⟩
   | 4 | 5 | 7 | 9 => if variant == 0 then some plain else none
+  | 10 => if variant == 0 then
+      some ⟨size / 4.0, 0.0, 0.0, size / 4.0, 0.0, 0.0⟩
+    else none
   | 6 =>
     if 1 < variant then none
     else some (if variant == 0 then plain else ⟨half, 0.0, 0.0, -half, 0.0, 0.0⟩)
@@ -197,8 +201,8 @@ def renderTruncatedSquare (minX minY maxX maxY size level : Float)
   return some result
 
 /-- Stable IDs follow the periodic registry order, from square (0) through
-rhombitrihexagonal (9). Variant 0 is the UI default; variant 1 is the second
-choice, and triangular variant 2 is scalene. -/
+truncated trihexagonal (10). Variant 0 is the UI default; variant 1 is the
+second choice, and triangular variant 2 is scalene. -/
 @[expose] def generate (tiling variant : Nat) (param minX minY maxX maxY size : Float)
     (maxCells : Nat) : Option FloatArray := do
   if ![param, minX, minY, maxX, maxY, size].all Float.isFinite ||
@@ -237,6 +241,9 @@ choice, and triangular variant 2 is scalene. -/
     | 9 =>
       let frame ← periodicFrame tiling variant size
       render rhombitrihexagonalSpec sqrt3 frame tiling minX minY maxX maxY maxCells
+    | 10 =>
+      let frame ← periodicFrame tiling variant size
+      render truncatedTrihexagonalSpec sqrt3 frame tiling minX minY maxX maxY maxCells
     | _ => none
 
 end TessellaExact.PeriodicGenerator

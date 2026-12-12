@@ -40,6 +40,18 @@ it.skipIf(!nativeBuilt)('loads the compiled Lean core and generates periodic rec
   expect(core.periodic(0, 0, 1, -30, -30, 30, 30, 30).length).toBeGreaterThan(0);
 });
 
+it.skipIf(!nativeBuilt)('generates truncated-trihexagonal tiles through periodic ID 10', async () => {
+  const request: PeriodicGeneratorRequest = {
+    tiling: 'truncated-trihexagonal',
+    bounds,
+    tileSize: 30,
+  };
+  const tiles = decodeGeneratorBuffer(await nativeGeneratorBackend.generate(request), request);
+  expect(tiles.length).toBeGreaterThan(0);
+  expect(new Set(tiles.map(({ colorIndex, vertices }) => `${colorIndex}:${vertices.length}`)))
+    .toEqual(new Set(['0:6', '1:4', '2:12']));
+});
+
 it('propagates native module load errors without falling back', async () => {
   setNativeCoreLoader(() => Promise.reject(new Error('native module unavailable')));
   try {
@@ -84,7 +96,7 @@ it('filters flat records in place and preserves square edge semantics', () => {
 it.skipIf(!nativeBuilt)('keeps Wasm linear memory flat across repeated calls', async () => {
   const core = await initializeNativeCore();
   const calls = [
-    ...Array.from({ length: 10 }, (_, tiling) =>
+    ...Array.from({ length: 11 }, (_, tiling) =>
       () => core.periodic(tiling, 0, 1, -320, -240, 320, 240, 30)),
     () => core.ammannBeenker(-320, -240, 320, 240, 30),
     () => core.penroseP1(40, 4, -300, -300, 300, 300),
@@ -206,7 +218,7 @@ it.skipIf(!nativeBuilt)('refuses invalid and oversized generator requests explic
       .toThrow(/invalid, ambiguous or exceeds resource limits/);
   }
   for (const args of [
-    [10, 0, 1, -1, -1, 1, 1, 30],
+    [11, 0, 1, -1, -1, 1, 1, 30],
     [0.5, 0, 1, -1, -1, 1, 1, 30],
     [1, 3, 1, -1, -1, 1, 1, 30],
     [3, 0, -0.1, -1, -1, 1, 1, 30],

@@ -54,7 +54,8 @@ P2 kind 0 is a kite half/full kite and kind 1 is a
 dart half/full dart; paired quads use cyclic vertex order [a1, seam-b,
 a2, seam-c], while an unmatched boundary half appears as the triangle
 [a, b, c]. Periodic kinds follow each tiling's shape colors; rhombitrihexagonal
-uses kind 0=hexagon, 1=square, 2=triangle. The viewport box is
+uses kind 0=hexagon, 1=square, 2=triangle; truncated-trihexagonal uses
+kind 0=hexagon, 1=square, 2=dodecagon. The viewport box is
 the final intersection target; subdivision may use a padded planning box.`;
 
 export interface ActiveGeneratorBackend {
@@ -94,6 +95,8 @@ function validTileShape(request: GeneratorRequest, kind: number, vertices: numbe
     case 'snub-square': return (kind === 0 && vertices === 4) || (kind === 1 && vertices === 3);
     case 'rhombitrihexagonal': return (kind === 0 && vertices === 6) ||
       (kind === 1 && vertices === 4) || (kind === 2 && vertices === 3);
+    case 'truncated-trihexagonal': return (kind === 0 && vertices === 6) ||
+      (kind === 1 && vertices === 4) || (kind === 2 && vertices === 12);
   }
 }
 

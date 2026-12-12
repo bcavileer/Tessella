@@ -122,7 +122,7 @@ int32_t tessella_run_periodic(double tiling, double variant, double param,
   uint32_t parsed_tiling = 0;
   uint32_t parsed_variant = 0;
   uint32_t parsed_max_cells = 0;
-  if (!parse_u32_in_range(tiling, 9, &parsed_tiling) ||
+  if (!parse_u32_in_range(tiling, 10, &parsed_tiling) ||
       !parse_u32_in_range(variant, 2, &parsed_variant) ||
       !parse_u32_in_range(max_cells, UINT32_MAX, &parsed_max_cells) ||
       parsed_max_cells == 0) {

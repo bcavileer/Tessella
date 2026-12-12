@@ -37,10 +37,10 @@ proofs of global tiling validity or floating-point accuracy.
   intermediate bounds additionally require depth at most 16; the runtime allows
   depth 48 and uses arbitrary-precision integers. The checked export rejects
   limit violations rather than treating them as empty patches.
-- All 10 uniform periodic tilings (`4⁴`, `4.8.8` over `ℤ[√2]`; `3⁶`, `6³`,
-  `3.6.3.6`, `3³.4²`, `3.12²`, `3².4.3.4`, `3⁴.6`, `3.4.6.4` over `ℤ[√3]`) have
-  proved regular tiles and distinct reversed edge partners across every cell
-  `(i, j) ∈ ℤ × ℤ` of the infinite lattice.
+- All 11 uniform periodic tilings (`4⁴`, `4.8.8` over `ℤ[√2]`; `3⁶`, `6³`,
+  `3.6.3.6`, `3³.4²`, `3.12²`, `3².4.3.4`, `3⁴.6`, `3.4.6.4`, and `4.6.12`
+  over `ℤ[√3]`) have proved regular tiles and distinct reversed edge partners
+  across every cell `(i, j) ∈ ℤ × ℤ` of their stated infinite lattices.
 - Any point map preserves those indexed edge-partner equalities; isometries
   also preserve edge lengths and interior dot products. Invertible real affine
   maps are injective and scale oriented triangle area by their determinant.
@@ -131,6 +131,7 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `rejects_nonfinite_inputs`, `fitsInt64_sound`, `pointFitsInt64_sound`, `native_window_count_le` | `TessellaNativeProofs/NativePeriodic` | Non-finite inputs are refused; successful integer checks imply signed-64-bit bounds; a returned lattice window respects the cell cap. |
 | `safeWindowIndex_sound`, `boundsWindowFloat_corners_safe` | `TessellaExact/PeriodicLattice` | When a window is returned, every expanded viewport corner in lattice coordinates passed the finite and magnitude checks applied before conversion. |
 | `rhombitrihexagonal_infinite_lattice_edge_partners` | `TessellaExact/Rhombitrihexagonal` | Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the infinite 3.4.6.4 lattice has a distinct reversed-edge partner. |
+| `truncatedTrihexagonal_infinite_lattice_edge_partners` | `TessellaExact/PeriodicTilings` | Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the exact 4.6.12 lattice has a distinct reversed-edge partner. |
 | `mapped_infinite_edge_partners` | `TessellaComplex/Transformations` | Applying any point map to the embedded periodic vertices preserves their distinct-index reversed-edge partners; it does not prove nondegeneracy or coverage. |
 | `isometry_tile_regular` | `TessellaComplex/Transformations` | Isometries preserve the embedded regular tile's edge lengths and interior dot products. |
 | `affineMap_injective`, `affineMap_signed_area` | `TessellaComplex/Transformations` | A nonzero determinant makes the affine map injective, and the determinant scales oriented double area. |
@@ -199,7 +200,9 @@ CI checks that each depends only on `propext`, `Classical.choice` and
   disk of radius `0.9 × radius`, reasoning in squares so a negative radius is
   covered. Consequences are the closed-disk partner theorem, at-most-two owners
   and the renderer-shaped headline above.
-- P3 has the first-level results only; its edge grammar is not yet checked.
+- `P3WheelEdges.lean`: the P3 edge grammar and edge-compatibility induction
+  hold at every finite depth. The unique same-kind seam-partner theorem applies
+  inside the stated closed inner disk; this is not a whole-wheel pairing claim.
 
 ### Boundary behaviour
 
@@ -305,7 +308,7 @@ the specialized hexagonal shader and general periodic shaders from the exact
 specifications and shared generator transforms. It emits lattice metadata for
 host-side window selection. The continuously variable truncated-square cell
 is shared with the CPU generator, with a separate asset for its zero-cut case.
-The WebGPU renderer uses these shaders by default for all ten periodic
+The WebGPU renderer uses these shaders by default for all eleven periodic
 tilings, including fills and owned grid edges, with automatic Wasm fallback.
 The generated WGSL and metadata are required for Vite builds and are bundled
 into hashed JavaScript chunks.
@@ -313,7 +316,7 @@ Use `?periodicWgsl=0` to disable the direct path.
 
 Lean proves correspondence for idealized quadratic expressions and proves
 that the specialized hexagonal intermediates fit `i32` when each relative
-lattice index is within ±1,000,000. It also checks edge ownership for the ten
+lattice index is within ±1,000,000. It also checks edge ownership for the eleven
 fixed specifications. These results do not verify the WGSL printer,
 GPU compiler or driver, or floating-point rounding. Run
 `npm run test:periodic-wgsl` to compile the emitted functions with headless

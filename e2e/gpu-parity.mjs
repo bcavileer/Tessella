@@ -10,7 +10,9 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
-const TILINGS = ['square', 'hexagonal', 'trihexagonal', 'snub-square', 'penrose'];
+const TILINGS = [
+  'square', 'hexagonal', 'trihexagonal', 'truncated-trihexagonal', 'snub-square', 'penrose',
+];
 const RATIOS = [1, 1.8];
 const MAX_MEAN_ERROR = 6;
 const MAX_MISMATCH = 0.12;

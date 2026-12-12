@@ -88,6 +88,10 @@ describe('periodic tilings are valid tessellations', () => {
   it('rhombitrihexagonal', async () => {
     await expectValidTiling('rhombitrihexagonal');
   });
+
+  it('truncated trihexagonal (4.6.12)', async () => {
+    await expectValidTiling('truncated-trihexagonal');
+  });
 });
 
 describe('generation respects bounds', () => {

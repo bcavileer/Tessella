@@ -28,6 +28,10 @@ const ammannBeenker: Source = {
   label: 'Tilings Encyclopedia: Ammann–Beenker',
   url: 'https://tilings.math.uni-bielefeld.de/substitution/ammann-beenker/',
 };
+const truncatedTrihexagonal: Source = {
+  label: 'Wikipedia: Truncated trihexagonal tiling',
+  url: 'https://en.wikipedia.org/wiki/Truncated_trihexagonal_tiling',
+};
 
 const education: Record<TilingType, Education> = {
   square: {
@@ -89,6 +93,12 @@ const education: Record<TilingType, Education> = {
     detail: 'At every vertex the cyclic order is 3.4.6.4: triangle, square, hexagon, square. The geometry comes from Tessella’s exact Lean generator.',
     tryThis: 'Follow one shared vertex and identify the triangle, square, hexagon and second square.',
     source: semiregular,
+  },
+  'truncated-trihexagonal': {
+    overview: 'A square, a hexagon and a dodecagon meet at every vertex.',
+    detail: 'Its vertex notation is 4.6.12. The regular pattern comes from the omnitruncation of the hexagonal tiling; simply cutting the vertices of a trihexagonal tiling does not produce these regular faces.',
+    tryThis: 'Follow a vertex and count the four, six and twelve sides of its three surrounding tiles.',
+    source: truncatedTrihexagonal,
   },
   penrose: {
     overview: 'Roger Penrose discovered families of tilings that can form ordered patterns without repeating on a regular grid.',

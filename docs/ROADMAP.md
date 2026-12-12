@@ -7,8 +7,8 @@ Each milestone needs its own scoped design and review before implementation.
 
 ## Current foundation
 
-- The registry contains ten uniform periodic tilings and the Penrose P1/P2/P3
-  and Ammann-Beenker families. `4.6.12` is the missing uniform tiling.
+- The registry contains eleven uniform periodic tilings and the Penrose P1/P2/P3
+  and Ammann-Beenker families, including `4.6.12`.
 - Executable Lean generators compile through C to WebAssembly, shared by the
   browser, inspection tools and Worker. Supported periodic scenes can instead
   use Lean-emitted WGSL for direct WebGPU rendering. See
@@ -41,6 +41,13 @@ the direct GPU path is unsupported. Follow the patterns in
 [WGSL emitter](../proofs/TessellaWgsl/Hexagonal.lean). A quadratic `√3`
 representation is a candidate, not an assumption to substitute for deriving
 and validating the cell.
+
+**Status:** Implemented. The exact specification, generator, native boundary,
+registry, education and WGSL integration are in place. Lean proves regularity
+and infinite-lattice edge partners. Durable tests cover sampled coverage,
+edge matching, vertex configurations, native generation, Worker inspection
+and SVG export, UI selection/rendering, direct WebGPU parity, and Canvas/WebGL2
+fallback parity. These checks are not a plane-coverage proof.
 
 **Exit:** exact regularity and distinct edge partners are established in Lean;
 independent tests check vertex configuration, sampled coverage and edge

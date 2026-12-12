@@ -48,7 +48,7 @@ every intermediate arbitrary-precision computation. Independent geometry and
 pruning regression tests sample the compiled generator.
 
 The [native entry points](../proofs/TessellaNative/Entry.lean) export P1, P2, P3,
-Ammann–Beenker and all ten periodic tilings through a [C bridge](../native/bridge.c). The
+Ammann–Beenker and all eleven periodic tilings through a [C bridge](../native/bridge.c). The
 [WebAssembly build](../scripts/build-lean-wasm.mjs) compiles Lean-generated C,
 the required runtime and the bridge into `generated/lean-native/tessella-core.wasm`.
 Vite emits a hashed Wasm asset for browser loading; the Cloudflare Worker
@@ -62,7 +62,7 @@ there is no TypeScript generator or automatic generation fallback. Invalid
 requests and resource-limit refusals are surfaced to the host. GPU paths can
 consume validated flat records directly, avoiding a temporary object scene.
 
-The default WebGPU path renders all ten periodic tilings directly with WGSL
+The default WebGPU path renders all eleven periodic tilings directly with WGSL
 when supported; `?periodicWgsl=0` disables it for comparison or troubleshooting.
 Lean emits WGSL vertex functions, cell topology and lattice
 metadata from the periodic specifications and shared generator transforms.

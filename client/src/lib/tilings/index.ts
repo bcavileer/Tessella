@@ -183,6 +183,17 @@ export const TILING_REGISTRY: TilingEntry[] = [
     controls: [],
   }),
   nativeEntry({
+    id: 'truncated-trihexagonal',
+    name: 'Truncated Trihexagonal',
+    notation: '4.6.12',
+    category: 'Semi-Regular',
+    periodic: true,
+    symmetryGroup: 'p6m',
+    description:
+      'Squares, hexagons and dodecagons meet at every vertex. This uniform tiling is the omnitruncation of the regular hexagonal tiling.',
+    controls: [],
+  }),
+  nativeEntry({
     id: 'penrose',
     name: 'Penrose Tiling',
     notation: 'Aperiodic',

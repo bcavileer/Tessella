@@ -73,6 +73,18 @@ try {
     leanReport.summary.vertexConfigurations.some(({ configuration }) => configuration === '3-4-6-4') &&
     leanReport.summary.unmatchedInteriorEdgeCount === 0,
   'inspection endpoint uses the native rhombitrihexagonal generator in the Worker');
+  const truncatedTrihexagonalInspection = await request(
+    '/inspect?tiling=truncated-trihexagonal&width=240&height=240&tileSize=40',
+    '192.0.2.11'
+  );
+  const truncatedTrihexagonalReport = await truncatedTrihexagonalInspection.json();
+  check(truncatedTrihexagonalInspection.ok &&
+    truncatedTrihexagonalReport.diagnostics.backend.id === 'native' &&
+    truncatedTrihexagonalReport.summary.vertexConfigurations.some(({ configuration }) => configuration === '12-4-6') &&
+    truncatedTrihexagonalReport.summary.unmatchedInteriorEdgeCount === 0 &&
+    truncatedTrihexagonalReport.coverage.gapSampleCount === 0 &&
+    truncatedTrihexagonalReport.coverage.overlapSampleCount === 0,
+  'inspection endpoint checks 4.6.12 geometry in the Worker');
 
   const vector = await request('/wallpaper?format=svg&width=300&height=200&tiling=square&rotation=45&tileSpacing=0.2&showGridLines=false');
   await requireOk(vector);
@@ -201,6 +213,7 @@ try {
     'square', 'triangular', 'hexagonal', 'truncated-square', 'trihexagonal',
     'elongated-triangular',
     'snub-hexagonal', 'truncated-hexagonal', 'snub-square', 'rhombitrihexagonal',
+    'truncated-trihexagonal',
     'penrose', 'ammann-beenker',
   ].entries()) {
     const response = await request(

@@ -178,7 +178,7 @@ try {
       ...['right', 'left'].map((snubChirality) => ['snub-hexagonal', { snubChirality }]),
       ['truncated-hexagonal', {}],
       ...['right', 'left'].map((snubChirality) => ['snub-square', { snubChirality }]),
-      ['rhombitrihexagonal', {}],
+      ['rhombitrihexagonal', {}], ['truncated-trihexagonal', {}],
       ['trihexagonal', {}, { rotationCenter: 'view', groutWidth: 0 }],
       ['rhombitrihexagonal', {}, { customShapeColors: true, groutWidth: 0 }],
     ];

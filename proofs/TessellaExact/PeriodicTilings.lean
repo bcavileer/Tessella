@@ -264,4 +264,66 @@ theorem snubHexagonal_infinite_lattice_edge_partners :
     snubHexagonalSpec.InfiniteEdgeMatched :=
   snubHexagonalSpec.infinite_lattice_edge_partners snubHexagonal_all_base_edges_match
 
+/-- Interior-dot data for the `4.6.12` cell, whose exact edge length is 4. -/
+@[expose] def expectedDot4612 : Nat → Option (QuadraticInt 3)
+  | 4 => some (q3 0 0)
+  | 6 => some (q3 (-8) 0)
+  | 12 => some (q3 0 (-8))
+  | _ => none
+
+/-- The omnitruncated hexagonal tiling (`4.6.12`) over `ℤ[√3]`.
+
+The cell is the Wythoff construction from the incenter of a `(6, 3, 2)`
+Coxeter chamber. Its six tiles are one dodecagon, two hexagons and three
+squares. Coordinates are doubled so all coefficients are integers; the
+resulting exact edge length is 4. The lattice determinant and total regular
+tile area both equal `144 + 96√3`; this is an independent area check, not a
+coverage theorem. -/
+@[expose] def truncatedTrihexagonalSpec : PeriodicSpec 3 where
+  latticeU := p3 6 6 6 2
+  latticeV := p3 0 0 12 4
+  cellTiles := #[
+    { sides := 12, vertices := #[
+        p3 2 0 2 0, p3 2 2 4 0, p3 4 2 4 2, p3 4 2 8 2,
+        p3 2 2 8 4, p3 2 0 10 4, p3 (-2) 0 10 4, p3 (-2) (-2) 8 4,
+        p3 (-4) (-2) 8 2, p3 (-4) (-2) 4 2, p3 (-2) (-2) 4 0,
+        p3 (-2) 0 2 0
+      ] },
+    { sides := 6, vertices := #[
+        p3 4 2 4 2, p3 4 4 2 2, p3 4 6 4 2,
+        p3 4 6 8 2, p3 4 4 10 2, p3 4 2 8 2
+      ] },
+    { sides := 6, vertices := #[
+        p3 2 2 8 4, p3 2 4 10 4, p3 2 4 14 4,
+        p3 2 2 16 4, p3 2 0 14 4, p3 2 0 10 4
+      ] },
+    { sides := 4, vertices := #[
+        p3 2 0 2 0, p3 (-2) 0 2 0, p3 (-2) 0 (-2) 0, p3 2 0 (-2) 0
+      ] },
+    { sides := 4, vertices := #[
+        p3 2 2 8 4, p3 4 2 8 2, p3 4 4 10 2, p3 2 4 10 4
+      ] },
+    { sides := 4, vertices := #[
+        p3 (-4) (-2) 8 2, p3 (-2) (-2) 8 4,
+        p3 (-2) (-4) 10 4, p3 (-4) (-4) 10 2
+      ] }
+  ]
+  edgeLengthSq := q3 16 0
+  expectedInteriorDot := expectedDot4612
+
+theorem truncatedTrihexagonal_cell_regular :
+    truncatedTrihexagonalSpec.cellTiles.toList.all
+      truncatedTrihexagonalSpec.tileIsRegular = true := by
+  rfl
+
+theorem truncatedTrihexagonal_all_base_edges_match :
+    truncatedTrihexagonalSpec.allBaseEdgesMatchDistinct = true := by
+  rfl
+
+/-- Every exact edge in every lattice cell has a distinct reversed partner. -/
+theorem truncatedTrihexagonal_infinite_lattice_edge_partners :
+    truncatedTrihexagonalSpec.InfiniteEdgeMatched :=
+  truncatedTrihexagonalSpec.infinite_lattice_edge_partners
+    truncatedTrihexagonal_all_base_edges_match
+
 end TessellaExact

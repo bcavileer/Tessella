@@ -313,5 +313,6 @@ example : edgeOwnershipValid snubHexagonalSpec = true := by decide
 example : edgeOwnershipValid truncatedHexagonalSpec = true := by decide
 example : edgeOwnershipValid snubSquareSpec = true := by decide
 example : edgeOwnershipValid rhombitrihexagonalSpec = true := by decide
+example : edgeOwnershipValid truncatedTrihexagonalSpec = true := by decide
 
 end TessellaExact.PeriodicWgsl

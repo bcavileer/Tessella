@@ -21,6 +21,7 @@ const periodicIds: Record<PeriodicTiling, number> = {
   'truncated-hexagonal': 7,
   'snub-square': 8,
   rhombitrihexagonal: 9,
+  'truncated-trihexagonal': 10,
 };
 
 export function periodicVariant(tiling: PeriodicTiling, params?: PatternParameters): number {

@@ -106,4 +106,18 @@ describe('tiling inspection', () => {
     expect(report.summary.angleSumFailureCount).toBe(0);
     expect(report.summary.unmatchedInteriorEdgeCount).toBe(0);
   });
+
+  it('identifies the truncated-trihexagonal 4.6.12 configuration', async () => {
+    const report = await inspectTiling('truncated-trihexagonal', BOUNDS, 40, {}, 64);
+    const configurations = report.summary.vertexConfigurations.map(({ configuration }) => configuration);
+    expect(configurations).toContain('12-4-6');
+    expect(configurations).toContain('12-6-4');
+    expect(Number(report.summary.polygonCounts['4'])).toBeGreaterThan(0);
+    expect(Number(report.summary.polygonCounts['6'])).toBeGreaterThan(0);
+    expect(Number(report.summary.polygonCounts['12'])).toBeGreaterThan(0);
+    expect(report.summary.angleSumFailureCount).toBe(0);
+    expect(report.summary.unmatchedInteriorEdgeCount).toBe(0);
+    expect(report.coverage.gapSampleCount).toBe(0);
+    expect(report.coverage.overlapSampleCount).toBe(0);
+  });
 });

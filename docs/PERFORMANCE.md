@@ -16,7 +16,7 @@ compute timings do not include the same merge and export work.
 
 ## Periodic WGSL
 
-Build the assets for all ten periodic tilings with
+Build the assets for all eleven periodic tilings with
 `npm run build:wgsl`, then run
 `npm run bench:periodic-wgsl`. The harness uses the original 257,049-candidate
 flat-hex bounds, a 1280×720 desktop Chromium viewport and two measured warm
