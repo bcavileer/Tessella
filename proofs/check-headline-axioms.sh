@@ -8,8 +8,13 @@ check_axioms() {
   local axioms
   local unexpected
 
-  output="$(printf 'import %s\n#print axioms %s\n' "$module" "$theorem" |
-    lake env lean --stdin)"
+  if output="$(printf 'import %s\n#print axioms %s\n' "$module" "$theorem" |
+    lake env lean --stdin 2>&1)"; then
+    :
+  else
+    printf 'Failed to check axioms for %s (module %s):\n%s\n' "$theorem" "$module" "$output" >&2
+    exit 1
+  fi
   printf '%s\n' "$output"
   if [[ "$output" == *"does not depend on any axioms"* ]]; then
     return
