@@ -185,7 +185,7 @@ export default defineConfig({
         clientsClaim: true,
         skipWaiting: false,
         cleanupOutdatedCaches: true,
-        globPatterns: ["**/*.{js,css,html,wasm,svg,png,ico,webp}"],
+        globPatterns: ["**/*.{js,css,html,wasm,svg,png,ico,webp,woff2}"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         importScripts: ["legacy-cache-cleanup.js"],
       },

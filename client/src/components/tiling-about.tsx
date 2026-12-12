@@ -3,6 +3,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { getTiling } from '@/lib/tilings';
 import { getTilingEducation } from '@/lib/tiling-education';
 import { TilingState } from '@/types/tiling';
+import { LearningGuide } from '@/components/learning-guide';
 
 export function TilingAbout({ tilingState }: { tilingState: TilingState }) {
   const entry = getTiling(tilingState.currentTiling);
@@ -20,17 +21,20 @@ export function TilingAbout({ tilingState }: { tilingState: TilingState }) {
           <DialogTitle>About {entry.name}</DialogTitle>
           <DialogDescription>{content.overview}</DialogDescription>
         </DialogHeader>
-        <div className="space-y-4 text-sm text-gray-700">
+        <div className="space-y-4 text-sm text-foreground">
           <p>{content.detail}</p>
           <div>
-            <h3 className="font-semibold text-gray-900">Try this</h3>
+            <h3 className="font-semibold text-foreground">Try this</h3>
             <p>{content.tryThis}</p>
           </div>
           <div>
-            <h3 className="font-semibold text-gray-900">Further reading</h3>
+            <h3 className="font-semibold text-foreground">Further reading</h3>
             <a className="text-primary underline" href={content.source.url} target="_blank" rel="noopener noreferrer">
               {content.source.label} <span className="sr-only">(opens in a new tab)</span>
             </a>
+          </div>
+          <div className="sm:hidden">
+            <LearningGuide />
           </div>
         </div>
       </DialogContent>

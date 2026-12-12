@@ -18,6 +18,7 @@ For browser and Worker tests, install Chromium and its dependencies first:
 ```bash
 npx playwright install --with-deps chromium
 npm run test:e2e
+npm run test:theme
 npm run test:pwa
 npm run test:worker
 npm run test:gpu-grid

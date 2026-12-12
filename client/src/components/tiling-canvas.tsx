@@ -20,7 +20,7 @@ import { gpuExperiments } from '@/lib/gpu-experiments';
 import { periodicShaderSupported } from '@/lib/periodic-wgsl';
 import { createBuildIndicator } from '@/lib/build-indicator';
 
-const viewControlClassName = 'border-slate-200/80 bg-white/80 text-slate-700 shadow-sm backdrop-blur-sm hover:bg-white hover:text-slate-950';
+const viewControlClassName = 'border-border bg-card/90 text-card-foreground shadow-sm backdrop-blur-sm hover:bg-card hover:text-primary';
 
 export interface DisplayedPenroseFrame {
   frame: TilingState;
@@ -1169,7 +1169,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       {(showPenroseBuilding || penroseError || renderError) && (
         <div
           role={penroseError || renderError ? 'alert' : 'status'}
-          className="absolute bottom-4 left-4 rounded bg-white/90 p-2 text-sm text-slate-800 shadow"
+          className="absolute bottom-4 left-4 rounded bg-card/90 p-2 text-sm text-card-foreground shadow"
         >
           {renderError || penroseError
             ? `Rendering failed: ${renderError ?? penroseError}. The previous frame is retained when available.`
@@ -1212,7 +1212,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           </Button>
           <span
             aria-label={`Zoom level ${Math.round(tilingState.zoomLevel * 100)}%`}
-            className="flex h-10 w-14 items-center justify-center rounded-md border border-slate-200/80 bg-white/80 font-mono text-xs text-slate-700 shadow-sm backdrop-blur-sm"
+            className="flex h-10 w-14 items-center justify-center rounded-md border border-border bg-card/90 font-mono text-xs text-card-foreground shadow-sm backdrop-blur-sm"
           >
             {Math.round(tilingState.zoomLevel * 100)}%
           </span>
@@ -1249,7 +1249,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           </Button>
         </div>
         {isFullscreen && fullscreenError && (
-          <div role="alert" className="bg-white text-red-700 shadow-md rounded-md p-2 text-sm">
+          <div role="alert" className="bg-card text-destructive shadow-md rounded-md p-2 text-sm">
             Unable to change fullscreen: {fullscreenError}
           </div>
         )}

@@ -71,13 +71,13 @@ export function PWAInstallPrompt() {
 
   return (
     <div className="pwa-install-prompt fixed top-20 right-4 z-50 max-w-sm">
-      <div className="bg-white border border-gray-200 rounded-lg shadow-lg p-4">
+      <div className="bg-card border border-border rounded-lg shadow-lg p-4">
         <div className="flex items-start justify-between">
           <div className="flex-1">
-            <h3 className="text-sm font-medium text-gray-900 mb-1">
+            <h3 className="text-sm font-medium text-foreground mb-1">
               Install Tessella
             </h3>
-            <p className="text-xs text-gray-600 mb-3">
+            <p className="text-xs text-muted-foreground mb-3">
               Add Tessella to your home screen for quick access to mathematical tilings.
             </p>
             <div className="flex space-x-2">

@@ -20,12 +20,12 @@ export function PaletteEditor({ palette, onChange }: PaletteEditorProps) {
   };
 
   return (
-    <div className="space-y-3 rounded-md border border-gray-200 p-3">
+    <div className="space-y-3 rounded-md border border-border p-3">
       <div>
         <Label className="text-sm font-medium">Palette colors</Label>
         <div
           aria-label="Palette preview"
-          className="mt-2 h-6 rounded border border-gray-200"
+          className="mt-2 h-6 rounded border border-border"
           style={{
             background: `linear-gradient(to right, ${palette.style === 'gradient'
               ? palette.colors.join(', ')
@@ -46,7 +46,7 @@ export function PaletteEditor({ palette, onChange }: PaletteEditorProps) {
                 colors[index] = event.target.value;
                 update({ colors });
               }}
-              className="h-[36px] w-[48px] shrink-0 cursor-pointer rounded border border-gray-300 bg-white p-1"
+              className="h-[36px] w-[48px] shrink-0 cursor-pointer rounded border border-input bg-card p-1"
             />
             <span className="min-w-[7ch] flex-1 font-mono text-xs">{color.toUpperCase()}</span>
             <Button type="button" variant="ghost" size="icon" className="h-[32px] w-[32px] shrink-0" disabled={index === 0}
@@ -89,7 +89,7 @@ export function PaletteEditor({ palette, onChange }: PaletteEditorProps) {
           </SelectContent>
         </Select>
         {palette.mapping === 'shape' && (
-          <p className="mt-1 text-xs text-gray-500">Tiles without shape metadata use stable position-based colors.</p>
+          <p className="mt-1 text-xs text-muted-foreground">Tiles without shape metadata use stable position-based colors.</p>
         )}
       </div>
       {palette.mapping === 'spatial' && (

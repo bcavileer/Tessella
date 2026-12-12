@@ -81,50 +81,50 @@ export function TilingInspector({ tilingState }: { tilingState: TilingState }) {
           </DialogDescription>
         </DialogHeader>
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
-        {!report && !error && <p role="status" className="text-sm text-gray-600">Inspecting geometry…</p>}
+        {!report && !error && <p role="status" className="text-sm text-muted-foreground">Inspecting geometry…</p>}
         {report && (
           <div className="space-y-4 text-sm">
             <div>
-              <h3 className="font-semibold text-gray-900">
+              <h3 className="font-semibold text-foreground">
                 {report.tiling.name} · {report.tiling.notation}
               </h3>
-              <p className="text-gray-600">
+              <p className="text-muted-foreground">
                 Backend: {report.diagnostics.backend.id}
               </p>
-              <p className="text-gray-600">
+              <p className="text-muted-foreground">
                 {formatNumber(report.summary.tileCount)} tiles in an 8 × 6 tile-size sample patch
               </p>
             </div>
             <dl className="grid grid-cols-2 gap-3">
-              <div><dt className="text-gray-500">Vertices</dt><dd>{formatNumber(report.summary.vertexCount)}</dd></div>
-              <div><dt className="text-gray-500">Interior vertices</dt><dd>{formatNumber(report.summary.interiorVertexCount)}</dd></div>
-              <div><dt className="text-gray-500">Shared edges</dt><dd>{formatNumber(report.summary.sharedEdgeCount)}</dd></div>
-              <div><dt className="text-gray-500">Boundary edges</dt><dd>{formatNumber(report.summary.boundaryEdgeCount)}</dd></div>
-              <div><dt className="text-gray-500">Degenerate faces</dt><dd>{formatNumber(report.summary.degenerateTileCount)}</dd></div>
-              <div><dt className="text-gray-500">Unmatched interior edges</dt><dd>{formatNumber(report.summary.unmatchedInteriorEdgeCount)}</dd></div>
-              <div><dt className="text-gray-500">Angle-sum failures</dt><dd>{formatNumber(report.summary.angleSumFailureCount)}</dd></div>
+              <div><dt className="text-muted-foreground">Vertices</dt><dd>{formatNumber(report.summary.vertexCount)}</dd></div>
+              <div><dt className="text-muted-foreground">Interior vertices</dt><dd>{formatNumber(report.summary.interiorVertexCount)}</dd></div>
+              <div><dt className="text-muted-foreground">Shared edges</dt><dd>{formatNumber(report.summary.sharedEdgeCount)}</dd></div>
+              <div><dt className="text-muted-foreground">Boundary edges</dt><dd>{formatNumber(report.summary.boundaryEdgeCount)}</dd></div>
+              <div><dt className="text-muted-foreground">Degenerate faces</dt><dd>{formatNumber(report.summary.degenerateTileCount)}</dd></div>
+              <div><dt className="text-muted-foreground">Unmatched interior edges</dt><dd>{formatNumber(report.summary.unmatchedInteriorEdgeCount)}</dd></div>
+              <div><dt className="text-muted-foreground">Angle-sum failures</dt><dd>{formatNumber(report.summary.angleSumFailureCount)}</dd></div>
             </dl>
             <section>
-              <h3 className="font-semibold text-gray-900">Vertex configurations (polygon sides)</h3>
+              <h3 className="font-semibold text-foreground">Vertex configurations (polygon sides)</h3>
               {report.summary.vertexConfigurations.length ? (
                 <ul className="mt-1 space-y-1">
                   {report.summary.vertexConfigurations.slice(0, 8).map(({ configuration, count }) => (
                     <li key={configuration} className="font-mono">
-                      {configuration} <span className="font-sans text-gray-500">({formatNumber(count)})</span>
+                      {configuration} <span className="font-sans text-muted-foreground">({formatNumber(count)})</span>
                     </li>
                   ))}
                 </ul>
-              ) : <p className="mt-1 text-gray-600">No interior vertices in this sample.</p>}
+              ) : <p className="mt-1 text-muted-foreground">No interior vertices in this sample.</p>}
             </section>
             <section aria-live="polite">
-              <h3 className="font-semibold text-gray-900">
+              <h3 className="font-semibold text-foreground">
                 {report.diagnostics.status === 'no-issues-detected'
                   ? 'No issues detected'
                   : report.diagnostics.status === 'issues-detected'
                     ? 'Issues detected'
                     : 'Inconclusive sample'}
               </h3>
-              <p className="text-gray-600">
+              <p className="text-muted-foreground">
                 {formatNumber(report.coverage.sampled)} points sampled;{' '}
                 {formatNumber(report.coverage.gapSampleCount)} gap samples and{' '}
                 {formatNumber(report.coverage.overlapSampleCount)} overlap samples.
@@ -135,7 +135,7 @@ export function TilingInspector({ tilingState }: { tilingState: TilingState }) {
                 </p>
               )}
               {report.diagnostics.status === 'inconclusive' && (
-                <p className="text-gray-600">
+                <p className="text-muted-foreground">
                   The patch was too small for enough interior checks; inspect a larger region.
                 </p>
               )}
@@ -145,11 +145,11 @@ export function TilingInspector({ tilingState }: { tilingState: TilingState }) {
                 Copy JSON report
               </Button>
               {copyError && <p role="alert" className="text-xs text-destructive">{copyError}</p>}
-              {copyStatus && <p role="status" className="text-xs text-gray-600">{copyStatus}</p>}
+              {copyStatus && <p role="status" className="text-xs text-muted-foreground">{copyStatus}</p>}
             </div>
             <details>
               <summary className="cursor-pointer font-medium">Limitations</summary>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-gray-600">
+              <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">
                 {report.limitations.map((limitation) => <li key={limitation}>{limitation}</li>)}
               </ul>
             </details>

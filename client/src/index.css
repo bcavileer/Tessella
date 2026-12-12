@@ -3,67 +3,54 @@
 @tailwind utilities;
 
 :root {
-  --background: hsl(0, 0%, 100%);
-  --foreground: hsl(20, 14.3%, 4.1%);
-  --muted: hsl(60, 4.8%, 95.9%);
-  --muted-foreground: hsl(25, 5.3%, 44.7%);
-  --popover: hsl(0, 0%, 100%);
-  --popover-foreground: hsl(20, 14.3%, 4.1%);
-  --card: hsl(0, 0%, 100%);
-  --card-foreground: hsl(20, 14.3%, 4.1%);
-  --border: hsl(20, 5.9%, 90%);
-  --input: hsl(20, 5.9%, 90%);
-  --primary: hsl(207, 90%, 54%);
-  --primary-foreground: hsl(211, 100%, 99%);
-  --secondary: hsl(60, 4.8%, 95.9%);
-  --secondary-foreground: hsl(24, 9.8%, 10%);
-  --accent: hsl(60, 4.8%, 95.9%);
-  --accent-foreground: hsl(24, 9.8%, 10%);
-  --destructive: hsl(0, 84.2%, 60.2%);
-  --destructive-foreground: hsl(60, 9.1%, 97.8%);
-  --ring: hsl(20, 14.3%, 4.1%);
-  --radius: 0.5rem;
-  
-  /* Custom Material Design colors */
-  --primary-material: hsl(207, 90%, 54%);
-  --primary-dark: hsl(207, 100%, 29%);
-  --secondary-material: hsl(45, 100%, 51%);
-  --surface: hsl(0, 0%, 98%);
-  --on-surface: hsl(0, 0%, 13%);
-  --success: hsl(122, 39%, 49%);
-  --error: hsl(4, 90%, 58%);
+  --background: 42 33% 94%;
+  --foreground: 228 40% 12%;
+  --muted: 40 25% 89%;
+  --muted-foreground: 228 14% 38%;
+  --popover: 42 40% 97%;
+  --popover-foreground: 228 40% 12%;
+  --card: 42 40% 97%;
+  --card-foreground: 228 40% 12%;
+  --border: 38 20% 80%;
+  --input: 38 20% 80%;
+  --primary: 223 78% 36%;
+  --primary-foreground: 42 40% 97%;
+  --secondary: 40 25% 89%;
+  --secondary-foreground: 228 40% 12%;
+  --accent: 223 45% 91%;
+  --accent-foreground: 223 70% 25%;
+  --destructive: 8 62% 40%;
+  --destructive-foreground: 42 40% 97%;
+  --ring: 223 78% 36%;
+  --radius: 0.375rem;
+
+  --mosaic-gold: 40 92% 48%;
+  --mosaic-clay: 8 62% 40%;
 }
 
 .dark {
-  --background: hsl(240, 10%, 3.9%);
-  --foreground: hsl(0, 0%, 98%);
-  --muted: hsl(240, 3.7%, 15.9%);
-  --muted-foreground: hsl(240, 5%, 64.9%);
-  --popover: hsl(240, 10%, 3.9%);
-  --popover-foreground: hsl(0, 0%, 98%);
-  --card: hsl(240, 10%, 3.9%);
-  --card-foreground: hsl(0, 0%, 98%);
-  --border: hsl(240, 3.7%, 15.9%);
-  --input: hsl(240, 3.7%, 15.9%);
-  --primary: hsl(207, 90%, 54%);
-  --primary-foreground: hsl(211, 100%, 99%);
-  --secondary: hsl(240, 3.7%, 15.9%);
-  --secondary-foreground: hsl(0, 0%, 98%);
-  --accent: hsl(240, 3.7%, 15.9%);
-  --accent-foreground: hsl(0, 0%, 98%);
-  --destructive: hsl(0, 62.8%, 30.6%);
-  --destructive-foreground: hsl(0, 0%, 98%);
-  --ring: hsl(240, 4.9%, 83.9%);
-  --radius: 0.5rem;
-  
-  /* Dark mode Material Design colors */
-  --primary-material: hsl(207, 90%, 54%);
-  --primary-dark: hsl(207, 100%, 29%);
-  --secondary-material: hsl(45, 100%, 51%);
-  --surface: hsl(240, 10%, 3.9%);
-  --on-surface: hsl(0, 0%, 98%);
-  --success: hsl(122, 39%, 49%);
-  --error: hsl(4, 90%, 58%);
+  --background: 232 38% 9%;
+  --foreground: 42 30% 90%;
+  --muted: 232 28% 16%;
+  --muted-foreground: 232 15% 72%;
+  --popover: 232 34% 12%;
+  --popover-foreground: 42 30% 90%;
+  --card: 232 34% 12%;
+  --card-foreground: 42 30% 90%;
+  --border: 232 22% 32%;
+  --input: 232 22% 32%;
+  --primary: 218 85% 72%;
+  --primary-foreground: 232 38% 9%;
+  --secondary: 232 28% 18%;
+  --secondary-foreground: 42 30% 90%;
+  --accent: 223 40% 24%;
+  --accent-foreground: 42 30% 90%;
+  --destructive: 8 70% 67%;
+  --destructive-foreground: 232 38% 9%;
+  --ring: 218 85% 72%;
+
+  --mosaic-gold: 40 90% 58%;
+  --mosaic-clay: 8 70% 67%;
 }
 
 @layer base {
@@ -73,37 +60,132 @@
 
   body {
     @apply font-sans antialiased bg-background text-foreground;
-    font-family: 'Roboto', sans-serif;
+  }
+}
+
+@layer components {
+  /* Keep the next pattern's controls stationary when the index closes. */
+  .tessella-tiling-selector [role="region"][data-state] {
+    animation: none;
+  }
+
+  .atlas-spread {
+    @apply flex flex-1 min-h-0 min-w-0 bg-background;
+  }
+
+  .atlas-plate {
+    @apply flex flex-1 flex-col min-h-0 min-w-0 p-3 pb-0;
+  }
+
+  .tessella-canvas-wrapper {
+    @apply overflow-hidden border border-border;
+  }
+
+  .atlas-plate-caption {
+    @apply flex items-center justify-between gap-2 py-2 font-mono text-[9px] uppercase tracking-wider text-muted-foreground;
+  }
+
+  .learning-article {
+    @apply min-w-0 text-sm leading-relaxed text-foreground;
+  }
+
+  .learning-article h1,
+  .learning-article h2,
+  .learning-article h3 {
+    @apply mt-7 font-display leading-tight text-foreground;
+  }
+
+  .learning-article h1 {
+    @apply text-3xl;
+  }
+
+  .learning-article h2 {
+    @apply border-t border-border pt-5 text-2xl;
+  }
+
+  .learning-article h3 {
+    @apply text-xl;
+  }
+
+  .learning-article p,
+  .learning-article ul,
+  .learning-article pre,
+  .learning-article table {
+    @apply mt-3;
+  }
+
+  .learning-article ul {
+    @apply list-disc space-y-2 pl-5;
+  }
+
+  .learning-article a {
+    @apply text-primary underline underline-offset-2;
+  }
+
+  .learning-article code {
+    @apply font-mono text-xs;
+  }
+
+  .learning-article pre {
+    @apply overflow-x-auto bg-muted p-3;
+  }
+
+  .learning-article table {
+    @apply block max-w-full overflow-x-auto text-left;
+    border-collapse: collapse;
+  }
+
+  .learning-article th,
+  .learning-article td {
+    @apply border border-border p-2 align-top;
+  }
+
+  @media (min-width: 1200px) {
+    @media (min-width: 640px) {
+      .atlas-actions > button {
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+      }
+
+      .atlas-actions > button:hover {
+        background: hsl(var(--accent));
+      }
+    }
+  }
+
+  @media (max-width: 639px) {
+    .tessella-toolbar > .order-2 {
+      gap: 0.25rem;
+    }
+
+    .tessella-toolbar > .order-2 > button {
+      padding-inline: 0.5rem;
+    }
+
+    .atlas-plate {
+      padding: 0;
+    }
+
+    .tessella-canvas-wrapper {
+      border: 0;
+    }
+
+    .atlas-plate-caption {
+      display: none;
+    }
   }
 }
 
 @layer utilities {
-  .bg-primary-material {
-    background-color: var(--primary-material);
-  }
-  
-  .bg-primary-dark {
-    background-color: var(--primary-dark);
-  }
-  
-  .bg-surface {
-    background-color: var(--surface);
-  }
-  
-  .text-on-surface {
-    color: var(--on-surface);
-  }
-  
-  .text-primary-material {
-    color: var(--primary-material);
-  }
-  
-  .border-primary-material {
-    border-color: var(--primary-material);
-  }
-  
-  .hover\:bg-primary-dark:hover {
-    background-color: var(--primary-dark);
+  .atlas-rule {
+    width: 10rem;
+    height: 0.4rem;
+    background: repeating-linear-gradient(135deg,
+      hsl(var(--primary)) 0 0.4rem,
+      hsl(var(--mosaic-gold)) 0.4rem 0.8rem,
+      hsl(var(--mosaic-clay)) 0.8rem 1.2rem,
+      transparent 1.2rem 1.6rem);
   }
 
   .fullscreen-controls-hidden,

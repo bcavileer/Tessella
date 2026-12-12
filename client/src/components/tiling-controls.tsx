@@ -81,14 +81,14 @@ export function TilingControls({
   return (
     <div className="px-3 pb-3">
       <Accordion type="multiple" defaultValue={["view-controls", "appearance", "actions"]} className="w-full space-y-1">
-        <AccordionItem value="view-controls" className="border border-gray-200 rounded-lg">
-          <AccordionTrigger className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:no-underline">
+        <AccordionItem value="view-controls" className="border-0 border-t border-border rounded-none">
+          <AccordionTrigger className="px-3 py-2 font-display text-base text-foreground hover:text-primary hover:no-underline">
             View
           </AccordionTrigger>
           <AccordionContent className="px-3 pb-3">
             <div className="space-y-4">
               <div>
-                <Label className="block text-sm font-medium text-gray-900 mb-2">Zoom Level</Label>
+                <Label className="block text-sm font-medium text-foreground mb-2">Zoom Level</Label>
                 <div className="flex items-center space-x-3">
                   <Button
                     variant="outline"
@@ -120,12 +120,12 @@ export function TilingControls({
                     <Plus className="h-3 w-3" />
                   </Button>
                 </div>
-                <div className="text-xs text-gray-500 mt-1">
+                <div className="text-xs text-muted-foreground mt-1">
                   Current: {Math.round(tilingState.zoomLevel * 100)}%
                 </div>
               </div>
               <div>
-                <Label className="block text-sm font-medium text-gray-900 mb-2">Rotation</Label>
+                <Label className="block text-sm font-medium text-foreground mb-2">Rotation</Label>
                 <Slider
                   value={[tilingState.rotation]}
                   onValueChange={handleRotationChange}
@@ -135,7 +135,7 @@ export function TilingControls({
                   className="w-full"
                   aria-label="Rotation"
                 />
-                <div className="text-xs text-gray-500 mt-1">
+                <div className="text-xs text-muted-foreground mt-1">
                   Angle: {tilingState.rotation}°
                 </div>
               </div>
@@ -148,15 +148,15 @@ export function TilingControls({
         </AccordionItem>
 
         {/* Appearance Section */}
-        <AccordionItem value="appearance" className="border border-gray-200 rounded-lg">
-          <AccordionTrigger className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:no-underline">
+        <AccordionItem value="appearance" className="border-0 border-t border-border rounded-none">
+          <AccordionTrigger className="px-3 py-2 font-display text-base text-foreground hover:text-primary hover:no-underline">
             Appearance
           </AccordionTrigger>
           <AccordionContent className="px-3 pb-3">
             <div className="space-y-4">
               {/* Color Scheme */}
               <div>
-                <Label className="block text-sm font-medium text-gray-900 mb-2">Color Scheme</Label>
+                <Label className="block text-sm font-medium text-foreground mb-2">Color Scheme</Label>
                 <Select value={tilingState.colorScheme} onValueChange={handleColorSchemeChange}>
                   <SelectTrigger className="w-full h-auto min-h-10 px-[8px] [&>span]:min-w-0 [&>span]:line-clamp-none [&>span]:break-words [&>span]:text-left [&>svg]:shrink-0" aria-label="Color Scheme">
                     <SelectValue />
@@ -183,10 +183,10 @@ export function TilingControls({
 
               <div className="grid grid-cols-[1fr_3rem] items-center gap-3">
                 <div>
-                  <Label htmlFor="grout-color" className="block text-sm font-medium text-gray-900">
+                  <Label htmlFor="grout-color" className="block text-sm font-medium text-foreground">
                     Grout Color
                   </Label>
-                  <p className="text-xs text-gray-500">The background between tiles</p>
+                  <p className="text-xs text-muted-foreground">The background between tiles</p>
                 </div>
                 <Input
                   id="grout-color"
@@ -201,7 +201,7 @@ export function TilingControls({
               </div>
 
               <div>
-                <Label className="block text-sm font-medium text-gray-900 mb-2">
+                <Label className="block text-sm font-medium text-foreground mb-2">
                   Grout Width
                 </Label>
                 <Slider
@@ -215,12 +215,12 @@ export function TilingControls({
                   className="w-full"
                   aria-label="Grout Width"
                 />
-                <div className="text-xs text-gray-500 mt-1">
+                <div className="text-xs text-muted-foreground mt-1">
                   {Math.round(tilingState.renderStyle.groutWidth * 100)}% tile spacing
                 </div>
               </div>
 
-              <div className="border-t border-gray-200 pt-4">
+              <div className="border-t border-border pt-4">
                 <div className="flex items-center space-x-2">
                   <Checkbox
                     id="gridlines"
@@ -229,7 +229,7 @@ export function TilingControls({
                   />
                   <Label
                     htmlFor="gridlines"
-                    className="text-sm font-medium text-gray-900 cursor-pointer"
+                    className="text-sm font-medium text-foreground cursor-pointer"
                   >
                     Show Grid Lines
                   </Label>
@@ -238,10 +238,10 @@ export function TilingControls({
 
               <div className="grid grid-cols-[1fr_3rem] items-center gap-3">
                 <div>
-                  <Label htmlFor="grid-color" className="block text-sm font-medium text-gray-900">
+                  <Label htmlFor="grid-color" className="block text-sm font-medium text-foreground">
                     Grid Color
                   </Label>
-                  <p className="text-xs text-gray-500">Independent tile-edge overlay</p>
+                  <p className="text-xs text-muted-foreground">Independent tile-edge overlay</p>
                 </div>
                 <Input
                   id="grid-color"
@@ -256,7 +256,7 @@ export function TilingControls({
               </div>
 
               <div>
-                <Label className="block text-sm font-medium text-gray-900 mb-2">
+                <Label className="block text-sm font-medium text-foreground mb-2">
                   Grid Width
                 </Label>
                 <Slider
@@ -270,13 +270,13 @@ export function TilingControls({
                   className="w-full"
                   aria-label="Grid Width"
                 />
-                <div className="text-xs text-gray-500 mt-1">
+                <div className="text-xs text-muted-foreground mt-1">
                   {tilingState.renderStyle.gridWidth}px, constant at every zoom
                 </div>
               </div>
               <Button
                 onClick={onRandomize}
-                className="w-full h-auto min-h-10 flex-wrap whitespace-normal px-2 py-2 text-xs sm:text-sm bg-primary-material hover:bg-primary-dark text-white"
+                className="w-full h-auto min-h-10 flex-wrap whitespace-normal px-2 py-2 text-xs sm:text-sm bg-primary hover:bg-primary/90 text-primary-foreground"
               >
                 <Shuffle className="h-4 w-4 mr-2" />
                 Randomize Pattern & Colors
@@ -285,8 +285,8 @@ export function TilingControls({
           </AccordionContent>
         </AccordionItem>
 
-        <AccordionItem value="animation" className="border border-gray-200 rounded-lg">
-          <AccordionTrigger className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:no-underline">
+        <AccordionItem value="animation" className="border-0 border-t border-border rounded-none">
+          <AccordionTrigger className="px-3 py-2 font-display text-base text-foreground hover:text-primary hover:no-underline">
             Animation
           </AccordionTrigger>
           <AccordionContent className="px-3 pb-3">
@@ -294,12 +294,12 @@ export function TilingControls({
           </AccordionContent>
         </AccordionItem>
 
-        <AccordionItem value="advanced-geometry" className="border border-gray-200 rounded-lg">
-          <AccordionTrigger className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:no-underline">
+        <AccordionItem value="advanced-geometry" className="border-0 border-t border-border rounded-none">
+          <AccordionTrigger className="px-3 py-2 font-display text-base text-foreground hover:text-primary hover:no-underline">
             Advanced Geometry
           </AccordionTrigger>
           <AccordionContent className="px-3 pb-3">
-            <Label className="block text-sm font-medium text-gray-900 mb-2">Tile Size</Label>
+            <Label className="block text-sm font-medium text-foreground mb-2">Tile Size</Label>
             <Slider
               value={[tilingState.tileSize]}
               onValueChange={handleTileSizeChange}
@@ -309,17 +309,17 @@ export function TilingControls({
               className="w-full"
               aria-label="Tile Size"
             />
-            <div className="text-xs text-gray-500 mt-1">
+            <div className="text-xs text-muted-foreground mt-1">
               Size: {tilingState.tileSize} world units
             </div>
-            <p className="text-xs text-gray-500 mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Changes the generated pattern's scale. Use Zoom to explore without changing its geometry.
             </p>
           </AccordionContent>
         </AccordionItem>
 
-        <AccordionItem value="actions" className="border border-gray-200 rounded-lg">
-          <AccordionTrigger className="px-3 py-2 text-sm font-medium text-gray-700 hover:text-gray-900 hover:no-underline">
+        <AccordionItem value="actions" className="border-0 border-t border-border rounded-none">
+          <AccordionTrigger className="px-3 py-2 font-display text-base text-foreground hover:text-primary hover:no-underline">
             Export & Share
           </AccordionTrigger>
           <AccordionContent className="px-3 pb-3">
@@ -327,7 +327,7 @@ export function TilingControls({
               <ExportDialog onExport={onExportImage}>
                 <Button
                   variant="outline"
-                  className="w-full h-auto min-h-10 flex-wrap whitespace-normal py-2 border-primary-material text-primary-material hover:bg-blue-50"
+                  className="w-full h-auto min-h-10 flex-wrap whitespace-normal py-2 border-primary text-primary hover:bg-accent"
                 >
                   <Download className="h-4 w-4 mr-2" />
                   Export Image

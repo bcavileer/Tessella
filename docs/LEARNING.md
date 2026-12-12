@@ -62,7 +62,7 @@ For decades, physicists and crystallographers assumed 5-fold symmetry could not
 exist in real solids because crystals were defined by periodic atomic lattices.
 
 - **The 1982 discovery:** Materials scientist Dan Shechtman observed an
-  aluminum–manganese alloy producing a sharp X-ray diffraction pattern with
+  aluminum–manganese alloy producing a sharp electron diffraction pattern with
   10-fold rotational symmetry — mathematically forbidden for any periodic
   crystal.
 - **Mathematics as a lens:** Penrose tilings and cyclotomic cut-and-project
