@@ -44,7 +44,7 @@ export function leanNativeAssetsPlugin(root: string): Plugin {
           } catch (error) {
             if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
               response.statusCode = 404;
-              response.end('The experimental shader was not built. Run npm run build:wgsl.');
+              response.end('The periodic shader was not built. Run npm run build:wgsl.');
               return;
             }
             next(error);
@@ -85,7 +85,7 @@ export function leanNativeAssetsPlugin(root: string): Plugin {
           await copyFile(path.join(shaderSource, shaderFile), path.join(target, shaderFile));
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
-          this.warn(`Experimental shader asset ${shaderFile} is unavailable; the opt-in renderer will fall back.`);
+          this.warn(`Periodic shader asset ${shaderFile} is unavailable; the renderer will fall back to Wasm.`);
         }
       }
     },

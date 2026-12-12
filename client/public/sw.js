@@ -42,8 +42,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  if (url.pathname.endsWith('.wasm') || url.pathname.endsWith('/lean-wgsl/hexagonal.wgsl') ||
-      url.pathname.endsWith('/lean-wgsl/hexagonal.json')) {
+  if (url.pathname.endsWith('.wasm') ||
+      (url.pathname.includes('/lean-wgsl/') &&
+        (url.pathname.endsWith('.wgsl') || url.pathname.endsWith('.json')))) {
     event.respondWith(
       fetch(request)
         .then((response) => {

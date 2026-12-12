@@ -255,7 +255,7 @@ try {
       `${generalResults[index].type} grid must visibly affect the reference image`);
   }
 
-  for (const mode of ['on', 'off', 'missing', 'mismatched', 'general-missing', 'general-mismatched',
+  for (const mode of ['default', 'on', 'off', 'missing', 'mismatched', 'general-missing', 'general-mismatched',
     'unsupported', 'no-dedup', 'distant-grid', 'recovery', 'general-recovery', 'no-webgpu']) {
     const testPage = await browser.newPage({ viewport: { width: 360, height: 240 } });
     await testPage.route('**/__wgsl_test**', (route) =>
@@ -305,7 +305,8 @@ try {
       });
     }
     try {
-      const flag = mode === 'off' ? '' : mode === 'no-dedup' ? '?periodicWgsl=1&gridDedup=0' : '?periodicWgsl=1';
+      const flag = mode === 'off' ? '?periodicWgsl=0' : mode === 'on' ? '?periodicWgsl=1'
+        : mode === 'no-dedup' ? '?gridDedup=0' : '';
       await testPage.goto(`http://127.0.0.1:${address.port}/__wgsl_test${flag}`);
       const result = await testPage.evaluate(async (mode) => {
         const { InteractiveGpuRuntime } = await import('/src/lib/gpu-runtime.ts');
@@ -343,14 +344,14 @@ try {
         try {
           const firstType = mode.startsWith('general-') ? 'square' : 'hexagonal';
           const first = await runtime.render(firstType, options, width, height, 1, surfaces);
-          const moved = mode === 'on'
+          const moved = mode === 'default'
             ? await runtime.render('hexagonal', { ...options, panX: 20 }, width, height, 1, surfaces) : null;
-          const second = mode === 'on' || mode === 'off' || mode === 'no-webgpu'
+          const second = mode === 'default' || mode === 'off' || mode === 'no-webgpu'
             ? await runtime.render('square', options, width, height, 1, surfaces) : null;
           const recovered = mode === 'recovery' || mode === 'general-recovery'
             ? await runtime.render(firstType, INITIAL_STATE, width, height, 1, surfaces) : null;
           const periodic = [];
-          if (mode === 'on') {
+          if (mode === 'default') {
             for (const [type, params] of [
               ['triangular', { triangleType: 'scalene' }],
               ['truncated-square', { truncationLevel: 0 }],
@@ -373,13 +374,15 @@ try {
         }
       }, mode);
       console.log(`runtime ${mode}: ${result.first.kind}, ${result.first.rendererDetail}`);
-      if (mode === 'on') {
+      if (mode === 'default' || mode === 'on') {
         assert.equal(result.first.rendererDetail, 'Lean-generated periodic WGSL');
         assert.equal(result.first.tileCount, -1);
-        assert.equal(result.moved.rendererDetail, 'Lean-generated periodic WGSL');
-        assert.equal(result.moved.prepared, false);
-        assert.equal(result.second.kind, 'webgpu', JSON.stringify(result.second));
-        assert.equal(result.second.rendererDetail, 'Lean-generated periodic WGSL');
+        if (mode === 'default') {
+          assert.equal(result.moved.rendererDetail, 'Lean-generated periodic WGSL');
+          assert.equal(result.moved.prepared, false);
+          assert.equal(result.second.kind, 'webgpu', JSON.stringify(result.second));
+          assert.equal(result.second.rendererDetail, 'Lean-generated periodic WGSL');
+        }
         assert.equal(result.workerStarts, 0, 'Direct periodic rendering must not start a geometry worker');
         for (const item of result.periodic) {
           assert.equal(item.detail, 'Lean-generated periodic WGSL', item.type);

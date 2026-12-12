@@ -384,7 +384,7 @@ export class InteractiveGpuRuntime {
     ).filter((kind) => !this.disabled.has(kind));
     if (gpuExperiments.periodicWgsl && isPeriodicTiling(type) && candidates[0] === 'webgpu' &&
         !periodicShaderSupported(options)) {
-      this.fallback = 'Experimental periodic shader does not support this color or grid mode.';
+      this.fallback = 'Periodic shader does not support this color or grid mode.';
       this.diagnostics.push(this.fallback);
     }
     if (gpuExperiments.periodicWgsl && !this.periodicFailed && isPeriodicTiling(type) &&
@@ -414,7 +414,7 @@ export class InteractiveGpuRuntime {
           return;
         }
         if (!prepared) {
-          this.fallback = 'Experimental periodic shader is outside its supported precision, grid, or cell range.';
+          this.fallback = 'Periodic shader is outside its supported precision, grid, or cell range.';
           this.diagnostics.push(this.fallback);
         } else {
           const { renderer } = prepared;
@@ -441,7 +441,7 @@ export class InteractiveGpuRuntime {
         }
       } catch (error) {
         if (generation !== this.preparationGeneration) return;
-        const message = `Experimental hexagonal shader unavailable: ${error instanceof Error ? error.message : String(error)}`;
+        const message = `Periodic shader unavailable: ${error instanceof Error ? error.message : String(error)}`;
         this.diagnostics.push(message);
         this.fallback = message;
       }

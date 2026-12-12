@@ -6,6 +6,7 @@ Node.js 24 and Node.js 26 or newer are also supported.
 ```bash
 npm install
 npm run build:wasm   # required before tests, Worker or production build
+npm run build:wgsl   # periodic WebGPU shaders; falls back to Wasm if absent
 npm run dev          # Vite on :5000
 npm run check        # TypeScript
 npm test             # Vitest (set TESSELLA_REQUIRE_NATIVE=1 to require the Wasm artifact)
