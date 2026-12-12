@@ -1,7 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InteractiveGpuRuntime } from '@/lib/gpu-runtime';
 import { createWebGl2Renderer, packScene } from '@/lib/gpu-renderer';
-import { generateGeometryAsync, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions } from '@/lib/tiling-algorithms';
+import { generateGeometryAsync, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions, withAdaptivePeriodicPadding } from '@/lib/tiling-algorithms';
+import { NativeGeneratorLimitError } from '@/lib/lean-native';
 import { bbox, boundsIntersect } from '@/lib/tilings/geometry';
 import { INITIAL_STATE } from '@/lib/permalink';
 import { TilingType } from '@/types/tiling';
@@ -30,6 +31,7 @@ let created: number;
 let terminated: number;
 let malformed: boolean;
 let failWorker: boolean;
+let workerPadding: number | null;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -39,6 +41,7 @@ beforeEach(() => {
   terminated = 0;
   malformed = false;
   failWorker = false;
+  workerPadding = null;
   vi.stubGlobal('Worker', class {
     onmessage: ((event: MessageEvent) => void) | null = null;
     onerror: ((event: ErrorEvent) => void) | null = null;
@@ -53,9 +56,10 @@ beforeEach(() => {
         return;
       }
       const finish = () => {
+        if (workerPadding !== null) padX = padY = workerPadding;
         void generateGeometryAsync(type, options, width, height, padX, padY).then((scene) =>
           this.onmessage?.(new MessageEvent('message', {
-            data: { packed: packScene(scene, options), tileCount: scene.length, timings: null,
+            data: { packed: packScene(scene, options), tileCount: scene.length, timings: null, padX, padY,
               geometry: includeScene ? (malformed
                 ? { values: new Float64Array([3, 0, 0, NaN]), colors: [null] }
                 : encodeGeometry(scene)) : null },
@@ -71,6 +75,28 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllGlobals());
 
 describe('GPU scene reuse', () => {
+  it('retries an oversized periodic margin with only the required edge padding', async () => {
+    const generate = vi.fn()
+      .mockRejectedValueOnce(new NativeGeneratorLimitError('limit'))
+      .mockResolvedValueOnce('scene');
+    const result = await withAdaptivePeriodicPadding('hexagonal', INITIAL_STATE, 150, 100, generate);
+    expect(result).toEqual({ value: 'scene', padX: 4.75, padY: 4.75 });
+    expect(generate.mock.calls).toEqual([[150, 100], [4.75, 4.75]]);
+  });
+
+  it('propagates a real visible-area refusal and unrelated errors', async () => {
+    const limit = new NativeGeneratorLimitError('visible area exceeds limit');
+    const generate = vi.fn().mockRejectedValue(limit);
+    await expect(withAdaptivePeriodicPadding('hexagonal', INITIAL_STATE, 150, 100, generate))
+      .rejects.toBe(limit);
+    expect(generate).toHaveBeenCalledTimes(2);
+    const other = new Error('unrelated failure');
+    const fail = vi.fn().mockRejectedValue(other);
+    await expect(withAdaptivePeriodicPadding('hexagonal', INITIAL_STATE, 150, 100, fail))
+      .rejects.toBe(other);
+    expect(fail).toHaveBeenCalledOnce();
+  });
+
   it.each(['square', 'truncated-square', 'ammann-beenker'] as const)(
     'reuses %s geometry for zoom changes within coverage and detail',
     async (type) => {
@@ -98,6 +124,31 @@ describe('GPU scene reuse', () => {
     expect(requests).toBe(3);
     expect(createWebGl2Renderer).toHaveBeenCalledOnce();
     expect(vi.mocked(createWebGl2Renderer).mock.results[0].value.updateScene).toHaveBeenCalledTimes(2);
+  });
+
+  it('does not reuse worker geometry beyond its reduced padding', async () => {
+    workerPadding = 5;
+    const runtime = new InteractiveGpuRuntime('webgl2');
+    await runtime.render('hexagonal', INITIAL_STATE, width, height, 1, surfaces);
+    const moved = { ...INITIAL_STATE, panX: 20 };
+    expect(runtime.isReady('hexagonal', moved, width, height, 1)).toBe(false);
+    await runtime.render('hexagonal', moved, width, height, 1, surfaces);
+    expect(requests).toBe(2);
+  });
+
+  it('rebuilds an in-flight nearby view if the worker reduces its coverage', async () => {
+    workerPadding = 5;
+    delayed = [];
+    const runtime = new InteractiveGpuRuntime('webgl2');
+    const first = runtime.render('hexagonal', INITIAL_STATE, width, height, 1, surfaces);
+    const moved = runtime.render('hexagonal', { ...INITIAL_STATE, panX: 20 }, width, height, 1, surfaces);
+    expect(requests).toBe(1);
+    delayed[0]();
+    await first;
+    expect(requests).toBe(2);
+    delayed[1]();
+    expect((await moved).kind).toBe('webgl2');
+    expect(runtime.isReady('hexagonal', { ...INITIAL_STATE, panX: 20 }, width, height, 1)).toBe(true);
   });
 
   it('packs flat geometry on the main thread when the geometry worker fails', async () => {

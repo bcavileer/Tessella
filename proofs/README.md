@@ -297,6 +297,24 @@ bounded samples, prototile shape invariants, distant coordinates, P2/P3
 viewport continuity, explicit refusal behavior and steady-state Wasm memory.
 They do not compare against the removed TypeScript generators.
 
+### Experimental WGSL generation
+
+`npm run build:wgsl` runs a Lean executable that emits
+`generated/lean-wgsl/hexagonal.wgsl` from `hexagonalSpec` and the same
+orientation transform used by the periodic generator. It also emits lattice
+metadata for host-side window selection. `?periodicWgsl=1` opts into an
+experimental WebGPU renderer that uses these geometry functions for hexagonal
+fills and owned grid edges; the ordinary Wasm path remains the default.
+
+Lean proves that the idealized expressions give the exact lattice vertices
+and that their integer intermediates fit `i32` when each relative lattice
+index is within ±1,000,000. These theorems do not verify the WGSL printer,
+GPU compiler or driver, or floating-point rounding. Run
+`npm run test:periodic-wgsl` to compile the emitted functions with headless
+WebGPU and check sample vertices; this is not a rendering-parity test.
+`npm run test:periodic-wgsl-parity` compares WebGPU pixels against the
+Wasm-packed renderer and checks opt-in and fallback behavior.
+
 ### Measurements
 
 `node scripts/bench-generators.mjs [--iterations N]` compares matched requests

@@ -28,6 +28,14 @@ jobs:
         run: cd proofs && lake build
       - name: Lean headline axioms
         run: cd proofs && bash check-headline-axioms.sh
+      - name: Build experimental WGSL
+        run: npm run build:wgsl
+      - name: Upload experimental WGSL
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-wgsl
+          path: generated/lean-wgsl/
+          if-no-files-found: error
       - name: Cache the WebAssembly toolchain and Lean sources
         uses: actions/cache@v5
         with:
@@ -49,6 +57,10 @@ jobs:
           TESSELLA_REQUIRE_NATIVE: "1"
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
+      - name: Lean-generated WGSL tests
+        run: |
+          npm run test:periodic-wgsl
+          npm run test:periodic-wgsl-parity
       - name: Browser UI tests
         run: npm run test:e2e
         env:
@@ -78,6 +90,11 @@ jobs:
         with:
           name: lean-wasm-core
           path: generated/lean-native
+      - name: Download experimental WGSL
+        uses: actions/download-artifact@v4
+        with:
+          name: lean-wgsl
+          path: generated/lean-wgsl
       - name: Build for GitHub Pages
         run: npm run build
         env:

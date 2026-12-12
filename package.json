@@ -20,12 +20,16 @@
     "test:e2e": "node e2e/visual-check.mjs",
     "test:gpu-grid": "node e2e/gpu-grid.mjs",
     "test:gpu-parity": "node e2e/gpu-parity.mjs",
+    "test:periodic-wgsl": "node e2e/periodic-wgsl.mjs",
+    "test:periodic-wgsl-parity": "node e2e/periodic-wgsl-parity.mjs",
     "test:worker": "node e2e/wallpaper-api.mjs",
     "bench:generators": "node scripts/bench-generators.mjs",
+    "bench:periodic-wgsl": "node scripts/bench-periodic-wgsl.mjs",
     "native:smoke": "node scripts/smoke-native-bridge.mjs",
     "native:audit": "node scripts/audit-native-symbols.mjs",
     "native:leaks": "node scripts/check-native-leaks.mjs",
     "build:wasm": "node scripts/build-lean-wasm.mjs",
+    "build:wgsl": "lake -d proofs exe emit_hex_wgsl generated/lean-wgsl/hexagonal.wgsl",
     "inspect": "node scripts/inspect-tiling.mjs"
   },
   "dependencies": {

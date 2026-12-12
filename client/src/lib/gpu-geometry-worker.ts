@@ -1,5 +1,5 @@
 import { packScene } from './gpu-renderer';
-import { countVisibleTiles, generateFlatGeometryAsync, RenderOptions, SceneGeometry } from './tiling-algorithms';
+import { countVisibleTiles, generateFlatGeometryAsync, RenderOptions, SceneGeometry, withAdaptivePeriodicPadding } from './tiling-algorithms';
 import { TilingType } from '@/types/tiling';
 import { encodeGeometry } from './geometry-transfer';
 
@@ -20,9 +20,11 @@ self.addEventListener('message', async (event: MessageEvent<GeometryRequest>) =>
   try {
     const { type, options, width, height, measure, gridDedup, includeScene, padX, padY, sceneOnly } = event.data;
     const generationStart = measure ? performance.now() : 0;
-    const source = await generateFlatGeometryAsync(
-      type, options, width, height, padX ?? width * 0.75, padY ?? height * 0.75,
+    const generated = await withAdaptivePeriodicPadding(
+      type, options, padX ?? width * 0.75, padY ?? height * 0.75,
+      (x, y) => generateFlatGeometryAsync(type, options, width, height, x, y),
     );
+    const source = generated.value;
     const scene: SceneGeometry[] | null = includeScene ? [] : null;
     if (scene) source.forEach((geometry) => scene.push(geometry));
     const geometrySource = scene ?? source;
@@ -42,7 +44,8 @@ self.addEventListener('message', async (event: MessageEvent<GeometryRequest>) =>
       sentEpoch: performance.timeOrigin + performance.now(),
     } : null;
     const geometry = scene ? encodeGeometry(scene) : null;
-    self.postMessage({ packed, tileCount: geometrySource.length, timings, geometry }, {
+    self.postMessage({ packed, tileCount: geometrySource.length, timings, geometry,
+      padX: generated.padX, padY: generated.padY }, {
       transfer: [
         ...(packed ? [packed.vertices.buffer, packed.edges.buffer, packed.chunkBounds.buffer, packed.chunkRanges.buffer] : []),
         ...(geometry ? [geometry.values.buffer] : []),

@@ -27,3 +27,7 @@ lean_lib TessellaNativeProofs
 /-- Native (non-interpreted) generator benchmark; see `TessellaBench/Native.lean`. -/
 lean_exe bench_native where
   root := `TessellaBench.Native
+
+/-- Generate the experimental shader geometry from the periodic specification. -/
+lean_exe emit_hex_wgsl where
+  root := `TessellaWgsl.Hexagonal

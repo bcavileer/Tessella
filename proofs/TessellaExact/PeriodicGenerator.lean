@@ -29,6 +29,12 @@ def Frame.point (f : Frame) (x y : Float) : Float × Float :=
   let (x', y') := f.vector x y
   (x' + f.tx, y' + f.ty)
 
+/-- The pointy hexagon orientation is a quarter turn of the flat orientation.
+The operation is polymorphic so the generator and shader expression builder
+use the same transform. -/
+@[expose] def hexOrient {α : Type} (neg : α → α) (pointy : Bool) (x y : α) : α × α :=
+  if pointy then (neg y, x) else (x, y)
+
 def pointFloat {d : Int} (sqrtD : Float) (point : PointQ d) : Float × Float :=
   (point.x.toFloat sqrtD, point.y.toFloat sqrtD)
 
@@ -161,8 +167,9 @@ choice, and triangular variant 2 is scalene. -/
     | 2 =>
       if 1 < variant then none
       else
-        let frame := if variant == 0 then Frame.mk 0.0 (-half) half 0.0 0.0 0.0
-          else plain
+        let (xx, yx) := hexOrient Neg.neg (variant == 0) half 0.0
+        let (xy, yy) := hexOrient Neg.neg (variant == 0) 0.0 half
+        let frame := Frame.mk xx xy yx yy 0.0 0.0
         render hexagonalSpec sqrt3 frame tiling minX minY maxX maxY maxCells
     | 3 =>
       if variant != 0 || param < 0.0 || 1.0 < param then none

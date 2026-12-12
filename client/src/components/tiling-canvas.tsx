@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useCanvas } from '@/hooks/use-canvas';
-import { containsGeometryBounds, generateGeometryAsync, geometryFrameBounds, geometryVisibleBounds, panDeltaToScreen, renderRotation, rotatePoint, SceneGeometry, TilingRenderer } from '@/lib/tiling-algorithms';
+import { containsGeometryBounds, generateGeometryAsync, geometryFrameBounds, geometryVisibleBounds, panDeltaToScreen, renderRotation, rotatePoint, SceneGeometry, TilingRenderer, withAdaptivePeriodicPadding } from '@/lib/tiling-algorithms';
 import { Bounds } from '@/lib/tilings/geometry';
 import {
   advanceAnimationPhases,
@@ -212,29 +212,20 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     const offscreen = offscreenCanvasRef.current;
     const padX = (offscreen.width - canvas.width) / (2 * size.ratio);
     const padY = (offscreen.height - canvas.height) / (2 * size.ratio);
-    const renderer = new TilingRenderer(
-      offscreenCtx,
-      size.width,
-      size.height,
-      padX,
-      padY
+    const generated = await withAdaptivePeriodicPadding(
+      tilingState.currentTiling, tilingState, padX, padY,
+      (x, y) => generateGeometryAsync(tilingState.currentTiling, tilingState, size.width, size.height, x, y),
     );
-    
-    const scene = await renderer.prepareGeometryAsync(tilingState.currentTiling, {
-      zoomLevel: tilingState.zoomLevel,
-      panX: tilingState.panX,
-      panY: tilingState.panY,
-      colorScheme: tilingState.colorScheme,
-      customPalette: tilingState.customPalette,
-      motion: tilingState.motion,
-      renderStyle: tilingState.renderStyle,
-      tileSize: tilingState.tileSize,
-      rotation: tilingState.rotation,
-      rotationCenter: tilingState.rotationCenter,
-      patternParams: tilingState.patternParams
-    });
     if (!mountedRef.current || request !== bufferRequestRef.current) return false;
-    const { tileCount, renderTime } = renderer.renderGeometry(scene, tilingState, startTime);
+    if (generated.padX !== padX || generated.padY !== padY) {
+      offscreen.width = canvas.width + 2 * Math.floor(generated.padX * size.ratio);
+      offscreen.height = canvas.height + 2 * Math.floor(generated.padY * size.ratio);
+      offscreenCtx.setTransform(size.ratio, 0, 0, size.ratio, 0, 0);
+    }
+    const renderer = new TilingRenderer(offscreenCtx, size.width, size.height,
+      (offscreen.width - canvas.width) / (2 * size.ratio),
+      (offscreen.height - canvas.height) / (2 * size.ratio));
+    const { tileCount, renderTime } = renderer.renderGeometry(generated.value, tilingState, startTime);
     lastTilingStateRef.current = [
       tilingState.currentTiling,
       tilingState.zoomLevel,
@@ -468,7 +459,8 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         if (
           runtime.canAttemptGpu() &&
           !runtime.isReady(tilingState.currentTiling, tilingState, size.width, size.height, size.ratio) &&
-          !runtime.hasActiveGpu()
+          !runtime.hasActiveGpu() &&
+          !(gpuExperiments.periodicWgsl && tilingState.currentTiling === 'hexagonal')
         ) {
           if ((!offscreenCanvasRef.current || needsBufferUpdate()) && !await renderToBuffer()) return;
           if (!blitToScreen()) {
@@ -544,6 +536,8 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           tileCountAvailable: gpuResult.kind === 'canvas' ? prev.tileCountAvailable : gpuResult.tileCount >= 0,
           renderTime: gpuResult.renderTime,
           fps: gpuResult.kind === 'canvas' ? prev.fps : 60,
+          width: canvas.width,
+          height: canvas.height,
         }));
         setIdleState();
       } catch (error) {

@@ -3,6 +3,7 @@ import TessellaExact.PeriodicLattice
 import TessellaExact.PeriodicTilings
 import TessellaExact.Rhombitrihexagonal
 import TessellaExact.PeriodicGenerator
+import TessellaExact.PeriodicWgsl
 import TessellaExact.Zeta10
 import TessellaExact.Zeta8
 import TessellaExact.P2
