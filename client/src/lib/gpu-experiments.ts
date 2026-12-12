@@ -10,7 +10,7 @@ export function readGpuExperiments(search: string): GpuExperiments {
   return {
     gridDedup: params.get('gridDedup') !== '0',
     uncapped: params.get('uncapped') === '1',
-    periodicWgsl: params.get('periodicWgsl') === '1',
+    periodicWgsl: params.get('periodicWgsl') !== '0',
   };
 }
 

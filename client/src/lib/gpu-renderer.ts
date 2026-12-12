@@ -1794,12 +1794,12 @@ export async function createWebGpuPeriodicRenderer(
       const pad = options.renderStyle.gridVisible ? options.renderStyle.gridWidth + 4 : 2;
       const frame = geometryFrameBounds(options, width, height, pad, pad);
       if (!containsGeometryBounds(window.bounds, frame)) {
-        throw new Error('Experimental hexagonal view is outside its prepared coverage.');
+        throw new Error('Hexagonal shader view is outside its prepared coverage.');
       }
       const visible = hexWindowForBounds(
         options, frame, assets.metadata,
       );
-      if (!visible) throw new Error('Experimental hexagonal view exceeds the supported precision range.');
+      if (!visible) throw new Error('Hexagonal shader view exceeds the supported precision range.');
       device.queue.writeBuffer(uniformBuffer, 0, gpuUniforms(options, width, height, ratio, visible.origin));
       const data = new ArrayBuffer(48);
       new Int32Array(data, 0, 4).set([visible.minI, visible.minJ, visible.countJ, 0]);
@@ -1910,10 +1910,10 @@ export async function createWebGpuGeneralPeriodicRenderer(
       const pad = options.renderStyle.gridVisible ? options.renderStyle.gridWidth + 4 : 2;
       const frame = geometryFrameBounds(options, width, height, pad, pad);
       if (!containsGeometryBounds(window.bounds, frame)) {
-        throw new Error('Experimental periodic view is outside its prepared coverage.');
+        throw new Error('Periodic shader view is outside its prepared coverage.');
       }
       const visible = generalPeriodicWindowForBounds(type, options, frame, assets.metadata);
-      if (!visible) throw new Error('Experimental periodic view exceeds its supported resource or precision range.');
+      if (!visible) throw new Error('Periodic shader view exceeds its supported resource or precision range.');
       device.queue.writeBuffer(uniformBuffer, 0, gpuUniforms(options, width, height, ratio, visible.origin));
       const data = new ArrayBuffer(96);
       new Int32Array(data, 0, 4).set([visible.minI, visible.minJ, visible.countJ, assets.metadata.tiles.length]);

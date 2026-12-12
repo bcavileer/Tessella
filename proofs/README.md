@@ -304,9 +304,9 @@ the specialized hexagonal shader and general periodic shaders from the exact
 specifications and shared generator transforms. It emits lattice metadata for
 host-side window selection. The continuously variable truncated-square cell
 is shared with the CPU generator, with a separate asset for its zero-cut case.
-`?periodicWgsl=1` opts into an experimental WebGPU renderer for all ten
-periodic tilings, including fills and owned grid edges; the ordinary Wasm path
-remains the default.
+The WebGPU renderer uses these shaders by default for all ten periodic
+tilings, including fills and owned grid edges, with automatic Wasm fallback.
+Use `?periodicWgsl=0` to disable the direct path.
 
 Lean proves correspondence for idealized quadratic expressions and proves
 that the specialized hexagonal intermediates fit `i32` when each relative
@@ -316,7 +316,7 @@ GPU compiler or driver, or floating-point rounding. Run
 `npm run test:periodic-wgsl` to compile the emitted functions with headless
 WebGPU and check sample vertices; this is not a rendering-parity test.
 `npm run test:periodic-wgsl-parity` compares WebGPU pixels against the
-Wasm-packed renderer and checks opt-in and fallback behavior.
+Wasm-packed renderer and checks default selection and fallback behavior.
 
 ### Measurements
 

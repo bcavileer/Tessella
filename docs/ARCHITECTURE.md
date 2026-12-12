@@ -61,8 +61,9 @@ there is no TypeScript generator or automatic generation fallback. Invalid
 requests and resource-limit refusals are surfaced to the host. GPU paths can
 consume validated flat records directly, avoiding a temporary object scene.
 
-The experimental `?periodicWgsl=1` path renders all ten periodic tilings
-directly in WebGPU. Lean emits WGSL vertex functions, cell topology and lattice
+The default WebGPU path renders all ten periodic tilings directly with WGSL
+when supported; `?periodicWgsl=0` disables it for comparison or troubleshooting.
+Lean emits WGSL vertex functions, cell topology and lattice
 metadata from the periodic specifications and shared generator transforms.
 Continuous truncated squares use a cell builder shared with the CPU generator.
 The host rebases lattice coordinates in `f64`, bounds `i32` indices and draws

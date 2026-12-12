@@ -28,9 +28,9 @@ jobs:
         run: cd proofs && lake build
       - name: Lean headline axioms
         run: cd proofs && bash check-headline-axioms.sh
-      - name: Build experimental WGSL
+      - name: Build periodic WGSL
         run: npm run build:wgsl
-      - name: Upload experimental WGSL
+      - name: Upload periodic WGSL
         uses: actions/upload-artifact@v4
         with:
           name: lean-wgsl
@@ -90,7 +90,7 @@ jobs:
         with:
           name: lean-wasm-core
           path: generated/lean-native
-      - name: Download experimental WGSL
+      - name: Download periodic WGSL
         uses: actions/download-artifact@v4
         with:
           name: lean-wgsl

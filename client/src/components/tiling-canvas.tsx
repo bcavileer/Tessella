@@ -17,6 +17,7 @@ import { ZoomIn, ZoomOut, Crosshair, Maximize, Minimize } from 'lucide-react';
 import { InteractiveGpuRuntime, RendererSelection } from '@/lib/gpu-runtime';
 import { performanceCapture } from '@/lib/performance-capture';
 import { gpuExperiments } from '@/lib/gpu-experiments';
+import { periodicShaderSupported } from '@/lib/periodic-wgsl';
 import { createBuildIndicator } from '@/lib/build-indicator';
 
 const viewControlClassName = 'border-slate-200/80 bg-white/80 text-slate-700 shadow-sm backdrop-blur-sm hover:bg-white hover:text-slate-950';
@@ -98,6 +99,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   const compositeVisibleRef = useRef(false);
   const penroseRequestRef = useRef(0);
   const bufferRequestRef = useRef(0);
+  const renderRequestRef = useRef(0);
   const penroseRunningRef = useRef(false);
   const penroseSceneRef = useRef<{ key: string; bounds: Bounds; scene: SceneGeometry[] } | null>(null);
 
@@ -200,7 +202,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   }, [tilingState]);
 
   // Render tiles to off-screen buffer (expensive operation, only when needed)
-  const renderToBuffer = useCallback(async (): Promise<boolean> => {
+  const renderToBuffer = useCallback(async (current: () => boolean = () => true): Promise<boolean> => {
     const request = ++bufferRequestRef.current;
     const offscreenCtx = initOffscreenCanvas();
     const canvas = canvasRef.current;
@@ -216,7 +218,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       tilingState.currentTiling, tilingState, padX, padY,
       (x, y) => generateGeometryAsync(tilingState.currentTiling, tilingState, size.width, size.height, x, y),
     );
-    if (!mountedRef.current || request !== bufferRequestRef.current) return false;
+    if (!mountedRef.current || request !== bufferRequestRef.current || !current()) return false;
     if (generated.padX !== padX || generated.padY !== padY) {
       offscreen.width = canvas.width + 2 * Math.floor(generated.padX * size.ratio);
       offscreen.height = canvas.height + 2 * Math.floor(generated.padY * size.ratio);
@@ -416,6 +418,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   // Main render function that decides whether to re-render buffer or just blit
   const renderTiling = useCallback(() => {
     if (!size.width || !size.height) return;
+    const request = ++renderRequestRef.current;
     setRenderError(null);
     
     // Clear idle timeout since we're actively rendering
@@ -428,6 +431,10 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         const canvas = canvasRef.current;
         const runtime = gpuRuntimeRef.current;
         if (!canvas || !runtime) return;
+        const directPeriodicStartup = gpuExperiments.periodicWgsl &&
+          (rendererSelection === 'auto' || rendererSelection === 'webgpu') &&
+          !!navigator.gpu && periodicShaderSupported(tilingState) &&
+          tilingState.currentTiling !== 'penrose' && tilingState.currentTiling !== 'ammann-beenker';
         if (tilingState.currentTiling === 'penrose' && tilingState.patternParams.penroseType !== 'P1') {
           const request = ++penroseRequestRef.current;
           penroseRunningRef.current = true;
@@ -460,8 +467,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           runtime.canAttemptGpu() &&
           !runtime.isReady(tilingState.currentTiling, tilingState, size.width, size.height, size.ratio) &&
           !runtime.hasActiveGpu() &&
-          !(gpuExperiments.periodicWgsl && tilingState.currentTiling !== 'penrose' &&
-            tilingState.currentTiling !== 'ammann-beenker')
+          !directPeriodicStartup
         ) {
           if ((!offscreenCanvasRef.current || needsBufferUpdate()) && !await renderToBuffer()) return;
           if (!blitToScreen()) {
@@ -505,15 +511,47 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
           setIdleState();
           return;
         }
-        const gpuResult = await runtime.render(
-          tilingState.currentTiling,
-          tilingState,
-          size.width,
-          size.height,
-          size.ratio,
-          { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
-        );
+        let gpuSettled = false;
+        const previewCurrent = () => mountedRef.current && renderRequestRef.current === request && !gpuSettled;
+        const previewTimer = directPeriodicStartup && !runtime.hasActiveGpu()
+          ? setTimeout(() => {
+            void (async () => {
+              if (!previewCurrent()) return;
+              if ((!offscreenCanvasRef.current || needsBufferUpdate()) && !await renderToBuffer(previewCurrent)) return;
+              if (!previewCurrent()) return;
+              if (!blitToScreen()) {
+                if (!await renderToBuffer(previewCurrent) || !previewCurrent()) return;
+                blitToScreen();
+              }
+              clearPenroseFrame();
+              setActiveRenderer('canvas', 'gpu-not-ready');
+              setCanvasState((prev) => ({
+                ...prev, renderer: 'canvas', rendererFallback: runtime.fallbackReason(),
+                rendererDetail: null, width: canvas.width, height: canvas.height,
+              }));
+            })().catch((error: unknown) => {
+              if (previewCurrent()) {
+                setRenderError(`Unable to render startup preview: ${error instanceof Error ? error.message : String(error)}`);
+              }
+            });
+          }, 300)
+          : null;
+        let gpuResult;
+        try {
+          gpuResult = await runtime.render(
+            tilingState.currentTiling,
+            tilingState,
+            size.width,
+            size.height,
+            size.ratio,
+            { webgpu: webgpuCanvasRef.current!, webgl2: webglCanvasRef.current! },
+          );
+        } finally {
+          gpuSettled = true;
+          if (previewTimer !== null) clearTimeout(previewTimer);
+        }
         if (gpuResult.stale) return;
+        setRenderError(null);
         if (gpuResult.submissionStart !== undefined && performanceCapture.isRecording()) {
           performanceCapture.event('static-draw-submission', {
             durationMs: gpuResult.renderTime, detail: { renderer: gpuResult.kind },
@@ -549,7 +587,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
       }
     };
     void render();
-  }, [tilingState, needsBufferUpdate, renderToBuffer, blitToScreen, setIdleState, size, canvasRef, renderPenroseFrame, clearPenroseFrame]);
+  }, [tilingState, rendererSelection, needsBufferUpdate, renderToBuffer, blitToScreen, setIdleState, size, canvasRef, renderPenroseFrame, clearPenroseFrame]);
 
   // Simple render call
   const triggerRender = useCallback(() => {
