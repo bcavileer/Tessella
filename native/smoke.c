@@ -3,7 +3,7 @@
  * each result so scripts/smoke-native-bridge.sh can compare them with the
  * Lean benchmark executable on the same inputs.
  *
- *   smoke rhombi MINX MINY MAXX MAXY TILESIZE
+ *   smoke periodic ID VARIANT PARAM MINX MINY MAXX MAXY TILESIZE MAXCELLS
  *   smoke p2 SCALE ROTATION_STEPS DEPTH MINX MINY MAXX MAXY
  */
 #include <stdint.h>
@@ -12,12 +12,12 @@
 #include <string.h>
 
 int tessella_init(void);
-int32_t tessella_run_rhombitrihexagonal(double, double, double, double, double);
 int32_t tessella_run_periodic(double, double, double, double, double, double,
-                              double, double);
+                              double, double, double);
 int32_t tessella_run_ammann_beenker(double, double, double, double, double);
 int32_t tessella_run_penrose_p2(double, double, double, double, double, double,
                                 double);
+int32_t tessella_run_penrose_p1(double, double, double, double, double, double);
 int32_t tessella_run_penrose_p3(double, double, double, double, double, double,
                                 double);
 const double *tessella_result(void);
@@ -40,6 +40,14 @@ static void report(const char *kind, int32_t length) {
 }
 
 int main(int argc, char **argv) {
+  if (argc == 8 && strcmp(argv[1], "p1") == 0) {
+    int32_t length = tessella_run_penrose_p1(
+        arg(argv, 2), arg(argv, 3), arg(argv, 4), arg(argv, 5), arg(argv, 6), arg(argv, 7));
+    if (length == -1) return 1;
+    report("p1", length);
+    tessella_release();
+    return 0;
+  }
   if (argc == 7 && strcmp(argv[1], "ammann") == 0) {
     int32_t length = tessella_run_ammann_beenker(arg(argv, 2), arg(argv, 3),
                                                   arg(argv, 4), arg(argv, 5),
@@ -49,21 +57,12 @@ int main(int argc, char **argv) {
     tessella_release();
     return 0;
   }
-  if (argc == 10 && strcmp(argv[1], "periodic") == 0) {
+  if (argc == 11 && strcmp(argv[1], "periodic") == 0) {
     int32_t length = tessella_run_periodic(
         arg(argv, 2), arg(argv, 3), arg(argv, 4), arg(argv, 5), arg(argv, 6),
-        arg(argv, 7), arg(argv, 8), arg(argv, 9));
+        arg(argv, 7), arg(argv, 8), arg(argv, 9), arg(argv, 10));
     if (length == -1) return 1;
     report("periodic", length);
-    tessella_release();
-    return 0;
-  }
-  if (argc == 7 && strcmp(argv[1], "rhombi") == 0) {
-    int32_t length = tessella_run_rhombitrihexagonal(arg(argv, 2), arg(argv, 3),
-                                                     arg(argv, 4), arg(argv, 5),
-                                                     arg(argv, 6));
-    if (length < 0) return 1;
-    report("rhombi", length);
     tessella_release();
     return 0;
   }
@@ -71,7 +70,7 @@ int main(int argc, char **argv) {
     int32_t length = tessella_run_penrose_p2(
         arg(argv, 2), arg(argv, 3), arg(argv, 4), arg(argv, 5), arg(argv, 6),
         arg(argv, 7), arg(argv, 8));
-    if (length < 0) return 1;
+    if (length == -1) return 1;
     report("p2", length);
     tessella_release();
     return 0;
@@ -80,14 +79,14 @@ int main(int argc, char **argv) {
     int32_t length = tessella_run_penrose_p3(
         arg(argv, 2), arg(argv, 3), arg(argv, 4), arg(argv, 5), arg(argv, 6),
         arg(argv, 7), arg(argv, 8));
-    if (length < 0) return 1;
+    if (length == -1) return 1;
     report("p3", length);
     tessella_release();
     return 0;
   }
-  fprintf(stderr, "usage: smoke periodic ID VARIANT PARAM MINX MINY MAXX MAXY TILESIZE\n"
+  fprintf(stderr, "usage: smoke periodic ID VARIANT PARAM MINX MINY MAXX MAXY TILESIZE MAXCELLS\n"
                   "       smoke ammann MINX MINY MAXX MAXY TILESIZE\n"
-                  "       smoke rhombi MINX MINY MAXX MAXY TILESIZE\n"
+                  "       smoke p1 EDGE DEPTH MINX MINY MAXX MAXY\n"
                   "       smoke p2 SCALE ROTATION DEPTH MINX MINY MAXX MAXY\n");
   return 2;
 }

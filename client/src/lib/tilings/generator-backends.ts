@@ -1,16 +1,13 @@
 import { initializeNativeCore } from '../lean-native';
-import { generatePenrose, planPenroseSubdivision } from './penrose';
-import { getTiling } from './index';
-import { bbox, boundsIntersect } from './geometry';
-import { adaptiveTileSize, AMMANN_MAX_LINES } from './detail';
+import { p1SeedSteps, planPenroseCoreRequest } from './penrose-planning';
+import { adaptiveTileSize, AMMANN_MAX_LINES, PENROSE_TILE_BUDGET } from './detail';
 import {
-  decodeGeneratorBuffer,
-  encodeGeneratorTiles,
-  GeneratorBackend,
+  filterGeneratorBuffer,
   P2GeneratorRequest,
   P3GeneratorRequest,
   PeriodicGeneratorRequest,
   PeriodicTiling,
+  GeneratorRequest,
 } from './generator-boundary';
 
 const periodicIds: Record<PeriodicTiling, number> = {
@@ -38,33 +35,6 @@ function periodicVariant(request: PeriodicGeneratorRequest): number {
   return 0;
 }
 
-export const typescriptGeneratorBackend: GeneratorBackend = {
-  id: 'typescript',
-  label: 'TypeScript',
-  available: () => true,
-  async generate(request) {
-    const tiles = request.tiling === 'penrose-p2'
-      ? generatePenrose(
-        request.bounds,
-        request.tileSize,
-        { penroseType: 'P2', iterations: request.detail },
-      )
-      : request.tiling === 'penrose-p3'
-        ? generatePenrose(
-          request.bounds,
-          request.tileSize,
-          { penroseType: 'P3', iterations: request.detail },
-        )
-        : (await getTiling(request.tiling).generate(
-          request.bounds, request.tileSize,
-          request.tiling === 'ammann-beenker' ? {} : request.params ?? {},
-          request.tiling === 'ammann-beenker' ? request.detailBounds : undefined,
-        ))
-          .filter((tile) => boundsIntersect(bbox(tile.vertices), request.bounds));
-    return encodeGeneratorTiles(request, tiles);
-  },
-};
-
 /**
  * What the compiled Lean P2/P3 generators need. They generate the exact wheel
  * at radius 1, rotate it exactly by `rotationSteps` steps of 36 degrees, and
@@ -73,62 +43,47 @@ export const typescriptGeneratorBackend: GeneratorBackend = {
  */
 function penroseCoreCall(request: P2GeneratorRequest | P3GeneratorRequest) {
   const variant = request.tiling === 'penrose-p2' ? 'P2' : 'P3';
-  const plan = planPenroseSubdivision(
+  return planPenroseCoreRequest(
     request.bounds,
     request.tileSize,
     { penroseType: variant, iterations: request.detail },
     variant,
+    request.seedBounds,
   );
-  const radius = plan.radius;
-  const step = Math.PI / 5;
-  const rotationSteps = Math.round(plan.rotation / step);
-  if (Math.abs(plan.rotation - rotationSteps * step) > 1e-9) {
-    throw new Error(`${variant} rotation ${plan.rotation} is not a whole number of 36 degree steps`);
-  }
-  const box = plan.paddedBounds;
-  return {
-    scale: radius,
-    rotationSteps,
-    depth: plan.steps,
-    minX: box.minX / radius,
-    minY: box.minY / radius,
-    maxX: box.maxX / radius,
-    maxY: box.maxY / radius,
-  };
 }
 
-function finishPenrose(
-  request: P2GeneratorRequest | P3GeneratorRequest,
-  values: ArrayLike<number>,
-): Float64Array {
-  const raw = decodeGeneratorBuffer(values, request)
-    .filter((tile) => boundsIntersect(bbox(tile.vertices), request.bounds));
-  return encodeGeneratorTiles(request, raw);
-}
-
-export const nativeGeneratorBackend: GeneratorBackend = {
-  id: 'native',
-  label: 'Native compiled (WebAssembly)',
-  async available() {
-    try {
-      await initializeNativeCore();
-      return true;
-    } catch {
-      return false;
-    }
-  },
-  async generate(request) {
+export const nativeGeneratorBackend = {
+  async generate(request: GeneratorRequest): Promise<Float64Array> {
     const core = await initializeNativeCore();
+    if (request.tiling === 'penrose-p1') {
+      const { bounds } = request;
+      const area = request.detailArea ?? (bounds.maxX - bounds.minX) * (bounds.maxY - bounds.minY);
+      if (![bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, request.tileSize,
+        request.detail, area].every(Number.isFinite) || request.tileSize <= 0 || area < 0 ||
+        bounds.maxX < bounds.minX || bounds.maxY < bounds.minY) {
+        throw new Error('The Penrose P1 request is invalid.');
+      }
+      const phi = (1 + Math.sqrt(5)) / 2;
+      const edge = adaptiveTileSize(
+        request.tileSize * phi ** (4 - Math.round(request.detail)),
+        Math.sqrt(area / PENROSE_TILE_BUDGET),
+      );
+      const depth = p1SeedSteps(bounds, edge);
+      const raw = core.penroseP1(edge, depth, bounds.minX, bounds.minY, bounds.maxX, bounds.maxY);
+      return filterGeneratorBuffer(raw, request);
+    }
     if (request.tiling === 'penrose-p2' || request.tiling === 'penrose-p3') {
-      const call = penroseCoreCall(request);
+      const { plan, rotationSteps, unitBounds } = penroseCoreCall(request);
       const raw = request.tiling === 'penrose-p2'
         ? core.penroseP2(
-          call.scale, call.rotationSteps, call.depth, call.minX, call.minY, call.maxX, call.maxY,
+          plan.radius, rotationSteps, plan.steps,
+          unitBounds.minX, unitBounds.minY, unitBounds.maxX, unitBounds.maxY,
         )
         : core.penroseP3(
-          call.scale, call.rotationSteps, call.depth, call.minX, call.minY, call.maxX, call.maxY,
+          plan.radius, rotationSteps, plan.steps,
+          unitBounds.minX, unitBounds.minY, unitBounds.maxX, unitBounds.maxY,
         );
-      return finishPenrose(request, raw);
+      return filterGeneratorBuffer(raw, request);
     }
     if (request.tiling === 'ammann-beenker') {
       const bounds = request.detailBounds ?? request.bounds;
@@ -141,31 +96,13 @@ export const nativeGeneratorBackend: GeneratorBackend = {
       const raw = core.ammannBeenker(
         request.bounds.minX, request.bounds.minY, request.bounds.maxX, request.bounds.maxY, size,
       );
-      return encodeGeneratorTiles(request, decodeGeneratorBuffer(raw, request)
-        .filter((tile) => boundsIntersect(bbox(tile.vertices), request.bounds)));
+      return filterGeneratorBuffer(raw, request);
     }
     const values = core.periodic(
       periodicIds[request.tiling], periodicVariant(request), request.params?.truncationLevel ?? 1,
       request.bounds.minX, request.bounds.minY, request.bounds.maxX, request.bounds.maxY,
       request.tileSize,
     );
-    const tiles = decodeGeneratorBuffer(values, request).filter((tile) => {
-      const box = bbox(tile.vertices);
-      if (request.tiling === 'square') {
-        return box.maxX > request.bounds.minX && box.minX < request.bounds.maxX &&
-          box.maxY > request.bounds.minY && box.minY < request.bounds.maxY;
-      }
-      return boundsIntersect(box, request.bounds);
-    });
-    return encodeGeneratorTiles(request, tiles);
+    return filterGeneratorBuffer(values, request);
   },
 };
-
-export const availableGeneratorBackends = [
-  typescriptGeneratorBackend,
-  nativeGeneratorBackend,
-] as const;
-
-export function backendFor(id: string): GeneratorBackend | undefined {
-  return availableGeneratorBackends.find((backend) => backend.id === id);
-}

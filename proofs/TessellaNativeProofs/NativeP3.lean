@@ -20,7 +20,7 @@ open TessellaExact
 namespace TessellaNative
 
 private theorem p3_loop_list_success (xs : List Nat) (k i : Nat) (box : P2.FloatBox)
-    (result : FloatArray)
+    (result : Option FloatArray)
     (h : ∀ j, i < j → j ≤ i + xs.length →
       (P3.generateHalvesPrunedRotated k 1 j box).length ≤ maxP2Halves) :
     (forIn xs (none, P3.generateHalvesPrunedRotated k 1 i box)
@@ -28,7 +28,7 @@ private theorem p3_loop_list_success (xs : List Nat) (k i : Nat) (box : P2.Float
         let halves := P3.subdividePruned s.2 box
         if maxP2Halves < halves.length then
           pure (ForInStep.done (some result, halves))
-        else pure (ForInStep.yield (none, halves))) : Id (Option FloatArray × List P3.ExactHalf)) =
+        else pure (ForInStep.yield (none, halves))) : Id (Option (Option FloatArray) × List P3.ExactHalf)) =
       (none, P3.generateHalvesPrunedRotated k 1 (i + xs.length) box) := by
   induction xs generalizing i with
   | nil => simp only [List.length_nil, Nat.add_zero, List.forIn_nil]; rfl
@@ -46,7 +46,7 @@ private theorem p3_loop_list_success (xs : List Nat) (k i : Nat) (box : P2.Float
             if maxP2Halves < halves.length then
               pure (ForInStep.done (some result, halves))
             else pure (ForInStep.yield (none, halves))) :
-              Id (Option FloatArray × List P3.ExactHalf)) = _
+              Id (Option (Option FloatArray) × List P3.ExactHalf)) = _
         have heq : i + (xs.length + 1) = i + 1 + xs.length := by omega
         rw [heq]
         apply ih (i + 1)
@@ -54,7 +54,7 @@ private theorem p3_loop_list_success (xs : List Nat) (k i : Nat) (box : P2.Float
         apply h j <;> omega
 
 private theorem p3_loop_list_failure (xs : List Nat) (k i j : Nat) (box : P2.FloatBox)
-    (result : FloatArray) (hij : i < j) (hj : j ≤ i + xs.length)
+    (result : Option FloatArray) (hij : i < j) (hj : j ≤ i + xs.length)
     (hprev : ∀ t, i < t → t < j →
       (P3.generateHalvesPrunedRotated k 1 t box).length ≤ maxP2Halves)
     (hbad : maxP2Halves < (P3.generateHalvesPrunedRotated k 1 j box).length) :
@@ -63,7 +63,7 @@ private theorem p3_loop_list_failure (xs : List Nat) (k i j : Nat) (box : P2.Flo
         let halves := P3.subdividePruned s.2 box
         if maxP2Halves < halves.length then
           pure (ForInStep.done (some result, halves))
-        else pure (ForInStep.yield (none, halves))) : Id (Option FloatArray × List P3.ExactHalf)) =
+        else pure (ForInStep.yield (none, halves))) : Id (Option (Option FloatArray) × List P3.ExactHalf)) =
       (some result, P3.generateHalvesPrunedRotated k 1 j box) := by
   induction xs generalizing i with
   | nil => simp at hj; omega
@@ -95,13 +95,13 @@ private theorem p3_loop_list_failure (xs : List Nat) (k i j : Nat) (box : P2.Flo
             if maxP2Halves < halves.length then
               pure (ForInStep.done (some result, halves))
             else pure (ForInStep.yield (none, halves))) :
-              Id (Option FloatArray × List P3.ExactHalf)) = _
+              Id (Option (Option FloatArray) × List P3.ExactHalf)) = _
         apply ih (i + 1) hne (by omega) ?_
         intro t ht htj
         apply hprev t <;> omega
 
 theorem p3_loop_success (k depth : Nat) (box : P2.FloatBox)
-    (result : FloatArray)
+    (result : Option FloatArray)
     (h : ∀ j, 0 < j → j ≤ depth →
       (P3.generateHalvesPrunedRotated k 1 j box).length ≤ maxP2Halves) :
     (forIn [0:depth] (none, P3.rotatedWheel k 1)
@@ -109,14 +109,14 @@ theorem p3_loop_success (k depth : Nat) (box : P2.FloatBox)
         let halves := P3.subdividePruned s.2 box
         if maxP2Halves < halves.length then
           pure (ForInStep.done (some result, halves))
-        else pure (ForInStep.yield (none, halves))) : Id (Option FloatArray × List P3.ExactHalf)) =
+        else pure (ForInStep.yield (none, halves))) : Id (Option (Option FloatArray) × List P3.ExactHalf)) =
       (none, P3.generateHalvesPrunedRotated k 1 depth box) := by
   rw [Std.Legacy.Range.forIn_eq_forIn_range']
   simpa [Std.Legacy.Range.size, P3.generateHalvesPrunedRotated] using
     p3_loop_list_success (List.range' 0 depth 1) k 0 box result (by simpa using h)
 
 theorem p3_loop_limit (k depth j : Nat) (box : P2.FloatBox)
-    (result : FloatArray) (hj0 : 0 < j) (hj : j ≤ depth)
+    (result : Option FloatArray) (hj0 : 0 < j) (hj : j ≤ depth)
     (hprev : ∀ t, 0 < t → t < j →
       (P3.generateHalvesPrunedRotated k 1 t box).length ≤ maxP2Halves)
     (hbad : maxP2Halves < (P3.generateHalvesPrunedRotated k 1 j box).length) :
@@ -125,7 +125,7 @@ theorem p3_loop_limit (k depth j : Nat) (box : P2.FloatBox)
         let halves := P3.subdividePruned s.2 box
         if maxP2Halves < halves.length then
           pure (ForInStep.done (some result, halves))
-        else pure (ForInStep.yield (none, halves))) : Id (Option FloatArray × List P3.ExactHalf)) =
+        else pure (ForInStep.yield (none, halves))) : Id (Option (Option FloatArray) × List P3.ExactHalf)) =
       (some result, P3.generateHalvesPrunedRotated k 1 j box) := by
   rw [Std.Legacy.Range.forIn_eq_forIn_range']
   simpa [Std.Legacy.Range.size, P3.generateHalvesPrunedRotated] using
@@ -145,20 +145,38 @@ theorem penroseP3Floats_eq_renderPruned
     penroseP3Floats scale rotationSteps depth minX minY maxX maxY =
       renderP3Halves scale (P3.generateHalvesPrunedRotated
         rotationSteps.toNat 1 depth.toNat ⟨minX, minY, maxX, maxY⟩) := by
-  unfold penroseP3Floats
+  unfold penroseP3Floats penroseP3Checked
   simp only [hvalid, Bool.false_eq_true, ↓reduceIte]
   rw [p3_loop_success _ _ _ _ h]
   rfl
 
+/-- A valid P3 request within the size limit renders the recursive pruned halves. -/
+theorem penroseP3Checked_eq_renderPruned
+    (scale : Float) (rotationSteps depth : UInt32)
+    (minX minY maxX maxY : Float)
+    (hvalid : (!allFinite [scale, minX, minY, maxX, maxY] ||
+      scale <= 0.0 || maxP2Depth < depth || maxP2RotationSteps < rotationSteps ||
+      maxX < minX || maxY < minY) = false)
+    (h : ∀ j, 0 < j → j ≤ depth.toNat →
+      (P3.generateHalvesPrunedRotated rotationSteps.toNat 1 j
+        ⟨minX, minY, maxX, maxY⟩).length ≤ maxP2Halves) :
+    penroseP3Checked scale rotationSteps depth minX minY maxX maxY =
+      some (renderP3Halves scale (P3.generateHalvesPrunedRotated
+        rotationSteps.toNat 1 depth.toNat ⟨minX, minY, maxX, maxY⟩)) := by
+  unfold penroseP3Checked
+  simp only [hvalid, Bool.false_eq_true, ↓reduceIte]
+  rw [p3_loop_success _ _ _ none h]
+  rfl
+
 /-- Composes `penroseP3Floats_eq_renderPruned` with the signed-64-bit P3
-coefficient and `lineMap` intermediate guarantees directly from the `UInt32`
-guard. -/
+coefficient and `lineMap` intermediate guarantees through depth 16. -/
 theorem penroseP3Floats_eq_renderPruned_int64_safe
     (scale : Float) (rotationSteps depth : UInt32)
     (minX minY maxX maxY : Float)
     (hvalid : (!allFinite [scale, minX, minY, maxX, maxY] ||
       scale <= 0.0 || maxP2Depth < depth || maxP2RotationSteps < rotationSteps ||
       maxX < minX || maxY < minY) = false)
+    (hdep : depth.toNat ≤ 16)
     (h : ∀ j, 0 < j → j ≤ depth.toNat →
       (P3.generateHalvesPrunedRotated rotationSteps.toNat 1 j
         ⟨minX, minY, maxX, maxY⟩).length ≤ maxP2Halves) :
@@ -171,7 +189,7 @@ theorem penroseP3Floats_eq_renderPruned_int64_safe
       ∀ half ∈ P3.generateHalvesPrunedRotated rotationSteps.toNat 1 level box,
         P2.LineMapInt64Safe half.a half.b ∧ P2.LineMapInt64Safe half.b half.a ∧
           P2.LineMapInt64Safe half.b half.c) := by
-  obtain ⟨hrot, hdep⟩ :=
+  obtain ⟨hrot, _⟩ :=
     penroseP2Floats_valid_bounds scale rotationSteps depth minX minY maxX maxY hvalid
   refine ⟨penroseP3Floats_eq_renderPruned scale rotationSteps depth minX minY maxX maxY hvalid h,
     P3.native_p3_halves_int64_safe rotationSteps.toNat depth.toNat hrot hdep _, ?_⟩
@@ -212,9 +230,34 @@ theorem penroseP3Floats_eq_empty_of_limit
         (P3.generateHalvesPrunedRotated rotationSteps.toNat 1 t
           ⟨minX, minY, maxX, maxY⟩).length)
       hj0 hbad
-  unfold penroseP3Floats
+  unfold penroseP3Floats penroseP3Checked
   simp only [hvalid, Bool.false_eq_true, ↓reduceIte]
   rw [p3_loop_limit _ _ j₀ _ _ hj₀0 (Nat.le_trans hj₀le hj)
+    (fun t ht htj => by have := hmin t ht htj; omega) hbad₀]
+  rfl
+
+/-- The checked P3 export rejects a request exceeding the half-count limit. -/
+theorem penroseP3Checked_eq_none_of_limit
+    (scale : Float) (rotationSteps depth : UInt32)
+    (minX minY maxX maxY : Float)
+    (hvalid : (!allFinite [scale, minX, minY, maxX, maxY] ||
+      scale <= 0.0 || maxP2Depth < depth || maxP2RotationSteps < rotationSteps ||
+      maxX < minX || maxY < minY) = false)
+    (hex : ∃ j, 0 < j ∧ j ≤ depth.toNat ∧
+      maxP2Halves <
+        (P3.generateHalvesPrunedRotated rotationSteps.toNat 1 j
+          ⟨minX, minY, maxX, maxY⟩).length) :
+    penroseP3Checked scale rotationSteps depth minX minY maxX maxY = none := by
+  obtain ⟨j, hj0, hj, hbad⟩ := hex
+  obtain ⟨j₀, hj₀0, hj₀le, hmin, hbad₀⟩ :=
+    exists_first_exceed_p3
+      (fun t => maxP2Halves <
+        (P3.generateHalvesPrunedRotated rotationSteps.toNat 1 t
+          ⟨minX, minY, maxX, maxY⟩).length)
+      hj0 hbad
+  unfold penroseP3Checked
+  simp only [hvalid, Bool.false_eq_true, ↓reduceIte]
+  rw [p3_loop_limit _ _ j₀ _ none hj₀0 (Nat.le_trans hj₀le hj)
     (fun t ht htj => by have := hmin t ht htj; omega) hbad₀]
   rfl
 

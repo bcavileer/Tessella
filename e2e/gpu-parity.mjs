@@ -10,7 +10,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 import { createServer } from 'vite';
 
-const TILINGS = ['square', 'hexagonal', 'trihexagonal', 'snub-square'];
+const TILINGS = ['square', 'hexagonal', 'trihexagonal', 'snub-square', 'penrose'];
 const RATIOS = [1, 1.8];
 const MAX_MEAN_ERROR = 6;
 const MAX_MISMATCH = 0.12;
@@ -38,12 +38,17 @@ async function capture(browser, ratio, tiling, renderer, rotationCenter) {
   page.on('pageerror', (error) => errors.push(error.message));
   try {
     const target = new URL(base);
-    target.search = new URLSearchParams({
+    const params = {
       tiling, tileSize: '40', zoom: '1',
       renderStyle: JSON.stringify({
         groutColor: '#f9fafb', groutWidth: 0, gridVisible: true, gridColor: '#000000', gridWidth: 1,
       }),
-    }).toString();
+    };
+    if (tiling === 'penrose') {
+      params.penroseType = 'P1';
+      params.iterations = '5';
+    }
+    target.search = new URLSearchParams(params).toString();
     if (rotationCenter) {
       target.searchParams.set('rotationCenter', rotationCenter);
       target.searchParams.set('rotation', '45');

@@ -1,8 +1,11 @@
 module
 
 public import TessellaExact.P1
+public import TessellaExact.P1Generator
 public import TessellaComplex.Zeta10
+public import TessellaComplex.ExactP2
 import Mathlib.Tactic.Ring
+import Mathlib.Tactic.IntervalCases
 
 /-!
 # Complex geometry of exact Penrose P1 outlines
@@ -18,6 +21,44 @@ public section
 namespace TessellaExact.P1
 
 open TessellaComplex.P2
+
+private def edgeDirections : Kind → Array (Fin 10)
+  | .pent => #[0, 2, 4, 6, 8]
+  | .star => #[1, 9, 3, 1, 5, 3, 7, 5, 9, 7]
+  | .boat => #[9, 7, 1, 9, 3, 4, 5]
+  | .diamond => #[1, 2, 6, 7]
+
+set_option linter.unusedSimpArgs false in
+theorem base_edges (kind : Kind) : BaseEdges kind := by
+  let dirs := edgeDirections kind
+  cases kind <;> unfold BaseEdges <;> intro i
+  all_goals
+    have hi := i.isLt
+    simp [baseOutline, pentOutline, starOutline, boatOutline] at hi
+    interval_cases hv : i.val
+    all_goals
+      refine ⟨dirs[i.val]!, ?_⟩
+      simp [hv, dirs, edgeDirections, baseOutline, pentOutline, starOutline, boatOutline,
+        pentVertex, starTip, starNotch, diamondTip, diamondSide, twicePhi, goldenRatio,
+        inverseGoldenRatio, diamondEdge, Zeta10.pow, Zeta10.scale, Zeta10.mul, Zeta10.one,
+        Zeta10.zeta, Zeta10.rotate, Zeta10.rotateStep, HSub.hSub, Sub.sub, Zeta10.sub,
+        Zeta10.instAdd, Zeta10.instMul, Zeta10.instNeg, Zeta10.add, Zeta10.neg]
+      decide
+
+/-- The executable deflation factor is multiplication by `φ⁻²` in `ℂ`. -/
+theorem deflation_toComplex :
+    Zeta10.toComplexHom deflation = ((Real.goldenRatio⁻¹ ^ 2 : ℝ) : ℂ) := by
+  have hinv : inverseGoldenRatio = TessellaExact.P2.inverseGoldenRatio := rfl
+  have h := TessellaComplex.ExactP2.toComplex_inverseGoldenRatio
+  have hreal : 1 - Real.goldenRatio⁻¹ = Real.goldenRatio⁻¹ ^ 2 := by
+    linarith [TessellaComplex.P2.inverse_golden_ratio_square]
+  simp only [deflation, map_sub, Zeta10.toComplexHom_one, hinv, h]
+  exact_mod_cast hreal
+
+theorem deflation_scales (z : Zeta10) :
+    Zeta10.toComplexHom (deflation * z) =
+      ((Real.goldenRatio⁻¹ ^ 2 : ℝ) : ℂ) * Zeta10.toComplexHom z := by
+  rw [map_mul, deflation_toComplex]
 
 /-- Squared Euclidean edge length of the unit-circumradius P1 prototiles. -/
 @[expose] noncomputable def p1EdgeLengthSq : ℝ :=
@@ -38,6 +79,46 @@ private theorem normSq_zeta_pow (n : Nat) : Complex.normSq (ζ ^ n) = 1 := by
   induction n with
   | zero => simp
   | succ n ih => rw [pow_succ, Complex.normSq_mul, ih, h1, one_mul]
+
+/-- The exact outline used by the renderer has the common P1 edge length,
+regardless of its center, kind, or rotation. Coordinates are doubled. -/
+theorem outline_edge_normSq (tile : PatchTile) (i : Fin (baseOutline tile.kind).size) :
+    let vertices := outline tile Zeta10.one
+    Complex.normSq (Zeta10.toComplexHom vertices[(i.val + 1) % vertices.size]! -
+      Zeta10.toComplexHom vertices[i.val]!) = 4 * p1EdgeLengthSq := by
+  let source := baseOutline tile.kind
+  let n := (i.val + 1) % source.size
+  let vertices := outline tile Zeta10.one
+  have hn : n < source.size := Nat.mod_lt _ (Nat.zero_lt_of_lt i.isLt)
+  have hv : vertices.size = source.size := by simp [vertices, source, outline]
+  have hn' : n < vertices.size := by simpa [hv] using hn
+  have hi' : i.val < vertices.size := by simpa only [hv, source] using i.isLt
+  obtain ⟨k, hk⟩ := base_edges tile.kind i
+  change source[n]! - source[i.val]! = _ at hk
+  rw [getElem!_pos source n hn, getElem!_pos source i.val i.isLt] at hk
+  have he : Zeta10.toComplexHom source[n] - Zeta10.toComplexHom source[i.val] =
+      ζ ^ k.val * (2 * Zeta10.toComplexHom diamondEdge) := by
+    rw [← map_sub, hk, Zeta10.toComplexHom_rotate, Zeta10.toComplexHom_scale]
+    norm_num
+  dsimp only
+  rw [show (outline tile Zeta10.one).size = source.size from hv]
+  change Complex.normSq (Zeta10.toComplexHom vertices[n]! -
+    Zeta10.toComplexHom vertices[i.val]!) = _
+  rw [getElem!_pos vertices n hn', getElem!_pos vertices i.val hi']
+  simp only [vertices, outline, Array.getElem_map, map_add, Zeta10.toComplexHom_rotate,
+    map_mul, Zeta10.toComplexHom_one, one_mul]
+  change Complex.normSq (Zeta10.toComplexHom tile.center +
+    ζ ^ tile.rotation * Zeta10.toComplexHom source[n] -
+    (Zeta10.toComplexHom tile.center + ζ ^ tile.rotation *
+      Zeta10.toComplexHom source[i.val])) = _
+  rw [show Zeta10.toComplexHom tile.center +
+    ζ ^ tile.rotation * Zeta10.toComplexHom source[n] -
+    (Zeta10.toComplexHom tile.center + ζ ^ tile.rotation *
+      Zeta10.toComplexHom source[i.val]) =
+    ζ ^ tile.rotation * (Zeta10.toComplexHom source[n] -
+      Zeta10.toComplexHom source[i.val]) by ring, he]
+  simp [Complex.normSq_mul, normSq_zeta_pow, p1EdgeLengthSq]
+  norm_num
 
 /-- Every edge of the exact pentagon has squared length `p1EdgeLengthSq`. -/
 theorem pent_edge_normSq (k : Nat) :

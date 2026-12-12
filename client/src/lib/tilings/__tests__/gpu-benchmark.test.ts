@@ -1,14 +1,92 @@
 import { describe, expect, it, vi } from 'vitest';
 import { frameStatistics, pixelDifference } from '@/lib/gpu-benchmark';
 import { createWebGpuRenderer, gpuUniforms, packScene, triangulatePolygon, visibleDrawRuns } from '@/lib/gpu-renderer';
-import { generateGeometry } from '@/lib/tiling-algorithms';
+import { generateFlatGeometryAsync, generateGeometryAsync, SceneGeometry, sceneGeometryFromBuffer } from '@/lib/tiling-algorithms';
 import { polygonArea } from '@/lib/tilings/geometry';
 import { INITIAL_STATE } from '@/lib/permalink';
 import { sampleGpuRender } from '@/lib/gpu-timing';
+import { generatorRequest } from '@/lib/tilings';
+import { encodeGeneratorTiles } from '@/lib/tilings/generator-boundary';
 
 vi.mock('@/lib/gpu-timing', () => ({ sampleGpuRender: vi.fn(() => null) }));
 
 describe('GPU benchmark statistics', () => {
+  it.each([
+    ['hexagonal', { hexOrientation: 'flat' }],
+    ['square', {}],
+    ['penrose', { penroseType: 'P1', iterations: 3 }],
+    ['penrose', { penroseType: 'P2', iterations: 3 }],
+  ] as const)('packs flat %s geometry identically to object scenes', async (type, params) => {
+    const options = {
+      ...INITIAL_STATE,
+      panX: -800,
+      panY: 400,
+      rotation: 17,
+      renderStyle: { ...INITIAL_STATE.renderStyle, groutWidth: 0.15 },
+      patternParams: { ...INITIAL_STATE.patternParams, ...params },
+    };
+    const objects = await generateGeometryAsync(type, options, 320, 240, 80, 60);
+    const flat = await generateFlatGeometryAsync(type, options, 320, 240, 80, 60);
+    expect(flat.length).toBe(objects.length);
+    for (const gridVisible of [true, false]) {
+      const renderOptions = {
+        ...options,
+        renderStyle: { ...options.renderStyle, gridVisible },
+      };
+      for (const gridDedup of [true, false]) {
+        expect(packScene(flat, renderOptions, gridDedup))
+          .toEqual(packScene(objects, renderOptions, gridDedup));
+      }
+    }
+  });
+
+  it('packs concave P1 polygons identically from flat records with grout', () => {
+    const options = {
+      ...INITIAL_STATE,
+      renderStyle: { ...INITIAL_STATE.renderStyle, groutWidth: 0.15 },
+      patternParams: { ...INITIAL_STATE.patternParams, penroseType: 'P1' as const },
+    };
+    const request = generatorRequest('penrose', {
+      minX: -1, minY: -1, maxX: 5, maxY: 5,
+    }, 40, options.patternParams);
+    const vertices = [
+      { x: 0, y: 0 },
+      { x: 4, y: 0 },
+      { x: 4, y: 4 },
+      { x: 2, y: 1.5 },
+      { x: 0, y: 4 },
+    ];
+    const flat = sceneGeometryFromBuffer(encodeGeneratorTiles(request, [{
+      vertices,
+      center: { x: 2, y: 1.9 },
+      colorIndex: 0,
+    }]), request, options);
+    const objects: SceneGeometry[] = [];
+    flat.forEach((geometry) => objects.push(geometry));
+    for (const gridDedup of [true, false]) {
+      expect(packScene(flat, options, gridDedup)).toEqual(packScene(objects, options, gridDedup));
+    }
+  });
+
+  it('packs custom spatial palettes and staggered colors directly from flat records', async () => {
+    const options = {
+      ...INITIAL_STATE,
+      colorScheme: 'custom' as const,
+      customPalette: {
+        ...INITIAL_STATE.customPalette,
+        style: 'gradient' as const,
+        mapping: 'spatial' as const,
+        angle: 37,
+        scale: 4,
+      },
+      motion: { ...INITIAL_STATE.motion, colors: 'staggered' as const, colorPhase: 0.35 },
+      renderStyle: { ...INITIAL_STATE.renderStyle, groutWidth: 0.2, gridVisible: true },
+    };
+    const objects = await generateGeometryAsync('hexagonal', options, 320, 240);
+    const flat = await generateFlatGeometryAsync('hexagonal', options, 320, 240);
+    expect(packScene(flat, options, true)).toEqual(packScene(objects, options, true));
+  });
+
   it('computes stable percentiles and FPS from whole frames', () => {
     expect(frameStatistics([1, 2, 3, 4], [10, 20, 30, 40])).toEqual({
       samples: 4,
@@ -47,8 +125,20 @@ describe('GPU benchmark statistics', () => {
       { x: origin.x + 4, y: origin.y + 2 },
       { x: origin.x, y: origin.y + 2 },
     ];
-    const scene = [{ tile: { vertices, center: { x: origin.x + 2, y: origin.y + 1 } }, vertices }];
-    const packed = packScene(scene, INITIAL_STATE, false, origin);
+    const scene = [{
+      tile: { vertices, center: { x: origin.x + 2, y: origin.y + 1 }, colorIndex: 0 },
+      vertices,
+    }];
+    const options = INITIAL_STATE;
+    const request = generatorRequest('square', {
+      minX: origin.x - 1, minY: origin.y - 1, maxX: origin.x + 5, maxY: origin.y + 3,
+    }, 40, {});
+    const flat = sceneGeometryFromBuffer(encodeGeneratorTiles(request, [{
+      vertices,
+      center: { x: origin.x + 2, y: origin.y + 1 },
+    }]), request, options);
+    const packed = packScene(scene, options, false, origin);
+    expect(packScene(flat, options, false, origin)).toEqual(packed);
     expect(triangulatePolygon(vertices)).toHaveLength(2);
     expect(packed.triangleVertexCount).toBe(6);
     expect(Math.max(...Array.from(packed.vertices).filter((_, i) => i % 6 < 2).map(Math.abs))).toBeLessThanOrEqual(4);
@@ -227,14 +317,14 @@ describe('GPU benchmark statistics', () => {
     }
   });
 
-  it('packs tiles into chunks that bound their geometry and skips only off-screen chunks', () => {
+  it('packs tiles into chunks that bound their geometry and skips only off-screen chunks', async () => {
     const state = {
       ...INITIAL_STATE, currentTiling: 'truncated-square' as const, zoomLevel: 0.4, panX: 300, panY: -120,
       motion: { ...INITIAL_STATE.motion, rotate: true, rotationPhase: 0 },
     };
     const width = 400;
     const height = 300;
-    const packed = packScene(generateGeometry('truncated-square', state, width, height, width * 0.75, height * 0.75), state);
+    const packed = packScene(await generateGeometryAsync('truncated-square', state, width, height, width * 0.75, height * 0.75), state);
     const { chunkBounds: bounds, chunkRanges: ranges } = packed;
     expect(ranges.length / 4).toBeGreaterThan(16);
     let nextVertex = 0;

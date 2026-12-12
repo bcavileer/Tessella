@@ -136,9 +136,13 @@ export function normalizeMotionSettings(motion: MotionSettings | LegacyMotionSet
 }
 
 export function positionHash(p: Point): number {
+  return positionHashAt(p.x, p.y);
+}
+
+export function positionHashAt(x: number, y: number): number {
   // Normalize subdivision noise before rounding at half-unit hash boundaries.
-  const qx = Math.round(Math.round(p.x * 1e4) / 1e4 * 2);
-  const qy = Math.round(Math.round(p.y * 1e4) / 1e4 * 2);
+  const qx = Math.round(Math.round(x * 1e4) / 1e4 * 2);
+  const qy = Math.round(Math.round(y * 1e4) / 1e4 * 2);
   let h = (Math.imul(qx, 73856093) ^ Math.imul(qy, 19349663)) >>> 0;
   h = Math.imul(h ^ (h >>> 13), 0x5bd1e995) >>> 0;
   return (h ^ (h >>> 15)) >>> 0;
@@ -157,16 +161,22 @@ function hex(channels: number[]): string {
 }
 
 export function customTileColor(palette: CustomPalette, tile: Tile, tileSize: number): string {
-  const index = palette.mapping === 'shape' && tile.colorIndex !== undefined
-    ? tile.colorIndex : positionHash(tile.center);
+  return customTileColorAt(palette, tile.center.x, tile.center.y, tile.colorIndex, tileSize);
+}
+
+export function customTileColorAt(
+  palette: CustomPalette, centerX: number, centerY: number, colorIndex: number | undefined, tileSize: number,
+): string {
+  const index = palette.mapping === 'shape' && colorIndex !== undefined
+    ? colorIndex : positionHashAt(centerX, centerY);
   let position: number;
   if (palette.mapping === 'spatial') {
     const theta = palette.angle * Math.PI / 180;
-    position = wrap((tile.center.x * Math.cos(theta) + tile.center.y * Math.sin(theta)) / (tileSize * palette.scale));
+    position = wrap((centerX * Math.cos(theta) + centerY * Math.sin(theta)) / (tileSize * palette.scale));
   } else if (palette.style === 'swatches') {
     return palette.colors[index % palette.colors.length];
   } else {
-    position = palette.mapping === 'shape' && tile.colorIndex !== undefined
+    position = palette.mapping === 'shape' && colorIndex !== undefined
       ? (index % palette.colors.length) / (palette.colors.length - 1)
       : index / 0xffffffff;
   }
@@ -182,6 +192,10 @@ export function customTileColor(palette: CustomPalette, tile: Tile, tileSize: nu
 }
 
 export function cycleTileColor(color: string, tile: Tile, motion: MotionSettings): string {
+  return cycleTileColorAt(color, tile.center.x, tile.center.y, motion);
+}
+
+export function cycleTileColorAt(color: string, centerX: number, centerY: number, motion: MotionSettings): string {
   if (motion.colors === 'off') return color;
   const hsl = /^hsl\(([-.\d]+),\s*([.\d]+)%,\s*([.\d]+)%\)$/.exec(color);
   let hue: number;
@@ -201,7 +215,7 @@ export function cycleTileColor(color: string, tile: Tile, motion: MotionSettings
     hue = delta === 0 ? 0 : max === r ? (g - b) / delta / 6
       : max === g ? ((b - r) / delta + 2) / 6 : ((r - g) / delta + 4) / 6;
   }
-  const offset = motion.colors === 'staggered' ? positionHash(tile.center) / 0x100000000 : 0;
+  const offset = motion.colors === 'staggered' ? positionHashAt(centerX, centerY) / 0x100000000 : 0;
   hue = wrap(hue + motion.colorPhase + offset);
   if (saturation === 0) {
     lightness = Math.max(0, Math.min(1, lightness + 0.2 * Math.sin(hue * 2 * Math.PI)));

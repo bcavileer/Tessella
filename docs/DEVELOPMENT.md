@@ -5,9 +5,10 @@ Node.js 24 and Node.js 26 or newer are also supported.
 
 ```bash
 npm install
+npm run build:wasm   # required before tests, Worker or production build
 npm run dev          # Vite on :5000
 npm run check        # TypeScript
-npm test             # Vitest
+npm test             # Vitest (set TESSELLA_REQUIRE_NATIVE=1 to require the Wasm artifact)
 npm run build        # static production build
 ```
 
@@ -39,22 +40,23 @@ repository root, run `lake -d proofs build`, or use the `Lean: Build` VS Code
 task. See the [Lean project documentation](../proofs/README.md) for other targets.
 
 Run `npm run dev:worker` for the separate Worker. Deploy it with
-`npm run deploy:worker`; both commands ensure generated Lean VIR assets first.
+`npm run deploy:worker`; both use the same generated Lean/WebAssembly core.
 
 VS Code tasks cover TypeScript, unit and browser tests, GPU checks, Worker
-tests, production builds and Lean verification. The `Lean: Ensure WASM Assets`
-task writes disposable Lean VIR assets under `generated/lean-vir`; they are
-gitignored build artifacts and are not committed. The Playwright MCP server is
-intended for interactive browser inspection, while the scripted `e2e/` checks
-remain the repeatable CI path. Context7 supplies current library documentation;
-Lean LSP handles goals, diagnostics, tactics and theorem verification.
+tests, production builds and Lean verification. The Lean VIR resource-pack task
+is used by Lean tooling; the runtime geometry artifact is
+`generated/lean-native/tessella-core.wasm`, produced by `npm run build:wasm`.
+Both are ignored build artifacts. The Playwright MCP server is intended for
+interactive browser inspection, while the scripted `e2e/` checks remain the
+repeatable CI path. Lean LSP handles goals, diagnostics, tactics and theorem
+verification.
 
 ## Adding a tiling
 
-Create a `TilingEntry` with a pure `(bounds, tileSize, params) → Tile[] |
-Promise<Tile[]>` generator and register it in
+Add the generator to the Lean exact/native API and its flat-record boundary,
+then add pattern metadata and controls to
 [`client/src/lib/tilings/index.ts`](../client/src/lib/tilings/index.ts).
-Add geometry tests and check the relevant controls, rendering and export paths.
+Add native-output geometry tests and check controls, rendering and export paths.
 
 ## Deployment
 

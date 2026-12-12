@@ -1,10 +1,14 @@
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm';
+import coreWasm from '../generated/lean-native/tessella-core.wasm';
 import { encode as encodeJpeg } from 'jpeg-js';
+import { instantiateNativeCore, NativeGeneratorLimitError, setNativeCoreLoader } from '../client/src/lib/lean-native';
 import { readPermalink } from '../client/src/lib/permalink';
 import { renderTilingSvg } from '../client/src/lib/tiling-svg';
 import { renderRotation } from '../client/src/lib/tiling-algorithms';
 import { inspectTiling } from '../client/src/lib/tilings/inspection';
+
+setNativeCoreLoader(() => instantiateNativeCore(coreWasm, { maxPeriodicCells: 100_000 }));
 
 interface Env {
   RATE_LIMITER: { limit(options: { key: string }): Promise<{ success: boolean }> };
@@ -180,6 +184,7 @@ export default {
       ctx.waitUntil(cache.put(request, response.clone()));
       return response;
     } catch (cause) {
+      if (cause instanceof NativeGeneratorLimitError) return error(cause.message, 400);
       console.error('Wallpaper rendering failed', cause);
       return error('Wallpaper rendering failed', 500);
     }

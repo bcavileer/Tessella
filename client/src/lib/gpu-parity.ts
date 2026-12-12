@@ -1,5 +1,5 @@
 import { INITIAL_STATE } from '@/lib/permalink';
-import { generateGeometry, RenderOptions, TilingRenderer } from '@/lib/tiling-algorithms';
+import { generateGeometryAsync, RenderOptions, TilingRenderer } from '@/lib/tiling-algorithms';
 import {
   createWebGl2Renderer,
   createWebGpuRenderer,
@@ -95,7 +95,7 @@ export async function runParity(
       onProgress(`${tiling} at ${ratio}× — Canvas`);
       const on = parityOptions(true);
       const off = parityOptions(false);
-      const scene = generateGeometry(tiling, on, VIEW_WIDTH, VIEW_HEIGHT);
+      const scene = await generateGeometryAsync(tiling, on, VIEW_WIDTH, VIEW_HEIGHT);
       const referenceCanvas = document.createElement('canvas');
       referenceCanvas.width = width;
       referenceCanvas.height = height;

@@ -185,6 +185,19 @@ async function main() {
     });
     const pageErrors = [];
     page.on('pageerror', (e) => pageErrors.push(e.message));
+    const refusalPage = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+    const refusalPageErrors = [];
+    refusalPage.on('pageerror', (e) => refusalPageErrors.push(e.message));
+    await refusalPage.goto(testUrl('tiling=hexagonal&zoom=0.1&tileSize=10&hexOrientation=flat'), {
+      waitUntil: 'domcontentloaded',
+    });
+    const renderFailure = refusalPage.getByRole('alert');
+    await renderFailure.waitFor({ state: 'visible', timeout: 30000 });
+    const renderFailureText = await renderFailure.innerText();
+    check(renderFailureText.includes('periodic request is invalid or exceeds resource limits') &&
+      refusalPageErrors.length === 0,
+    'periodic cell-limit refusal is visible without an unhandled page error');
+    await refusalPage.close();
     const gpuStartupUrl = new URL(baseUrl);
     gpuStartupUrl.search = 'tiling=penrose&zoom=0.980381327158157&panX=-30.431933984647575&panY=4153.787526725287&colorScheme=monochrome&tileSize=40&rotation=0&penroseType=P3&iterations=4&renderStyle=%7B%22groutColor%22%3A%22%23082f49%22%2C%22groutWidth%22%3A0.12%2C%22gridVisible%22%3Atrue%2C%22gridColor%22%3A%22%23fb23f3%22%2C%22gridWidth%22%3A1.25%7D&motion=%7B%22version%22%3A2%2C%22rotate%22%3Atrue%2C%22colors%22%3A%22staggered%22%2C%22linked%22%3Afalse%2C%22rotationSpeed%22%3A0.01824%2C%22colorSpeed%22%3A1%2C%22rotationPhase%22%3A0.5562286060499996%2C%22colorPhase%22%3A0.7760308333333326%7D&playing=true';
     gpuStartupUrl.searchParams.set('motion', JSON.stringify({ rotate: true, colors: 'staggered', rotationSpeed: 0.01824 }));

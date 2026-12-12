@@ -69,10 +69,10 @@ try {
   );
   const leanReport = await leanInspection.json();
   check(leanInspection.ok &&
-    leanReport.diagnostics.backend.id === 'typescript' &&
+    leanReport.diagnostics.backend.id === 'native' &&
     leanReport.summary.vertexConfigurations.some(({ configuration }) => configuration === '3-4-6-4') &&
     leanReport.summary.unmatchedInteriorEdgeCount === 0,
-  'inspection endpoint uses the TypeScript rhombitrihexagonal generator in the Worker');
+  'inspection endpoint uses the native rhombitrihexagonal generator in the Worker');
 
   const vector = await request('/wallpaper?format=svg&width=300&height=200&tiling=square&rotation=45&tileSpacing=0.2&showGridLines=false');
   await requireOk(vector);
@@ -239,6 +239,15 @@ try {
   }, detailedBytes.toString('base64'));
   check(detailed.ok && detailedSize[0] === 3840 && detailedSize[1] === 2160,
     'maximum-detail Penrose P1 produces a 4K JPEG');
+
+  const periodicLimit = await request(
+    '/wallpaper?format=svg&width=1&height=3840&tiling=triangular&zoom=0.1&tileSize=10',
+    '192.0.2.20',
+  );
+  const periodicLimitBody = await periodicLimit.json();
+  check(periodicLimit.status === 400 &&
+    periodicLimitBody.error.includes('periodic request is invalid or exceeds resource limits'),
+  'Worker returns HTTP 400 for a periodic Wasm cell-limit refusal');
 
   for (const [index, [path, status]] of [
     ['/inspect?tiling=unknown', 400],

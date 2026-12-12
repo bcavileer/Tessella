@@ -172,17 +172,44 @@ theorem rotate_injective (k : Nat) {x y : Zeta10} (h : rotate k x = rotate k y) 
 @[noinline] def sinThreePiOverFive : Float :=
   Float.sin (3.0 * 3.141592653589793 / 5.0)
 
+-- Rounded values of 2^128 times the indicated trigonometric constants.
+-- Sum in exact integers before converting: separate Float products can
+-- catastrophically cancel at large subdivision depths.
+@[noinline] def conversionScale : Int := 340282366920938463463374607431768211456
+@[noinline] def fixedCos36 : Int := 275294217725170668314555488657890272282
+@[noinline] def fixedCos72 : Int := 105153034264701436582868184942006166554
+@[noinline] def fixedSin36 : Int := 200012956891303727477613065983508459698
+@[noinline] def fixedSin72 : Int := 323627762440496938636822228795364081610
+
+@[noinline] def fixedToFloat (value : Int) : Float :=
+  Float.ofInt value / 340282366920938463463374607431768211456.0
+
+@[inline] def smallForFloat (x : Zeta10) : Bool :=
+  -4096 ≤ x.c0 && x.c0 ≤ 4096 && -4096 ≤ x.c1 && x.c1 ≤ 4096 &&
+  -4096 ≤ x.c2 && x.c2 ≤ 4096 && -4096 ≤ x.c3 && x.c3 ≤ 4096
+
+@[inline] def fastToFloatRe (x : Zeta10) : Float :=
+  floatOfInt x.c0 + floatOfInt x.c1 * cosPiOverFive +
+    floatOfInt x.c2 * cosTwoPiOverFive + floatOfInt x.c3 * cosThreePiOverFive
+
+@[inline] def fastToFloatIm (x : Zeta10) : Float :=
+  floatOfInt x.c1 * sinPiOverFive + floatOfInt x.c2 * sinTwoPiOverFive +
+    floatOfInt x.c3 * sinThreePiOverFive
+
 /-- Floating conversion is only the host boundary, not part of exact equality. -/
 @[inline] def toFloatRe (x : Zeta10) : Float :=
-  floatOfInt x.c0 + floatOfInt x.c1 * cosPiOverFive +
-    floatOfInt x.c2 * cosTwoPiOverFive +
-    floatOfInt x.c3 * cosThreePiOverFive
+  if smallForFloat x then
+    fastToFloatRe x
+  else
+    fixedToFloat (x.c0 * conversionScale + x.c1 * fixedCos36 +
+      (x.c2 - x.c3) * fixedCos72)
 
 /-- Convert the imaginary part to a host Float at the execution boundary. -/
 @[inline] def toFloatIm (x : Zeta10) : Float :=
-  floatOfInt x.c1 * sinPiOverFive +
-    floatOfInt x.c2 * sinTwoPiOverFive +
-    floatOfInt x.c3 * sinThreePiOverFive
+  if smallForFloat x then
+    fastToFloatIm x
+  else
+    fixedToFloat (x.c1 * fixedSin36 + (x.c2 + x.c3) * fixedSin72)
 
 end Zeta10
 

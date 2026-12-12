@@ -1,6 +1,6 @@
 import { INITIAL_STATE } from '@/lib/permalink';
 import { DEFAULT_MOTION } from '@/lib/creative';
-import { SceneGeometry, TilingRenderer, generateGeometryAsync, geometryGenerationBounds } from '@/lib/tiling-algorithms';
+import { SceneGeometry, TilingRenderer, generateFlatGeometryAsync, generateGeometryAsync, geometryGenerationBounds } from '@/lib/tiling-algorithms';
 import { TilingState } from '@/types/tiling';
 import {
   createWebGl2Renderer,
@@ -10,7 +10,9 @@ import {
   queryGpuEnvironment,
 } from '@/lib/gpu-renderer';
 import { runPenroseCompute } from '@/lib/gpu-penrose-compute';
-import { generatePenroseHalves, planPenroseSubdivision } from '@/lib/tilings/penrose';
+import { initializeNativeCore } from '@/lib/lean-native';
+import { forEachGeneratorRecord } from '@/lib/tilings/generator-boundary';
+import { planPenroseCoreRequest } from '@/lib/tilings/penrose-planning';
 
 export type BenchmarkRenderer = 'canvas' | 'webgl2' | 'webgpu';
 
@@ -336,7 +338,7 @@ export async function runGpuBenchmark(
   diagnostics: string[],
 ): Promise<BenchmarkSample & { environment: Partial<GpuEnvironment> }> {
   const generationStart = performance.now();
-  const geometry = await generateGeometryAsync(scene.state.currentTiling, scene.state, canvas.width, canvas.height);
+  const geometry = await generateFlatGeometryAsync(scene.state.currentTiling, scene.state, canvas.width, canvas.height);
   const generationMs = performance.now() - generationStart;
   const uploadStart = performance.now();
   const packed = packScene(geometry, scene.state);
@@ -406,12 +408,41 @@ export async function runPenroseComputeBenchmark(
     canvas.width,
     canvas.height,
   );
-  const plan = planPenroseSubdivision(bounds, state.tileSize, state.patternParams, variant);
+  const detail = state.patternParams.iterations ?? 4;
+  const request = {
+    tiling: variant === 'P2' ? 'penrose-p2' as const : 'penrose-p3' as const,
+    bounds,
+    tileSize: state.tileSize,
+    detail,
+  };
+  const { plan, rotationSteps, unitBounds } = planPenroseCoreRequest(
+    bounds,
+    state.tileSize,
+    { ...state.patternParams, penroseType: variant, iterations: detail },
+    variant,
+  );
+  const core = await initializeNativeCore();
+  const generate = () => variant === 'P2'
+    ? core.penroseP2(
+      plan.radius, rotationSteps, plan.steps,
+      unitBounds.minX, unitBounds.minY, unitBounds.maxX, unitBounds.maxY,
+    )
+    : core.penroseP3(
+      plan.radius, rotationSteps, plan.steps,
+      unitBounds.minX, unitBounds.minY, unitBounds.maxX, unitBounds.maxY,
+    );
+  const countHalfTiles = (buffer: Float64Array) => {
+    let count = 0;
+    forEachGeneratorRecord(buffer, request, (_offset, vertexCount) => {
+      count += vertexCount === 4 ? 2 : 1;
+    });
+    return count;
+  };
   const cpuSamples: number[] = [];
-  let cpu = generatePenroseHalves(bounds, state.tileSize, state.patternParams, variant);
+  let cpuHalfTiles = countHalfTiles(generate());
   for (let sample = 0; sample < 5; sample++) {
     const cpuStart = performance.now();
-    cpu = generatePenroseHalves(bounds, state.tileSize, state.patternParams, variant);
+    cpuHalfTiles = countHalfTiles(generate());
     cpuSamples.push(performance.now() - cpuStart);
   }
   const diagnostics: string[] = [];
@@ -432,8 +463,8 @@ export async function runPenroseComputeBenchmark(
     }
     const all = [cold, ...warm];
     for (const gpu of all) {
-      if (gpu.halfTileCount !== cpu.tris.length) {
-        diagnostics.push(`Half-tile count differs from CPU: ${gpu.halfTileCount} vs ${cpu.tris.length}.`);
+      if (gpu.halfTileCount !== cpuHalfTiles) {
+        diagnostics.push(`Half-tile count differs from Lean/Wasm: ${gpu.halfTileCount} vs ${cpuHalfTiles}.`);
       }
     }
     if (cold.halfTileCount >= cold.capacity) {
@@ -448,7 +479,7 @@ export async function runPenroseComputeBenchmark(
     const result = {
       schema: 1 as const,
       variant,
-      cpuHalfTiles: cpu.tris.length,
+      cpuHalfTiles,
       gpuHalfTiles: cold.halfTileCount,
       cpuGenerationMsP50: percentile(cpuSamples, 0.5),
       cpuGenerationMsP95: percentile(cpuSamples, 0.95),
@@ -477,7 +508,7 @@ export async function runPenroseComputeBenchmark(
     return {
       schema: 1,
       variant,
-      cpuHalfTiles: cpu.tris.length,
+      cpuHalfTiles,
       gpuHalfTiles: 0,
       cpuGenerationMsP50: percentile(cpuSamples, 0.5),
       cpuGenerationMsP95: percentile(cpuSamples, 0.95),

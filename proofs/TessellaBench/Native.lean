@@ -1,4 +1,4 @@
-import TessellaExact.Rhombitrihexagonal
+import TessellaExact.PeriodicGenerator
 import TessellaExact.P2
 import TessellaExact.P3
 
@@ -7,10 +7,10 @@ import TessellaExact.P3
 
 Times the exact generators as ordinary compiled Lean, with no interpreter and
 no JavaScript. Floats arrive as decimal `UInt64` bit patterns so the exact
-inputs match the TypeScript benchmark in `scripts/bench-generators.mjs`.
+inputs match the WebAssembly benchmark in `scripts/bench-generators.mjs`.
 
     bench_native p2 ITER SCALE ROTSTEPS DEPTH MINX MINY MAXX MAXY
-    bench_native rhombi ITER MINX MINY MAXX MAXY TILESIZE
+    bench_native periodic ITER ID VARIANT PARAM MINX MINY MAXX MAXY TILESIZE MAXCELLS
 
 Each run prints one JSON line with the median time of every phase in ms.
 -/
@@ -58,8 +58,30 @@ def coordinateChecksum (values : Array Float) : Float := Id.run do
     Array Float :=
   P3.tilesToFloats tiles scale
 
-@[noinline] def rhombi (minX minY maxX maxY tileSize : Float) : Array Float :=
-  generateBoundsFloat minX minY maxX maxY tileSize
+@[noinline] def periodic (tiling variant : Nat) (param minX minY maxX maxY tileSize : Float)
+    (maxCells : Nat) : FloatArray :=
+  match PeriodicGenerator.generate tiling variant param minX minY maxX maxY tileSize maxCells with
+  | some values => values
+  | none => FloatArray.empty
+
+def periodicTileCount (values : FloatArray) : Nat := Id.run do
+  let mut count := 0
+  let mut offset := 0
+  while offset < values.size do
+    let vertices := values[offset + 1]!.toUInt64.toNat
+    offset := offset + 2 + 2 * vertices
+    count := count + 1
+  return count
+
+def periodicChecksum (values : FloatArray) : Float := Id.run do
+  let mut sum := 0.0
+  let mut offset := 0
+  while offset < values.size do
+    let count := values[offset + 1]!.toUInt64.toNat
+    for i in [0:2 * count] do
+      sum := sum + values[offset + 2 + i]!
+    offset := offset + 2 + 2 * count
+  return sum
 
 def warmups : Nat := 3
 
@@ -139,22 +161,23 @@ def runP3 (iterations : Nat) (scale : Float) (steps depth : Nat)
      s!"\"mergeMs\":{medianMs mergeTimes}," ++
      s!"\"floatsMs\":{medianMs floatTimes}}")
 
-def runRhombi (iterations : Nat) (minX minY maxX maxY tileSize : Float) :
-    IO Unit := do
+def runPeriodic (iterations tiling variant : Nat) (param minX minY maxX maxY tileSize : Float)
+    (maxCells : Nat) : IO Unit := do
   let mut times : Array Nat := #[]
+  let mut tileCount := 0
   let mut floatCount := 0
   let mut checksum := 0.0
   for i in [0:iterations + warmups] do
     let jitter := Float.ofNat i * 0.0
     let t0 ← IO.monoNanosNow
-    let floats := rhombi (minX + jitter) minY maxX maxY tileSize
+    let floats := periodic tiling variant param (minX + jitter) minY maxX maxY tileSize maxCells
+    tileCount := periodicTileCount floats
     floatCount := floats.size
     let t1 ← IO.monoNanosNow
-    checksum := coordinateChecksum floats
+    checksum := periodicChecksum floats
     if i ≥ warmups then times := times.push (t1 - t0)
-  let tileCount := (generateBounds minX minY maxX maxY tileSize).size
   IO.println
-    (s!"\{\"kind\":\"rhombi\",\"tiles\":{tileCount},\"floats\":{floatCount}," ++
+    (s!"\{\"kind\":\"periodic\",\"tiles\":{tileCount},\"floats\":{floatCount}," ++
      s!"\"checksum\":{checksum}," ++
      s!"\"iterations\":{iterations},\"totalMs\":{medianMs times}}")
 
@@ -178,16 +201,16 @@ def main (args : List String) : IO UInt32 := do
     | _, _, _ =>
       IO.eprintln "iterations, rotation steps and depth must be natural numbers"
       return 1
-  | ["rhombi", iterations, minX, minY, maxX, maxY, tileSize] =>
-    match iterations.toNat? with
-    | some n =>
-      runRhombi n (parseBits minX) (parseBits minY) (parseBits maxX)
-        (parseBits maxY) (parseBits tileSize)
+  | ["periodic", iterations, tiling, variant, param, minX, minY, maxX, maxY, tileSize, maxCells] =>
+    match iterations.toNat?, tiling.toNat?, variant.toNat?, maxCells.toNat? with
+    | some n, some id, some v, some limit =>
+      runPeriodic n id v (parseBits param) (parseBits minX) (parseBits minY)
+        (parseBits maxX) (parseBits maxY) (parseBits tileSize) limit
       return 0
-    | none =>
-      IO.eprintln "iterations must be a natural number"
+    | _, _, _, _ =>
+      IO.eprintln "iterations, tiling ID, variant and maxCells must be natural numbers"
       return 1
   | _ =>
     IO.eprintln "usage: bench_native p2 ITER SCALE ROTSTEPS DEPTH MINX MINY MAXX MAXY"
-    IO.eprintln "       bench_native rhombi ITER MINX MINY MAXX MAXY TILESIZE"
+    IO.eprintln "       bench_native periodic ITER ID VARIANT PARAM MINX MINY MAXX MAXY TILESIZE MAXCELLS"
     return 2

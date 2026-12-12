@@ -1,80 +1,71 @@
 import { describe, expect, it } from 'vitest';
-import { PatternParameters } from '@/types/tiling';
+import { PatternParameters, TilingType } from '@/types/tiling';
 import { Bounds } from '../geometry';
-import { squareTiling } from '../square';
-import { triangularTiling } from '../triangular';
-import { hexagonalTiling } from '../hexagonal';
-import { truncatedSquareTiling } from '../truncated-square';
-import { trihexagonalTiling } from '../trihexagonal';
-import { elongatedTriangularTiling } from '../elongated-triangular';
-import { snubHexagonalTiling } from '../snub-hexagonal';
-import { truncatedHexagonalTiling } from '../truncated-hexagonal';
-import { snubSquareTiling } from '../snub-square';
+import { getTiling } from '../index';
 import { checkCoverage, checkEdgeToEdge } from './helpers';
-import { TilingEntry } from '../types';
 
 const BOUNDS: Bounds = { minX: -400, minY: -400, maxX: 400, maxY: 400 };
 const CORE: Bounds = { minX: -250, minY: -250, maxX: 250, maxY: 250 };
 const TILE_SIZE = 40;
 
-function expectValidTiling(entry: TilingEntry, params: PatternParameters = {}) {
-  const tiles = entry.generate(BOUNDS, TILE_SIZE, params);
+async function expectValidTiling(id: TilingType, params: PatternParameters = {}) {
+  const tiles = await getTiling(id).generate(BOUNDS, TILE_SIZE, params);
   expect(tiles.length).toBeGreaterThan(10);
 
   const coverage = checkCoverage(tiles, CORE);
   expect(coverage.sampled).toBeGreaterThan(1000);
   expect(
     coverage.gaps,
-    `${entry.id} has gaps, e.g. ${JSON.stringify(coverage.gaps[0])}`
+    `${id} has gaps, e.g. ${JSON.stringify(coverage.gaps[0])}`
   ).toHaveLength(0);
   expect(
     coverage.overlaps,
-    `${entry.id} has overlapping tiles, e.g. ${JSON.stringify(coverage.overlaps[0])}`
+    `${id} has overlapping tiles, e.g. ${JSON.stringify(coverage.overlaps[0])}`
   ).toHaveLength(0);
 
   const edges = checkEdgeToEdge(tiles, CORE);
   expect(edges.interiorEdges).toBeGreaterThan(50);
-  expect(edges.mismatched, `${entry.id}: ${edges.mismatched[0]}`).toHaveLength(0);
+  expect(edges.mismatched, `${id}: ${edges.mismatched[0]}`).toHaveLength(0);
 }
 
 describe('periodic tilings are valid tessellations', () => {
-  it('square', () => {
-    expectValidTiling(squareTiling);
+  it('square', async () => {
+    await expectValidTiling('square');
   });
 
-  it('triangular (all triangle types)', () => {
-    expectValidTiling(triangularTiling, { triangleType: 'equilateral' });
-    expectValidTiling(triangularTiling, { triangleType: 'isosceles' });
-    expectValidTiling(triangularTiling, { triangleType: 'scalene' });
+  it('triangular (all triangle types)', async () => {
+    await expectValidTiling('triangular', { triangleType: 'equilateral' });
+    await expectValidTiling('triangular', { triangleType: 'isosceles' });
+    await expectValidTiling('triangular', { triangleType: 'scalene' });
   });
 
-  it('hexagonal (both orientations)', () => {
-    expectValidTiling(hexagonalTiling, { hexOrientation: 'pointy' });
-    expectValidTiling(hexagonalTiling, { hexOrientation: 'flat' });
+  it('hexagonal (both orientations)', async () => {
+    await expectValidTiling('hexagonal', { hexOrientation: 'pointy' });
+    await expectValidTiling('hexagonal', { hexOrientation: 'flat' });
   });
 
-  it('truncated square (several truncation levels)', () => {
-    expectValidTiling(truncatedSquareTiling, { truncationLevel: 1 });
-    expectValidTiling(truncatedSquareTiling, { truncationLevel: 0.5 });
-    expectValidTiling(truncatedSquareTiling, { truncationLevel: 0 });
+  it('truncated square (several truncation levels)', async () => {
+    await expectValidTiling('truncated-square', { truncationLevel: 1 });
+    await expectValidTiling('truncated-square', { truncationLevel: 0.5 });
+    await expectValidTiling('truncated-square', { truncationLevel: 0 });
   });
 
-  it('trihexagonal (kagome)', () => {
-    expectValidTiling(trihexagonalTiling);
+  it('trihexagonal (kagome)', async () => {
+    await expectValidTiling('trihexagonal');
   });
 
-  it('elongated triangular', () => {
-    expectValidTiling(elongatedTriangularTiling);
+  it('elongated triangular', async () => {
+    await expectValidTiling('elongated-triangular');
   });
 
-  it('snub hexagonal (both chiralities)', () => {
-    expectValidTiling(snubHexagonalTiling, { snubChirality: 'right' });
-    expectValidTiling(snubHexagonalTiling, { snubChirality: 'left' });
+  it('snub hexagonal (both chiralities)', async () => {
+    await expectValidTiling('snub-hexagonal', { snubChirality: 'right' });
+    await expectValidTiling('snub-hexagonal', { snubChirality: 'left' });
   });
 
-  it('keeps hexagons separated in both snub-hexagonal chiralities', () => {
+  it('keeps hexagons separated in both snub-hexagonal chiralities', async () => {
     for (const snubChirality of ['right', 'left'] as const) {
-      const tiles = snubHexagonalTiling.generate(BOUNDS, TILE_SIZE, { snubChirality });
+      const tiles = await getTiling('snub-hexagonal').generate(BOUNDS, TILE_SIZE, { snubChirality });
       const centers = tiles.filter((tile) => tile.vertices.length === 6).map((tile) => tile.center);
       for (let i = 0; i < centers.length; i++) {
         for (let j = i + 1; j < centers.length; j++) {
@@ -85,20 +76,24 @@ describe('periodic tilings are valid tessellations', () => {
     }
   });
 
-  it('truncated hexagonal', () => {
-    expectValidTiling(truncatedHexagonalTiling);
+  it('truncated hexagonal', async () => {
+    await expectValidTiling('truncated-hexagonal');
   });
 
-  it('snub square (both chiralities)', () => {
-    expectValidTiling(snubSquareTiling, { snubChirality: 'right' });
-    expectValidTiling(snubSquareTiling, { snubChirality: 'left' });
+  it('snub square (both chiralities)', async () => {
+    await expectValidTiling('snub-square', { snubChirality: 'right' });
+    await expectValidTiling('snub-square', { snubChirality: 'left' });
+  });
+
+  it('rhombitrihexagonal', async () => {
+    await expectValidTiling('rhombitrihexagonal');
   });
 });
 
 describe('generation respects bounds', () => {
-  it('only generates tiles near the requested bounds', () => {
+  it('only generates tiles near the requested bounds', async () => {
     const small: Bounds = { minX: 0, minY: 0, maxX: 200, maxY: 200 };
-    const tiles = hexagonalTiling.generate(small, TILE_SIZE, {});
+    const tiles = await getTiling('hexagonal').generate(small, TILE_SIZE, {});
     // Oblique lattices may overshoot proportionally to the region size,
     // but generation must stay bounded (not the whole plane).
     const margin = 3 * (small.maxX - small.minX);
@@ -112,10 +107,10 @@ describe('generation respects bounds', () => {
     }
   });
 
-  it('covers large bounds (zoomed far out)', () => {
+  it('covers large bounds (zoomed far out)', async () => {
     const large: Bounds = { minX: -4000, minY: -4000, maxX: 4000, maxY: 4000 };
     const core: Bounds = { minX: -3500, minY: -3500, maxX: 3500, maxY: 3500 };
-    const tiles = squareTiling.generate(large, TILE_SIZE, {});
+    const tiles = await getTiling('square').generate(large, TILE_SIZE, {});
     const coverage = checkCoverage(tiles, core, 500);
     expect(coverage.gaps).toHaveLength(0);
   });

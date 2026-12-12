@@ -6,9 +6,9 @@ module
 `Float.ofNat` and `Float.ofInt` go through `Float.ofScientific`, whose generated
 code compares its input with the literal `2^53`. On a 32-bit target (such as
 WebAssembly) that literal is a heap-allocated big number, created and freed on
-every call. Converting through a fixed-width integer avoids it. Both helpers
-agree with the originals whenever the value fits in 63 bits, which every
-coordinate and count in the exact generators does.
+every call. Converting through a fixed-width integer avoids it. Callers must
+ensure that the value fits the relevant integer type; large cyclotomic
+conversion sums use `Float.ofInt` instead.
 
 Float literals such as `3.0` are built with `Float.ofScientific` too. Lean lifts
 them into once-computed constants only where a function is compiled on its own;

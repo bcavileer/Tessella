@@ -1,7 +1,7 @@
 // Tessella service worker: runtime caching with network-first for navigation
-// and cache-first for static assets. No hardcoded asset lists — works in dev,
-// production, and under a sub-path base (e.g. GitHub Pages).
-const CACHE_NAME = 'tessella-v10';
+// and Wasm, and cache-first for other static assets. No hardcoded asset lists —
+// works in dev, production, and under a sub-path base (e.g. GitHub Pages).
+const CACHE_NAME = 'tessella-v11';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());
@@ -38,6 +38,21 @@ self.addEventListener('fetch', (event) => {
             response || caches.match(request, { ignoreSearch: true })
           )
         )
+    );
+    return;
+  }
+
+  if (url.pathname.endsWith('.wasm')) {
+    event.respondWith(
+      fetch(request)
+        .then((response) => {
+          if (response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put(request, copy));
+          }
+          return response;
+        })
+        .catch(() => caches.match(request).then((response) => response || Response.error()))
     );
     return;
   }

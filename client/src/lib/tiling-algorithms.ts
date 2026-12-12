@@ -1,8 +1,10 @@
 import { Point, Tile, TilingType, ColorScheme, PatternParameters, CustomPalette, MotionSettings, RotationCenter } from '@/types/tiling';
 import { RenderStyle } from '@/types/tiling';
-import { getTiling } from './tilings';
-import { Bounds, bbox, boundsIntersect, centroid } from './tilings/geometry';
-import { customTileColor, cycleTileColor, positionHash } from './creative';
+import { generatorRequest, getTiling } from './tilings';
+import { Bounds, bbox, boundsIntersect, centroid, makeTile } from './tilings/geometry';
+import { filterGeneratorBuffer, forEachGeneratorRecord, GeneratorRequest } from './tilings/generator-boundary';
+import { nativeGeneratorBackend } from './tilings/generator-backends';
+import { customTileColorAt, cycleTileColorAt, positionHashAt } from './creative';
 import { adaptiveTileSize, AMMANN_MAX_LINES, PENROSE_TILE_BUDGET } from './tilings/detail';
 
 let geometryObserver: ((type: TilingType, tiles: number, start: number, duration: number) => void) | null = null;
@@ -57,14 +59,20 @@ export function panDeltaToScreen(delta: Point, options: RenderOptions): Point {
 }
 
 export function sceneTileColor(options: RenderOptions, tile: Tile): string {
+  return sceneTileColorAt(options, tile.center.x, tile.center.y, tile.colorIndex);
+}
+
+export function sceneTileColorAt(
+  options: RenderOptions, centerX: number, centerY: number, colorIndex?: number,
+): string {
   let color: string;
   if (options.colorScheme === 'custom') {
     if (!options.customPalette) throw new Error('Custom palette settings are required');
-    color = customTileColor(options.customPalette, tile, options.tileSize);
+    color = customTileColorAt(options.customPalette, centerX, centerY, colorIndex, options.tileSize);
   } else {
-    color = getTileColor(options.colorScheme, tile);
+    color = getTileColorAt(options.colorScheme, centerX, centerY, colorIndex);
   }
-  return options.motion ? cycleTileColor(color, tile, options.motion) : color;
+  return options.motion ? cycleTileColorAt(color, centerX, centerY, options.motion) : color;
 }
 
 export interface SceneGeometry {
@@ -72,28 +80,19 @@ export interface SceneGeometry {
   vertices: Point[];
 }
 
+export interface SceneGeometrySource {
+  readonly length: number;
+  forEach(visit: (geometry: SceneGeometry, index: number) => void): void;
+}
+
+export interface FlatBufferSceneGeometrySource extends SceneGeometrySource {
+  readonly flatBuffer: Float64Array;
+  readonly generatorRequest: GeneratorRequest;
+  readonly groutSpacing: number;
+}
+
 const gridChunkSize = 32;
 const gridChunkBounds = new WeakMap<SceneGeometry[], Float64Array>();
-
-export function generateGeometry(
-  type: TilingType,
-  options: RenderOptions,
-  viewWidth: number,
-  viewHeight: number,
-  padX = 0,
-  padY = 0
-): SceneGeometry[] {
-  const started = geometryObserver ? performance.now() : null;
-  const generationBounds = geometryGenerationBounds(type, options, viewWidth, viewHeight, padX, padY);
-  const detailBounds = geometryDetailBounds(type, options, viewWidth, viewHeight);
-  const tiles = getTiling(type).generate(
-    generationBounds, options.tileSize, options.patternParams ?? {}, detailBounds,
-  );
-  if (tiles instanceof Promise) {
-    throw new Error(`${type} requires asynchronous geometry generation.`);
-  }
-  return finishGeometry(type, options, viewWidth, viewHeight, padX, padY, tiles, started);
-}
 
 export async function generateGeometryAsync(
   type: TilingType,
@@ -110,6 +109,55 @@ export async function generateGeometryAsync(
     generationBounds, options.tileSize, options.patternParams ?? {}, detailBounds,
   );
   return finishGeometry(type, options, viewWidth, viewHeight, padX, padY, tiles, started);
+}
+
+/** Streams flat generator records as transient geometry instead of retaining a whole object scene. */
+export async function generateFlatGeometryAsync(
+  type: TilingType,
+  options: RenderOptions,
+  viewWidth: number,
+  viewHeight: number,
+  padX = 0,
+  padY = 0,
+): Promise<FlatBufferSceneGeometrySource> {
+  const bounds = geometryGenerationBounds(type, options, viewWidth, viewHeight, padX, padY);
+  const detailBounds = geometryDetailBounds(type, options, viewWidth, viewHeight);
+  const request = generatorRequest(type, bounds, options.tileSize, options.patternParams ?? {}, detailBounds);
+  const visibleBounds = geometryVisibleBounds(type, options, viewWidth, viewHeight, padX, padY);
+  const generated = await nativeGeneratorBackend.generate(request);
+  const values = sameBounds(bounds, visibleBounds)
+    ? generated
+    : filterGeneratorBuffer(generated, { ...request, bounds: visibleBounds });
+  return sceneGeometryFromBuffer(values, request, options);
+}
+
+export function sceneGeometryFromBuffer(
+  values: Float64Array, request: GeneratorRequest, options: RenderOptions,
+): FlatBufferSceneGeometrySource {
+  let length = 0;
+  forEachGeneratorRecord(values, request, () => { length++; });
+  const spacing = Math.max(0, Math.min(0.9, options.renderStyle.groutWidth));
+  return {
+    length,
+    flatBuffer: values,
+    generatorRequest: request,
+    groutSpacing: spacing,
+    forEach(visit) {
+      let tileIndex = 0;
+      forEachGeneratorRecord(values, request, (offset, count, kind) => {
+        const vertices: Point[] = [];
+        for (let i = 0; i < count; i++) {
+          vertices.push({ x: values[offset + i * 2], y: values[offset + i * 2 + 1] });
+        }
+        const tile = makeTile(vertices, kind);
+        visit({ tile, vertices: spacing > 0 ? shrinkTile(vertices, spacing) : vertices }, tileIndex++);
+      });
+    },
+  };
+}
+
+function sameBounds(a: Bounds, b: Bounds): boolean {
+  return a.minX === b.minX && a.minY === b.minY && a.maxX === b.maxX && a.maxY === b.maxY;
 }
 
 function finishGeometry(
@@ -191,7 +239,7 @@ export function geometryDetailSize(
 
 // Counts tiles whose bounding circle overlaps the current frame's viewport.
 export function countVisibleTiles(
-  scene: SceneGeometry[], options: RenderOptions, viewWidth: number, viewHeight: number,
+  scene: SceneGeometrySource, options: RenderOptions, viewWidth: number, viewHeight: number,
 ): number {
   const theta = (renderRotation(options) * Math.PI) / 180;
   const cos = Math.cos(theta);
@@ -201,7 +249,7 @@ export function countVisibleTiles(
   const cy = viewHeight / 2;
   const zoom = options.zoomLevel;
   let visible = 0;
-  for (const { tile } of scene) {
+  scene.forEach(({ tile }) => {
     const box = bbox(tile.vertices);
     const radius = Math.hypot(box.maxX - box.minX, box.maxY - box.minY) / 2 * zoom;
     const dx = (box.minX + box.maxX) / 2 - cx + pan.x;
@@ -209,7 +257,7 @@ export function countVisibleTiles(
     const x = (dx * cos - dy * sin) * zoom + cx;
     const y = (dx * sin + dy * cos) * zoom + cy;
     if (x + radius >= 0 && x - radius <= viewWidth && y + radius >= 0 && y - radius <= viewHeight) visible++;
-  }
+  });
   return visible;
 }
 
@@ -248,18 +296,6 @@ export function geometryGenerationBounds(
     };
   }
   return generationBounds;
-}
-
-export function generateScene(
-  type: TilingType,
-  options: RenderOptions,
-  viewWidth: number,
-  viewHeight: number,
-  padX = 0,
-  padY = 0
-): { tile: Tile; vertices: Point[]; color: string }[] {
-  return generateGeometry(type, options, viewWidth, viewHeight, padX, padY)
-    .map(({ tile, vertices }) => ({ tile, vertices, color: sceneTileColor(options, tile) }));
 }
 
 export async function generateSceneAsync(
@@ -339,19 +375,6 @@ export class TilingRenderer {
     this.viewHeight = viewHeight;
     this.padX = padX;
     this.padY = padY;
-  }
-
-  public renderTiling(
-    type: TilingType,
-    options: RenderOptions
-  ): { tileCount: number; renderTime: number } {
-    const startTime = performance.now();
-    const scene = this.prepareGeometry(type, options);
-    return this.renderGeometry(scene, options, startTime);
-  }
-
-  public prepareGeometry(type: TilingType, options: RenderOptions): SceneGeometry[] {
-    return generateGeometry(type, options, this.viewWidth, this.viewHeight, this.padX, this.padY);
   }
 
   public prepareGeometryAsync(type: TilingType, options: RenderOptions): Promise<SceneGeometry[]> {
@@ -538,11 +561,15 @@ function shrinkTile(vertices: Point[], spacing: number): Point[] {
 }
 
 export function getTileColor(colorScheme: ColorScheme, tile: Tile): string {
+  return getTileColorAt(colorScheme, tile.center.x, tile.center.y, tile.colorIndex);
+}
+
+export function getTileColorAt(
+  colorScheme: ColorScheme, centerX: number, centerY: number, colorIndex?: number,
+): string {
   // Shape-class index when the generator provides one (e.g. thick vs thin
   // Penrose rhombi); otherwise a stable position-based hash.
-  const index = tile.colorIndex !== undefined
-    ? tile.colorIndex
-    : positionHash(tile.center);
+  const index = colorIndex !== undefined ? colorIndex : positionHashAt(centerX, centerY);
   switch (colorScheme) {
     case 'custom':
       throw new Error('Custom palette settings are required');

@@ -10,5 +10,6 @@ export default defineConfig({
   test: {
     include: ['client/src/**/*.test.ts'],
     environment: 'node',
+    setupFiles: ['./client/src/lib/lean-native-test-setup.ts'],
   },
 });

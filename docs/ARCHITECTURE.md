@@ -4,9 +4,9 @@ Tessella is a static React/TypeScript application built with Vite. A separate
 Cloudflare Worker provides wallpaper generation and geometry inspection; the
 site, Worker and CLI share geometry and inspection logic.
 
-The [tiling registry](../client/src/lib/tilings/index.ts) connects pure geometry
-generators with pattern metadata and controls. Rendering consumes generated
-tiles independently of their construction.
+The [tiling registry](../client/src/lib/tilings/index.ts) connects pattern
+metadata and controls to the shared Lean/WebAssembly generator. Rendering
+consumes generated tiles independently of their construction.
 
 P2/P3 use Robinson half-triangle substitution and merge halves into full tiles.
 Their world-space scale depends on tile size and detail, not zoom. A reusable,
@@ -24,7 +24,7 @@ can be concave.
 ## Exact generators and backend boundary
 
 The [Lean project](../proofs/README.md) contains proofs and executable
-generators. P2 and P3 use integer coefficients in `ℤ[ζ₁₀]`; the periodic
+generators. P1, P2 and P3 use integer coefficients in `ℤ[ζ₁₀]`; the periodic
 generator uses exact lattice cells before conversion and transformation to
 floating-point output. Ammann–Beenker selects multigrid intersections with
 floating-point arithmetic, then constructs tiles exactly over `ℤ[ζ₈]`.
@@ -33,25 +33,37 @@ validity are not. Parametric truncated-square vertices are computed at
 the Float boundary. The proofs concern the stated mathematical models and generators, not
 the entire TypeScript rendering path or floating-point equivalence. In
 particular, the Float-box-pruned exact P2 generator does not have the unpruned
-generator's pairing theorem.
+generator's pairing theorem. Large cyclotomic coefficients are combined with
+128-bit fixed-point trigonometric approximations before conversion to Float to
+avoid catastrophic cancellation at distant viewports. This numerical
+conversion and Float pruning are tested, not formally error-bounded.
 
-The [native entry points](../proofs/TessellaNative/Entry.lean) export P2, P3,
+P1 deduplicates exact centers and rotations and tests candidate containment
+with integer arithmetic. Its pruning still uses Float bounds. The exact
+individual outline edges are proved, but the substitution and resulting patch
+coverage and non-overlap are not. Modeled substitution-path centers and vertices
+fit signed 64 bits through depth 24, and the executable generator and native
+export are proved to return only tiles with those bounds. This does not bound
+every intermediate arbitrary-precision computation. Independent geometry and
+pruning regression tests sample the compiled generator.
+
+The [native entry points](../proofs/TessellaNative/Entry.lean) export P1, P2, P3,
 Ammann–Beenker and all ten periodic tilings through a [C bridge](../native/bridge.c). The
 [WebAssembly build](../scripts/build-lean-wasm.mjs) compiles Lean-generated C,
 the required runtime and the bridge into `lean-native/tessella-core.wasm`.
 The [loader](../client/src/lib/lean-native.ts) initializes the runtime and
 copies each result out of WebAssembly memory.
 
-The [backend contract](../client/src/lib/tilings/generator-boundary.ts) describes
-P2, P3, Ammann–Beenker and periodic requests and flat `Float64` tile records. The
-[TypeScript and compiled-Lean adapters](../client/src/lib/tilings/generator-backends.ts)
-implement it. The boundary helper supports an explicit fallback when a preferred
-backend is unavailable or fails. The interactive registry still generates
-geometry with TypeScript; the compiled-Lean backend is available for experiments
-and conformance tests, not automatically selected by the renderer.
+The [generator boundary](../client/src/lib/tilings/generator-boundary.ts)
+defines requests and flat `Float64` records for P1, P2, P3, Ammann–Beenker and
+periodic tilings. The registry calls the compiled Lean/WebAssembly core directly;
+there is no TypeScript generator or automatic generation fallback. Invalid
+requests and resource-limit refusals are surfaced to the host. GPU paths can
+consume validated flat records directly, avoiding a temporary object scene.
 
-[Inspection](API.md#inspection) and geometry tests check bounded samples;
-backend conformance tests compare the implementations.
+[Inspection](API.md#inspection) and geometry tests check bounded samples of
+native output. These tests are regression checks, not proofs of global coverage
+or floating-point equivalence.
 
 See [development](DEVELOPMENT.md) for setup and testing and
 [performance](PERFORMANCE.md) for measurement guidance.

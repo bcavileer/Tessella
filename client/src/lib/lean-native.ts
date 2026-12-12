@@ -6,6 +6,10 @@
 // copies the doubles out into a fresh Float64Array before returning.
 
 export interface NativeCore {
+  /** P1 tiles as `[kind, vertexCount, x, y, ...]` records. */
+  penroseP1(
+    edge: number, depth: number, minX: number, minY: number, maxX: number, maxY: number,
+  ): Float64Array;
   /** Ammann–Beenker tiles as `[kind, vertexCount, x, y, ...]` records. */
   ammannBeenker(
     minX: number, minY: number, maxX: number, maxY: number, tileSize: number,
@@ -13,10 +17,6 @@ export interface NativeCore {
   /** Periodic tiles as `[kind, vertexCount, x, y, ...]` records. */
   periodic(
     tiling: number, variant: number, param: number,
-    minX: number, minY: number, maxX: number, maxY: number, tileSize: number,
-  ): Float64Array;
-  /** 3.4.6.4 tiles as `[kind, vertexCount, x, y, ...]` records. */
-  rhombitrihexagonal(
     minX: number, minY: number, maxX: number, maxY: number, tileSize: number,
   ): Float64Array;
   /** Size of the module's linear memory, which only grows. Steady-state calls must not raise it. */
@@ -40,15 +40,24 @@ export interface NativeCore {
   ): Float64Array;
 }
 
+export const BROWSER_MAX_PERIODIC_CELLS = 500_000;
+
+export class NativeGeneratorLimitError extends RangeError {
+  constructor(message: string) {
+    super(message);
+    this.name = 'NativeGeneratorLimitError';
+  }
+}
+
 interface CoreExports {
   memory: WebAssembly.Memory;
   _initialize(): void;
   tessella_init(): number;
-  tessella_run_rhombitrihexagonal(a: number, b: number, c: number, d: number, e: number): number;
   tessella_run_periodic(
-    a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number,
+    a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number,
   ): number;
   tessella_run_ammann_beenker(a: number, b: number, c: number, d: number, e: number): number;
+  tessella_run_penrose_p1(a: number, b: number, c: number, d: number, e: number, f: number): number;
   tessella_run_penrose_p2(
     a: number, b: number, c: number, d: number, e: number, f: number, g: number,
   ): number;
@@ -126,15 +135,24 @@ function wasiImports(getMemory: () => WebAssembly.Memory) {
   };
 }
 
-/** Instantiates the core from the bytes of `tessella-core.wasm`. */
-export async function instantiateNativeCore(wasm: BufferSource): Promise<NativeCore> {
+/** Instantiates the core from bytes or a precompiled WebAssembly module. */
+export async function instantiateNativeCore(
+  wasm: BufferSource | WebAssembly.Module,
+  options: { maxPeriodicCells?: number } = {},
+): Promise<NativeCore> {
+  const maxPeriodicCells = options.maxPeriodicCells ?? BROWSER_MAX_PERIODIC_CELLS;
+  if (!Number.isInteger(maxPeriodicCells) || maxPeriodicCells < 1 || maxPeriodicCells > 0xffff_ffff) {
+    throw new RangeError('The periodic cell limit must be a positive 32-bit integer.');
+  }
   let memory: WebAssembly.Memory | undefined;
-  const { instance } = await WebAssembly.instantiate(wasm, {
+  const imports = {
     wasi_snapshot_preview1: wasiImports(() => {
       if (!memory) throw new Error('The native core used its memory before it was ready.');
       return memory;
     }),
-  });
+  };
+  const module = wasm instanceof WebAssembly.Module ? wasm : await WebAssembly.compile(wasm);
+  const instance = await WebAssembly.instantiate(module, imports);
   const core = instance.exports as unknown as CoreExports;
   memory = core.memory;
   core._initialize();
@@ -142,11 +160,12 @@ export async function instantiateNativeCore(wasm: BufferSource): Promise<NativeC
     throw new Error('The native core failed to initialise the Lean runtime.');
   }
 
-  const collect = (length: number, operation = 'periodic'): Float64Array => {
+  const collect = (length: number, operation = 'periodic', request?: readonly number[]): Float64Array => {
     if (length === -2) {
-      throw new Error(operation === 'periodic'
+      const message = operation === 'periodic'
         ? 'The periodic request is invalid or exceeds resource limits.'
-        : `The ${operation} request is invalid, ambiguous or exceeds resource limits.`);
+        : `The ${operation} request is invalid, ambiguous or exceeds resource limits.`;
+      throw new NativeGeneratorLimitError(request ? `${message} Request: ${request.join(', ')}.` : message);
     }
     if (length < 0) throw new Error('The native core failed to initialise.');
     if (length === 0) {
@@ -161,11 +180,11 @@ export async function instantiateNativeCore(wasm: BufferSource): Promise<NativeC
 
   return {
     memoryBytes: () => core.memory.buffer.byteLength,
+    penroseP1: (...args) => collect(core.tessella_run_penrose_p1(...args), 'Penrose P1'),
     ammannBeenker: (...args) => collect(core.tessella_run_ammann_beenker(...args), 'Ammann-Beenker'),
-    periodic: (...args) => collect(core.tessella_run_periodic(...args)),
-    rhombitrihexagonal: (...args) => collect(core.tessella_run_rhombitrihexagonal(...args)),
-    penroseP2: (...args) => collect(core.tessella_run_penrose_p2(...args)),
-    penroseP3: (...args) => collect(core.tessella_run_penrose_p3(...args)),
+    periodic: (...args) => collect(core.tessella_run_periodic(...args, maxPeriodicCells), 'periodic', args),
+    penroseP2: (...args) => collect(core.tessella_run_penrose_p2(...args), 'Penrose P2'),
+    penroseP3: (...args) => collect(core.tessella_run_penrose_p3(...args), 'Penrose P3'),
   };
 }
 

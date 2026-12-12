@@ -69,19 +69,31 @@ check_axioms \
   TessellaNative.penroseP2Floats_eq_renderPruned \
   TessellaNativeProofs.NativeP2
 check_axioms \
+  TessellaNative.penroseP2Checked_eq_renderPruned \
+  TessellaNativeProofs.NativeP2
+check_axioms \
   TessellaNative.penroseP2Floats_eq_renderPruned_int64_safe \
   TessellaNativeProofs.NativeP2
 check_axioms \
   TessellaNative.penroseP2Floats_eq_empty_of_limit \
   TessellaNativeProofs.NativeP2
 check_axioms \
+  TessellaNative.penroseP2Checked_eq_none_of_limit \
+  TessellaNativeProofs.NativeP2
+check_axioms \
   TessellaNative.penroseP3Floats_eq_renderPruned \
+  TessellaNativeProofs.NativeP3
+check_axioms \
+  TessellaNative.penroseP3Checked_eq_renderPruned \
   TessellaNativeProofs.NativeP3
 check_axioms \
   TessellaNative.penroseP3Floats_eq_renderPruned_int64_safe \
   TessellaNativeProofs.NativeP3
 check_axioms \
   TessellaNative.penroseP3Floats_eq_empty_of_limit \
+  TessellaNativeProofs.NativeP3
+check_axioms \
+  TessellaNative.penroseP3Checked_eq_none_of_limit \
   TessellaNativeProofs.NativeP3
 check_axioms \
   TessellaExact.PeriodicGenerator.rejects_nonfinite_inputs \
@@ -98,6 +110,36 @@ check_axioms \
 check_axioms \
   TessellaExact.AmmannBeenker.native_renders_generated_tiles \
   TessellaNativeProofs.NativeAmmannBeenker
+check_axioms \
+  TessellaExact.P1.deflation_toComplex \
+  TessellaComplex.P1
+check_axioms \
+  TessellaExact.P1.safePoint_int64 \
+  TessellaNativeProofs.P1Bounds
+check_axioms \
+  TessellaExact.P1.levelScales_safe_through_depth \
+  TessellaNativeProofs.P1Bounds
+check_axioms \
+  TessellaExact.P1.substitution_path_int64 \
+  TessellaNativeProofs.P1Bounds
+check_axioms \
+  TessellaExact.P1.substitution_path_vertices_int64 \
+  TessellaNativeProofs.P1Bounds
+check_axioms \
+  TessellaExact.P1.generate_int64_safe \
+  TessellaNativeProofs.P1Provenance
+check_axioms \
+  TessellaNative.p1_export_int64_safe \
+  TessellaNativeProofs.NativeP1
+check_axioms \
+  TessellaExact.P1.safePoint_bucket_int64 \
+  TessellaNativeProofs.P1Bounds
+check_axioms \
+  TessellaExact.P1.render_points_safe \
+  TessellaNativeProofs.P1Bounds
+check_axioms \
+  TessellaNative.p1_export_renders_exact_outlines \
+  TessellaNativeProofs.NativeP1
 check_axioms \
   TessellaExact.PeriodicSpec.safeWindowIndex_sound \
   TessellaExact.PeriodicLattice

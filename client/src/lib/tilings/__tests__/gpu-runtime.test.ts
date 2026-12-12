@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InteractiveGpuRuntime } from '@/lib/gpu-runtime';
 import { createWebGl2Renderer, packScene } from '@/lib/gpu-renderer';
-import { generateGeometry, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions } from '@/lib/tiling-algorithms';
+import { generateGeometryAsync, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions } from '@/lib/tiling-algorithms';
 import { bbox, boundsIntersect } from '@/lib/tilings/geometry';
 import { INITIAL_STATE } from '@/lib/permalink';
 import { TilingType } from '@/types/tiling';
@@ -29,6 +29,7 @@ let delayed: (() => void)[] | null;
 let created: number;
 let terminated: number;
 let malformed: boolean;
+let failWorker: boolean;
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -37,21 +38,30 @@ beforeEach(() => {
   created = 0;
   terminated = 0;
   malformed = false;
+  failWorker = false;
   vi.stubGlobal('Worker', class {
     onmessage: ((event: MessageEvent) => void) | null = null;
+    onerror: ((event: ErrorEvent) => void) | null = null;
     constructor() { created++; }
     terminate() { terminated++; }
     postMessage({ type, options, includeScene, padX, padY }: {
       type: TilingType; options: RenderOptions; includeScene?: boolean; padX: number; padY: number;
     }) {
       requests++;
-      const scene = generateGeometry(type, options, width, height, padX, padY);
-      const finish = () => this.onmessage?.(new MessageEvent('message', {
-        data: { packed: packScene(scene, options), tileCount: scene.length, timings: null,
-          geometry: includeScene ? (malformed
-            ? { values: new Float64Array([3, 0, 0, NaN]), colors: [null] }
-            : encodeGeometry(scene)) : null },
-      }));
+      if (failWorker) {
+        queueMicrotask(() => this.onerror?.({ message: 'forced worker failure' } as ErrorEvent));
+        return;
+      }
+      const finish = () => {
+        void generateGeometryAsync(type, options, width, height, padX, padY).then((scene) =>
+          this.onmessage?.(new MessageEvent('message', {
+            data: { packed: packScene(scene, options), tileCount: scene.length, timings: null,
+              geometry: includeScene ? (malformed
+                ? { values: new Float64Array([3, 0, 0, NaN]), colors: [null] }
+                : encodeGeometry(scene)) : null },
+          })),
+        );
+      };
       if (delayed) delayed.push(finish);
       else queueMicrotask(finish);
     }
@@ -88,6 +98,15 @@ describe('GPU scene reuse', () => {
     expect(requests).toBe(3);
     expect(createWebGl2Renderer).toHaveBeenCalledOnce();
     expect(vi.mocked(createWebGl2Renderer).mock.results[0].value.updateScene).toHaveBeenCalledTimes(2);
+  });
+
+  it('packs flat geometry on the main thread when the geometry worker fails', async () => {
+    failWorker = true;
+    const runtime = new InteractiveGpuRuntime('webgl2');
+    const result = await runtime.render('square', INITIAL_STATE, width, height, 1, surfaces);
+    expect(result.kind).toBe('webgl2');
+    expect(result.tileCount).toBeGreaterThan(0);
+    expect(result.diagnostics).toContain('GPU geometry preparation failed: forced worker failure');
   });
 
   it('keeps useful in-flight geometry instead of cancelling it for a nearby view', async () => {
@@ -202,7 +221,7 @@ describe('GPU scene reuse', () => {
       };
       await runtime.render('penrose', options, width, height, 1, surfaces);
       const pad = options.renderStyle.gridWidth + 4;
-      const initialScene = generateGeometry('penrose', options, width, height, pad, pad);
+      const initialScene = await generateGeometryAsync('penrose', options, width, height, pad, pad);
       const visibleKeys = (scene: typeof initialScene, next: RenderOptions) => {
         const bounds = geometryFrameBounds(next, width, height, pad, pad);
         return scene.filter(({ tile }) => boundsIntersect(bbox(tile.vertices), bounds))
@@ -214,7 +233,7 @@ describe('GPU scene reuse', () => {
         expect(runtime.isReady('penrose', next, width, height, 1)).toBe(true);
         expect((await runtime.render('penrose', next, width, height, 1, surfaces)).prepared).toBe(false);
         expect(visibleKeys(initialScene, next)).toEqual(
-          visibleKeys(generateGeometry('penrose', next, width, height, pad, pad), next),
+          visibleKeys(await generateGeometryAsync('penrose', next, width, height, pad, pad), next),
         );
       }
       expect(requests).toBe(1);
@@ -226,17 +245,17 @@ describe('GPU scene reuse', () => {
     },
   );
 
-  it.each(['P1', 'P2', 'P3'] as const)('selects %s detail independently of renderer padding', (variant) => {
+  it.each(['P1', 'P2', 'P3'] as const)('selects %s detail independently of renderer padding', async (variant) => {
     const options = { ...INITIAL_STATE, zoomLevel: 0.2,
       patternParams: { penroseType: variant, iterations: 4 } };
     const view = geometryVisibleBounds('penrose', options, width, height);
-    const keys = (padding: number) => generateGeometry(
+    const keys = async (padding: number) => (await generateGeometryAsync(
       'penrose', options, width, height, width * padding, height * padding,
-    ).filter(({ tile }) => boundsIntersect(bbox(tile.vertices), view))
+    )).filter(({ tile }) => boundsIntersect(bbox(tile.vertices), view))
       .map(({ tile }) => tile.vertices.map(({ x, y }) => `${Math.round(x * 1e4)},${Math.round(y * 1e4)}`).sort().join(';'))
       .sort();
-    const plain = keys(0);
+    const plain = await keys(0);
     expect(plain.length).toBeGreaterThan(0);
-    expect(keys(0.75)).toEqual(plain);
+    expect(await keys(0.75)).toEqual(plain);
   });
 });

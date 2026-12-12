@@ -1,11 +1,20 @@
 import { PatternParameters, Point, Tile, TilingType } from '@/types/tiling';
 import { Bounds, makeTile } from './geometry';
 
-export type GeneratorBackendId = 'typescript' | 'native';
+export type GeneratorBackendId = 'native';
+
+export interface P1GeneratorRequest {
+  tiling: 'penrose-p1';
+  bounds: Bounds;
+  tileSize: number;
+  detail: number;
+  detailArea?: number;
+}
 
 export interface P2GeneratorRequest {
   tiling: 'penrose-p2';
   bounds: Bounds;
+  seedBounds?: Bounds;
   tileSize: number;
   detail: number;
 }
@@ -13,6 +22,7 @@ export interface P2GeneratorRequest {
 export interface P3GeneratorRequest {
   tiling: 'penrose-p3';
   bounds: Bounds;
+  seedBounds?: Bounds;
   tileSize: number;
   detail: number;
 }
@@ -34,35 +44,31 @@ export interface PeriodicGeneratorRequest {
 }
 
 export type GeneratorRequest =
-  P2GeneratorRequest | P3GeneratorRequest | AmmannBeenkerGeneratorRequest | PeriodicGeneratorRequest;
+  P1GeneratorRequest | P2GeneratorRequest | P3GeneratorRequest |
+  AmmannBeenkerGeneratorRequest | PeriodicGeneratorRequest;
 
-export const GENERATOR_BOUNDARY_CONTRACT = `Generate periodic, Ammann-Beenker or Penrose P2/P3 tiles as one flat Float64 buffer.
+export const GENERATOR_BOUNDARY_CONTRACT = `Generate periodic, Ammann-Beenker or Penrose P1/P2/P3 tiles as one flat Float64 buffer.
 For each tile emit [kind, vertexCount, x0, y0, ..., xN, yN]. Coordinates use
-finite world-space units. P2 kind 0 is a kite half/full kite and kind 1 is a
+finite world-space units. P1 kinds 0–3 are pentagon, star, boat, and diamond.
+P2 kind 0 is a kite half/full kite and kind 1 is a
 dart half/full dart; paired quads use cyclic vertex order [a1, seam-b,
 a2, seam-c], while an unmatched boundary half appears as the triangle
 [a, b, c]. Periodic kinds follow each tiling's shape colors; rhombitrihexagonal
 uses kind 0=hexagon, 1=square, 2=triangle. The viewport box is
 the final intersection target; subdivision may use a padded planning box.`;
 
-export interface GeneratorBackend {
-  readonly id: GeneratorBackendId;
-  readonly label: string;
-  available(): boolean | Promise<boolean>;
-  generate(request: GeneratorRequest): Promise<Float64Array> | Float64Array;
-}
-
 export interface ActiveGeneratorBackend {
   id: GeneratorBackendId;
-  fallbackReason?: string;
 }
 
-/** Backend used by the tiling registry entries, which are TypeScript generators. */
-export const REGISTRY_GENERATOR_BACKEND: ActiveGeneratorBackend = { id: 'typescript' };
+/** Backend used by the tiling registry entries. */
+export const REGISTRY_GENERATOR_BACKEND: ActiveGeneratorBackend = { id: 'native' };
 
 export function finiteKind(kind: unknown, request: GeneratorRequest): kind is number {
   return Number.isInteger(kind) &&
-    (request.tiling === 'penrose-p2' || request.tiling === 'penrose-p3' ||
+    (request.tiling === 'penrose-p1'
+      ? kind === 0 || kind === 1 || kind === 2 || kind === 3
+      : request.tiling === 'penrose-p2' || request.tiling === 'penrose-p3' ||
       request.tiling === 'ammann-beenker'
       ? kind === 0 || kind === 1
       : kind === 0 || kind === 1 || kind === 2);
@@ -70,6 +76,9 @@ export function finiteKind(kind: unknown, request: GeneratorRequest): kind is nu
 
 function validTileShape(request: GeneratorRequest, kind: number, vertices: number): boolean {
   switch (request.tiling) {
+    case 'penrose-p1': return (kind === 0 && vertices === 5) ||
+      (kind === 1 && vertices === 10) || (kind === 2 && vertices === 7) ||
+      (kind === 3 && vertices === 4);
     case 'penrose-p2':
     case 'penrose-p3': return (kind === 0 || kind === 1) && (vertices === 3 || vertices === 4);
     case 'ammann-beenker': return (kind === 0 || kind === 1) && vertices === 4;
@@ -92,29 +101,72 @@ export function decodeGeneratorBuffer(
   buffer: ArrayLike<number>,
   request: GeneratorRequest,
 ): Tile[] {
-  const values = Array.from(buffer);
   const tiles: Tile[] = [];
-  for (let offset = 0; offset < values.length;) {
-    const kind = values[offset++];
-    const vertexCount = values[offset++];
+  forEachGeneratorRecord(buffer, request, (offset, vertexCount, kind) => {
+    const vertices: Point[] = [];
+    for (let index = 0; index < vertexCount; index++) {
+      vertices.push({ x: buffer[offset + index * 2], y: buffer[offset + index * 2 + 1] });
+    }
+    tiles.push(makeTile(vertices, kind));
+  });
+  return tiles;
+}
+
+/** Visits validated records using the offset of their first coordinate. */
+export function forEachGeneratorRecord(
+  buffer: ArrayLike<number>,
+  request: GeneratorRequest,
+  visit: (offset: number, vertexCount: number, kind: number) => void,
+): void {
+  for (let offset = 0; offset < buffer.length;) {
+    const kind = buffer[offset++];
+    const vertexCount = buffer[offset++];
     if (!finiteKind(kind, request) ||
         !Number.isInteger(vertexCount) ||
         !validTileShape(request, kind, vertexCount) ||
-        offset + vertexCount * 2 > values.length) {
+        offset + vertexCount * 2 > buffer.length) {
       throw new Error('Generator backend returned a malformed tile buffer.');
     }
-    const vertices: Point[] = [];
     for (let index = 0; index < vertexCount; index++) {
-      const x = values[offset++];
-      const y = values[offset++];
+      const x = buffer[offset + index * 2];
+      const y = buffer[offset + index * 2 + 1];
       if (!Number.isFinite(x) || !Number.isFinite(y)) {
         throw new Error('Generator backend returned non-finite coordinates.');
       }
-      vertices.push({ x, y });
     }
-    tiles.push(makeTile(vertices, kind));
+    visit(offset, vertexCount, kind);
+    offset += vertexCount * 2;
   }
-  return tiles;
+}
+
+/** Compact records intersecting the request in place, retaining original coordinates. */
+export function filterGeneratorBuffer(
+  values: Float64Array,
+  request: GeneratorRequest,
+): Float64Array {
+  let write = 0;
+  forEachGeneratorRecord(values, request, (offset, count) => {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    for (let index = 0; index < count; index++) {
+      const x = values[offset + index * 2];
+      const y = values[offset + index * 2 + 1];
+      minX = Math.min(minX, x);
+      minY = Math.min(minY, y);
+      maxX = Math.max(maxX, x);
+      maxY = Math.max(maxY, y);
+    }
+    const { bounds } = request;
+    const intersects = request.tiling === 'square'
+      ? maxX > bounds.minX && minX < bounds.maxX && maxY > bounds.minY && minY < bounds.maxY
+      : maxX >= bounds.minX && minX <= bounds.maxX && maxY >= bounds.minY && minY <= bounds.maxY;
+    if (intersects) {
+      const start = offset - 2;
+      const end = offset + count * 2;
+      values.copyWithin(write, start, end);
+      write += end - start;
+    }
+  });
+  return values.subarray(0, write);
 }
 
 export function encodeGeneratorTiles(
@@ -133,32 +185,4 @@ export function encodeGeneratorTiles(
     }
   }
   return Float64Array.from(values);
-}
-
-function reason(cause: unknown): string {
-  return cause instanceof Error ? cause.message : String(cause);
-}
-
-export async function generateWithBackend(
-  request: GeneratorRequest,
-  preferred: GeneratorBackend,
-  fallback: GeneratorBackend,
-): Promise<{ tiles: Tile[]; backend: ActiveGeneratorBackend }> {
-  try {
-    if (!(await preferred.available())) {
-      throw new Error(`${preferred.label} is unavailable`);
-    }
-    const buffer = await preferred.generate(request);
-    const tiles = decodeGeneratorBuffer(buffer, request);
-    return { tiles, backend: { id: preferred.id } };
-  } catch (cause) {
-    if (fallback.id === preferred.id) throw cause;
-    const fallbackReason = `${preferred.label}: ${reason(cause)}`;
-    if (!(await fallback.available())) {
-      throw new Error(`${fallbackReason}; ${fallback.label} is unavailable`);
-    }
-    const buffer = await fallback.generate(request);
-    const tiles = decodeGeneratorBuffer(buffer, request);
-    return { tiles, backend: { id: fallback.id, fallbackReason } };
-  }
 }

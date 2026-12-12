@@ -4,7 +4,7 @@
  *
  * The host calls tessella_init once, then a generator function. Each generator
  * returns the number of doubles written, -1 if initialisation failed, or -2
- * for a rejected periodic or Ammann–Beenker request, and keeps the output
+ * for a rejected periodic, Penrose or Ammann–Beenker request, and keeps the output
  * alive until the next generator call or tessella_release.
  * tessella_result gives a pointer to the doubles, laid out as
  * [kind, vertexCount, x0, y0, ..., xN, yN] per tile. Under WebAssembly the
@@ -23,10 +23,10 @@
 
 lean_object *initialize_tessellaProofs_TessellaNative_Entry(uint8_t builtin);
 void lean_initialize_runtime_module(void);
-lean_object *tessella_rhombitrihexagonal(double, double, double, double, double);
-lean_object *tessella_periodic(uint32_t, uint32_t, double, double, double,
+lean_object *tessella_periodic(uint32_t, uint32_t, uint32_t, double, double, double,
                                double, double, double);
 lean_object *tessella_ammann_beenker(double, double, double, double, double);
+lean_object *tessella_penrose_p1(double, uint32_t, double, double, double, double);
 lean_object *tessella_penrose_p2(double, uint32_t, uint32_t, double, double,
                                  double, double);
 lean_object *tessella_penrose_p3(double, uint32_t, uint32_t, double, double,
@@ -57,17 +57,14 @@ int tessella_init(void) {
 }
 
 static int32_t tessella_keep(lean_object *array) {
+  if (lean_sarray_size(array) > INT32_MAX) {
+    lean_dec_ref(array);
+    tessella_release();
+    return -2;
+  }
   if (tessella_result_object != NULL) lean_dec_ref(tessella_result_object);
   tessella_result_object = array;
   return (int32_t)lean_sarray_size(array);
-}
-
-TESSELLA_EXPORT(tessella_run_rhombitrihexagonal)
-int32_t tessella_run_rhombitrihexagonal(double min_x, double min_y, double max_x,
-                                        double max_y, double tile_size) {
-  if (tessella_init() != 0) return -1;
-  return tessella_keep(
-      tessella_rhombitrihexagonal(min_x, min_y, max_x, max_y, tile_size));
 }
 
 static int parse_u32_in_range(double value, uint32_t max_value, uint32_t *out) {
@@ -76,6 +73,27 @@ static int parse_u32_in_range(double value, uint32_t max_value, uint32_t *out) {
   if ((double)parsed != value) return 0;
   *out = parsed;
   return 1;
+}
+
+TESSELLA_EXPORT(tessella_run_penrose_p1)
+int32_t tessella_run_penrose_p1(double edge, double depth, double min_x,
+                                 double min_y, double max_x, double max_y) {
+  if (tessella_init() != 0) return -1;
+  uint32_t parsed_depth;
+  if (!parse_u32_in_range(depth, 24, &parsed_depth) || parsed_depth == 0) {
+    tessella_release();
+    return -2;
+  }
+  lean_object *result = tessella_penrose_p1(edge, parsed_depth, min_x, min_y,
+                                            max_x, max_y);
+  if (lean_is_scalar(result)) {
+    tessella_release();
+    return -2;
+  }
+  lean_object *array = lean_ctor_get(result, 0);
+  lean_inc_ref(array);
+  lean_dec_ref(result);
+  return tessella_keep(array);
 }
 
 /* -2 means an invalid, ambiguous or resource-limited multigrid request. */
@@ -99,22 +117,27 @@ int32_t tessella_run_ammann_beenker(double min_x, double min_y, double max_x,
 TESSELLA_EXPORT(tessella_run_periodic)
 int32_t tessella_run_periodic(double tiling, double variant, double param,
                               double min_x, double min_y, double max_x,
-                              double max_y, double tile_size) {
+                              double max_y, double tile_size, double max_cells) {
   if (tessella_init() != 0) return -1;
   uint32_t parsed_tiling = 0;
   uint32_t parsed_variant = 0;
+  uint32_t parsed_max_cells = 0;
   if (!parse_u32_in_range(tiling, 9, &parsed_tiling) ||
-      !parse_u32_in_range(variant, 2, &parsed_variant)) {
+      !parse_u32_in_range(variant, 2, &parsed_variant) ||
+      !parse_u32_in_range(max_cells, UINT32_MAX, &parsed_max_cells) ||
+      parsed_max_cells == 0) {
     tessella_release();
     return -2;
   }
-  lean_object *array = tessella_periodic(parsed_tiling, parsed_variant, param,
-                                         min_x, min_y, max_x, max_y, tile_size);
-  if (lean_sarray_size(array) == 0) {
-    lean_dec_ref(array);
+  lean_object *result = tessella_periodic(parsed_tiling, parsed_variant, parsed_max_cells,
+                                          param, min_x, min_y, max_x, max_y, tile_size);
+  if (lean_is_scalar(result)) {
     tessella_release();
     return -2;
   }
+  lean_object *array = lean_ctor_get(result, 0);
+  lean_inc_ref(array);
+  lean_dec_ref(result);
   return tessella_keep(array);
 }
 
@@ -126,15 +149,20 @@ int32_t tessella_run_penrose_p2(double scale, double rotation_steps, double dept
   uint32_t parsed_rotation = 0;
   uint32_t parsed_depth = 0;
   if (!parse_u32_in_range(rotation_steps, 9, &parsed_rotation) ||
-      !parse_u32_in_range(depth, 16, &parsed_depth)) {
-    if (tessella_result_object != NULL) {
-      lean_dec_ref(tessella_result_object);
-      tessella_result_object = NULL;
-    }
-    return 0;
+      !parse_u32_in_range(depth, 48, &parsed_depth)) {
+    tessella_release();
+    return -2;
   }
-  return tessella_keep(tessella_penrose_p2(scale, parsed_rotation, parsed_depth,
-                                           min_x, min_y, max_x, max_y));
+  lean_object *result = tessella_penrose_p2(scale, parsed_rotation, parsed_depth,
+                                             min_x, min_y, max_x, max_y);
+  if (lean_is_scalar(result)) {
+    tessella_release();
+    return -2;
+  }
+  lean_object *array = lean_ctor_get(result, 0);
+  lean_inc_ref(array);
+  lean_dec_ref(result);
+  return tessella_keep(array);
 }
 
 TESSELLA_EXPORT(tessella_run_penrose_p3)
@@ -145,15 +173,20 @@ int32_t tessella_run_penrose_p3(double scale, double rotation_steps, double dept
   uint32_t parsed_rotation = 0;
   uint32_t parsed_depth = 0;
   if (!parse_u32_in_range(rotation_steps, 9, &parsed_rotation) ||
-      !parse_u32_in_range(depth, 16, &parsed_depth)) {
-    if (tessella_result_object != NULL) {
-      lean_dec_ref(tessella_result_object);
-      tessella_result_object = NULL;
-    }
-    return 0;
+      !parse_u32_in_range(depth, 48, &parsed_depth)) {
+    tessella_release();
+    return -2;
   }
-  return tessella_keep(tessella_penrose_p3(scale, parsed_rotation, parsed_depth,
-                                           min_x, min_y, max_x, max_y));
+  lean_object *result = tessella_penrose_p3(scale, parsed_rotation, parsed_depth,
+                                             min_x, min_y, max_x, max_y);
+  if (lean_is_scalar(result)) {
+    tessella_release();
+    return -2;
+  }
+  lean_object *array = lean_ctor_get(result, 0);
+  lean_inc_ref(array);
+  lean_dec_ref(result);
+  return tessella_keep(array);
 }
 
 /* Pointer to the doubles of the most recent result, or NULL if there is none. */

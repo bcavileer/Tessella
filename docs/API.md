@@ -33,7 +33,9 @@ curl --fail 'http://localhost:8787/inspect?tiling=square&width=320&height=240&ti
 The CLI, site and Worker share the inspection implementation. The Worker
 endpoint accepts `tiling`, `width`, `height`, `tileSize` and the pattern
 parameters listed above. Width and height must be 10–500 world units; requests
-exceeding the geometry budget are rejected.
+exceeding the geometry budget are rejected. The Worker supplies a strict
+100,000-cell cap to periodic generators; the browser currently supplies a
+500,000-cell cap. These host-specific limits can change independently.
 
 The versioned JSON report describes a bounded patch using coordinate tolerances
 and sampled coverage checks.
