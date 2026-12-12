@@ -113,7 +113,7 @@ export function ExportDialog({ onExport, children }: ExportDialogProps) {
                     {getFormatIcon('png')}
                     <div className="flex flex-col">
                       <span className="font-medium">PNG</span>
-                      <span className="text-xs text-gray-500">High quality with transparency</span>
+                      <span className="text-xs text-muted-foreground">High quality with transparency</span>
                     </div>
                   </div>
                 </SelectItem>
@@ -122,7 +122,7 @@ export function ExportDialog({ onExport, children }: ExportDialogProps) {
                     {getFormatIcon('jpg')}
                     <div className="flex flex-col">
                       <span className="font-medium">JPEG</span>
-                      <span className="text-xs text-gray-500">Smaller file size, good for sharing</span>
+                      <span className="text-xs text-muted-foreground">Smaller file size, good for sharing</span>
                     </div>
                   </div>
                 </SelectItem>
@@ -131,13 +131,13 @@ export function ExportDialog({ onExport, children }: ExportDialogProps) {
                     {getFormatIcon('svg')}
                     <div className="flex flex-col">
                       <span className="font-medium">SVG</span>
-                      <span className="text-xs text-gray-500">Vector format, scalable</span>
+                      <span className="text-xs text-muted-foreground">Vector format, scalable</span>
                     </div>
                   </div>
                 </SelectItem>
               </SelectContent>
             </Select>
-            <p className="export-format-description text-xs text-gray-600">
+            <p className="export-format-description text-xs text-muted-foreground">
               {getFormatDescription(format)}
             </p>
           </div>
@@ -157,7 +157,7 @@ export function ExportDialog({ onExport, children }: ExportDialogProps) {
                       <div className="flex flex-col">
                         <span className="font-medium">{preset.name}</span>
                         {preset.value !== 'current' && (
-                          <span className="text-xs text-gray-500">{preset.width} × {preset.height}</span>
+                          <span className="text-xs text-muted-foreground">{preset.width} × {preset.height}</span>
                         )}
                       </div>
                     </div>
@@ -170,7 +170,7 @@ export function ExportDialog({ onExport, children }: ExportDialogProps) {
             {sizePreset === 'custom' && (
               <div className="export-custom-size flex space-x-2">
                 <div className="flex-1">
-                  <Label className="text-xs text-gray-600">Width</Label>
+                  <Label className="text-xs text-muted-foreground">Width</Label>
                   <Input
                     aria-label="Width"
                     type="number"
@@ -182,7 +182,7 @@ export function ExportDialog({ onExport, children }: ExportDialogProps) {
                   />
                 </div>
                 <div className="flex-1">
-                  <Label className="text-xs text-gray-600">Height</Label>
+                  <Label className="text-xs text-muted-foreground">Height</Label>
                   <Input
                     aria-label="Height"
                     type="number"
@@ -202,7 +202,7 @@ export function ExportDialog({ onExport, children }: ExportDialogProps) {
             <div className="export-quality-section space-y-3">
               <div className="flex items-center justify-between">
                 <Label className="export-quality-label text-sm font-medium">Quality</Label>
-                <span className="export-quality-value text-sm text-gray-600">
+                <span className="export-quality-value text-sm text-muted-foreground">
                   {Math.round(quality[0] * 100)}%
                 </span>
               </div>
@@ -215,7 +215,7 @@ export function ExportDialog({ onExport, children }: ExportDialogProps) {
                 className="export-quality-slider"
                 aria-label="Quality"
               />
-              <p className="export-quality-description text-xs text-gray-600">
+              <p className="export-quality-description text-xs text-muted-foreground">
                 Higher quality means larger file size
               </p>
             </div>

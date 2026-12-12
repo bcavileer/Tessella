@@ -4,12 +4,14 @@ import { TilingSidebar } from '@/components/tiling-sidebar';
 import { TilingControls } from '@/components/tiling-controls';
 import { PatternControls } from '@/components/pattern-controls';
 import { TilingAbout } from '@/components/tiling-about';
+import { LearningGuide } from '@/components/learning-guide';
 import { TilingInspector } from '@/components/tiling-inspector';
 import { PWAInstallPrompt } from '@/components/pwa-install-prompt';
 import { TilingState, TilingType, CanvasState, MotionSettings, AnimationPhases, RotationCenter } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Menu, X } from 'lucide-react';
+import { useTheme } from '@/hooks/use-theme';
 import {
   Dialog as DiagnosticsDialog,
   DialogContent,
@@ -18,8 +20,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
-import tessellationBg from '@assets/tessella_header.webp';
-import tessellaLogo from '@assets/android-icon-96x96.png';
 import { getTiling } from '@/lib/tilings';
 import { readPermalink, writePermalink } from '@/lib/permalink';
 import { toast } from '@/hooks/use-toast';
@@ -47,6 +47,7 @@ function warnInvalidLink(invalid: string[]) {
 }
 
 export default function Home() {
+  const { preference, changePreference } = useTheme();
   const benchmarkMode = new URLSearchParams(window.location.search).has('bench');
   const parityMode = new URLSearchParams(window.location.search).has('parity');
   const [initialLink] = useState(() => readPermalink(window.location.search));
@@ -402,8 +403,27 @@ export default function Home() {
   };
 
   const currentTilingDef = getTiling(tilingState.currentTiling);
+  const themeControl = (
+    <label className="flex items-center gap-2">
+      <span className="sr-only">Appearance</span>
+      <select
+        aria-label="Appearance"
+        value={preference}
+        onChange={(event) => {
+          const value = event.target.value;
+          if (value === 'system' || value === 'light' || value === 'dark') changePreference(value);
+        }}
+        className="h-9 max-w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+      >
+        <option value="system">System theme</option>
+        <option value="light">Light theme</option>
+        <option value="dark">Dark theme</option>
+      </select>
+    </label>
+  );
   const sidebarContent = (
     <>
+      {isMobile && <div className="px-6 pb-3">{themeControl}</div>}
       <div className="tessella-tiling-selector">
         <TilingSidebar currentTiling={tilingState.currentTiling} onTilingSelect={handleTilingSelect} />
       </div>
@@ -429,8 +449,8 @@ export default function Home() {
   );
 
   return (
-    <div className="tessella-app h-screen h-[100dvh] bg-gray-50 flex flex-col">
-      {exporting && <div role="status" className="fixed bottom-4 right-4 z-50 rounded bg-white p-2 text-sm shadow">
+    <div className="tessella-app h-screen h-[100dvh] bg-background flex flex-col">
+      {exporting && <div role="status" className="fixed bottom-4 right-4 z-50 rounded bg-card p-2 text-sm shadow">
         Preparing export…
         <Button variant="outline" size="sm" onClick={() => {
           exportRequest.current++;
@@ -443,16 +463,7 @@ export default function Home() {
       {benchmarkMode && <GpuBenchmark />}
       {parityMode && <GpuParity />}
       {/* Header */}
-      {!isMobile && <header
-        className="tessella-header shadow-sm border-b border-gray-200 z-50 relative overflow-hidden flex-shrink-0"
-        style={{
-          backgroundImage: `url(${tessellationBg})`,
-          backgroundSize: 'cover',
-          backgroundPosition: 'center',
-          backgroundRepeat: 'no-repeat'
-        }}
-      >
-        <div className="absolute inset-0 bg-white/80 backdrop-blur-sm"></div>
+      {!isMobile && <header className="tessella-header border-b border-border bg-card z-50 relative flex-shrink-0">
         <div className="tessella-header-content max-w-full mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="flex justify-between items-center h-16">
             <div className="tessella-logo flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -461,21 +472,27 @@ export default function Home() {
                 variant="ghost"
                 size="sm"
                 onClick={toggleSidebar}
-                className="sidebar-toggle-btn text-gray-500 hover:text-primary-material p-2"
+                className="sidebar-toggle-btn text-muted-foreground hover:text-primary p-2"
                 title={sidebarCollapsed ? "Show Sidebar" : "Hide Sidebar"}
                 aria-label={sidebarCollapsed ? "Show Sidebar" : "Hide Sidebar"}
                 aria-expanded={!sidebarCollapsed}
               >
                 {sidebarCollapsed ? <Menu className="h-5 w-5" /> : <X className="h-5 w-5" />}
               </Button>
-              <div className="w-8 h-8 rounded-lg overflow-hidden flex items-center justify-center">
+              <div className="w-9 h-9 overflow-hidden flex items-center justify-center">
                 <img 
-                  src={tessellaLogo} 
-                  alt="Tessella Logo" 
-                  className="w-8 h-8 object-contain"
+                  src={`${import.meta.env.BASE_URL}tessella-mark.svg`}
+                  alt=""
+                  className="w-9 h-9 object-contain"
                 />
               </div>
-              <h1 className="text-xl font-medium text-gray-900">Tessella</h1>
+              <div>
+                <h1 className="font-display text-2xl leading-none text-foreground">Tessella</h1>
+                <p className="mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground">A tiling atlas</p>
+              </div>
+            </div>
+            <div className="hidden items-center gap-5 sm:flex">
+              <div aria-hidden="true" className="atlas-rule" />
             </div>
           </div>
         </div>
@@ -486,7 +503,7 @@ export default function Home() {
         {!isMobile && <aside
           ref={sidebarRef}
           aria-hidden={sidebarCollapsed}
-          className={`tessella-sidebar bg-white shadow-sm border-r border-gray-200 flex flex-col overflow-y-auto flex-shrink-0 transition-all duration-300 ease-in-out ${
+          className={`tessella-sidebar bg-card shadow-sm border-r border-border flex flex-col overflow-y-auto flex-shrink-0 transition-all duration-300 ease-in-out ${
             sidebarCollapsed 
               ? '-ml-64 sm:-ml-72 lg:-ml-80 w-64 sm:w-72 lg:w-80' 
               : 'ml-0 w-64 sm:w-72 lg:w-80'
@@ -501,7 +518,7 @@ export default function Home() {
               <Dialog.Overlay className="fixed inset-0 z-50" />
               <Dialog.Content
                 aria-describedby={undefined}
-                className="fixed inset-y-0 left-0 z-50 w-[min(280px,calc(100vw-64px))] overflow-y-auto bg-white shadow-lg"
+                className="fixed inset-y-0 left-0 z-50 w-[min(280px,calc(100vw-48px))] overflow-y-auto bg-card shadow-lg"
                 onCloseAutoFocus={(event) => {
                   event.preventDefault();
                   if (window.matchMedia('(max-width: 639px)').matches) {
@@ -511,8 +528,8 @@ export default function Home() {
                   }
                 }}
               >
-                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-gray-200 bg-white px-3 py-2">
-                  <Dialog.Title className="font-semibold text-gray-900">Controls</Dialog.Title>
+                <div className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-card px-3 py-2">
+                  <Dialog.Title className="font-semibold text-foreground">Controls</Dialog.Title>
                   <Dialog.Close asChild>
                     <Button variant="ghost" size="sm" aria-label="Close controls">
                       <X className="h-5 w-5" />
@@ -529,7 +546,7 @@ export default function Home() {
         <main className="tessella-main flex-1 flex flex-col min-w-0 min-h-0">
           {isMobile && <h1 className="sr-only">Tessella</h1>}
           {/* Toolbar */}
-          <div className="tessella-toolbar bg-white border-b border-gray-200 p-2 sm:p-4 flex flex-wrap gap-2 items-center justify-between">
+          <div className="tessella-toolbar bg-card border-b border-border p-2 sm:p-4 flex flex-wrap gap-2 items-center justify-between">
             {isMobile && (
               <Button
                 ref={mobileControlsButtonRef}
@@ -540,15 +557,15 @@ export default function Home() {
                 aria-expanded={mobileControlsOpen}
                 className="order-1"
               >
-                <Menu className="h-4 w-4 mr-2" />
+                <Menu className="h-4 w-4" />
                 Controls
               </Button>
             )}
-            <div className="tessella-tiling-info order-3 sm:order-none flex flex-1 basis-full sm:basis-auto flex-wrap items-center gap-x-4 min-w-0">
-              <h2 className="text-lg font-medium text-gray-900">
+            <div className="tessella-tiling-info order-3 sm:order-none flex flex-1 basis-full sm:basis-auto flex-wrap items-center gap-x-4 min-w-0 sm:flex-col sm:items-start sm:gap-1">
+              <h2 className="font-display text-xl sm:text-3xl sm:leading-none text-foreground">
                 {currentTilingDef?.name || 'Unknown Tiling'}
               </h2>
-              <div className="text-sm text-gray-500">
+              <div className="text-sm text-muted-foreground">
                 {currentTilingDef.periodic ? 'Vertex configuration' : 'Pattern family'}:{' '}
                 {tilingState.currentTiling === 'truncated-square' && tilingState.patternParams.truncationLevel === 0
                   ? '4.4.4.4'
@@ -556,8 +573,10 @@ export default function Home() {
               </div>
             </div>
             
-            <div className="order-2 sm:order-none flex flex-wrap items-center gap-2 sm:gap-3">
+            <div className="atlas-actions order-2 sm:order-none flex flex-wrap items-center gap-2 sm:gap-3">
+              {!isMobile && themeControl}
               <TilingAbout tilingState={tilingState} />
+              {!isMobile && <LearningGuide />}
               <TilingInspector tilingState={tilingState} />
               <DiagnosticsDialog>
                 <DialogTrigger asChild>
@@ -575,7 +594,7 @@ export default function Home() {
                         aria-label="Renderer"
                         value={rendererSelection}
                         onChange={(event) => changeRenderer(event.target.value as RendererSelection)}
-                        className="h-9 rounded-md border border-gray-200 bg-white px-2 font-mono text-xs uppercase"
+                        className="h-9 rounded-md border border-border bg-card px-2 font-mono text-xs uppercase"
                       >
                         <option value="auto">Auto</option>
                         <option value="webgpu">WebGPU</option>
@@ -584,29 +603,29 @@ export default function Home() {
                       </select>
                     </label>
                     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2">
-                      <dt className="text-gray-500">Actual renderer</dt>
+                      <dt className="text-muted-foreground">Actual renderer</dt>
                       <dd className="font-mono uppercase">{canvasState.renderer}</dd>
                       {canvasState.buildTime !== undefined && <>
-                        <dt className="text-gray-500">Last geometry build and transfer</dt>
+                        <dt className="text-muted-foreground">Last geometry build and transfer</dt>
                         <dd className="font-mono">{canvasState.geometryBuildTime === undefined ? 'Unavailable' : `${Math.round(canvasState.geometryBuildTime)} ms`}</dd>
-                        <dt className="text-gray-500">Frame elapsed (includes preparation)</dt>
+                        <dt className="text-muted-foreground">Frame elapsed (includes preparation)</dt>
                         <dd className="font-mono">{canvasState.frameTime === undefined ? 'Unavailable' : `${Math.round(canvasState.frameTime)} ms`}</dd>
-                        <dt className="text-gray-500">Preparation (includes GPU capture when used)</dt>
+                        <dt className="text-muted-foreground">Preparation (includes GPU capture when used)</dt>
                         <dd className="font-mono">{Math.round(canvasState.buildTime)} ms</dd>
                       </>}
-                      <dt className="text-gray-500">Tile count</dt>
+                      <dt className="text-muted-foreground">Tile count</dt>
                       <dd className="font-mono">{canvasState.tileCountAvailable ? canvasState.tileCount.toLocaleString() : 'Unavailable'}</dd>
-                      <dt className="text-gray-500">{canvasState.buildTime !== undefined ? 'Canvas composition' : 'Render time'}</dt>
+                      <dt className="text-muted-foreground">{canvasState.buildTime !== undefined ? 'Canvas composition' : 'Render time'}</dt>
                       <dd className="font-mono">{Math.round(canvasState.renderTime)} ms</dd>
-                      <dt className="text-gray-500">Frame rate</dt>
+                      <dt className="text-muted-foreground">Frame rate</dt>
                       <dd className="fps-value font-mono">{canvasState.fps === 0 ? 'Idle' : `${canvasState.fps} FPS`}</dd>
-                      <dt className="text-gray-500">Display scale</dt>
+                      <dt className="text-muted-foreground">Display scale</dt>
                       <dd className="font-mono">{window.devicePixelRatio.toFixed(2)}×</dd>
-                      <dt className="text-gray-500">Canvas pixels</dt>
+                      <dt className="text-muted-foreground">Canvas pixels</dt>
                       <dd className="font-mono">{canvasState.width} × {canvasState.height}</dd>
-                      <dt className="text-gray-500">GPU</dt>
+                      <dt className="text-muted-foreground">GPU</dt>
                       <dd className="break-words font-mono text-xs">{canvasState.rendererDetail ?? 'Canvas 2D'}</dd>
-                      <dt className="text-gray-500">Smoothing</dt>
+                      <dt className="text-muted-foreground">Smoothing</dt>
                       <dd>
                         {canvasState.renderer === 'webgpu'
                           ? '4× MSAA (standard renderer); compute renderer: off'
@@ -614,15 +633,15 @@ export default function Home() {
                       </dd>
                       {canvasState.rendererFallback && (
                         <>
-                          <dt className="text-gray-500">Fallback</dt>
+                          <dt className="text-muted-foreground">Fallback</dt>
                           <dd className="break-words text-xs">{canvasState.rendererFallback}</dd>
                         </>
                       )}
                     </dl>
                     {import.meta.env.DEV && (
-                      <section className="space-y-2 border-t border-gray-200 pt-4">
+                      <section className="space-y-2 border-t border-border pt-4">
                         <h3 className="font-medium">Local performance capture</h3>
-                        <p className="text-gray-600">
+                        <p className="text-muted-foreground">
                           Records this session for up to 60 seconds and saves a local report. GPU timings are sampled when supported.
                         </p>
                         <div className="flex flex-wrap gap-2">
@@ -648,28 +667,34 @@ export default function Home() {
                 </DialogContent>
               </DiagnosticsDialog>
               {canvasState.rendererFallback && (
-                <span role="status" className="text-xs text-amber-700">{canvasState.renderer.toUpperCase()} fallback</span>
+                <span role="status" className="text-xs text-destructive">{canvasState.renderer.toUpperCase()} fallback</span>
               )}
             </div>
           </div>
 
-          {/* Canvas */}
-          <div ref={canvasWrapperRef} className="tessella-canvas-wrapper flex-1 flex flex-col min-w-0 min-h-0">
-            <TilingCanvas
-              tilingState={tilingState}
-              onStateChange={updateTilingState}
-              onCanvasStateChange={handleCanvasStateChange}
-              onDisplayedPenroseFrame={rememberPenroseFrame}
-              playing={playing}
-              animationPhaseRef={animationPhaseRef}
-              onAnimationPhase={setDisplayedPhase}
-              onAnimationError={handleAnimationError}
-              rendererSelection={rendererSelection}
-              isFullscreen={isFullscreen}
-              fullscreenError={fullscreenError}
-              onToggleFullscreen={handleFullscreen}
-              fullscreenButtonRef={fullscreenButtonRef}
-            />
+          <div className="atlas-spread">
+            <div className="atlas-plate">
+              <div ref={canvasWrapperRef} className="tessella-canvas-wrapper flex-1 flex flex-col min-w-0 min-h-0">
+                <TilingCanvas
+                  tilingState={tilingState}
+                  onStateChange={updateTilingState}
+                  onCanvasStateChange={handleCanvasStateChange}
+                  onDisplayedPenroseFrame={rememberPenroseFrame}
+                  playing={playing}
+                  animationPhaseRef={animationPhaseRef}
+                  onAnimationPhase={setDisplayedPhase}
+                  onAnimationError={handleAnimationError}
+                  rendererSelection={rendererSelection}
+                  isFullscreen={isFullscreen}
+                  fullscreenError={fullscreenError}
+                  onToggleFullscreen={handleFullscreen}
+                  fullscreenButtonRef={fullscreenButtonRef}
+                />
+              </div>
+              <div className="atlas-plate-caption" aria-hidden="true">
+                <span>Drag to explore / scroll to zoom</span>
+              </div>
+            </div>
           </div>
         </main>
       </div>

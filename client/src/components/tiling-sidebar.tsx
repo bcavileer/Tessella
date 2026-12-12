@@ -67,8 +67,8 @@ export function TilingSidebar({
         className={cn(
           "group w-full p-2 h-auto justify-start rounded-md border transition-all duration-200",
           isSelected
-            ? "border-primary-material bg-blue-50 text-primary-material"
-            : "border-gray-200 hover:border-primary-material hover:bg-blue-50",
+            ? "border-primary bg-accent text-primary"
+            : "border-border hover:border-primary hover:bg-accent",
         )}
         onClick={() => {
           onTilingSelect(tiling.id);
@@ -81,22 +81,22 @@ export function TilingSidebar({
             className={cn(
               "w-8 h-8 rounded-md flex items-center justify-center flex-shrink-0 transition-colors",
               isSelected
-                ? "bg-blue-100"
-                : "bg-gray-100 group-hover:bg-blue-100",
+                ? "bg-accent"
+                : "bg-muted group-hover:bg-accent",
             )}
           >
             <IconComponent
               className={cn(
                 "h-4 w-4 transition-colors",
                 isSelected
-                  ? "text-primary-material"
-                  : "text-gray-600 group-hover:text-primary-material",
+                  ? "text-primary"
+                  : "text-muted-foreground group-hover:text-primary",
               )}
             />
           </div>
           <div className="flex-1 text-left min-w-0">
             <div className="font-medium text-xs truncate">{tiling.name}</div>
-            <div className="text-xs text-gray-500">{tiling.notation}</div>
+            <div className="text-xs text-muted-foreground">{tiling.notation}</div>
           </div>
         </div>
       </Button>
@@ -114,24 +114,24 @@ export function TilingSidebar({
       >
         <AccordionItem
           value="tiling-patterns"
-          className="border border-blue-300 rounded-lg"
+          className="border border-primary rounded-lg overflow-hidden"
         >
           <AccordionTrigger
             ref={triggerRef}
-            className="px-3 py-3 bg-blue-50 text-blue-900 rounded-t-lg data-[state=closed]:rounded-b-lg hover:bg-blue-100 hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-700"
+            className="px-3 py-3 bg-accent text-accent-foreground rounded-t-lg data-[state=closed]:rounded-b-lg hover:bg-accent hover:no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
           >
             <span className="flex flex-col items-start text-left">
-              <span className="text-xs font-medium text-blue-800">Pattern:</span>
-              <span className="text-sm font-semibold">
+              <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-accent-foreground">Pattern:</span>
+              <span className="mt-1 font-display text-lg leading-tight">
                 {TILING_REGISTRY.find((tiling) => tiling.id === currentTiling)?.name}
               </span>
             </span>
           </AccordionTrigger>
-          <AccordionContent className="px-3 pb-3">
+          <AccordionContent className="px-3 pb-3 pt-3">
             <div className="space-y-4">
               {/* Regular Tilings Section */}
               <div>
-                <h3 className="text-xs font-medium text-gray-600 mb-2">
+                <h3 className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground mb-2">
                   Regular Tilings
                 </h3>
                 <div className="space-y-1">
@@ -141,7 +141,7 @@ export function TilingSidebar({
 
               {/* Semi-regular Tilings Section */}
               <div>
-                <h3 className="text-xs font-medium text-gray-600 mb-2">
+                <h3 className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground mb-2">
                   Semi-Regular Tilings
                 </h3>
                 <div className="space-y-1">
@@ -151,7 +151,7 @@ export function TilingSidebar({
 
               {/* Non-periodic Tilings Section */}
               <div>
-                <h3 className="text-xs font-medium text-gray-600 mb-2">
+                <h3 className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground mb-2">
                   Non-Periodic Tilings
                 </h3>
                 <div className="space-y-1">

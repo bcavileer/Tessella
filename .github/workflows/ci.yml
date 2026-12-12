@@ -62,7 +62,9 @@ jobs:
           npm run test:periodic-wgsl
           npm run test:periodic-wgsl-parity
       - name: Browser UI tests
-        run: npm run test:e2e
+        run: |
+          npm run test:e2e
+          npm run test:theme
         env:
           FORCE_COLOR: "1"
       - name: Offline and update tests

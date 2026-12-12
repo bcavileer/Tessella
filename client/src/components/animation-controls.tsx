@@ -26,7 +26,7 @@ function SpeedControl({ name, cycle, speed, onChange }: { name: string; cycle: s
     <div>
       <div className="mb-2 flex flex-wrap items-baseline gap-x-2 text-sm">
         <Label>Speed: {speed}×</Label>
-        <span className="text-gray-500">1 {cycle} in {duration}</span>
+        <span className="text-muted-foreground">1 {cycle} in {duration}</span>
       </div>
       <Slider aria-label={name} aria-valuetext={`${speed} times; 1 ${cycle} in ${duration}`}
         min={0} max={SPEED_STEPS} step={1} value={[speedPosition]}
@@ -53,7 +53,7 @@ export function AnimationControls({ motion, playing, rotationCenter, onRotationC
         <Checkbox id="link-animation" checked={motion.linked} onCheckedChange={(checked) => onChange({ linked: checked === true })} />
         <Label htmlFor="link-animation" className="cursor-pointer">Link rotation and color timing</Label>
       </div>
-      <p className="text-xs text-gray-500">Linking aligns color timing with rotation.</p>
+      <p className="text-xs text-muted-foreground">Linking aligns color timing with rotation.</p>
       <div className="space-y-3">
         <div>
           <Label className="mb-2 block text-sm">Rotation center</Label>
@@ -106,7 +106,7 @@ export function AnimationControls({ motion, playing, rotationCenter, onRotationC
         {playing ? <Pause className="mr-2 h-4 w-4" /> : <Play className="mr-2 h-4 w-4" />}
         {playing ? 'Pause animation' : 'Play animation'}
       </Button>
-      <p className="text-xs text-gray-500">Shared links retain playback settings but start at the default animation position.</p>
+      <p className="text-xs text-muted-foreground">Shared links retain playback settings but start at the default animation position.</p>
     </div>
   );
 }

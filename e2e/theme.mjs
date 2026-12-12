@@ -1,0 +1,186 @@
+#!/usr/bin/env node
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import { chromium } from 'playwright';
+
+const port = process.env.PORT || '43739';
+const baseUrl = process.env.E2E_BASE_URL || `http://127.0.0.1:${port}/`;
+const server = process.env.E2E_BASE_URL ? null : spawn(
+  process.execPath, ['node_modules/vite/bin/vite.js', '--host', '127.0.0.1', '--port', port, '--strictPort'],
+  { stdio: ['ignore', 'pipe', 'pipe'] },
+);
+let serverOutput = '';
+server?.stdout.on('data', chunk => { serverOutput += chunk; });
+server?.stderr.on('data', chunk => { serverOutput += chunk; });
+let browser;
+
+try {
+  for (let attempt = 0; attempt < 100; attempt++) {
+    if (server && server.exitCode !== null) throw new Error(`Server failed: ${serverOutput}`);
+    try {
+      if ((await fetch(baseUrl)).ok) break;
+    } catch {
+      // Wait for the test server.
+    }
+    if (attempt === 99) throw new Error(`Server not ready: ${serverOutput}`);
+    await new Promise(resolve => setTimeout(resolve, 100));
+  }
+
+  browser = await chromium.launch(process.env.CHROMIUM_PATH
+    ? { executablePath: process.env.CHROMIUM_PATH }
+    : {});
+  const context = await browser.newContext({
+    viewport: { width: 1400, height: 900 },
+    colorScheme: 'dark',
+    reducedMotion: 'reduce',
+  });
+  const page = await context.newPage();
+  await page.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
+  await page.goto(baseUrl, { waitUntil: 'networkidle' });
+  await page.locator('canvas[data-active-renderer="true"]').waitFor();
+  await page.evaluate(() => document.fonts.ready);
+  const appearance = page.getByRole('combobox', { name: 'Appearance', exact: true });
+  const isDark = () => page.evaluate(() => document.documentElement.classList.contains('dark'));
+  assert.equal(await appearance.inputValue(), 'system');
+  assert.equal(await isDark(), true, 'system preference starts in dark mode');
+
+  const canvas = page.locator('canvas[data-active-renderer="true"]');
+  const original = await canvas.evaluate(element => element.toDataURL());
+  const originalUrl = page.url();
+  await appearance.selectOption('light');
+  assert.equal(await isDark(), false);
+  assert.equal(await page.evaluate(() => localStorage.getItem('tessella-theme')), 'light');
+  assert.equal(await canvas.evaluate(element => element.toDataURL()), original, 'theme does not change canvas pixels');
+  assert.equal(page.url(), originalUrl, 'theme is not written to the tiling permalink');
+  await page.reload({ waitUntil: 'networkidle' });
+  assert.equal(await appearance.inputValue(), 'light');
+  assert.equal(await isDark(), false, 'explicit preference survives reload');
+
+  await page.emulateMedia({ colorScheme: 'light' });
+  await appearance.selectOption('system');
+  assert.equal(await page.evaluate(() => localStorage.getItem('tessella-theme')), null);
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await page.waitForFunction(() => document.documentElement.classList.contains('dark'));
+  await appearance.selectOption('dark');
+  await page.emulateMedia({ colorScheme: 'light' });
+  assert.equal(await isDark(), true, 'explicit choice overrides system changes');
+
+  const second = await context.newPage();
+  await second.goto(baseUrl, { waitUntil: 'networkidle' });
+  await second.getByRole('combobox', { name: 'Appearance', exact: true }).selectOption('light');
+  await page.waitForFunction(() => !document.documentElement.classList.contains('dark'));
+  assert.equal(await appearance.inputValue(), 'light', 'other tabs receive preference changes');
+  await second.close();
+
+  for (const mode of ['light', 'dark']) {
+    await appearance.selectOption(mode);
+    await page.getByRole('button', { name: 'Diagnostics' }).click();
+    assert.equal(await page.getByRole('dialog').isVisible(), true);
+    await page.keyboard.press('Escape');
+    await page.getByRole('dialog').waitFor({ state: 'hidden' });
+    const contrast = await page.evaluate(() => {
+      const style = getComputedStyle(document.documentElement);
+      function rgb(name) {
+        const probe = document.createElement('span');
+        probe.style.color = `hsl(${style.getPropertyValue(name)})`;
+        document.body.append(probe);
+        const values = getComputedStyle(probe).color.match(/\d+/g).slice(0, 3).map(Number);
+        probe.remove();
+        return values.map(value => {
+          value /= 255;
+          return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+        });
+      }
+      function luminance(name) {
+        const [r, g, b] = rgb(name);
+        return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      }
+      return [['--foreground', '--background'], ['--muted-foreground', '--card'],
+        ['--primary-foreground', '--primary'], ['--accent-foreground', '--accent'],
+        ['--destructive-foreground', '--destructive']].map(([fg, bg]) => {
+        const values = [luminance(fg), luminance(bg)].sort((a, b) => b - a);
+        return { fg, bg, ratio: (values[0] + 0.05) / (values[1] + 0.05) };
+      });
+    });
+    for (const pair of contrast) {
+      assert.ok(pair.ratio >= 4.5, `${mode} ${pair.fg} on ${pair.bg}: ${pair.ratio.toFixed(2)}:1`);
+    }
+    if (process.env.THEME_SCREENSHOT_DIR) {
+      await page.screenshot({ path: `${process.env.THEME_SCREENSHOT_DIR}/${mode}.png` });
+    }
+  }
+
+  for (const width of [1199, 1200, 1400]) {
+    await page.setViewportSize({ width, height: 900 });
+    const sizes = await page.evaluate(() => ({
+      main: document.querySelector('.tessella-main').getBoundingClientRect().width,
+      canvas: document.querySelector('.tessella-canvas-wrapper').getBoundingClientRect().width,
+    }));
+    assert.ok(sizes.main - sizes.canvas <= 26, `canvas uses the available width at ${width}px`);
+  }
+  await page.getByRole('button', { name: 'About this tiling' }).click();
+  const about = page.getByRole('dialog');
+  assert.equal(await about.getByText(/Regular hexagons fit together/).isVisible(), true);
+  await page.keyboard.press('Escape');
+  await about.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: /^Pattern:/ }).click();
+  await page.getByRole('button', { name: /^Penrose Tiling/ }).click();
+  await page.getByRole('button', { name: 'About this tiling' }).click();
+  assert.equal(await about.getByText(/P3 uses thick and thin rhombi/).isVisible(), true);
+  await page.keyboard.press('Escape');
+  await about.waitFor({ state: 'hidden' });
+  await page.getByRole('combobox', { name: 'Penrose Type' }).click();
+  await page.getByRole('option', { name: /P2/ }).click();
+  await page.getByRole('button', { name: 'About this tiling' }).click();
+  await about.getByText(/P2 uses kites and darts/).waitFor();
+  await page.keyboard.press('Escape');
+  await about.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Learning guide' }).click();
+  const guide = page.getByRole('dialog');
+  assert.equal(await guide.getByRole('heading', { name: 'Beyond the pattern' }).isVisible(), true);
+  await guide.getByRole('heading', { name: /Physics: quasicrystals/ }).waitFor();
+  assert.equal(await guide.getByText(/electron diffraction pattern/).isVisible(), true);
+  assert.equal(await guide.locator('table').count(), 1, 'learning guide renders the source document');
+  assert.match(await guide.getByRole('link', { name: /Zeta10\.lean/ }).getAttribute('href'),
+    /^https:\/\/github\.com\/bcavileer\/Tessella\/blob\/main\/proofs\//);
+  await page.keyboard.press('Escape');
+  await guide.waitFor({ state: 'hidden' });
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.reload({ waitUntil: 'networkidle' });
+  assert.ok(await canvas.evaluate(element => element.getBoundingClientRect().top <= 90),
+    'mobile toolbar leaves room for the canvas');
+  assert.ok(await canvas.evaluate(element => Math.abs(element.getBoundingClientRect().width - innerWidth) < 2));
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: 'About this tiling' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Learning guide' }).click();
+  assert.equal(await page.getByRole('dialog').getByRole('heading', { name: 'Beyond the pattern' }).isVisible(), true);
+  await page.getByRole('dialog').getByRole('heading', { name: /Physics: quasicrystals/ }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').getByRole('button', { name: 'Learning guide' }).waitFor();
+  await page.keyboard.press('Escape');
+  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Controls', exact: true }).click();
+  assert.equal(await page.getByRole('dialog', { name: 'Controls' }).isVisible(), true);
+  assert.equal(await page.getByRole('combobox', { name: 'Appearance', exact: true }).isVisible(), true);
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
+  if (process.env.THEME_SCREENSHOT_DIR) {
+    await page.screenshot({ path: `${process.env.THEME_SCREENSHOT_DIR}/mobile.png` });
+  }
+  await page.addStyleTag({ content: 'html { font-size: 32px; }' });
+  assert.equal(await page.getByRole('dialog', { name: 'Controls' }).evaluate(element =>
+    element.scrollWidth <= element.clientWidth), true, 'drawer fits enlarged text');
+  await page.getByRole('combobox', { name: 'Color Scheme' }).click();
+  await page.getByRole('option', { name: 'Custom Palette' }).click();
+  await page.getByRole('button', { name: 'Animation', exact: true }).click();
+  await page.getByRole('slider', { name: 'Rotation speed' }).press('Home');
+  await page.getByText('1 rotation in 33h 20m').waitFor();
+  assert.equal(await page.getByRole('dialog', { name: 'Controls' }).evaluate(element =>
+    element.scrollWidth <= element.clientWidth), true, 'expanded controls fit enlarged text');
+  console.log('Theme preferences, contrast, canvas preservation, dialogs, and mobile layout passed.');
+  await context.close();
+} finally {
+  await browser?.close();
+  server?.kill();
+}

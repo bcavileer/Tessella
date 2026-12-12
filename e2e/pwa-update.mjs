@@ -43,6 +43,7 @@ async function findAssets(directory) {
 try {
   await Promise.all([
     cp(path.join(root, 'client'), path.join(fixture, 'client'), { recursive: true }),
+    cp(path.join(root, 'docs'), path.join(fixture, 'docs'), { recursive: true }),
     cp(path.join(root, 'generated'), path.join(fixture, 'generated'), { recursive: true }),
     cp(path.join(root, 'vite.config.ts'), path.join(fixture, 'vite.config.ts')),
     cp(path.join(root, 'vite-native-assets.ts'), path.join(fixture, 'vite-native-assets.ts')),
@@ -72,7 +73,9 @@ try {
   assert.throws(() => build('/'), /Run npm run build:wasm/);
   await writeFile(wasmFile, wasmA);
 
-  browser = await chromium.launch();
+  browser = await chromium.launch(process.env.CHROMIUM_PATH
+    ? { executablePath: process.env.CHROMIUM_PATH }
+    : {});
   for (const base of ['/', '/Tessella/']) {
     await writeFile(shaderFile, shaderA);
     await writeFile(metadataFile, metadataA);
@@ -95,7 +98,8 @@ try {
     server = createServer(async (request, response) => {
       const url = new URL(request.url, 'http://localhost');
       if (url.pathname === `${base}__seed`) {
-        response.writeHead(200, { 'Content-Type': 'text/html' }).end('<!doctype html>');
+        response.writeHead(200, { 'Content-Type': 'text/html' })
+          .end(`<!doctype html><link rel="icon" href="${base}favicon.ico">`);
         return;
       }
       if (!url.pathname.startsWith(base)) {
@@ -127,7 +131,9 @@ try {
     const errors = [];
     context.on('page', (tab) => {
       tab.on('pageerror', (error) => errors.push(error.message));
-      tab.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+      tab.on('console', (message) => {
+        if (message.type() === 'error') errors.push(`${message.text()} ${message.location().url}`);
+      });
     });
     await context.addInitScript(() => {
       if (location.protocol !== 'http:' && location.protocol !== 'https:') return;
@@ -155,7 +161,7 @@ try {
     });
     assert.ok(precached.includes(`${base}assets/${assetsA.wasm}`), 'Wasm must be precached');
     assert.ok(precached.includes(`${base}assets/${assetsA.shader}`), 'Shader must be precached');
-    assert.ok(precached.some((name) => name.endsWith('.webp')), 'App images must be precached');
+    assert.ok(precached.includes(`${base}tessella-mark.svg`), 'The app mark must be precached');
     const startupRace = await context.newPage();
     await startupRace.addInitScript(() => {
       const originalFetch = window.fetch;
@@ -211,6 +217,15 @@ try {
       return { wasm: module instanceof WebAssembly.Module, shader: imported.default.includes('fn hex_flat_vertex') };
     }, { base, ...assetsA });
     assert.deepEqual(offlineAssets, { wasm: true, shader: true });
+    await offline.getByRole('button', { name: 'Learning guide' }).click();
+    await offline.getByRole('dialog').getByRole('heading', { name: /Physics: quasicrystals/ }).waitFor();
+    const cachedFonts = await offline.evaluate(async () => {
+      const names = (await Promise.all((await caches.keys()).map(async key =>
+        (await caches.open(key)).keys()))).flat().map(request => request.url);
+      return ['instrument-sans', 'newsreader', 'ibm-plex-mono'].every(family =>
+        names.some(name => name.includes(family) && name.endsWith('.woff2')));
+    });
+    assert.equal(cachedFonts, true, 'Selected typefaces are available offline');
     await offline.close();
     await context.setOffline(false);
 

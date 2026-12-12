@@ -178,14 +178,16 @@ async function main() {
     }
     if (!server && !(await fetch(BASE_URL)).ok) throw new Error(`Existing test server is unavailable: ${BASE_URL}`);
 
-    browser = await chromium.launch();
+    browser = await chromium.launch(process.env.CHROMIUM_PATH
+      ? { executablePath: process.env.CHROMIUM_PATH }
+      : {});
     const page = await browser.newPage({
       viewport: { width: 1400, height: 900 },
       permissions: ['clipboard-read', 'clipboard-write'],
     });
     const pageErrors = [];
     page.on('pageerror', (e) => pageErrors.push(e.message));
-    const refusalPage = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+    const refusalPage = await browser.newPage({ viewport: { width: 2000, height: 1200 } });
     const refusalPageErrors = [];
     refusalPage.on('pageerror', (e) => refusalPageErrors.push(e.message));
     await refusalPage.goto(testUrl('tiling=hexagonal&zoom=0.1&tileSize=10&hexOrientation=flat'), {

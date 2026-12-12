@@ -109,9 +109,9 @@ export function getTilingEducation(id: TilingType, params: PatternParameters): E
   if (id !== 'penrose') return entry;
 
   const variants = {
-    P1: 'P1 uses pentagons, stars, boats and diamonds. This app uses a substitution-based construction.',
-    P2: 'P2 uses kites and darts. This app subdivides triangular half-tiles and joins them into whole tiles.',
-    P3: 'P3 uses thick and thin rhombi. This app subdivides triangular half-tiles and joins them into whole tiles.',
+    P1: 'P1 uses pentagons, stars, boats and diamonds.',
+    P2: 'P2 uses kites and darts.',
+    P3: 'P3 uses thick and thin rhombi.',
   };
   return { ...entry, overview: `${entry.overview} ${variants[params.penroseType ?? 'P3']}` };
 }

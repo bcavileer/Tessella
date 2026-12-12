@@ -26,7 +26,7 @@ export function PatternControls({ tilingState, onStateChange }: PatternControlsP
       const value = (patternParams[control.key] as string) ?? control.defaultValue;
       return (
         <div key={control.key}>
-          <Label className="block text-sm font-medium text-gray-900 mb-2">
+          <Label className="block text-sm font-medium text-foreground mb-2">
             {control.label}
           </Label>
           <Select
@@ -50,7 +50,7 @@ export function PatternControls({ tilingState, onStateChange }: PatternControlsP
     const value = (patternParams[control.key] as number) ?? control.defaultValue;
     return (
       <div key={control.key}>
-        <Label className="block text-sm font-medium text-gray-900 mb-2">
+        <Label className="block text-sm font-medium text-foreground mb-2">
           {control.label}
         </Label>
         <Slider
@@ -62,15 +62,15 @@ export function PatternControls({ tilingState, onStateChange }: PatternControlsP
           className="w-full"
           aria-label={control.label}
         />
-        <div className="text-xs text-gray-500 mt-1">{control.format(value)}</div>
+        <div className="text-xs text-muted-foreground mt-1">{control.format(value)}</div>
       </div>
     );
   };
 
   return (
     <div className="px-3 pb-1">
-      <div className="border border-gray-200 rounded-lg px-3 py-3">
-        <h3 className="text-sm font-medium text-gray-700 mb-3">Pattern Options</h3>
+      <div className="border-t border-border px-3 py-4">
+        <h3 className="font-display text-base text-foreground mb-3">Pattern Options</h3>
         <div className="space-y-4">{entry.controls.map(renderControl)}</div>
       </div>
     </div>
