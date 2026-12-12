@@ -150,6 +150,9 @@ check_axioms \
   TessellaExact.PeriodicWgsl.hexVertex_eval \
   TessellaComplex.PeriodicWgsl
 check_axioms \
+  TessellaExact.PeriodicWgsl.periodicQuadratic_eval \
+  TessellaComplex.PeriodicWgsl
+check_axioms \
   TessellaExact.PeriodicWgsl.hexVertex_i32Safe \
   TessellaComplex.PeriodicWgsl
 check_axioms \
