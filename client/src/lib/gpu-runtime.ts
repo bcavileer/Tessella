@@ -2,6 +2,7 @@ import {
   createWebGl2Renderer,
   createWebGpuRenderer,
   createWebGpuPeriodicRenderer,
+  createWebGpuGeneralPeriodicRenderer,
   GpuEnvironment,
   GpuRenderer,
   PackedScene,
@@ -17,6 +18,8 @@ import { performanceCapture } from './performance-capture';
 import { gpuExperiments } from './gpu-experiments';
 import { decodeGeometryAsync, TransferredGeometry } from './geometry-transfer';
 import { hexWindow, loadPeriodicShaderAssets, periodicShaderSupported } from './periodic-wgsl';
+import { generalPeriodicWindow, loadGeneralPeriodicAssets } from './periodic-general-wgsl';
+import type { PeriodicTiling } from './tilings/generator-boundary';
 
 export type InteractiveRendererKind = 'webgpu' | 'webgl2' | 'canvas';
 export type RendererSelection = InteractiveRendererKind | 'auto';
@@ -118,6 +121,10 @@ function isPenroseP23(type: TilingType, options: RenderOptions): boolean {
   return type === 'penrose' && options.patternParams?.penroseType !== 'P1';
 }
 
+function isPeriodicTiling(type: TilingType): type is PeriodicTiling {
+  return type !== 'penrose' && type !== 'ammann-beenker';
+}
+
 function geometryPadding(type: TilingType, options: RenderOptions, width: number, height: number): [number, number] {
   if (isPenroseP23(type, options)) {
     const pad = options.renderStyle.gridVisible ? options.renderStyle.gridWidth + 4 : 2;
@@ -194,7 +201,7 @@ export class InteractiveGpuRuntime {
     if (this.forced === 'canvas' || !this.active || this.width !== width ||
         this.height !== height || this.ratio !== ratio ||
         this.active.renderer.failure()) return false;
-    if (this.active.periodic && (type !== 'hexagonal' || !periodicShaderSupported(options))) return false;
+    if (this.active.periodic && (!isPeriodicTiling(type) || !periodicShaderSupported(options))) return false;
     if (this.active.geometryKey !== geometryKey(type, options, width, height)) return false;
     return containsGeometryBounds(this.active.geometryBounds, viewBounds(type, options, width, height));
   }
@@ -375,32 +382,46 @@ export class InteractiveGpuRuntime {
       ? [this.forced as GpuKind]
       : fallbackCandidates
     ).filter((kind) => !this.disabled.has(kind));
-    if (gpuExperiments.periodicWgsl && type === 'hexagonal' && candidates[0] === 'webgpu' &&
+    if (gpuExperiments.periodicWgsl && isPeriodicTiling(type) && candidates[0] === 'webgpu' &&
         !periodicShaderSupported(options)) {
-      this.fallback = 'Experimental hexagonal shader does not support this color or grid mode.';
+      this.fallback = 'Experimental periodic shader does not support this color or grid mode.';
       this.diagnostics.push(this.fallback);
     }
-    if (gpuExperiments.periodicWgsl && !this.periodicFailed && type === 'hexagonal' &&
+    if (gpuExperiments.periodicWgsl && !this.periodicFailed && isPeriodicTiling(type) &&
         candidates[0] === 'webgpu' && periodicShaderSupported(options)) {
       try {
-        const assets = await loadPeriodicShaderAssets();
-        if (generation !== this.preparationGeneration) return;
-        const window = hexWindow(options, width, height, assets.metadata);
-        if (!window) {
-          this.fallback = 'Experimental hexagonal shader is outside its supported precision, grid, or cell range.';
+        const prepared = type === 'hexagonal'
+          ? await (async () => {
+            const assets = await loadPeriodicShaderAssets();
+            const window = hexWindow(options, width, height, assets.metadata);
+            if (!window || generation !== this.preparationGeneration) return null;
+            const renderer = await createWebGpuPeriodicRenderer(
+              surfaces.webgpu, window, assets, width, height, this.diagnostics, this.forced === 'webgpu',
+            );
+            return { renderer, bounds: window.bounds };
+          })()
+          : await (async () => {
+            const assets = await loadGeneralPeriodicAssets(type, options);
+            const window = generalPeriodicWindow(type, options, width, height, assets.metadata);
+            if (!window || generation !== this.preparationGeneration) return null;
+            const renderer = await createWebGpuGeneralPeriodicRenderer(
+              surfaces.webgpu, type, window, assets, width, height, this.diagnostics, this.forced === 'webgpu',
+            );
+            return { renderer, bounds: window.bounds };
+          })();
+        if (generation !== this.preparationGeneration) {
+          prepared?.renderer.destroy();
+          return;
+        }
+        if (!prepared) {
+          this.fallback = 'Experimental periodic shader is outside its supported precision, grid, or cell range.';
           this.diagnostics.push(this.fallback);
         } else {
-          const renderer = await createWebGpuPeriodicRenderer(
-            surfaces.webgpu, window, assets, width, height, this.diagnostics, this.forced === 'webgpu',
-          );
-          if (generation !== this.preparationGeneration) {
-            renderer.destroy();
-            return;
-          }
+          const { renderer } = prepared;
           const previous = this.active;
           const active: ActiveGpu = {
             kind: 'webgpu', canvas: surfaces.webgpu, renderer, unsubscribeFailure: () => undefined,
-            geometryKey: key, geometryBounds: window.bounds, panX: options.panX, panY: options.panY,
+            geometryKey: key, geometryBounds: prepared.bounds, panX: options.panX, panY: options.panY,
             tileCount: -1, scene: null,
             rendererDetail: 'Lean-generated periodic WGSL', periodic: true,
           };

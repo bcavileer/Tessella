@@ -1,11 +1,11 @@
 import { initializeNativeCore } from '../lean-native';
 import { p1SeedSteps, planPenroseCoreRequest } from './penrose-planning';
 import { adaptiveTileSize, AMMANN_MAX_LINES, PENROSE_TILE_BUDGET } from './detail';
+import { PatternParameters } from '@/types/tiling';
 import {
   filterGeneratorBuffer,
   P2GeneratorRequest,
   P3GeneratorRequest,
-  PeriodicGeneratorRequest,
   PeriodicTiling,
   GeneratorRequest,
 } from './generator-boundary';
@@ -23,14 +23,14 @@ const periodicIds: Record<PeriodicTiling, number> = {
   rhombitrihexagonal: 9,
 };
 
-function periodicVariant(request: PeriodicGeneratorRequest): number {
-  if (request.tiling === 'triangular') {
-    return request.params?.triangleType === 'isosceles' ? 1 :
-      request.params?.triangleType === 'scalene' ? 2 : 0;
+export function periodicVariant(tiling: PeriodicTiling, params?: PatternParameters): number {
+  if (tiling === 'triangular') {
+    return params?.triangleType === 'isosceles' ? 1 :
+      params?.triangleType === 'scalene' ? 2 : 0;
   }
-  if (request.tiling === 'hexagonal') return request.params?.hexOrientation === 'flat' ? 1 : 0;
-  if (request.tiling === 'snub-square' || request.tiling === 'snub-hexagonal') {
-    return request.params?.snubChirality === 'left' ? 1 : 0;
+  if (tiling === 'hexagonal') return params?.hexOrientation === 'flat' ? 1 : 0;
+  if (tiling === 'snub-square' || tiling === 'snub-hexagonal') {
+    return params?.snubChirality === 'left' ? 1 : 0;
   }
   return 0;
 }
@@ -99,7 +99,7 @@ export const nativeGeneratorBackend = {
       return filterGeneratorBuffer(raw, request);
     }
     const values = core.periodic(
-      periodicIds[request.tiling], periodicVariant(request), request.params?.truncationLevel ?? 1,
+      periodicIds[request.tiling], periodicVariant(request.tiling, request.params), request.params?.truncationLevel ?? 1,
       request.bounds.minX, request.bounds.minY, request.bounds.maxX, request.bounds.maxY,
       request.tileSize,
     );

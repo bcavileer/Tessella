@@ -144,7 +144,119 @@ try {
   const firstFlat = results.find((result) => result.orientation === 'flat' && result.view === 'default' && !result.gridVisible);
   assert.notEqual(firstPointy.checksum, firstFlat.checksum, 'Orientations must produce different reference images');
 
-  for (const mode of ['on', 'off', 'missing', 'mismatched', 'unsupported', 'no-dedup', 'distant-grid', 'recovery', 'no-webgpu']) {
+  const generalResults = await page.evaluate(async () => {
+    const { initializeNativeCore } = await import('/src/lib/lean-native.ts');
+    const { generateFlatGeometryAsync } = await import('/src/lib/tiling-algorithms.ts');
+    const { packScene, createWebGpuRenderer, createWebGpuGeneralPeriodicRenderer } = await import('/src/lib/gpu-renderer.ts');
+    const { generalPeriodicWindow, loadGeneralPeriodicAssets } = await import('/src/lib/periodic-general-wgsl.ts');
+    const { INITIAL_STATE } = await import('/src/lib/permalink.ts');
+    await initializeNativeCore();
+    const width = 320, height = 240;
+    function surface() {
+      let texture;
+      return {
+        canvas: {
+          width, height,
+          getContext: () => ({
+            configure: ({ device, format, usage }) => {
+              texture?.destroy();
+              texture = device.createTexture({ size: [width, height], format, usage });
+            },
+            getCurrentTexture: () => texture,
+          }),
+        },
+        destroy: () => texture?.destroy(),
+      };
+    }
+    const cases = [
+      ['square', {}],
+      ...['equilateral', 'isosceles', 'scalene'].map((triangleType) => ['triangular', { triangleType }]),
+      ...[0, 0.000000000001, 0.99e-9 * (2 + Math.sqrt(2)) / 70, 0.2, 0.5, 1]
+        .map((truncationLevel) => ['truncated-square', { truncationLevel }]),
+      ['truncated-square', { truncationLevel: 1.01e-9 * (2 + Math.sqrt(2)) / 70 }, { nearZeroReference: true }],
+      ['trihexagonal', {}], ['elongated-triangular', {}],
+      ...['right', 'left'].map((snubChirality) => ['snub-hexagonal', { snubChirality }]),
+      ['truncated-hexagonal', {}],
+      ...['right', 'left'].map((snubChirality) => ['snub-square', { snubChirality }]),
+      ['rhombitrihexagonal', {}],
+      ['trihexagonal', {}, { rotationCenter: 'view', groutWidth: 0 }],
+      ['rhombitrihexagonal', {}, { customShapeColors: true, groutWidth: 0 }],
+    ];
+    const results = [];
+    for (const [type, params, extra = {}] of cases) {
+      for (const gridVisible of [false, true]) {
+        const options = {
+          ...INITIAL_STATE, tileSize: 35, zoomLevel: 0.8, panX: 61, panY: -37, rotation: 23,
+          rotationCenter: extra.rotationCenter ?? INITIAL_STATE.rotationCenter,
+          colorScheme: extra.customShapeColors ? 'custom' : INITIAL_STATE.colorScheme,
+          customPalette: extra.customShapeColors
+            ? { ...INITIAL_STATE.customPalette, mapping: 'shape', colors: ['#ff3322', '#22cc44', '#3333ee'] }
+            : INITIAL_STATE.customPalette,
+          patternParams: { ...INITIAL_STATE.patternParams, ...params },
+          renderStyle: { ...INITIAL_STATE.renderStyle, gridVisible, groutWidth: extra.groutWidth ?? 0.12 },
+        };
+        const assets = await loadGeneralPeriodicAssets(type, options);
+        const window = generalPeriodicWindow(type, options, width, height, assets.metadata);
+        if (!window) throw new Error(`${type} ${JSON.stringify(params)} was unexpectedly rejected.`);
+        const referenceOptions = extra.nearZeroReference
+          ? { ...options, patternParams: { ...options.patternParams, truncationLevel: 0 } }
+          : options;
+        const source = await generateFlatGeometryAsync(type, referenceOptions, width, height, width * 0.75, height * 0.75);
+        const first = surface(), second = surface();
+        let packed;
+        try {
+          packed = packScene(source, options);
+        } catch (error) {
+          throw new Error(`${type} ${JSON.stringify(params)} reference packing failed: ${error.message}`);
+        }
+        const standard = await createWebGpuRenderer(first.canvas, packed, width, height, [], true, true);
+        const direct = await createWebGpuGeneralPeriodicRenderer(second.canvas, type, window, assets, width, height, [], true, true);
+        try {
+          standard.draw(options, true);
+          const reference = await standard.capture();
+          direct.draw(options, true);
+          const actual = await direct.capture();
+          if (!reference || !actual) throw new Error('WebGPU capture failed.');
+          let absolute = 0, mismatch = 0, checksum = 0;
+          const colors = new Set();
+          for (let index = 0; index < reference.length; index += 4) {
+            colors.add(`${reference[index]},${reference[index + 1]},${reference[index + 2]}`);
+            checksum = (Math.imul(checksum, 31) + reference[index] +
+              reference[index + 1] * 3 + reference[index + 2] * 7) >>> 0;
+            let worst = 0;
+            for (let channel = 0; channel < 3; channel++) {
+              const delta = Math.abs(reference[index + channel] - actual[index + channel]);
+              absolute += delta;
+              worst = Math.max(worst, delta);
+            }
+            if (worst > 24) mismatch++;
+          }
+          if (colors.size < 3) throw new Error(`${type} produced a blank or monochrome reference.`);
+          results.push({ type, params, gridVisible, checksum, nearZeroReference: !!extra.nearZeroReference,
+            mean: absolute / (width * height * 3), mismatch: mismatch / (width * height) });
+        } finally {
+          standard.destroy();
+          direct.destroy();
+          first.destroy();
+          second.destroy();
+        }
+      }
+    }
+    return results;
+  });
+  for (const result of generalResults) {
+    console.log(`${result.type} ${JSON.stringify(result.params)}, grid ${result.gridVisible}: `
+      + `mean ${result.mean.toFixed(3)}, mismatch ${(result.mismatch * 100).toFixed(2)}%`
+      + (result.nearZeroReference ? ' (zero-truncation reference)' : ''));
+    assert.ok(result.mean <= 2 && result.mismatch <= 0.03, 'Periodic WGSL parity failed');
+  }
+  for (let index = 0; index < generalResults.length; index += 2) {
+    assert.notEqual(generalResults[index].checksum, generalResults[index + 1].checksum,
+      `${generalResults[index].type} grid must visibly affect the reference image`);
+  }
+
+  for (const mode of ['on', 'off', 'missing', 'mismatched', 'general-missing', 'general-mismatched',
+    'unsupported', 'no-dedup', 'distant-grid', 'recovery', 'general-recovery', 'no-webgpu']) {
     const testPage = await browser.newPage({ viewport: { width: 360, height: 240 } });
     await testPage.route('**/__wgsl_test**', (route) =>
       route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
@@ -153,6 +265,18 @@ try {
     }
     if (mode === 'mismatched') {
       await testPage.route('**/lean-wgsl/hexagonal.json', async (route) => {
+        const response = await route.fetch();
+        const metadata = await response.json();
+        metadata.shaderHash = (metadata.shaderHash + 1) >>> 0;
+        await route.fulfill({ response, json: metadata });
+      });
+    }
+    if (mode === 'general-missing') {
+      await testPage.route('**/lean-wgsl/periodic-square.wgsl', (route) =>
+        route.fulfill({ status: 404, body: 'missing' }));
+    }
+    if (mode === 'general-mismatched') {
+      await testPage.route('**/lean-wgsl/periodic-square.json', async (route) => {
         const response = await route.fetch();
         const metadata = await response.json();
         metadata.shaderHash = (metadata.shaderHash + 1) >>> 0;
@@ -202,22 +326,48 @@ try {
           webgl2: Object.assign(document.createElement('canvas'), { width, height }),
         };
         const runtime = new InteractiveGpuRuntime(mode === 'no-webgpu' ? 'auto' : 'webgpu');
+        const OriginalWorker = window.Worker;
+        let workerStarts = 0;
+        window.Worker = class extends OriginalWorker {
+          constructor(...args) {
+            workerStarts++;
+            super(...args);
+          }
+        };
         const options = mode === 'unsupported'
           ? { ...INITIAL_STATE, colorScheme: 'custom',
             customPalette: { ...INITIAL_STATE.customPalette, mapping: 'spatial' } }
-          : mode === 'distant-grid' || mode === 'recovery'
+          : mode === 'distant-grid' || mode === 'recovery' || mode === 'general-recovery'
             ? { ...INITIAL_STATE, panX: 100000000, panY: -100000000 }
           : INITIAL_STATE;
         try {
-          const first = await runtime.render('hexagonal', options, width, height, 1, surfaces);
+          const firstType = mode.startsWith('general-') ? 'square' : 'hexagonal';
+          const first = await runtime.render(firstType, options, width, height, 1, surfaces);
           const moved = mode === 'on'
             ? await runtime.render('hexagonal', { ...options, panX: 20 }, width, height, 1, surfaces) : null;
-          const second = mode === 'on'
+          const second = mode === 'on' || mode === 'off' || mode === 'no-webgpu'
             ? await runtime.render('square', options, width, height, 1, surfaces) : null;
-          const recovered = mode === 'recovery'
-            ? await runtime.render('hexagonal', INITIAL_STATE, width, height, 1, surfaces) : null;
-          return { first, moved, second, recovered };
+          const recovered = mode === 'recovery' || mode === 'general-recovery'
+            ? await runtime.render(firstType, INITIAL_STATE, width, height, 1, surfaces) : null;
+          const periodic = [];
+          if (mode === 'on') {
+            for (const [type, params] of [
+              ['triangular', { triangleType: 'scalene' }],
+              ['truncated-square', { truncationLevel: 0 }],
+              ['truncated-square', { truncationLevel: 0.5 }],
+              ['trihexagonal', {}], ['elongated-triangular', {}],
+              ['snub-hexagonal', { snubChirality: 'left' }],
+              ['truncated-hexagonal', {}], ['snub-square', { snubChirality: 'left' }],
+              ['rhombitrihexagonal', {}],
+            ]) {
+              const settings = { ...INITIAL_STATE, patternParams: { ...INITIAL_STATE.patternParams, ...params } };
+              const result = await runtime.render(type, settings, width, height, 1, surfaces);
+              periodic.push({ type, detail: result.rendererDetail, tileCount: result.tileCount });
+            }
+          }
+          return { first, moved, second, recovered, periodic, workerStarts };
         } finally {
+          window.Worker = OriginalWorker;
           runtime.destroy();
           texture?.destroy();
         }
@@ -229,14 +379,23 @@ try {
         assert.equal(result.moved.rendererDetail, 'Lean-generated periodic WGSL');
         assert.equal(result.moved.prepared, false);
         assert.equal(result.second.kind, 'webgpu', JSON.stringify(result.second));
-        assert.notEqual(result.second.rendererDetail, 'Lean-generated periodic WGSL');
+        assert.equal(result.second.rendererDetail, 'Lean-generated periodic WGSL');
+        assert.equal(result.workerStarts, 0, 'Direct periodic rendering must not start a geometry worker');
+        for (const item of result.periodic) {
+          assert.equal(item.detail, 'Lean-generated periodic WGSL', item.type);
+          assert.equal(item.tileCount, -1, item.type);
+        }
       } else {
         assert.notEqual(result.first.rendererDetail, 'Lean-generated periodic WGSL');
         assert.equal(result.first.kind, mode === 'no-webgpu' ? 'webgl2' : 'webgpu');
+        if (result.second) {
+          assert.notEqual(result.second.rendererDetail, 'Lean-generated periodic WGSL');
+          assert.equal(result.second.kind, mode === 'no-webgpu' ? 'webgl2' : 'webgpu');
+        }
         if (mode !== 'off') {
           assert.ok(result.first.fallback, `Expected a diagnostic for ${mode}`);
         }
-        if (mode === 'recovery') {
+        if (mode === 'recovery' || mode === 'general-recovery') {
           assert.equal(result.recovered.rendererDetail, 'Lean-generated periodic WGSL');
           assert.equal(result.recovered.fallback, null);
         }
