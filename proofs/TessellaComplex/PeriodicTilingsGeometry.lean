@@ -2,7 +2,7 @@ module
 
 public import TessellaComplex.Transformations
 public import TessellaComplex.PeriodicCover
-public import TessellaExact.PeriodicTilings
+public import TessellaExact.PeriodicCertificates
 
 /-!
 # Real-plane geometry for exact periodic tilings
@@ -151,5 +151,437 @@ theorem truncatedTrihexagonal_polygons_tile_plane :
     truncatedTrihexagonal_window_separated_check
     truncatedTrihexagonal_strip_bounded_check
     truncatedTrihexagonal_convex_ccw_check
+
+/-! ### Remaining fixed periodic specifications -/
+
+theorem square_tiles_plane :
+    CoversSpace
+        (fundamentalCellCopies squareSpec.latticeU.toPlane
+          squareSpec.latticeV.toPlane
+          (fun tile : Fin squareSpec.cellTiles.size =>
+            squareSpec.tileRegion tile.val)) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies squareSpec.latticeU.toPlane
+          squareSpec.latticeV.toPlane
+          (fun tile : Fin squareSpec.cellTiles.size =>
+            squareSpec.tileRegion tile.val)) :=
+  squareSpec.tiles_plane_of_checks
+    (by norm_num) squareCover
+    (p2 0 0 0 0) (p2 1 0 0 0) (p2 0 0 0 0) (p2 1 0 1 0)
+    square_cell_cover_check
+    square_window_separated_check
+    square_strip_bounded_check
+
+theorem square_tileRegion_eq_convexHull
+    (tile : Fin squareSpec.cellTiles.size) :
+    squareSpec.tileRegion tile.val = convexHull ℝ (squareSpec.tileVertexSet tile.val) :=
+  squareSpec.tileRegion_eq_convexHull tile.val
+    square_convex_ccw_check tile.isLt (by norm_num)
+
+theorem square_polygons_tile_plane :
+    CoversSpace
+        (fundamentalCellCopies squareSpec.latticeU.toPlane
+          squareSpec.latticeV.toPlane
+          (fun tile : Fin squareSpec.cellTiles.size =>
+            convexHull ℝ (squareSpec.tileVertexSet tile.val))) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies squareSpec.latticeU.toPlane
+          squareSpec.latticeV.toPlane
+          (fun tile : Fin squareSpec.cellTiles.size =>
+            convexHull ℝ (squareSpec.tileVertexSet tile.val))) :=
+  squareSpec.polygons_tile_plane_of_checks
+    (by norm_num) squareCover
+    (p2 0 0 0 0) (p2 1 0 0 0) (p2 0 0 0 0) (p2 1 0 1 0)
+    square_cell_cover_check
+    square_window_separated_check
+    square_strip_bounded_check
+    square_convex_ccw_check
+
+theorem truncatedSquare_tiles_plane :
+    CoversSpace
+        (fundamentalCellCopies truncatedSquareSpec.latticeU.toPlane
+          truncatedSquareSpec.latticeV.toPlane
+          (fun tile : Fin truncatedSquareSpec.cellTiles.size =>
+            truncatedSquareSpec.tileRegion tile.val)) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies truncatedSquareSpec.latticeU.toPlane
+          truncatedSquareSpec.latticeV.toPlane
+          (fun tile : Fin truncatedSquareSpec.cellTiles.size =>
+            truncatedSquareSpec.tileRegion tile.val)) :=
+  truncatedSquareSpec.tiles_plane_of_checks
+    (by norm_num) truncatedSquareCover
+    (p2 (-1) 0 0 0) (p2 2 1 1 0) (p2 0 0 (-1) 0) (p2 1 1 2 1)
+    truncatedSquare_cell_cover_check
+    truncatedSquare_window_separated_check
+    truncatedSquare_strip_bounded_check
+
+theorem truncatedSquare_tileRegion_eq_convexHull
+    (tile : Fin truncatedSquareSpec.cellTiles.size) :
+    truncatedSquareSpec.tileRegion tile.val = convexHull ℝ (truncatedSquareSpec.tileVertexSet tile.val) :=
+  truncatedSquareSpec.tileRegion_eq_convexHull tile.val
+    truncatedSquare_convex_ccw_check tile.isLt (by norm_num)
+
+theorem truncatedSquare_polygons_tile_plane :
+    CoversSpace
+        (fundamentalCellCopies truncatedSquareSpec.latticeU.toPlane
+          truncatedSquareSpec.latticeV.toPlane
+          (fun tile : Fin truncatedSquareSpec.cellTiles.size =>
+            convexHull ℝ (truncatedSquareSpec.tileVertexSet tile.val))) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies truncatedSquareSpec.latticeU.toPlane
+          truncatedSquareSpec.latticeV.toPlane
+          (fun tile : Fin truncatedSquareSpec.cellTiles.size =>
+            convexHull ℝ (truncatedSquareSpec.tileVertexSet tile.val))) :=
+  truncatedSquareSpec.polygons_tile_plane_of_checks
+    (by norm_num) truncatedSquareCover
+    (p2 (-1) 0 0 0) (p2 2 1 1 0) (p2 0 0 (-1) 0) (p2 1 1 2 1)
+    truncatedSquare_cell_cover_check
+    truncatedSquare_window_separated_check
+    truncatedSquare_strip_bounded_check
+    truncatedSquare_convex_ccw_check
+
+theorem triangular_tiles_plane :
+    CoversSpace
+        (fundamentalCellCopies triangularSpec.latticeU.toPlane
+          triangularSpec.latticeV.toPlane
+          (fun tile : Fin triangularSpec.cellTiles.size =>
+            triangularSpec.tileRegion tile.val)) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies triangularSpec.latticeU.toPlane
+          triangularSpec.latticeV.toPlane
+          (fun tile : Fin triangularSpec.cellTiles.size =>
+            triangularSpec.tileRegion tile.val)) :=
+  triangularSpec.tiles_plane_of_checks
+    (by norm_num) triangularCover
+    (p3 0 0 0 0) (p3 2 0 0 0) (p3 0 0 0 0) (p3 1 0 0 1)
+    triangular_cell_cover_check
+    triangular_window_separated_check
+    triangular_strip_bounded_check
+
+theorem triangular_tileRegion_eq_convexHull
+    (tile : Fin triangularSpec.cellTiles.size) :
+    triangularSpec.tileRegion tile.val = convexHull ℝ (triangularSpec.tileVertexSet tile.val) :=
+  triangularSpec.tileRegion_eq_convexHull tile.val
+    triangular_convex_ccw_check tile.isLt (by norm_num)
+
+theorem triangular_polygons_tile_plane :
+    CoversSpace
+        (fundamentalCellCopies triangularSpec.latticeU.toPlane
+          triangularSpec.latticeV.toPlane
+          (fun tile : Fin triangularSpec.cellTiles.size =>
+            convexHull ℝ (triangularSpec.tileVertexSet tile.val))) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies triangularSpec.latticeU.toPlane
+          triangularSpec.latticeV.toPlane
+          (fun tile : Fin triangularSpec.cellTiles.size =>
+            convexHull ℝ (triangularSpec.tileVertexSet tile.val))) :=
+  triangularSpec.polygons_tile_plane_of_checks
+    (by norm_num) triangularCover
+    (p3 0 0 0 0) (p3 2 0 0 0) (p3 0 0 0 0) (p3 1 0 0 1)
+    triangular_cell_cover_check
+    triangular_window_separated_check
+    triangular_strip_bounded_check
+    triangular_convex_ccw_check
+
+theorem hexagonal_tiles_plane :
+    CoversSpace
+        (fundamentalCellCopies hexagonalSpec.latticeU.toPlane
+          hexagonalSpec.latticeV.toPlane
+          (fun tile : Fin hexagonalSpec.cellTiles.size =>
+            hexagonalSpec.tileRegion tile.val)) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies hexagonalSpec.latticeU.toPlane
+          hexagonalSpec.latticeV.toPlane
+          (fun tile : Fin hexagonalSpec.cellTiles.size =>
+            hexagonalSpec.tileRegion tile.val)) :=
+  hexagonalSpec.tiles_plane_of_swapped_checks
+    (by norm_num) hexagonalCover
+    (p3 (-1) 0 0 1) (p3 1 0 0 (-1)) (p3 (-1) 0 0 (-1)) (p3 1 0 0 1)
+    hexagonal_cell_cover_check
+    hexagonal_window_separated_check
+    hexagonal_strip_bounded_check
+
+theorem hexagonal_tileRegion_eq_convexHull
+    (tile : Fin hexagonalSpec.cellTiles.size) :
+    hexagonalSpec.tileRegion tile.val = convexHull ℝ (hexagonalSpec.tileVertexSet tile.val) :=
+  hexagonalSpec.tileRegion_eq_convexHull tile.val
+    hexagonal_convex_ccw_check tile.isLt (by norm_num)
+
+theorem hexagonal_polygons_tile_plane :
+    CoversSpace
+        (fundamentalCellCopies hexagonalSpec.latticeU.toPlane
+          hexagonalSpec.latticeV.toPlane
+          (fun tile : Fin hexagonalSpec.cellTiles.size =>
+            convexHull ℝ (hexagonalSpec.tileVertexSet tile.val))) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies hexagonalSpec.latticeU.toPlane
+          hexagonalSpec.latticeV.toPlane
+          (fun tile : Fin hexagonalSpec.cellTiles.size =>
+            convexHull ℝ (hexagonalSpec.tileVertexSet tile.val))) :=
+  hexagonalSpec.polygons_tile_plane_of_swapped_checks
+    (by norm_num) hexagonalCover
+    (p3 (-1) 0 0 1) (p3 1 0 0 (-1)) (p3 (-1) 0 0 (-1)) (p3 1 0 0 1)
+    hexagonal_cell_cover_check
+    hexagonal_window_separated_check
+    hexagonal_strip_bounded_check
+    hexagonal_convex_ccw_check
+
+theorem trihexagonal_tiles_plane :
+    CoversSpace
+        (fundamentalCellCopies trihexagonalSpec.latticeU.toPlane
+          trihexagonalSpec.latticeV.toPlane
+          (fun tile : Fin trihexagonalSpec.cellTiles.size =>
+            trihexagonalSpec.tileRegion tile.val)) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies trihexagonalSpec.latticeU.toPlane
+          trihexagonalSpec.latticeV.toPlane
+          (fun tile : Fin trihexagonalSpec.cellTiles.size =>
+            trihexagonalSpec.tileRegion tile.val)) :=
+  trihexagonalSpec.tiles_plane_of_checks
+    (by norm_num) trihexagonalCover
+    (p3 (-1) 0 0 1) (p3 3 0 0 (-1)) (p3 (-1) 0 0 (-1)) (p3 1 0 0 1)
+    trihexagonal_cell_cover_check
+    trihexagonal_window_separated_check
+    trihexagonal_strip_bounded_check
+
+theorem trihexagonal_tileRegion_eq_convexHull
+    (tile : Fin trihexagonalSpec.cellTiles.size) :
+    trihexagonalSpec.tileRegion tile.val = convexHull ℝ (trihexagonalSpec.tileVertexSet tile.val) :=
+  trihexagonalSpec.tileRegion_eq_convexHull tile.val
+    trihexagonal_convex_ccw_check tile.isLt (by norm_num)
+
+theorem trihexagonal_polygons_tile_plane :
+    CoversSpace
+        (fundamentalCellCopies trihexagonalSpec.latticeU.toPlane
+          trihexagonalSpec.latticeV.toPlane
+          (fun tile : Fin trihexagonalSpec.cellTiles.size =>
+            convexHull ℝ (trihexagonalSpec.tileVertexSet tile.val))) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies trihexagonalSpec.latticeU.toPlane
+          trihexagonalSpec.latticeV.toPlane
+          (fun tile : Fin trihexagonalSpec.cellTiles.size =>
+            convexHull ℝ (trihexagonalSpec.tileVertexSet tile.val))) :=
+  trihexagonalSpec.polygons_tile_plane_of_checks
+    (by norm_num) trihexagonalCover
+    (p3 (-1) 0 0 1) (p3 3 0 0 (-1)) (p3 (-1) 0 0 (-1)) (p3 1 0 0 1)
+    trihexagonal_cell_cover_check
+    trihexagonal_window_separated_check
+    trihexagonal_strip_bounded_check
+    trihexagonal_convex_ccw_check
+
+theorem elongatedTriangular_tiles_plane :
+    CoversSpace
+        (fundamentalCellCopies elongatedTriangularSpec.latticeU.toPlane
+          elongatedTriangularSpec.latticeV.toPlane
+          (fun tile : Fin elongatedTriangularSpec.cellTiles.size =>
+            elongatedTriangularSpec.tileRegion tile.val)) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies elongatedTriangularSpec.latticeU.toPlane
+          elongatedTriangularSpec.latticeV.toPlane
+          (fun tile : Fin elongatedTriangularSpec.cellTiles.size =>
+            elongatedTriangularSpec.tileRegion tile.val)) :=
+  elongatedTriangularSpec.tiles_plane_of_checks
+    (by norm_num) elongatedTriangularCover
+    (p3 0 0 2 0) (p3 2 0 0 0) (p3 0 0 0 0) (p3 1 0 2 1)
+    elongatedTriangular_cell_cover_check
+    elongatedTriangular_window_separated_check
+    elongatedTriangular_strip_bounded_check
+
+theorem elongatedTriangular_tileRegion_eq_convexHull
+    (tile : Fin elongatedTriangularSpec.cellTiles.size) :
+    elongatedTriangularSpec.tileRegion tile.val = convexHull ℝ (elongatedTriangularSpec.tileVertexSet tile.val) :=
+  elongatedTriangularSpec.tileRegion_eq_convexHull tile.val
+    elongatedTriangular_convex_ccw_check tile.isLt (by norm_num)
+
+theorem elongatedTriangular_polygons_tile_plane :
+    CoversSpace
+        (fundamentalCellCopies elongatedTriangularSpec.latticeU.toPlane
+          elongatedTriangularSpec.latticeV.toPlane
+          (fun tile : Fin elongatedTriangularSpec.cellTiles.size =>
+            convexHull ℝ (elongatedTriangularSpec.tileVertexSet tile.val))) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies elongatedTriangularSpec.latticeU.toPlane
+          elongatedTriangularSpec.latticeV.toPlane
+          (fun tile : Fin elongatedTriangularSpec.cellTiles.size =>
+            convexHull ℝ (elongatedTriangularSpec.tileVertexSet tile.val))) :=
+  elongatedTriangularSpec.polygons_tile_plane_of_checks
+    (by norm_num) elongatedTriangularCover
+    (p3 0 0 2 0) (p3 2 0 0 0) (p3 0 0 0 0) (p3 1 0 2 1)
+    elongatedTriangular_cell_cover_check
+    elongatedTriangular_window_separated_check
+    elongatedTriangular_strip_bounded_check
+    elongatedTriangular_convex_ccw_check
+
+theorem truncatedHexagonal_tiles_plane :
+    CoversSpace
+        (fundamentalCellCopies truncatedHexagonalSpec.latticeU.toPlane
+          truncatedHexagonalSpec.latticeV.toPlane
+          (fun tile : Fin truncatedHexagonalSpec.cellTiles.size =>
+            truncatedHexagonalSpec.tileRegion tile.val)) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies truncatedHexagonalSpec.latticeU.toPlane
+          truncatedHexagonalSpec.latticeV.toPlane
+          (fun tile : Fin truncatedHexagonalSpec.cellTiles.size =>
+            truncatedHexagonalSpec.tileRegion tile.val)) :=
+  truncatedHexagonalSpec.tiles_plane_of_checks
+    (by norm_num) truncatedHexagonalCover
+    (p3 (-1) (-1) 1 1) (p3 3 1 (-1) (-1)) (p3 (-1) 0 (-2) (-1)) (p3 1 0 2 1)
+    truncatedHexagonal_cell_cover_check
+    truncatedHexagonal_window_separated_check
+    truncatedHexagonal_strip_bounded_check
+
+theorem truncatedHexagonal_tileRegion_eq_convexHull
+    (tile : Fin truncatedHexagonalSpec.cellTiles.size) :
+    truncatedHexagonalSpec.tileRegion tile.val = convexHull ℝ (truncatedHexagonalSpec.tileVertexSet tile.val) :=
+  truncatedHexagonalSpec.tileRegion_eq_convexHull tile.val
+    truncatedHexagonal_convex_ccw_check tile.isLt (by norm_num)
+
+theorem truncatedHexagonal_polygons_tile_plane :
+    CoversSpace
+        (fundamentalCellCopies truncatedHexagonalSpec.latticeU.toPlane
+          truncatedHexagonalSpec.latticeV.toPlane
+          (fun tile : Fin truncatedHexagonalSpec.cellTiles.size =>
+            convexHull ℝ (truncatedHexagonalSpec.tileVertexSet tile.val))) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies truncatedHexagonalSpec.latticeU.toPlane
+          truncatedHexagonalSpec.latticeV.toPlane
+          (fun tile : Fin truncatedHexagonalSpec.cellTiles.size =>
+            convexHull ℝ (truncatedHexagonalSpec.tileVertexSet tile.val))) :=
+  truncatedHexagonalSpec.polygons_tile_plane_of_checks
+    (by norm_num) truncatedHexagonalCover
+    (p3 (-1) (-1) 1 1) (p3 3 1 (-1) (-1)) (p3 (-1) 0 (-2) (-1)) (p3 1 0 2 1)
+    truncatedHexagonal_cell_cover_check
+    truncatedHexagonal_window_separated_check
+    truncatedHexagonal_strip_bounded_check
+    truncatedHexagonal_convex_ccw_check
+
+theorem snubSquare_tiles_plane :
+    CoversSpace
+        (fundamentalCellCopies snubSquareSpec.latticeU.toPlane
+          snubSquareSpec.latticeV.toPlane
+          (fun tile : Fin snubSquareSpec.cellTiles.size =>
+            snubSquareSpec.tileRegion tile.val)) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies snubSquareSpec.latticeU.toPlane
+          snubSquareSpec.latticeV.toPlane
+          (fun tile : Fin snubSquareSpec.cellTiles.size =>
+            snubSquareSpec.tileRegion tile.val)) :=
+  snubSquareSpec.tiles_plane_of_checks
+    (by norm_num) snubSquareCover
+    (p3 0 (-1) 1 0) (p3 3 1 1 1) (p3 1 0 0 (-1)) (p3 3 0 2 1)
+    snubSquare_cell_cover_check
+    snubSquare_window_separated_check
+    snubSquare_strip_bounded_check
+
+theorem snubSquare_tileRegion_eq_convexHull
+    (tile : Fin snubSquareSpec.cellTiles.size) :
+    snubSquareSpec.tileRegion tile.val = convexHull ℝ (snubSquareSpec.tileVertexSet tile.val) :=
+  snubSquareSpec.tileRegion_eq_convexHull tile.val
+    snubSquare_convex_ccw_check tile.isLt (by norm_num)
+
+theorem snubSquare_polygons_tile_plane :
+    CoversSpace
+        (fundamentalCellCopies snubSquareSpec.latticeU.toPlane
+          snubSquareSpec.latticeV.toPlane
+          (fun tile : Fin snubSquareSpec.cellTiles.size =>
+            convexHull ℝ (snubSquareSpec.tileVertexSet tile.val))) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies snubSquareSpec.latticeU.toPlane
+          snubSquareSpec.latticeV.toPlane
+          (fun tile : Fin snubSquareSpec.cellTiles.size =>
+            convexHull ℝ (snubSquareSpec.tileVertexSet tile.val))) :=
+  snubSquareSpec.polygons_tile_plane_of_checks
+    (by norm_num) snubSquareCover
+    (p3 0 (-1) 1 0) (p3 3 1 1 1) (p3 1 0 0 (-1)) (p3 3 0 2 1)
+    snubSquare_cell_cover_check
+    snubSquare_window_separated_check
+    snubSquare_strip_bounded_check
+    snubSquare_convex_ccw_check
+
+theorem snubHexagonal_tiles_plane :
+    CoversSpace
+        (fundamentalCellCopies snubHexagonalSpec.latticeU.toPlane
+          snubHexagonalSpec.latticeV.toPlane
+          (fun tile : Fin snubHexagonalSpec.cellTiles.size =>
+            snubHexagonalSpec.tileRegion tile.val)) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies snubHexagonalSpec.latticeU.toPlane
+          snubHexagonalSpec.latticeV.toPlane
+          (fun tile : Fin snubHexagonalSpec.cellTiles.size =>
+            snubHexagonalSpec.tileRegion tile.val)) :=
+  snubHexagonalSpec.tiles_plane_of_checks
+    (by norm_num) snubHexagonalCover
+    (p3 0 0 0 2) (p3 3 0 0 (-1)) (p3 (-1) 0 0 (-1)) (p3 2 0 0 2)
+    snubHexagonal_cell_cover_check
+    snubHexagonal_window_separated_check
+    snubHexagonal_strip_bounded_check
+
+theorem snubHexagonal_tileRegion_eq_convexHull
+    (tile : Fin snubHexagonalSpec.cellTiles.size) :
+    snubHexagonalSpec.tileRegion tile.val = convexHull ℝ (snubHexagonalSpec.tileVertexSet tile.val) :=
+  snubHexagonalSpec.tileRegion_eq_convexHull tile.val
+    snubHexagonal_convex_ccw_check tile.isLt (by norm_num)
+
+theorem snubHexagonal_polygons_tile_plane :
+    CoversSpace
+        (fundamentalCellCopies snubHexagonalSpec.latticeU.toPlane
+          snubHexagonalSpec.latticeV.toPlane
+          (fun tile : Fin snubHexagonalSpec.cellTiles.size =>
+            convexHull ℝ (snubHexagonalSpec.tileVertexSet tile.val))) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies snubHexagonalSpec.latticeU.toPlane
+          snubHexagonalSpec.latticeV.toPlane
+          (fun tile : Fin snubHexagonalSpec.cellTiles.size =>
+            convexHull ℝ (snubHexagonalSpec.tileVertexSet tile.val))) :=
+  snubHexagonalSpec.polygons_tile_plane_of_checks
+    (by norm_num) snubHexagonalCover
+    (p3 0 0 0 2) (p3 3 0 0 (-1)) (p3 (-1) 0 0 (-1)) (p3 2 0 0 2)
+    snubHexagonal_cell_cover_check
+    snubHexagonal_window_separated_check
+    snubHexagonal_strip_bounded_check
+    snubHexagonal_convex_ccw_check
+
+theorem rhombitrihexagonal_tiles_plane :
+    CoversSpace
+        (fundamentalCellCopies rhombitrihexagonalSpec.latticeU.toPlane
+          rhombitrihexagonalSpec.latticeV.toPlane
+          (fun tile : Fin rhombitrihexagonalSpec.cellTiles.size =>
+            rhombitrihexagonalSpec.tileRegion tile.val)) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies rhombitrihexagonalSpec.latticeU.toPlane
+          rhombitrihexagonalSpec.latticeV.toPlane
+          (fun tile : Fin rhombitrihexagonalSpec.cellTiles.size =>
+            rhombitrihexagonalSpec.tileRegion tile.val)) :=
+  rhombitrihexagonalSpec.tiles_plane_of_checks
+    (by norm_num) rhombitrihexagonalCover
+    (p3 (-1) 0 (-2) (-1)) (p3 1 1 1 1) (p3 1 0 (-2) (-1)) (p3 (-1) (-1) 1 1)
+    rhombitrihexagonal_cell_cover_check
+    rhombitrihexagonal_window_separated_check
+    rhombitrihexagonal_strip_bounded_check
+
+theorem rhombitrihexagonal_tileRegion_eq_convexHull
+    (tile : Fin rhombitrihexagonalSpec.cellTiles.size) :
+    rhombitrihexagonalSpec.tileRegion tile.val = convexHull ℝ (rhombitrihexagonalSpec.tileVertexSet tile.val) :=
+  rhombitrihexagonalSpec.tileRegion_eq_convexHull tile.val
+    rhombitrihexagonal_convex_ccw_check tile.isLt (by norm_num)
+
+theorem rhombitrihexagonal_polygons_tile_plane :
+    CoversSpace
+        (fundamentalCellCopies rhombitrihexagonalSpec.latticeU.toPlane
+          rhombitrihexagonalSpec.latticeV.toPlane
+          (fun tile : Fin rhombitrihexagonalSpec.cellTiles.size =>
+            convexHull ℝ (rhombitrihexagonalSpec.tileVertexSet tile.val))) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies rhombitrihexagonalSpec.latticeU.toPlane
+          rhombitrihexagonalSpec.latticeV.toPlane
+          (fun tile : Fin rhombitrihexagonalSpec.cellTiles.size =>
+            convexHull ℝ (rhombitrihexagonalSpec.tileVertexSet tile.val))) :=
+  rhombitrihexagonalSpec.polygons_tile_plane_of_checks
+    (by norm_num) rhombitrihexagonalCover
+    (p3 (-1) 0 (-2) (-1)) (p3 1 1 1 1) (p3 1 0 (-2) (-1)) (p3 (-1) (-1) 1 1)
+    rhombitrihexagonal_cell_cover_check
+    rhombitrihexagonal_window_separated_check
+    rhombitrihexagonal_strip_bounded_check
+    rhombitrihexagonal_convex_ccw_check
 
 end TessellaExact

@@ -217,6 +217,23 @@ check_axioms \
 check_axioms \
   TessellaExact.truncatedTrihexagonalRealTiles_eq_convexHull \
   TessellaComplex.PeriodicTilingsGeometry
+for theorem in fundamentalCellCopies_swap disjoint_interior_translateRegion_reverse \
+  fundamentalCellCopies_swap_tiles_plane; do
+  check_axioms "TessellaExact.PeriodicSpec.$theorem" TessellaComplex.Transformations
+done
+for theorem in windowSeparated_pair_sound tiles_plane_of_swapped_checks \
+  polygons_tile_plane_of_swapped_checks; do
+  check_axioms "TessellaExact.PeriodicSpec.$theorem" TessellaComplex.PeriodicCover
+done
+for spec in square truncatedSquare triangular hexagonal trihexagonal \
+  elongatedTriangular truncatedHexagonal snubSquare snubHexagonal rhombitrihexagonal; do
+  for suffix in cell_cover_check window_separated_check strip_bounded_check convex_ccw_check; do
+    check_axioms "TessellaExact.${spec}_${suffix}" TessellaExact.PeriodicCertificates
+  done
+  for suffix in tiles_plane tileRegion_eq_convexHull polygons_tile_plane; do
+    check_axioms "TessellaExact.${spec}_${suffix}" TessellaComplex.PeriodicTilingsGeometry
+  done
+done
 check_axioms \
   TessellaExact.PeriodicSpec.homeomorph_image_preserves_coverage \
   TessellaComplex.Transformations

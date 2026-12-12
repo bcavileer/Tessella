@@ -12,6 +12,8 @@ export interface TilingProofScope {
 }
 
 const REPOSITORY = 'https://github.com/bcavileer/Tessella/blob/main';
+const PERIODIC_GEOMETRY = 'proofs/TessellaComplex/PeriodicTilingsGeometry.lean';
+const PERIODIC_SPECS = 'proofs/TessellaExact/PeriodicTilings.lean';
 
 function source(path: string): string {
   return `${REPOSITORY}/${path}`;
@@ -22,84 +24,59 @@ function theorem(label: string, path: string): TilingProofEvidence {
 }
 
 function periodicScope(
-  regularity: string,
-  edgePartners: string,
-  path: string,
+  spec: string,
+  path = PERIODIC_SPECS,
   applicability = 'These results concern the named exact cell, not every runtime option or its Float output.'
 ): TilingProofScope {
   return {
-    summary: 'For the exact periodic specification, Lean proves regular tile geometry and distinct reversed-edge partners throughout the infinite lattice.',
-    evidence: [theorem(regularity, path), theorem(edgePartners, path)],
-    limitations: `This does not prove plane coverage, disjoint interiors, or the vertex configuration. ${applicability}`,
+    summary: 'For the exact periodic specification, Lean proves that the vertex polygons and their lattice translates cover the plane with pairwise-disjoint interiors. It also proves regular tile geometry and distinct reversed-edge partners.',
+    evidence: [
+      theorem(`${spec}_polygons_tile_plane`, PERIODIC_GEOMETRY),
+      theorem(`${spec}_tiles_plane`, PERIODIC_GEOMETRY),
+      theorem(`${spec}_cell_regular`, path),
+      theorem(`${spec}_infinite_lattice_edge_partners`, path),
+    ],
+    limitations: `This does not prove the vertex configuration. ${applicability}`,
   };
 }
 
 const proofScopes: Record<TilingType, TilingProofScope> = {
-  square: periodicScope(
-    'square_cell_regular',
-    'square_infinite_lattice_edge_partners',
-    'proofs/TessellaExact/PeriodicTilings.lean'
-  ),
+  square: periodicScope('square'),
   triangular: periodicScope(
-    'triangular_cell_regular',
-    'triangular_infinite_lattice_edge_partners',
-    'proofs/TessellaExact/PeriodicTilings.lean',
-    'The specification is equilateral; the non-equilateral runtime choices are not covered by these theorems.'
+    'triangular',
+    PERIODIC_SPECS,
+    'The specification is equilateral; non-equilateral runtime choices and equivalence to runtime Float output are not covered.'
   ),
-  hexagonal: periodicScope(
-    'hexagonal_cell_regular',
-    'hexagonal_infinite_lattice_edge_partners',
-    'proofs/TessellaExact/PeriodicTilings.lean'
-  ),
+  hexagonal: periodicScope('hexagonal'),
   'truncated-square': {
-    summary: 'For a positive cell size and a nonzero cut with 0 < c < a/2, Lean proves strict turns and positive area in the exact parameterized model. It also proves edge partners; at zero cut, the collapsed vertices correspond to the square branch.',
+    summary: 'For the fixed regular 4.8.8 model, Lean proves that the polygons and their lattice translates cover the plane with pairwise-disjoint interiors. For the exact parameterized model with 0 < c < a/2, it proves strict turns, positive area, and edge partners; at zero cut, the collapsed vertices correspond to the square branch.',
     evidence: [
+      theorem('truncatedSquare_polygons_tile_plane', PERIODIC_GEOMETRY),
       theorem('strict_turns', 'proofs/TessellaComplex/TruncatedSquare.lean'),
       theorem('signedArea2_pos', 'proofs/TessellaComplex/TruncatedSquare.lean'),
       theorem('infinite_edge_partners', 'proofs/TessellaComplex/TruncatedSquare.lean'),
       theorem('zero_cut_octagon', 'proofs/TessellaComplex/TruncatedSquare.lean'),
     ],
-    limitations: 'These facts do not prove coverage, disjoint interiors, or equivalence to the runtime Float implementation.',
+    limitations: 'Coverage and disjoint interiors are proved only for the fixed regular cell, not for the full parameter range. Equivalence to the runtime Float implementation is not proved.',
   },
-  trihexagonal: periodicScope(
-    'trihexagonal_cell_regular',
-    'trihexagonal_infinite_lattice_edge_partners',
-    'proofs/TessellaExact/PeriodicTilings.lean'
-  ),
-  'elongated-triangular': periodicScope(
-    'elongatedTriangular_cell_regular',
-    'elongatedTriangular_infinite_lattice_edge_partners',
-    'proofs/TessellaExact/PeriodicTilings.lean'
-  ),
-  'snub-hexagonal': periodicScope(
-    'snubHexagonal_cell_regular',
-    'snubHexagonal_infinite_lattice_edge_partners',
-    'proofs/TessellaExact/PeriodicTilings.lean'
-  ),
-  'truncated-hexagonal': periodicScope(
-    'truncatedHexagonal_cell_regular',
-    'truncatedHexagonal_infinite_lattice_edge_partners',
-    'proofs/TessellaExact/PeriodicTilings.lean'
-  ),
-  'snub-square': periodicScope(
-    'snubSquare_cell_regular',
-    'snubSquare_infinite_lattice_edge_partners',
-    'proofs/TessellaExact/PeriodicTilings.lean'
-  ),
+  trihexagonal: periodicScope('trihexagonal'),
+  'elongated-triangular': periodicScope('elongatedTriangular'),
+  'snub-hexagonal': periodicScope('snubHexagonal'),
+  'truncated-hexagonal': periodicScope('truncatedHexagonal'),
+  'snub-square': periodicScope('snubSquare'),
   rhombitrihexagonal: periodicScope(
-    'rhombitrihexagonal_cell_regular',
-    'rhombitrihexagonal_infinite_lattice_edge_partners',
+    'rhombitrihexagonal',
     'proofs/TessellaExact/Rhombitrihexagonal.lean'
   ),
   'truncated-trihexagonal': {
     summary: 'For the exact 4.6.12 periodic model, Lean proves that the convex hulls of its six vertex polygons cover the plane with pairwise-disjoint interiors. It also proves regular geometry, edge partners, and square-hexagon-dodecagon incidence at every base-cell vertex.',
     evidence: [
-      theorem('truncatedTrihexagonal_polygons_tile_plane', 'proofs/TessellaComplex/PeriodicTilingsGeometry.lean'),
-      theorem('truncatedTrihexagonal_tiles_plane', 'proofs/TessellaComplex/PeriodicTilingsGeometry.lean'),
-      theorem('truncatedTrihexagonal_vertex_incidence_in_window', 'proofs/TessellaExact/PeriodicTilings.lean'),
-      theorem('truncatedTrihexagonal_infinite_lattice_edge_partners', 'proofs/TessellaExact/PeriodicTilings.lean'),
+      theorem('truncatedTrihexagonal_polygons_tile_plane', PERIODIC_GEOMETRY),
+      theorem('truncatedTrihexagonal_tiles_plane', PERIODIC_GEOMETRY),
+      theorem('truncatedTrihexagonal_vertex_incidence_in_window', PERIODIC_SPECS),
+      theorem('truncatedTrihexagonal_infinite_lattice_edge_partners', PERIODIC_SPECS),
     ],
-    limitations: 'These results apply to the named exact 4.6.12 specification; equivalence to runtime Float output and other periodic specifications are not proved.',
+    limitations: 'These results apply to the named exact 4.6.12 specification; equivalence to runtime Float output is not proved.',
   },
   penrose: {
     summary: 'Lean proves finite substitution-level coverage and disjointness for the exact P2 and P3 models. These are mathematical-model results, not a proof of all rendered patches.',

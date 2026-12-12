@@ -91,6 +91,10 @@ namespace PeriodicSpec
 
 variable {d : Int}
 
+/-- The same periodic cell with its two lattice basis vectors exchanged. -/
+@[expose] def swapBasis (spec : PeriodicSpec d) : PeriodicSpec d :=
+  { spec with latticeU := spec.latticeV, latticeV := spec.latticeU }
+
 /-- The directed edges of a tile translated into lattice cell `(i, j)`. -/
 @[expose] def tileEdges (spec : PeriodicSpec d) (tile : Nat)
     (i j : Int) : List (HalfPlane d) :=
@@ -141,7 +145,8 @@ of the base tile's supporting lines. -/
       ([-1, 0, 1] : List Int).all fun di =>
         ([-1, 0, 1] : List Int).all fun dj =>
           (first == second && di == 0 && dj == 0) ||
-            spec.separated first second di dj
+            spec.separated first second di dj ||
+            spec.separated second first (-di) (-dj)
 
 /-- Check bounds on the base tiles' two lattice coordinates. The supplied
 points give the claimed lower and upper support lines. -/

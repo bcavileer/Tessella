@@ -57,6 +57,13 @@ partition. -/
     (u v : V) (tiles : ι → Set V) : (ℤ × ℤ) × ι → Set V :=
   fun ki => translateRegion (latticeShift u v ki.1) (tiles ki.2)
 
+/-- Exchanging the lattice basis vectors reindexes the same family of copies. -/
+theorem fundamentalCellCopies_swap {V ι : Type*} [AddCommGroup V]
+    (u v : V) (tiles : ι → Set V) (ki : (ℤ × ℤ) × ι) :
+    fundamentalCellCopies v u tiles ki =
+      fundamentalCellCopies u v tiles (ki.1.swap, ki.2) := by
+  simp [fundamentalCellCopies, latticeShift, add_comm]
+
 private def translateHomeomorph {V : Type*} [AddGroup V] [TopologicalSpace V]
     [ContinuousAdd V] [ContinuousNeg V] (v : V) : V ≃ₜ V where
   toFun := fun x => v + x
@@ -70,6 +77,57 @@ private theorem interior_translateRegion {V : Type*} [AddGroup V] [TopologicalSp
     [ContinuousAdd V] [ContinuousNeg V] (v : V) (region : Set V) :
     interior (translateRegion v region) = translateRegion v (interior region) := by
   exact (translateHomeomorph v).image_interior region |>.symm
+
+/-- Reverse a translated pair in an interior-disjointness statement. -/
+theorem disjoint_interior_translateRegion_reverse
+    {V : Type*} [AddCommGroup V] [TopologicalSpace V]
+    [ContinuousAdd V] [ContinuousNeg V]
+    (offset : V) (first second : Set V)
+    (h : Disjoint (interior second)
+      (interior (translateRegion (-offset) first))) :
+    Disjoint (interior first)
+      (interior (translateRegion offset second)) := by
+  have htranslate (v : V) (region : Set V) :
+      interior (translateRegion v region) =
+        (fun x => v + x) '' interior region :=
+    interior_translateRegion v region
+  rw [htranslate] at h ⊢
+  apply Set.disjoint_left.mpr
+  rintro point hfirst ⟨other, hsecond, rfl⟩
+  exact Set.disjoint_left.mp h hsecond
+    ⟨offset + other, hfirst, by simp⟩
+
+/-- Tiling of the plane is unchanged when the two lattice basis vectors are
+exchanged; only the integer cell indices are reindexed. -/
+theorem fundamentalCellCopies_swap_tiles_plane
+    {V ι : Type*} [AddCommGroup V] [TopologicalSpace V]
+    (u v : V) (tiles : ι → Set V)
+    (h : CoversSpace (fundamentalCellCopies v u tiles) ∧
+      InteriorsPairwiseDisjointIn (fundamentalCellCopies v u tiles)) :
+    CoversSpace (fundamentalCellCopies u v tiles) ∧
+      InteriorsPairwiseDisjointIn (fundamentalCellCopies u v tiles) := by
+  refine ⟨?_, ?_⟩
+  · intro point
+    obtain ⟨ki, hki⟩ := h.1 point
+    exact ⟨(ki.1.swap, ki.2), by
+      rwa [← fundamentalCellCopies_swap u v tiles]⟩
+  · intro ki kj hne
+    have hne' :
+        (ki.1.swap, ki.2) ≠ (kj.1.swap, kj.2) := by
+      intro heq
+      apply hne
+      simpa using
+        congrArg (fun index : (ℤ × ℤ) × ι => (index.1.swap, index.2)) heq
+    have hdisjoint := h.2 _ _ hne'
+    have hki' :
+        fundamentalCellCopies u v tiles ki =
+          fundamentalCellCopies v u tiles (ki.1.swap, ki.2) :=
+      (fundamentalCellCopies_swap u v tiles (ki.1.swap, ki.2)).symm
+    have hkj' :
+        fundamentalCellCopies u v tiles kj =
+          fundamentalCellCopies v u tiles (kj.1.swap, kj.2) :=
+      (fundamentalCellCopies_swap u v tiles (kj.1.swap, kj.2)).symm
+    simpa [hki', hkj'] using hdisjoint
 
 private def unitFundamentalCell : Set (ℝ × ℝ) :=
   Set.Icc (0 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) 1

@@ -87,15 +87,14 @@ actual domains. Indexed edge partners alone do not establish coverage.
 the three properties for each covered specification; any uncovered parameter,
 Float implementation or host conversion remains documented as such.
 
-**Status:** In progress. The exact `4.6.12` model now has a kernel-checked
-finite-cell coverage certificate and checked nearby-pair separation and
-coordinate-strip bounds. Generic soundness theorems establish whole-plane
-coverage and pairwise-disjoint interiors for its six half-plane regions; a
-generic fan-triangulation argument proves those regions equal the convex hulls
-of the vertex lists, so the result applies to the actual six polygons. The
-model also has an exhaustive square-hexagon-dodecagon incidence theorem at
-every base-cell vertex. Other periodic specifications, permitted transforms,
-and truncated-square parameters remain open.
+**Status:** In progress. All eleven fixed exact uniform tilings, including
+regular `4.8.8`, have kernel-checked certificates for whole-plane coverage
+and pairwise-disjoint interiors. The half-plane regions are proved equal to
+the convex hulls of their exact vertex lists. The `4.6.12` model also has an
+exhaustive square-hexagon-dodecagon incidence theorem at every base-cell
+vertex. Vertex configurations for the other models, permitted transforms,
+and coverage and disjointness for the parametric truncated-square family
+remain open.
 
 ### 1.2 Connect proofs to the periodic GPU path
 

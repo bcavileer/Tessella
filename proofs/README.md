@@ -53,18 +53,17 @@ proofs of global tiling validity or floating-point accuracy.
 - Homeomorphisms preserve whole-plane coverage and pairwise disjoint interiors
   when applied to a family of regions. This transports existing properties; it
   does not establish them for any periodic specification.
-- A finite partition of a fundamental cell lifts to a whole-space tiling when
-  the cell translates cover the space with pairwise-disjoint interiors. The
-  generic certificate-soundness theorem now applies this result to the exact
-  `4.6.12` model: a checked finite subdivision covers the fundamental
-  parallelogram, nearby edge certificates separate distinct tiles, and
-  support bounds exclude farther lattice offsets.
-- The `4.6.12` half-plane regions are proved equal to the convex hulls of
-  their exact vertex lists. A generic discrete sign-change lemma finds a
-  triangle in the fan from any point in the region; `convexCCW` places every
-  vertex in the region, and convexity gives the reverse inclusion. Thus the
-  whole-plane coverage and disjointness theorem applies to the actual six
-  polygons, not only to auxiliary regions.
+- All eleven fixed exact uniform tilings cover the plane with pairwise-disjoint
+  interiors. For each, a kernel-checked finite subdivision covers the
+  fundamental parallelogram, a separating edge from either tile handles
+  nearby pairs, and support bounds exclude farther offsets. The hexagonal
+  proof checks the exchanged lattice basis and reindexes the result back to
+  the original basis.
+- Their half-plane regions equal the convex hulls of their exact vertex lists.
+  A generic discrete sign-change lemma finds a triangle in the fan from any
+  point in the region; `convexCCW` places every vertex in the region, and
+  convexity gives the reverse inclusion. Thus the tiling theorems apply to
+  the vertex polygons, not only to auxiliary regions.
 - The exact-real truncated-square model has distinct indexed reversed-edge
   partners for every cell; for `0 < c < a/2`, its polygons have strict turns
   and positive signed area. At the regular cut, its base vertices and lattice
@@ -98,9 +97,8 @@ proofs of global tiling validity or floating-point accuracy.
 - Pairing or coverage guarantees for the Float-box-pruned exact generator
   (`generateFloatsPruned`); the exact pairing theorem covers the unpruned one.
 - Equivalence of a fixed-width implementation to the exact `Int` one.
-- Plane coverage and non-overlap for periodic specifications other than the
-  exact `4.6.12` model; vertex configurations beyond its proved base-cell
-  incidence result.
+- Vertex configurations beyond the proved `4.6.12` base-cell incidence
+  result.
 - Coverage or non-overlap of transformed or parametric periodic tilings.
   Distinct tile indices and matching edges alone do not prove these properties.
 - Equivalence of the exact-real truncation model to the runtime Float
@@ -164,6 +162,8 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `polygons_tile_plane_of_checks`, `tileRegion_eq_convexHull`, `fan_triangle_of_edges` | `TessellaComplex/PeriodicCover` | The generic fan sign-change argument proves every checked convex counterclockwise polygon's half-plane region equals the convex hull of its vertex list, then transfers whole-plane coverage and disjointness to those polygons. |
 | `truncatedTrihexagonalRealBasis_nondegenerate`, `truncatedTrihexagonal_latticeCell_tiles_plane` | `TessellaComplex/PeriodicTilingsGeometry` | Embeds the exact `4.6.12` lattice basis into the real plane, proves it non-degenerate, and applies the fundamental-parallelogram theorem. |
 | `truncatedTrihexagonal_tiles_plane`, `truncatedTrihexagonal_polygons_tile_plane`, `truncatedTrihexagonalRealTiles_eq_convexHull` | `TessellaComplex/PeriodicTilingsGeometry` | The six exact `4.6.12` tiles, represented as convex hulls of their vertices, and all lattice translates cover the plane with pairwise-disjoint interiors. The named exact model is covered, not its runtime Float implementation. |
+| `<spec>_cell_cover_check`, `<spec>_window_separated_check`, `<spec>_strip_bounded_check`, `<spec>_convex_ccw_check` | `TessellaExact/PeriodicCertificates` | Kernel-checked certificates for the ten other fixed models, including regular `4.8.8`. |
+| `<spec>_tiles_plane`, `<spec>_tileRegion_eq_convexHull`, `<spec>_polygons_tile_plane` | `TessellaComplex/PeriodicTilingsGeometry` | Whole-plane coverage, pairwise-disjoint interiors, and convex-hull equivalence for each of those ten exact models on its original lattice basis. |
 | `isometry_tile_regular` | `TessellaComplex/Transformations` | Isometries preserve the embedded regular tile's edge lengths and interior dot products. |
 | `affineMap_injective`, `affineMap_signed_area` | `TessellaComplex/Transformations` | A nonzero determinant makes the affine map injective, and the determinant scales oriented double area. |
 | `triangleMap_vertices`, `triangleMap_injective` | `TessellaComplex/Transformations` | The explicit triangle map sends unit equilateral vertices to the requested base and apex, and is injective for nonzero base and height. |

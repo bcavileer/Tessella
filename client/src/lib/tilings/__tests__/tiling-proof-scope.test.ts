@@ -2,15 +2,33 @@ import { describe, expect, it } from 'vitest';
 import { getTilingProofScope } from '../../tiling-proof-scope';
 
 describe('tiling proof scope', () => {
-  it('associates periodic exact claims with Lean evidence and names unproved boundaries', () => {
-    const scope = getTilingProofScope('hexagonal');
+  it.each([
+    ['square', 'square'],
+    ['triangular', 'triangular'],
+    ['hexagonal', 'hexagonal'],
+    ['trihexagonal', 'trihexagonal'],
+    ['elongated-triangular', 'elongatedTriangular'],
+    ['snub-hexagonal', 'snubHexagonal'],
+    ['truncated-hexagonal', 'truncatedHexagonal'],
+    ['snub-square', 'snubSquare'],
+    ['rhombitrihexagonal', 'rhombitrihexagonal'],
+  ] as const)('links the exact %s plane-tiling proof', (id, spec) => {
+    const scope = getTilingProofScope(id);
 
-    expect(scope.evidence.map(({ label }) => label)).toContain(
-      'Lean theorem: hexagonal_infinite_lattice_edge_partners'
+    expect(scope.evidence).toContainEqual(
+      expect.objectContaining({
+        label: `Lean theorem: ${spec}_polygons_tile_plane`,
+        href: expect.stringMatching(/\/proofs\/TessellaComplex\/PeriodicTilingsGeometry\.lean$/),
+      })
     );
-    expect(scope.summary).toContain('exact periodic specification');
-    expect(scope.limitations).toContain('does not prove plane coverage');
+    expect(scope.summary).toContain('cover the plane with pairwise-disjoint interiors');
     expect(scope.limitations).toContain('Float output');
+  });
+
+  it('does not extend the equilateral tiling proof to other triangular runtime choices', () => {
+    expect(getTilingProofScope('triangular').limitations).toContain(
+      'non-equilateral runtime choices'
+    );
   });
 
   it('states the complete exact-model proof scope for 4.6.12', () => {
@@ -32,9 +50,13 @@ describe('tiling proof scope', () => {
   it('states the exact parameter boundary for truncated-square results', () => {
     const scope = getTilingProofScope('truncated-square');
 
+    expect(scope.evidence.map(({ label }) => label)).toContain(
+      'Lean theorem: truncatedSquare_polygons_tile_plane'
+    );
+    expect(scope.summary).toContain('fixed regular 4.8.8 model');
     expect(scope.summary).toContain('0 < c < a/2');
     expect(scope.summary).toContain('at zero cut');
-    expect(scope.limitations).toContain('do not prove coverage');
+    expect(scope.limitations).toContain('not for the full parameter range');
   });
 
   it('keeps P1 proof scope distinct from P2 and P3 substitution results', () => {

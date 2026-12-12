@@ -923,14 +923,18 @@ theorem windowSeparated_pair_sound (spec : PeriodicSpec d)
     (hdi : di ∈ ([-1, 0, 1] : List Int))
     (hdj : dj ∈ ([-1, 0, 1] : List Int)) :
     (first = second ∧ di = 0 ∧ dj = 0) ∨
-      spec.separated first second di dj = true := by
+      spec.separated first second di dj = true ∨
+      spec.separated second first (-di) (-dj) = true := by
   simp only [PeriodicSpec.windowSeparated, List.all_eq_true] at hcheck
   have hcase := hcheck first (List.mem_range.mpr hfirst)
     second (List.mem_range.mpr hsecond) di hdi dj hdj
   simp only [Bool.or_eq_true, Bool.and_eq_true, beq_iff_eq] at hcase
-  rcases hcase with ⟨⟨hsame, hzeroI⟩, hzeroJ⟩ | hsep
-  · exact Or.inl ⟨hsame, hzeroI, hzeroJ⟩
-  · exact Or.inr hsep
+  rcases hcase with hpair | hrev
+  · rcases hpair with hsame | hsep
+    · rcases hsame with ⟨⟨hsame, hzeroI⟩, hzeroJ⟩
+      exact Or.inl ⟨hsame, hzeroI, hzeroJ⟩
+    · exact Or.inr (Or.inl hsep)
+  · exact Or.inr (Or.inr hrev)
 
 /-- The support-line portion of a strip certificate bounds every point of
 each tile in lattice coordinates. -/
@@ -1367,7 +1371,7 @@ theorem tiles_plane_of_checks (spec : PeriodicSpec d) (hd : 0 < d)
         hfirstRegion hsecondRegion hd
     rcases spec.windowSeparated_pair_sound hseparationCheck
         first.val second.val di dj first.isLt second.isLt hdi hdj with
-      hsame | hseparated
+      hsame | hseparated | hseparatedReverse
     · obtain ⟨htile, hdiZero, hdjZero⟩ := hsame
       have hshift : (di, dj) = (0, 0) := Prod.ext hdiZero hdjZero
       have htiles : first = second := Fin.ext htile
@@ -1377,11 +1381,52 @@ theorem tiles_plane_of_checks (spec : PeriodicSpec d) (hd : 0 < d)
     · exact (Set.disjoint_left.mp
         (spec.separated_sound first.val second.val di dj hseparated hd))
         hfirst (by rw [hoffset]; exact hsecond)
+    · have hnegativeOffset :
+          (spec.cellOffset (-di) (-dj)).toPlane =
+            -(spec.cellOffset di dj).toPlane := by
+        rw [spec.cellOffset_toPlane, spec.cellOffset_toPlane]
+        simp [latticeShift]
+        abel
+      have hreverse := spec.separated_sound second.val first.val
+        (-di) (-dj) hseparatedReverse hd
+      rw [hnegativeOffset] at hreverse
+      exact (Set.disjoint_left.mp
+        (disjoint_interior_translateRegion_reverse
+          (spec.cellOffset di dj).toPlane (spec.tileRegion first.val)
+          (spec.tileRegion second.val) hreverse))
+        hfirst (by rw [hoffset]; exact hsecond)
   exact fundamentalCell_cover_lifts spec.latticeU.toPlane
     spec.latticeV.toPlane
     (latticeParallelogram spec.latticeU.toPlane spec.latticeV.toPlane hdetNe)
     (fun tile : Fin spec.cellTiles.size => spec.tileRegion tile.val)
     hcellPlane.1 hcellCover hrelative
+
+/-- Certificates on the exchanged basis prove the same tiling on the
+specification's original lattice basis. -/
+theorem tiles_plane_of_swapped_checks (spec : PeriodicSpec d) (hd : 0 < d)
+    (tree : CoverTree) (aLo aHi bLo bHi : PointQ d)
+    (hcoverCheck :
+      spec.swapBasis.checkCover tree spec.swapBasis.cellEdges = true)
+    (hseparationCheck : spec.swapBasis.windowSeparated = true)
+    (hstripCheck :
+      spec.swapBasis.stripBounded aLo aHi bLo bHi = true) :
+    CoversSpace
+        (fundamentalCellCopies spec.latticeU.toPlane spec.latticeV.toPlane
+          (fun tile : Fin spec.cellTiles.size => spec.tileRegion tile.val)) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies spec.latticeU.toPlane spec.latticeV.toPlane
+          (fun tile : Fin spec.cellTiles.size => spec.tileRegion tile.val)) := by
+  have hswapped := spec.swapBasis.tiles_plane_of_checks hd tree aLo aHi bLo
+    bHi hcoverCheck hseparationCheck hstripCheck
+  change CoversSpace
+      (fundamentalCellCopies spec.latticeV.toPlane spec.latticeU.toPlane
+        (fun tile : Fin spec.cellTiles.size => spec.tileRegion tile.val)) ∧
+    InteriorsPairwiseDisjointIn
+      (fundamentalCellCopies spec.latticeV.toPlane spec.latticeU.toPlane
+        (fun tile : Fin spec.cellTiles.size => spec.tileRegion tile.val)) at hswapped
+  exact fundamentalCellCopies_swap_tiles_plane spec.latticeU.toPlane
+    spec.latticeV.toPlane
+    (fun tile : Fin spec.cellTiles.size => spec.tileRegion tile.val) hswapped
 
 /-- The exact vertex polygons have the same whole-plane tiling properties as
 their certified half-plane regions. -/
@@ -1408,6 +1453,40 @@ theorem polygons_tile_plane_of_checks (spec : PeriodicSpec d)
     funext tile
     exact spec.tileRegion_eq_convexHull tile.val hconvex tile.isLt hd
   simpa only [hregions] using htiling
+
+/-- The exact vertex polygons tile the plane when the certificates are given
+on the exchanged lattice basis. -/
+theorem polygons_tile_plane_of_swapped_checks (spec : PeriodicSpec d)
+    (hd : 0 < d) (tree : CoverTree) (aLo aHi bLo bHi : PointQ d)
+    (hcover : spec.swapBasis.checkCover tree spec.swapBasis.cellEdges = true)
+    (hseparated : spec.swapBasis.windowSeparated = true)
+    (hstrip : spec.swapBasis.stripBounded aLo aHi bLo bHi = true)
+    (hconvex : spec.convexCCW = true) :
+    CoversSpace
+        (fundamentalCellCopies spec.latticeU.toPlane spec.latticeV.toPlane
+          (fun tile : Fin spec.cellTiles.size =>
+            convexHull ℝ (spec.tileVertexSet tile.val))) ∧
+      InteriorsPairwiseDisjointIn
+        (fundamentalCellCopies spec.latticeU.toPlane spec.latticeV.toPlane
+          (fun tile : Fin spec.cellTiles.size =>
+            convexHull ℝ (spec.tileVertexSet tile.val))) := by
+  have hswapped := spec.swapBasis.polygons_tile_plane_of_checks hd tree
+    aLo aHi bLo bHi hcover hseparated hstrip
+    (by
+      change spec.convexCCW = true
+      exact hconvex)
+  change CoversSpace
+      (fundamentalCellCopies spec.latticeV.toPlane spec.latticeU.toPlane
+        (fun tile : Fin spec.cellTiles.size =>
+          convexHull ℝ (spec.tileVertexSet tile.val))) ∧
+    InteriorsPairwiseDisjointIn
+      (fundamentalCellCopies spec.latticeV.toPlane spec.latticeU.toPlane
+        (fun tile : Fin spec.cellTiles.size =>
+          convexHull ℝ (spec.tileVertexSet tile.val))) at hswapped
+  exact fundamentalCellCopies_swap_tiles_plane spec.latticeU.toPlane
+    spec.latticeV.toPlane
+    (fun tile : Fin spec.cellTiles.size =>
+      convexHull ℝ (spec.tileVertexSet tile.val)) hswapped
 
 end PeriodicSpec
 
