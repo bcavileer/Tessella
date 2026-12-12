@@ -3,14 +3,30 @@ import { getTilingProofScope } from '../../tiling-proof-scope';
 
 describe('tiling proof scope', () => {
   it('associates periodic exact claims with Lean evidence and names unproved boundaries', () => {
-    const scope = getTilingProofScope('truncated-trihexagonal');
+    const scope = getTilingProofScope('hexagonal');
 
     expect(scope.evidence.map(({ label }) => label)).toContain(
-      'Lean theorem: truncatedTrihexagonal_infinite_lattice_edge_partners'
+      'Lean theorem: hexagonal_infinite_lattice_edge_partners'
     );
     expect(scope.summary).toContain('exact periodic specification');
     expect(scope.limitations).toContain('does not prove plane coverage');
     expect(scope.limitations).toContain('Float output');
+  });
+
+  it('states the complete exact-model proof scope for 4.6.12', () => {
+    const scope = getTilingProofScope('truncated-trihexagonal');
+    const evidence = scope.evidence.map(({ label }) => label);
+
+    expect(evidence).toContain(
+      'Lean theorem: truncatedTrihexagonal_polygons_tile_plane'
+    );
+    expect(evidence).toContain(
+      'Lean theorem: truncatedTrihexagonal_vertex_incidence_in_window'
+    );
+    expect(scope.summary).toContain('cover the plane');
+    expect(scope.summary).toContain('pairwise-disjoint interiors');
+    expect(scope.limitations).toContain('exact 4.6.12 specification');
+    expect(scope.limitations).toContain('runtime Float output');
   });
 
   it('states the exact parameter boundary for truncated-square results', () => {

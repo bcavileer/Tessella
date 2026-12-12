@@ -1,6 +1,7 @@
 module
 
 public import TessellaExact.PeriodicLattice
+public import TessellaExact.PeriodicCover
 
 /-!
 # Exact periodic tiling specifications over `ℤ[√2]` and `ℤ[√3]`
@@ -325,5 +326,170 @@ theorem truncatedTrihexagonal_infinite_lattice_edge_partners :
     truncatedTrihexagonalSpec.InfiniteEdgeMatched :=
   truncatedTrihexagonalSpec.infinite_lattice_edge_partners
     truncatedTrihexagonal_all_base_edges_match
+
+/-- Every base-cell vertex of the exact 4.6.12 specification has exactly one
+square, one hexagon and one dodecagon corner among the surrounding 3×3 cells.
+This is a finite local incidence result; the search-window completeness and
+plane coverage are separate properties. -/
+theorem truncatedTrihexagonal_vertex_incidence_in_window :
+    ∀ t, t < truncatedTrihexagonalSpec.cellTiles.size →
+      ∀ e, e < truncatedTrihexagonalSpec.cellTiles[t]!.vertices.size →
+        let target := truncatedTrihexagonalSpec.cellTiles[t]!.vertices.toList[e]!
+        (truncatedTrihexagonalSpec.vertexSidesInWindow target).length = 3 ∧
+        truncatedTrihexagonalSpec.vertexSideCountInWindow target 4 = 1 ∧
+        truncatedTrihexagonalSpec.vertexSideCountInWindow target 6 = 1 ∧
+        truncatedTrihexagonalSpec.vertexSideCountInWindow target 12 = 1 := by
+  decide
+
+/-- Coordinate bounds for every vertex in the exact 4.6.12 base cell. -/
+theorem truncatedTrihexagonal_vertex_coordinate_bounds :
+    ∀ t, t < truncatedTrihexagonalSpec.cellTiles.size →
+      ∀ e, e < truncatedTrihexagonalSpec.cellTiles[t]!.vertices.size →
+        -4 ≤ truncatedTrihexagonalSpec.cellTiles[t]!.vertices.toList[e]!.x.a ∧
+        truncatedTrihexagonalSpec.cellTiles[t]!.vertices.toList[e]!.x.a ≤ 4 ∧
+        0 ≤ truncatedTrihexagonalSpec.cellTiles[t]!.vertices.toList[e]!.y.b ∧
+        truncatedTrihexagonalSpec.cellTiles[t]!.vertices.toList[e]!.y.b ≤ 4 := by
+  decide
+
+/-- Any base-cell corner coinciding with a base-cell vertex must come from
+one of the surrounding 3×3 cells. The x-coordinate bounds the first lattice
+index; the y-coordinate then bounds the second. -/
+theorem truncatedTrihexagonal_vertex_window_exhaustive :
+    ∀ t₀, t₀ < truncatedTrihexagonalSpec.cellTiles.size →
+      ∀ e₀, e₀ < truncatedTrihexagonalSpec.cellTiles[t₀]!.vertices.size →
+        ∀ t, t < truncatedTrihexagonalSpec.cellTiles.size →
+          ∀ e, e < truncatedTrihexagonalSpec.cellTiles[t]!.vertices.size →
+            ∀ di dj : Int,
+              truncatedTrihexagonalSpec.cellTiles[t]!.vertices.toList[e]! +
+                  truncatedTrihexagonalSpec.cellOffset di dj =
+                truncatedTrihexagonalSpec.cellTiles[t₀]!.vertices.toList[e₀]! →
+              -1 ≤ di ∧ di ≤ 1 ∧ -1 ≤ dj ∧ dj ≤ 1 := by
+  intro t₀ ht₀ e₀ he₀ t ht e he di dj hcorner
+  obtain ⟨hxa, hxa', hyb, hyb'⟩ :=
+    truncatedTrihexagonal_vertex_coordinate_bounds t ht e he
+  obtain ⟨hxa₀, hxa₀', hyb₀, hyb₀'⟩ :=
+    truncatedTrihexagonal_vertex_coordinate_bounds t₀ ht₀ e₀ he₀
+  have hx := congrArg (fun p : PointQ 3 => p.x.a) hcorner
+  have hy := congrArg (fun p : PointQ 3 => p.y.b) hcorner
+  change truncatedTrihexagonalSpec.cellTiles[t]!.vertices.toList[e]!.x.a +
+      (di * 6 + dj * 0) =
+    truncatedTrihexagonalSpec.cellTiles[t₀]!.vertices.toList[e₀]!.x.a at hx
+  change truncatedTrihexagonalSpec.cellTiles[t]!.vertices.toList[e]!.y.b +
+      (di * 2 + dj * 4) =
+    truncatedTrihexagonalSpec.cellTiles[t₀]!.vertices.toList[e₀]!.y.b at hy
+  simp only [Int.mul_zero, Int.add_zero] at hx
+  omega
+
+/-- The complete corner incidence at every base-cell vertex of the
+4.6.12 specification: the exhaustive 3×3 window contains exactly one square,
+one hexagon and one dodecagon corner, and no incident corners can lie outside
+that window. -/
+theorem truncatedTrihexagonal_base_vertex_configuration :
+    ∀ t₀, t₀ < truncatedTrihexagonalSpec.cellTiles.size →
+      ∀ e₀, e₀ < truncatedTrihexagonalSpec.cellTiles[t₀]!.vertices.size →
+        let target := truncatedTrihexagonalSpec.cellTiles[t₀]!.vertices.toList[e₀]!
+        (truncatedTrihexagonalSpec.vertexSidesInWindow target).length = 3 ∧
+        truncatedTrihexagonalSpec.vertexSideCountInWindow target 4 = 1 ∧
+        truncatedTrihexagonalSpec.vertexSideCountInWindow target 6 = 1 ∧
+        truncatedTrihexagonalSpec.vertexSideCountInWindow target 12 = 1 ∧
+        ∀ t, t < truncatedTrihexagonalSpec.cellTiles.size →
+          ∀ e, e < truncatedTrihexagonalSpec.cellTiles[t]!.vertices.size →
+            ∀ di dj : Int,
+              truncatedTrihexagonalSpec.cellTiles[t]!.vertices.toList[e]! +
+                  truncatedTrihexagonalSpec.cellOffset di dj = target →
+                -1 ≤ di ∧ di ≤ 1 ∧ -1 ≤ dj ∧ dj ≤ 1 := by
+  intro t₀ ht₀ e₀ he₀
+  obtain ⟨hlen, h4, h6, h12⟩ :=
+    truncatedTrihexagonal_vertex_incidence_in_window t₀ ht₀ e₀ he₀
+  refine ⟨hlen, h4, h6, h12, ?_⟩
+  intro t ht e he di dj hcorner
+  exact truncatedTrihexagonal_vertex_window_exhaustive
+    t₀ ht₀ e₀ he₀ t ht e he di dj hcorner
+
+/-- Exact subdivision certificate covering one fundamental cell by nearby
+translates of the six `4.6.12` tiles. -/
+@[expose] def truncatedTrihexagonalCover : PeriodicSpec.CoverTree :=
+  PeriodicSpec.CoverTree.split 1 0 0 0
+    (PeriodicSpec.CoverTree.split 2 0 0 2
+      (PeriodicSpec.CoverTree.split 1 0 0 2
+        (PeriodicSpec.CoverTree.split 2 0 0 4
+          (PeriodicSpec.CoverTree.split 0 1 0 0
+            (PeriodicSpec.CoverTree.split 0 0 0 6
+              (PeriodicSpec.CoverTree.split 0 0 0 4
+                (PeriodicSpec.CoverTree.split 1 0 0 4
+                  (PeriodicSpec.CoverTree.split 0 0 0 2
+                    (PeriodicSpec.CoverTree.leaf 0 0 0)
+                    (PeriodicSpec.CoverTree.leaf 1 0 0))
+                  (PeriodicSpec.CoverTree.split 0 0 0 3
+                    (PeriodicSpec.CoverTree.leaf 0 0 0)
+                    (PeriodicSpec.CoverTree.leaf 4 0 0)))
+                (PeriodicSpec.CoverTree.split 4 0 0 3
+                  (PeriodicSpec.CoverTree.split 1 0 0 4
+                    (PeriodicSpec.CoverTree.split 0 1 0 10
+                      (PeriodicSpec.CoverTree.leaf 0 1 0)
+                      (PeriodicSpec.CoverTree.leaf 1 0 0))
+                    (PeriodicSpec.CoverTree.split 0 1 0 9
+                      (PeriodicSpec.CoverTree.leaf 0 1 0)
+                      (PeriodicSpec.CoverTree.leaf 4 0 0)))
+                  (PeriodicSpec.CoverTree.split 2 0 0 1
+                    (PeriodicSpec.CoverTree.leaf 2 0 0)
+                    (PeriodicSpec.CoverTree.leaf 0 1 0))))
+              (PeriodicSpec.CoverTree.leaf 2 0 0))
+            (PeriodicSpec.CoverTree.leaf 1 0 0))
+          (PeriodicSpec.CoverTree.split 0 0 0 5
+            (PeriodicSpec.CoverTree.leaf 0 0 0)
+            (PeriodicSpec.CoverTree.leaf 3 0 1)))
+        (PeriodicSpec.CoverTree.split 0 1 0 11
+          (PeriodicSpec.CoverTree.leaf 0 1 0)
+          (PeriodicSpec.CoverTree.leaf 3 1 0)))
+      (PeriodicSpec.CoverTree.split 1 0 1 0
+        (PeriodicSpec.CoverTree.split 3 1 1 1
+          (PeriodicSpec.CoverTree.split 0 1 0 5
+            (PeriodicSpec.CoverTree.leaf 0 1 0)
+            (PeriodicSpec.CoverTree.leaf 3 1 1))
+          (PeriodicSpec.CoverTree.split 0 1 0 6
+            (PeriodicSpec.CoverTree.leaf 0 1 0)
+            (PeriodicSpec.CoverTree.leaf 1 0 1)))
+        (PeriodicSpec.CoverTree.split 5 1 0 0
+          (PeriodicSpec.CoverTree.leaf 5 1 0)
+          (PeriodicSpec.CoverTree.leaf 0 1 0))))
+    (PeriodicSpec.CoverTree.split 2 0 (-1) 2
+      (PeriodicSpec.CoverTree.split 2 0 (-1) 4
+        (PeriodicSpec.CoverTree.split 2 0 (-1) 3
+          (PeriodicSpec.CoverTree.leaf 2 0 (-1))
+          (PeriodicSpec.CoverTree.leaf 0 0 0))
+        (PeriodicSpec.CoverTree.split 3 0 0 0
+          (PeriodicSpec.CoverTree.leaf 3 0 0)
+          (PeriodicSpec.CoverTree.leaf 0 0 0)))
+      (PeriodicSpec.CoverTree.split 0 0 0 1
+        (PeriodicSpec.CoverTree.leaf 0 0 0)
+        (PeriodicSpec.CoverTree.leaf 5 1 (-1))))
+
+/-- The kernel checks that the finite subdivision tree covers the fundamental
+parallelogram using the exact six-tile model. -/
+theorem truncatedTrihexagonal_cell_cover_check :
+    truncatedTrihexagonalSpec.checkCover truncatedTrihexagonalCover
+      truncatedTrihexagonalSpec.cellEdges = true := by
+  decide +kernel
+
+/-- The kernel checks a separating supporting line for every ordered pair of
+distinct tiles in the neighboring `3 × 3` cell window. -/
+theorem truncatedTrihexagonal_window_separated_check :
+    truncatedTrihexagonalSpec.windowSeparated = true := by
+  decide +kernel
+
+/-- The kernel checks exact support bounds proving that offsets outside the
+neighboring `3 × 3` window cannot intersect the base tiles. -/
+theorem truncatedTrihexagonal_strip_bounded_check :
+    truncatedTrihexagonalSpec.stripBounded
+      (p3 (-4) (-4) 10 2) (p3 4 6 4 2)
+      (p3 2 0 (-2) 0) (p3 (-2) (-4) 10 4) = true := by
+  decide +kernel
+
+/-- The kernel checks that all six specified cyclic vertex lists are strictly
+convex and counterclockwise. -/
+theorem truncatedTrihexagonal_convex_ccw_check :
+    truncatedTrihexagonalSpec.convexCCW = true := by
+  decide +kernel
 
 end TessellaExact

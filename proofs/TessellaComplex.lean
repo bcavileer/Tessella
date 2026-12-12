@@ -1,6 +1,7 @@
 import TessellaComplex.Plane
 import TessellaComplex.QuadraticInt
 import TessellaComplex.Transformations
+import TessellaComplex.PeriodicTilingsGeometry
 import TessellaComplex.PeriodicWgsl
 import TessellaComplex.TruncatedSquare
 import TessellaComplex.P2

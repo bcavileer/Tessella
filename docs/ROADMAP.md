@@ -87,6 +87,16 @@ actual domains. Indexed edge partners alone do not establish coverage.
 the three properties for each covered specification; any uncovered parameter,
 Float implementation or host conversion remains documented as such.
 
+**Status:** In progress. The exact `4.6.12` model now has a kernel-checked
+finite-cell coverage certificate and checked nearby-pair separation and
+coordinate-strip bounds. Generic soundness theorems establish whole-plane
+coverage and pairwise-disjoint interiors for its six half-plane regions; a
+generic fan-triangulation argument proves those regions equal the convex hulls
+of the vertex lists, so the result applies to the actual six polygons. The
+model also has an exhaustive square-hexagon-dodecagon incidence theorem at
+every base-cell vertex. Other periodic specifications, permitted transforms,
+and truncated-square parameters remain open.
+
 ### 1.2 Connect proofs to the periodic GPU path
 
 Extend the integer-intermediate safety work in

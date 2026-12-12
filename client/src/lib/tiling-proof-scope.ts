@@ -91,11 +91,16 @@ const proofScopes: Record<TilingType, TilingProofScope> = {
     'rhombitrihexagonal_infinite_lattice_edge_partners',
     'proofs/TessellaExact/Rhombitrihexagonal.lean'
   ),
-  'truncated-trihexagonal': periodicScope(
-    'truncatedTrihexagonal_cell_regular',
-    'truncatedTrihexagonal_infinite_lattice_edge_partners',
-    'proofs/TessellaExact/PeriodicTilings.lean'
-  ),
+  'truncated-trihexagonal': {
+    summary: 'For the exact 4.6.12 periodic model, Lean proves that the convex hulls of its six vertex polygons cover the plane with pairwise-disjoint interiors. It also proves regular geometry, edge partners, and square-hexagon-dodecagon incidence at every base-cell vertex.',
+    evidence: [
+      theorem('truncatedTrihexagonal_polygons_tile_plane', 'proofs/TessellaComplex/PeriodicTilingsGeometry.lean'),
+      theorem('truncatedTrihexagonal_tiles_plane', 'proofs/TessellaComplex/PeriodicTilingsGeometry.lean'),
+      theorem('truncatedTrihexagonal_vertex_incidence_in_window', 'proofs/TessellaExact/PeriodicTilings.lean'),
+      theorem('truncatedTrihexagonal_infinite_lattice_edge_partners', 'proofs/TessellaExact/PeriodicTilings.lean'),
+    ],
+    limitations: 'These results apply to the named exact 4.6.12 specification; equivalence to runtime Float output and other periodic specifications are not proved.',
+  },
   penrose: {
     summary: 'Lean proves finite substitution-level coverage and disjointness for the exact P2 and P3 models. These are mathematical-model results, not a proof of all rendered patches.',
     evidence: [

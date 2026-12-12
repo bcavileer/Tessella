@@ -158,6 +158,26 @@ theorem infinite_lattice_edge_partners (spec : PeriodicSpec d)
     rw [translate_vertex _ _ _ he1, translate_vertex _ _ e he,
       cellOffset_add, ← PointQ.add_assoc, ha]
 
+/-- The side counts of exact tile corners coinciding with `target` in the
+surrounding 3×3 lattice-cell window. -/
+@[expose] def vertexSidesInWindow (spec : PeriodicSpec d)
+    (target : PointQ d) : List Nat :=
+  let tiles := spec.cellTiles.toList
+  ([-1, 0, 1] : List Int).flatMap fun di =>
+    ([-1, 0, 1] : List Int).flatMap fun dj =>
+      (List.range tiles.length).flatMap fun t =>
+        (List.range tiles[t]!.vertices.size).filterMap fun e =>
+          if tiles[t]!.vertices.toList[e]! + spec.cellOffset di dj == target then
+            some tiles[t]!.sides
+          else
+            none
+
+/-- Count how many corners of tiles with `sides` sides coincide with `target`
+in the surrounding 3×3 lattice-cell window. -/
+@[expose] def vertexSideCountInWindow (spec : PeriodicSpec d)
+    (target : PointQ d) (sides : Nat) : Nat :=
+  (spec.vertexSidesInWindow target).filter (· == sides) |>.length
+
 /-- An inclusive rectangle of lattice-cell indices. -/
 structure CellWindow where
   minI : Int

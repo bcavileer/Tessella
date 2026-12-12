@@ -167,6 +167,63 @@ check_axioms \
   TessellaExact.PeriodicSpec.mapped_infinite_edge_partners \
   TessellaComplex.Transformations
 check_axioms \
+  TessellaExact.truncatedTrihexagonal_base_vertex_configuration \
+  TessellaExact.PeriodicTilings
+check_axioms \
+  TessellaExact.PeriodicSpec.fundamentalCell_partition_lifts \
+  TessellaComplex.Transformations
+check_axioms \
+  TessellaExact.PeriodicSpec.latticeParallelogram_translates_tile_plane \
+  TessellaComplex.Transformations
+check_axioms \
+  TessellaExact.PeriodicSpec.latticeParallelogram_partition_lifts \
+  TessellaComplex.Transformations
+check_axioms \
+  TessellaExact.truncatedTrihexagonalRealBasis_nondegenerate \
+  TessellaComplex.PeriodicTilingsGeometry
+check_axioms \
+  TessellaExact.truncatedTrihexagonal_latticeCell_tiles_plane \
+  TessellaComplex.PeriodicTilingsGeometry
+check_axioms \
+  TessellaExact.truncatedTrihexagonal_cell_cover_check \
+  TessellaExact.PeriodicTilings
+check_axioms \
+  TessellaExact.truncatedTrihexagonal_window_separated_check \
+  TessellaExact.PeriodicTilings
+check_axioms \
+  TessellaExact.truncatedTrihexagonal_strip_bounded_check \
+  TessellaExact.PeriodicTilings
+check_axioms \
+  TessellaExact.truncatedTrihexagonal_convex_ccw_check \
+  TessellaExact.PeriodicTilings
+check_axioms \
+  TessellaExact.PeriodicSpec.fan_triangle_of_edges \
+  TessellaComplex.PeriodicCover
+check_axioms \
+  TessellaExact.PeriodicSpec.tileRegion_eq_convexHull \
+  TessellaComplex.PeriodicCover
+check_axioms \
+  TessellaExact.PeriodicSpec.tiles_plane_of_checks \
+  TessellaComplex.PeriodicCover
+check_axioms \
+  TessellaExact.PeriodicSpec.polygons_tile_plane_of_checks \
+  TessellaComplex.PeriodicCover
+check_axioms \
+  TessellaExact.truncatedTrihexagonal_tiles_plane \
+  TessellaComplex.PeriodicTilingsGeometry
+check_axioms \
+  TessellaExact.truncatedTrihexagonal_polygons_tile_plane \
+  TessellaComplex.PeriodicTilingsGeometry
+check_axioms \
+  TessellaExact.truncatedTrihexagonalRealTiles_eq_convexHull \
+  TessellaComplex.PeriodicTilingsGeometry
+check_axioms \
+  TessellaExact.PeriodicSpec.homeomorph_image_preserves_coverage \
+  TessellaComplex.Transformations
+check_axioms \
+  TessellaExact.PeriodicSpec.homeomorph_image_preserves_interior_disjointness \
+  TessellaComplex.Transformations
+check_axioms \
   TessellaExact.PeriodicSpec.isometry_tile_regular \
   TessellaComplex.Transformations
 check_axioms \
