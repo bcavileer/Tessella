@@ -339,7 +339,7 @@ export default function Home() {
         if (!ctx || exportCanvas.width !== width || exportCanvas.height !== height) {
           throw new Error('The export canvas is unavailable at the requested size.');
         }
-        if (useCurrentCanvas) {
+        if (useCurrentCanvas && currentCanvas.getAttribute('aria-hidden') !== 'true') {
           ctx.drawImage(currentCanvas, 0, 0);
         } else if (isPenrose) {
           const scene = await runtime.prepareCanvasScene('penrose', frame, width, height);
@@ -348,6 +348,11 @@ export default function Home() {
           const rendered = await new TilingRenderer(ctx, width, height).renderGeometryAsync(scene, frame, isCurrent);
           if (!isCurrent()) return;
           if (!rendered) throw new Error('Image export was interrupted.');
+        } else if (useCurrentCanvas) {
+          const rect = currentCanvas.getBoundingClientRect();
+          if (!rect.width || !rect.height) throw new Error('The displayed canvas has no size.');
+          ctx.setTransform(width / rect.width, 0, 0, height / rect.height, 0, 0);
+          await new TilingRenderer(ctx, rect.width, rect.height).renderTilingAsync(frame.currentTiling, frame);
         } else {
           await new TilingRenderer(ctx, width, height).renderTilingAsync(frame.currentTiling, frame);
         }

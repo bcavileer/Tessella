@@ -147,6 +147,12 @@ check_axioms \
   TessellaExact.PeriodicSpec.boundsWindowFloat_corners_safe \
   TessellaExact.PeriodicLattice
 check_axioms \
+  TessellaExact.PeriodicWgsl.hexVertex_eval \
+  TessellaComplex.PeriodicWgsl
+check_axioms \
+  TessellaExact.PeriodicWgsl.hexVertex_i32Safe \
+  TessellaComplex.PeriodicWgsl
+check_axioms \
   TessellaExact.rhombitrihexagonal_infinite_lattice_edge_partners \
   TessellaExact.Rhombitrihexagonal
 check_axioms \

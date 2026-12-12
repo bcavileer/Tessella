@@ -1,6 +1,7 @@
 import {
   createWebGl2Renderer,
   createWebGpuRenderer,
+  createWebGpuPeriodicRenderer,
   GpuEnvironment,
   GpuRenderer,
   PackedScene,
@@ -8,13 +9,14 @@ import {
   packScene,
   warmWebGpuRenderer,
 } from '@/lib/gpu-renderer';
-import { containsGeometryBounds, generateFlatGeometryAsync, geometryDetailBounds, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions, SceneGeometry } from '@/lib/tiling-algorithms';
+import { containsGeometryBounds, generateFlatGeometryAsync, geometryDetailBounds, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions, SceneGeometry, withAdaptivePeriodicPadding } from '@/lib/tiling-algorithms';
 import { TilingType } from '@/types/tiling';
 import { p1SeedSteps } from '@/lib/tilings/penrose-planning';
 import { Bounds } from '@/lib/tilings/geometry';
 import { performanceCapture } from './performance-capture';
 import { gpuExperiments } from './gpu-experiments';
 import { decodeGeometryAsync, TransferredGeometry } from './geometry-transfer';
+import { hexWindow, loadPeriodicShaderAssets, periodicShaderSupported } from './periodic-wgsl';
 
 export type InteractiveRendererKind = 'webgpu' | 'webgl2' | 'canvas';
 export type RendererSelection = InteractiveRendererKind | 'auto';
@@ -47,6 +49,15 @@ interface ActiveGpu {
   tileCount: number;
   scene: SceneGeometry[] | null;
   rendererDetail: string | null;
+  periodic?: boolean;
+}
+
+interface PreparedGeometry {
+  packed: PackedScene | null;
+  tileCount: number;
+  scene: SceneGeometry[] | null;
+  padX: number;
+  padY: number;
 }
 
 const RENDERER_PREFERENCE_KEY = 'tessella.renderer.v1';
@@ -134,6 +145,7 @@ export class InteractiveGpuRuntime {
   private lastPenroseScene: { identity: string; scene: SceneGeometry[] } | null = null;
   private lastGeometryBuildMs: number | null = null;
   private failureHandler: ((message: string) => void) | null = null;
+  private periodicFailed = false;
 
   constructor(selection: RendererSelection = readRendererSelection()) {
     this.forced = selection === 'auto' ? null : selection;
@@ -148,6 +160,7 @@ export class InteractiveGpuRuntime {
     this.idleGeometryWorker = null;
     this.forced = forced;
     this.disabled.clear();
+    this.periodicFailed = false;
     this.fallback = null;
     this.destroyGpu('renderer-selection');
     return true;
@@ -181,6 +194,7 @@ export class InteractiveGpuRuntime {
     if (this.forced === 'canvas' || !this.active || this.width !== width ||
         this.height !== height || this.ratio !== ratio ||
         this.active.renderer.failure()) return false;
+    if (this.active.periodic && (type !== 'hexagonal' || !periodicShaderSupported(options))) return false;
     if (this.active.geometryKey !== geometryKey(type, options, width, height)) return false;
     return containsGeometryBounds(this.active.geometryBounds, viewBounds(type, options, width, height));
   }
@@ -237,6 +251,7 @@ export class InteractiveGpuRuntime {
       if (composite && (!pixels || !drawActive.scene)) {
         throw new Error('GPU fill capture or P2/P3 scene is unavailable.');
       }
+      if (drawActive.periodic) this.fallback = null;
       return {
         kind: drawActive.kind,
         tileCount: drawActive.tileCount,
@@ -256,6 +271,10 @@ export class InteractiveGpuRuntime {
       this.fallback = message;
       const failedKind = drawActive.kind;
       this.destroyGpu('render-failure', message);
+      if (drawActive.periodic) {
+        this.periodicFailed = true;
+        return this.render(type, options, width, height, ratio, surfaces);
+      }
       if (this.forced !== failedKind) {
         this.disabled.add(failedKind);
         return this.render(type, options, width, height, ratio, surfaces);
@@ -286,9 +305,10 @@ export class InteractiveGpuRuntime {
           containsGeometryBounds(this.preparationBounds, viewBounds(type, options, width, height))))) {
       const generation = this.preparationGeneration;
       await this.preparation;
-      return generation !== this.preparationGeneration
-        ? 'stale'
-        : this.isReady(type, options, width, height, ratio) ? 'ready' : 'fallback';
+      if (generation !== this.preparationGeneration) return 'stale';
+      if (this.isReady(type, options, width, height, ratio)) return 'ready';
+      if (!this.active) return 'fallback';
+      return this.warm(type, options, width, height, ratio, surfaces, prefetch);
     }
     const generation = ++this.preparationGeneration;
     this.cancelGeometryWorkers();
@@ -355,28 +375,73 @@ export class InteractiveGpuRuntime {
       ? [this.forced as GpuKind]
       : fallbackCandidates
     ).filter((kind) => !this.disabled.has(kind));
-    if (candidates[0] === 'webgpu') {
-      void warmWebGpuRenderer(false).catch(() => undefined);
+    if (gpuExperiments.periodicWgsl && type === 'hexagonal' && candidates[0] === 'webgpu' &&
+        !periodicShaderSupported(options)) {
+      this.fallback = 'Experimental hexagonal shader does not support this color or grid mode.';
+      this.diagnostics.push(this.fallback);
     }
-    let tileCount = 0;
-    let packed: ReturnType<typeof packScene> | null = null;
-    const prepareCpuGeometry = async () => {
-      if (!packed) {
-        const source = await generateFlatGeometryAsync(type, options, width, height, width * 0.75, height * 0.75);
-        tileCount = source.length;
-        packed = packScene(source, options);
+    if (gpuExperiments.periodicWgsl && !this.periodicFailed && type === 'hexagonal' &&
+        candidates[0] === 'webgpu' && periodicShaderSupported(options)) {
+      try {
+        const assets = await loadPeriodicShaderAssets();
+        if (generation !== this.preparationGeneration) return;
+        const window = hexWindow(options, width, height, assets.metadata);
+        if (!window) {
+          this.fallback = 'Experimental hexagonal shader is outside its supported precision, grid, or cell range.';
+          this.diagnostics.push(this.fallback);
+        } else {
+          const renderer = await createWebGpuPeriodicRenderer(
+            surfaces.webgpu, window, assets, width, height, this.diagnostics, this.forced === 'webgpu',
+          );
+          if (generation !== this.preparationGeneration) {
+            renderer.destroy();
+            return;
+          }
+          const previous = this.active;
+          const active: ActiveGpu = {
+            kind: 'webgpu', canvas: surfaces.webgpu, renderer, unsubscribeFailure: () => undefined,
+            geometryKey: key, geometryBounds: window.bounds, panX: options.panX, panY: options.panY,
+            tileCount: -1, scene: null,
+            rendererDetail: 'Lean-generated periodic WGSL', periodic: true,
+          };
+          active.unsubscribeFailure = renderer.subscribeFailure((message) => {
+            if (this.active !== active) return;
+            this.diagnostics.push(message);
+            this.fallback = message;
+            this.periodicFailed = true;
+            this.disabled.add('webgpu');
+            this.destroyGpu('gpu-failure', message);
+            this.failureHandler?.(message);
+          });
+          previous?.unsubscribeFailure();
+          previous?.renderer.destroy();
+          this.active = active;
+          return;
+        }
+      } catch (error) {
+        if (generation !== this.preparationGeneration) return;
+        const message = `Experimental hexagonal shader unavailable: ${error instanceof Error ? error.message : String(error)}`;
+        this.diagnostics.push(message);
+        this.fallback = message;
       }
-      return { tileCount, packed };
+    }
+    if (this.active?.periodic) this.destroyGpu('periodic-fallback');
+    if (candidates[0] === 'webgpu') void warmWebGpuRenderer(false).catch(() => undefined);
+    const prepareCpuGeometry = async () => {
+      const [padX, padY] = geometryPadding(type, options, width, height);
+      const generated = await withAdaptivePeriodicPadding(type, options, padX, padY,
+        (x, y) => generateFlatGeometryAsync(type, options, width, height, x, y));
+      return { tileCount: generated.value.length, packed: packScene(generated.value, options),
+        scene: null, padX: generated.padX, padY: generated.padY };
     };
-    let startupGeometry: Promise<{ packed: PackedScene | null; tileCount: number; scene: SceneGeometry[] | null } | null> | null = null;
+    let startupGeometry: Promise<PreparedGeometry | null> | null = null;
     // A broken worker still falls back to main-thread generation, with diagnostics.
     const prepareStartupGeometry = () => startupGeometry ??= this.prepareGeometryInWorker(
       type, options, width, height, generation, isPenroseP23(type, options),
     ).catch(async (error) => {
       if (this.active || isPenroseP23(type, options)) throw error;
       this.diagnostics.push(error instanceof Error ? error.message : String(error));
-      const cpu = await prepareCpuGeometry();
-      return { packed: cpu.packed, tileCount: cpu.tileCount, scene: null };
+      return prepareCpuGeometry();
     });
     if (generation !== this.preparationGeneration) return;
     if (this.active && candidates.includes(this.active.kind) && !isPenroseP23(type, options)) {
@@ -390,7 +455,7 @@ export class InteractiveGpuRuntime {
         durationMs: performance.now() - installStart, detail: { generation, bytes: packedSceneBytes(cpu.packed), renderer: active.kind },
       }, performance.timeOrigin + installStart);
       active.geometryKey = key;
-      active.geometryBounds = geometryVisibleBounds(type, options, width, height, ...geometryPadding(type, options, width, height));
+      active.geometryBounds = geometryVisibleBounds(type, options, width, height, cpu.padX, cpu.padY);
       active.panX = options.panX;
       active.panY = options.panY;
       active.tileCount = cpu.tileCount;
@@ -436,7 +501,7 @@ export class InteractiveGpuRuntime {
           renderer,
           unsubscribeFailure: () => undefined,
           geometryKey: key,
-          geometryBounds: geometryVisibleBounds(type, options, width, height, ...geometryPadding(type, options, width, height)),
+          geometryBounds: geometryVisibleBounds(type, options, width, height, cpu.padX, cpu.padY),
           panX: options.panX,
           panY: options.panY,
           tileCount,
@@ -501,7 +566,7 @@ export class InteractiveGpuRuntime {
   private prepareGeometryInWorker(
     type: TilingType, options: RenderOptions, width: number, height: number, generation: number,
     includeScene = false, sceneOnly = false,
-  ): Promise<{ packed: PackedScene | null; tileCount: number; scene: SceneGeometry[] | null } | null> {
+  ): Promise<PreparedGeometry | null> {
     return new Promise((resolve, reject) => {
       const worker = this.idleGeometryWorker ?? new Worker(new URL('./gpu-geometry-worker.ts', import.meta.url), { type: 'module' });
       this.idleGeometryWorker = null;
@@ -529,7 +594,7 @@ export class InteractiveGpuRuntime {
       this.geometryWorkers.add(cancel);
       worker.onmessage = async (event: MessageEvent<{
         packed: PackedScene | null; tileCount: number; geometry?: TransferredGeometry | null;
-        error?: string;
+        error?: string; padX: number; padY: number;
         timings: {
           generationEpoch: number; generationMs: number; packingEpoch: number; packingMs: number;
           visibleTiles: number; sentEpoch: number;
@@ -572,7 +637,7 @@ export class InteractiveGpuRuntime {
             this.lastGeometryBuildMs = receiptMs;
           }
           finish(true);
-          resolve({ packed, tileCount, scene });
+          resolve({ packed, tileCount, scene, padX: event.data.padX, padY: event.data.padY });
         } catch (error) {
           finish(false);
           reject(error);

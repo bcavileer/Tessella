@@ -1,10 +1,13 @@
 import { positionHash, positionHashAt } from '@/lib/creative';
-import { SceneGeometrySource, FlatBufferSceneGeometrySource, RenderOptions, effectivePan, sceneTileColor, sceneTileColorAt } from '@/lib/tiling-algorithms';
+import { SceneGeometrySource, FlatBufferSceneGeometrySource, RenderOptions, containsGeometryBounds, effectivePan, geometryFrameBounds, sceneTileColor, sceneTileColorAt } from '@/lib/tiling-algorithms';
 import { forEachGeneratorRecord } from './tilings/generator-boundary';
 import { Point } from '@/types/tiling';
 import { performanceCapture } from './performance-capture';
 import { sampleGpuRender } from './gpu-timing';
 import { gpuExperiments } from './gpu-experiments';
+import { EDGE_KEY_LIMIT, EDGE_KEY_SCALE } from './gpu-edge-keys';
+import { hexWindowForBounds } from './periodic-wgsl';
+import type { HexWindow, PeriodicShaderAssets } from './periodic-wgsl';
 
 const VERTEX_FLOATS = 6;
 const VERTEX_BYTES = VERTEX_FLOATS * 4;
@@ -252,9 +255,6 @@ function polygonTriangleCount(points: Point[]): number {
 
 // Shared tile edges are drawn once. Endpoints are snapped to this grid to match neighbours;
 // a missed match only draws that edge twice, as every edge was before.
-const EDGE_KEY_SCALE = 256;
-const EDGE_KEY_LIMIT = 2 ** 31 - 1;
-
 class EdgeSet {
   private readonly slots: Int32Array;
   private readonly keys: Int32Array;
@@ -1171,6 +1171,97 @@ fn hslToRgb(hsl: vec3f) -> vec3f {
 }
 `;
 
+const PERIODIC_ENTRY_POINTS = `
+struct HexData {
+  window: vec4i,
+  parameters: vec4f,
+  color: vec4f,
+};
+@group(0) @binding(1) var<uniform> hex: HexData;
+fn hexIndex(instance: u32) -> vec2i {
+  let countJ = u32(hex.window.z);
+  return vec2i(hex.window.x + i32(instance / countJ), hex.window.y + i32(instance % countJ));
+}
+fn hexVertex(cell: vec2i, vertex: u32) -> vec2f {
+  if (hex.parameters.z > 0.5) {
+    return hex_pointy_vertex(cell.x, cell.y, vertex, hex.parameters.x);
+  }
+  return hex_flat_vertex(cell.x, cell.y, vertex, hex.parameters.x);
+}
+@vertex fn hexFill(@builtin(vertex_index) vertex: u32, @builtin(instance_index) instance: u32) -> VertexOutput {
+  let cell = hexIndex(instance);
+  let center = (hexVertex(cell, 0u) + hexVertex(cell, 3u)) * 0.5;
+  let edge = vertex / 3u;
+  let corner = vertex % 3u;
+  var position = center;
+  if (corner != 0u) {
+    let original = hexVertex(cell, (edge + corner - 1u) % 6u);
+    position = center + (original - center) * hex.parameters.y;
+  }
+  var output: VertexOutput;
+  output.position = clipPosition(position);
+  output.hsl = hex.color.xyz;
+  output.colorOffset = 0.0;
+  return output;
+}
+@vertex fn hexLine(@builtin(vertex_index) corner: u32, @builtin(instance_index) instance: u32) -> LineOutput {
+  let cell = hexIndex(instance / 3u);
+  let edge = instance % 3u;
+  let a = hexVertex(cell, edge);
+  let b = hexVertex(cell, edge + 1u);
+  let useEnd = corner == 1u || corner == 2u || corner == 4u;
+  let side = select(-1.0, 1.0, corner == 0u || corner == 1u || corner == 3u);
+  let delta = b - a;
+  let edgeLength = length(delta);
+  var normal = vec2f(0.0);
+  if (edgeLength > 0.0) { normal = vec2f(-delta.y, delta.x) / edgeLength; }
+  let worldPosition = select(a, b, useEnd)
+    + normal * side * ((uniforms.modes.z * 0.5 + 1.0 / uniforms.view.z) / uniforms.transform.z);
+  var output: LineOutput;
+  output.position = clipPosition(worldPosition);
+  output.side = side;
+  return output;
+}
+`;
+
+function prepareWebGpuCapture(
+  device: GPUDevice, encoder: GPUCommandEncoder, texture: GPUTexture,
+  format: GPUTextureFormat, width: number, height: number,
+): () => Promise<Uint8ClampedArray> {
+  const bytesPerRow = Math.ceil((width * 4) / 256) * 256;
+  const readback = device.createBuffer({
+    size: bytesPerRow * height, usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
+  });
+  encoder.copyTextureToBuffer({ texture }, { buffer: readback, bytesPerRow }, { width, height });
+  return async () => {
+    let mappedBuffer = false;
+    try {
+      await readback.mapAsync(GPUMapMode.READ);
+      mappedBuffer = true;
+      const mapped = new Uint8Array(readback.getMappedRange());
+      const result = new Uint8ClampedArray(width * height * 4);
+      for (let y = 0; y < height; y++) {
+        for (let x = 0; x < width; x++) {
+          const source = y * bytesPerRow + x * 4;
+          const target = (y * width + x) * 4;
+          if (format === 'bgra8unorm') {
+            result[target] = mapped[source + 2];
+            result[target + 1] = mapped[source + 1];
+            result[target + 2] = mapped[source];
+            result[target + 3] = mapped[source + 3];
+          } else {
+            result.set(mapped.subarray(source, source + 4), target);
+          }
+        }
+      }
+      return result;
+    } finally {
+      if (mappedBuffer) readback.unmap();
+      readback.destroy();
+    }
+  };
+}
+
 function vertexBufferWithinLimit(device: GPUDevice, bytes: number): void {
   const limit = device.limits?.maxBufferSize;
   if (limit && bytes > limit) {
@@ -1482,49 +1573,10 @@ export async function createWebGpuRenderer(
         pass.end();
         timing?.resolve(encoder);
         if (capture) {
-          const width = canvas.width;
-          const height = canvas.height;
-          const bytesPerRow = Math.ceil((width * 4) / 256) * 256;
-          const readback = device.createBuffer({
-            size: bytesPerRow * height,
-            usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ,
-          });
-          encoder.copyTextureToBuffer(
-            { texture: currentTexture },
-            { buffer: readback, bytesPerRow },
-            { width, height },
-          );
+          const readCapture = prepareWebGpuCapture(device, encoder, currentTexture, format, canvas.width, canvas.height);
           device.queue.submit([encoder.finish()]);
           timing?.read();
-          capturePromise = (async () => {
-            let mappedBuffer = false;
-            try {
-              await readback.mapAsync(GPUMapMode.READ);
-              mappedBuffer = true;
-              const mapped = new Uint8Array(readback.getMappedRange());
-              const result = new Uint8ClampedArray(width * height * 4);
-              for (let y = 0; y < height; y++) {
-                const input = y * bytesPerRow;
-                const output = y * width * 4;
-                for (let x = 0; x < width; x++) {
-                  const source = input + x * 4;
-                  const target = output + x * 4;
-                  if (format === 'bgra8unorm') {
-                    result[target] = mapped[source + 2];
-                    result[target + 1] = mapped[source + 1];
-                    result[target + 2] = mapped[source];
-                    result[target + 3] = mapped[source + 3];
-                  } else {
-                    result.set(mapped.subarray(source, source + 4), target);
-                  }
-                }
-              }
-              return result;
-            } finally {
-              if (mappedBuffer) readback.unmap();
-              readback.destroy();
-            }
-          })();
+          capturePromise = readCapture();
           return;
         }
         device.queue.submit([encoder.finish()]);
@@ -1571,6 +1623,167 @@ export async function createWebGpuRenderer(
     failure() {
       return failureMessage;
     },
+  };
+}
+
+const periodicPipelines = new WeakMap<GPUDevice, Map<string, Promise<WebGpuPipelines>>>();
+
+async function periodicPipeline(
+  device: GPUDevice, format: GPUTextureFormat, shader: string,
+): Promise<WebGpuPipelines> {
+  let cache = periodicPipelines.get(device);
+  if (!cache) {
+    cache = new Map();
+    periodicPipelines.set(device, cache);
+  }
+  const key = `${format}:${shader}`;
+  const existing = cache.get(key);
+  if (existing) return existing;
+  const promise = (async () => {
+    const module = device.createShaderModule({ code: `${WGSL}\n${shader}\n${PERIODIC_ENTRY_POINTS}` });
+    const errors = (await module.getCompilationInfo()).messages.filter((message) => message.type === 'error');
+    if (errors.length) throw new Error(errors.map((message) => message.message).join('\n'));
+    const target: GPUColorTargetState = {
+      format,
+      blend: {
+        color: { srcFactor: 'src-alpha', dstFactor: 'one-minus-src-alpha' },
+        alpha: { srcFactor: 'one', dstFactor: 'one-minus-src-alpha' },
+      },
+    };
+    const [fill, line] = await Promise.all([
+      device.createRenderPipelineAsync({
+        layout: 'auto', vertex: { module, entryPoint: 'hexFill' },
+        fragment: { module, entryPoint: 'fragmentMain', targets: [target] },
+        primitive: { topology: 'triangle-list' }, multisample: { count: WEBGPU_SAMPLE_COUNT },
+      }),
+      device.createRenderPipelineAsync({
+        layout: 'auto', vertex: { module, entryPoint: 'hexLine' },
+        fragment: { module, entryPoint: 'lineFragmentMain', targets: [target] },
+        primitive: { topology: 'triangle-list' }, multisample: { count: WEBGPU_SAMPLE_COUNT },
+      }),
+    ]);
+    return { fill, line };
+  })().catch((error) => {
+    cache?.delete(key);
+    throw error;
+  });
+  cache.set(key, promise);
+  return promise;
+}
+
+export async function createWebGpuPeriodicRenderer(
+  canvas: HTMLCanvasElement, window: HexWindow, assets: PeriodicShaderAssets,
+  width: number, height: number, diagnostics: string[], allowFallbackAdapter = false,
+  allowCapture = false,
+): Promise<GpuRenderer & { environment: Partial<GpuEnvironment> }> {
+  const { adapter, device } = await sharedWebGpuDevice(allowFallbackAdapter);
+  const format = navigator.gpu.getPreferredCanvasFormat();
+  const pipelines = await periodicPipeline(device, format, assets.shader);
+  const context = canvas.getContext('webgpu');
+  if (!context) throw new Error('Unable to create a WebGPU canvas context.');
+  context.configure({
+    device, format, alphaMode: 'opaque',
+    usage: allowCapture ? GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC : GPUTextureUsage.RENDER_ATTACHMENT,
+  });
+  const uniformBuffer = device.createBuffer({ size: UNIFORM_BYTES, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const hexBuffer = device.createBuffer({ size: 48, usage: GPUBufferUsage.UNIFORM | GPUBufferUsage.COPY_DST });
+  const bindGroupFor = (pipeline: GPURenderPipeline) => device.createBindGroup({
+    layout: pipeline.getBindGroupLayout(0),
+    entries: [
+      { binding: 0, resource: { buffer: uniformBuffer } },
+      { binding: 1, resource: { buffer: hexBuffer } },
+    ],
+  });
+  const fillBindGroup = bindGroupFor(pipelines.fill);
+  const lineBindGroup = bindGroupFor(pipelines.line);
+  let multisampleTexture: GPUTexture | null = null;
+  let capturePromise: Promise<Uint8ClampedArray> | null = null;
+  let destroyed = false;
+  let failureMessage: string | null = null;
+  const listeners = new Set<(message: string) => void>();
+  const unsubscribe = subscribeToWebGpuFailures(device, (message) => {
+    if (destroyed) return;
+    failureMessage = message;
+    diagnostics.push(message);
+    listeners.forEach((listener) => listener(message));
+  });
+  return {
+    environment: {
+      webgpuVendor: adapter.info.vendor, webgpuArchitecture: adapter.info.architecture,
+      webgpuDescription: adapter.info.description, webgpuFallbackAdapter: adapter.info.isFallbackAdapter,
+      webgpuTimestampQuery: adapter.features.has('timestamp-query'),
+    },
+    draw(options, capture = false) {
+      if (destroyed) throw new Error('The WebGPU periodic renderer has been destroyed.');
+      const ratio = Math.min(canvas.width / width, canvas.height / height);
+      const pad = options.renderStyle.gridVisible ? options.renderStyle.gridWidth + 4 : 2;
+      const frame = geometryFrameBounds(options, width, height, pad, pad);
+      if (!containsGeometryBounds(window.bounds, frame)) {
+        throw new Error('Experimental hexagonal view is outside its prepared coverage.');
+      }
+      const visible = hexWindowForBounds(
+        options, frame, assets.metadata,
+      );
+      if (!visible) throw new Error('Experimental hexagonal view exceeds the supported precision range.');
+      device.queue.writeBuffer(uniformBuffer, 0, gpuUniforms(options, width, height, ratio, visible.origin));
+      const data = new ArrayBuffer(48);
+      new Int32Array(data, 0, 4).set([visible.minI, visible.minJ, visible.countJ, 0]);
+      const staticOptions = options.motion
+        ? { ...options, motion: { ...options.motion, colors: 'off' as const, colorPhase: 0 } }
+        : options;
+      const color = rgbToHsl(sceneTileColorAt(staticOptions, 0, 0, 0));
+      new Float32Array(data, 16, 8).set([
+        options.tileSize / 2, 1 - Math.max(0, Math.min(0.9, options.renderStyle.groutWidth)),
+        visible.pointy ? 1 : 0, 0, ...color, 0,
+      ]);
+      device.queue.writeBuffer(hexBuffer, 0, data);
+      const texture = context.getCurrentTexture();
+      if (!multisampleTexture || multisampleTexture.width !== texture.width ||
+          multisampleTexture.height !== texture.height) {
+        multisampleTexture?.destroy();
+        multisampleTexture = device.createTexture({
+          size: { width: texture.width, height: texture.height }, format,
+          sampleCount: WEBGPU_SAMPLE_COUNT, usage: GPUTextureUsage.RENDER_ATTACHMENT,
+        });
+      }
+      const grout = hexRgb(options.renderStyle.groutColor);
+      const encoder = device.createCommandEncoder();
+      const pass = encoder.beginRenderPass({
+        colorAttachments: [{
+          view: multisampleTexture.createView(), resolveTarget: texture.createView(),
+          clearValue: { r: grout[0], g: grout[1], b: grout[2], a: 1 }, loadOp: 'clear', storeOp: 'discard',
+        } satisfies GPURenderPassColorAttachment],
+      });
+      pass.setPipeline(pipelines.fill);
+      pass.setBindGroup(0, fillBindGroup);
+      pass.draw(18, visible.countI * visible.countJ);
+      if (options.renderStyle.gridVisible) {
+        pass.setPipeline(pipelines.line);
+        pass.setBindGroup(0, lineBindGroup);
+        pass.draw(EDGE_QUAD_VERTICES, visible.countI * visible.countJ * 3);
+      }
+      pass.end();
+      const readCapture = capture
+        ? prepareWebGpuCapture(device, encoder, texture, format, canvas.width, canvas.height) : null;
+      device.queue.submit([encoder.finish()]);
+      capturePromise = readCapture ? readCapture() : null;
+    },
+    updateScene() { throw new Error('A periodic renderer cannot accept packed geometry.'); },
+    subscribeFailure(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+    async capture() { return capturePromise; },
+    async flush() { await device.queue.onSubmittedWorkDone(); },
+    destroy() {
+      if (destroyed) return;
+      destroyed = true;
+      unsubscribe();
+      listeners.clear();
+      multisampleTexture?.destroy();
+      void device.queue.onSubmittedWorkDone().then(
+        () => { uniformBuffer.destroy(); hexBuffer.destroy(); },
+        () => { uniformBuffer.destroy(); hexBuffer.destroy(); },
+      );
+    },
+    failure() { return failureMessage; },
   };
 }
 

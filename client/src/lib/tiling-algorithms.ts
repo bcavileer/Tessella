@@ -6,6 +6,7 @@ import { filterGeneratorBuffer, forEachGeneratorRecord, GeneratorRequest } from 
 import { nativeGeneratorBackend } from './tilings/generator-backends';
 import { customTileColorAt, cycleTileColorAt, positionHashAt } from './creative';
 import { adaptiveTileSize, AMMANN_MAX_LINES, PENROSE_TILE_BUDGET } from './tilings/detail';
+import { NativeGeneratorLimitError } from './lean-native';
 
 let geometryObserver: ((type: TilingType, tiles: number, start: number, duration: number) => void) | null = null;
 
@@ -93,6 +94,22 @@ export interface FlatBufferSceneGeometrySource extends SceneGeometrySource {
 
 const gridChunkSize = 32;
 const gridChunkBounds = new WeakMap<SceneGeometry[], Float64Array>();
+
+export async function withAdaptivePeriodicPadding<T>(
+  type: TilingType, options: RenderOptions, padX: number, padY: number,
+  generate: (padX: number, padY: number) => Promise<T>,
+): Promise<{ value: T; padX: number; padY: number }> {
+  try {
+    return { value: await generate(padX, padY), padX, padY };
+  } catch (error) {
+    if (!(error instanceof NativeGeneratorLimitError) || type === 'penrose' || type === 'ammann-beenker') throw error;
+    const minimum = options.renderStyle.gridVisible ? options.renderStyle.gridWidth + 4 : 2;
+    const reducedX = Math.min(padX, minimum);
+    const reducedY = Math.min(padY, minimum);
+    if (reducedX === padX && reducedY === padY) throw error;
+    return { value: await generate(reducedX, reducedY), padX: reducedX, padY: reducedY };
+  }
+}
 
 export async function generateGeometryAsync(
   type: TilingType,
