@@ -69,6 +69,11 @@ test, identifies relevant hypotheses and limitations, and has focused tests
 preventing stale or misleading claims. The inspector must not imply a sampled
 patch proves the plane.
 
+**Status:** Implemented. About and Inspector show theorem/test evidence and
+explicit limits separately from sampled diagnostics. The claims do not state
+that periodic edge pairing proves plane coverage or that P1/P2/P3 runtime
+patches inherit every exact-model result.
+
 ## Tier 1: close the verification gap
 
 ### 1.1 Prove periodic plane tilings

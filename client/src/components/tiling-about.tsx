@@ -2,6 +2,7 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { getTiling } from '@/lib/tilings';
 import { getTilingEducation } from '@/lib/tiling-education';
+import { TilingProofScope } from '@/components/tiling-proof-scope';
 import { TilingState } from '@/types/tiling';
 
 export function TilingAbout({ tilingState }: { tilingState: TilingState }) {
@@ -22,6 +23,7 @@ export function TilingAbout({ tilingState }: { tilingState: TilingState }) {
         </DialogHeader>
         <div className="space-y-4 text-sm text-foreground">
           <p>{content.detail}</p>
+          <TilingProofScope tiling={tilingState.currentTiling} params={tilingState.patternParams} />
           <div>
             <h3 className="font-semibold text-foreground">Try this</h3>
             <p>{content.tryThis}</p>
