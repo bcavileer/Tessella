@@ -117,7 +117,55 @@ try {
       canvas: document.querySelector('.tessella-canvas-wrapper').getBoundingClientRect().width,
     }));
     assert.ok(sizes.main - sizes.canvas <= 26, `canvas uses the available width at ${width}px`);
+    assert.equal(await page.getByRole('button', { name: 'More actions' }).isVisible(), width < 1280,
+      `header uses the action menu when inline actions do not fit at ${width}px`);
   }
+  assert.equal(await page.getByRole('heading', { name: 'Hexagonal Tiling', exact: true }).isVisible(), true,
+    'active tiling identity remains in the header');
+  assert.equal(await page.getByRole('button', { name: 'More actions' }).isVisible(), false,
+    'wide layouts show actions inline');
+  for (const [name, shape] of [
+    ['Zoom Level', 'square'],
+    ['Rotation', 'triangle'],
+    ['Grout Width', 'hexagon'],
+  ]) {
+    assert.match(await page.getByRole('slider', { name }).getAttribute('class'), new RegExp(`slider-thumb-${shape}`));
+  }
+  for (const name of ['Rotation', 'Grout Width']) {
+    assert.match(
+      await page.getByRole('slider', { name, exact: true }).evaluate((thumb) =>
+        getComputedStyle(thumb, '::after').clipPath),
+      /^polygon\(/,
+      `${name} renders its non-square tile silhouette`,
+    );
+  }
+  await page.getByRole('button', { name: 'Animation', exact: true }).click();
+  for (const [name, shape] of [
+    ['Rotation speed', 'triangle'],
+    ['Rotation phase', 'hexagon'],
+    ['Color speed', 'square'],
+    ['Color phase', 'triangle'],
+  ]) {
+    assert.match(await page.getByRole('slider', { name }).getAttribute('class'), new RegExp(`slider-thumb-${shape}`));
+  }
+  await page.getByRole('slider', { name: 'Rotation', exact: true }).focus();
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await page.getByRole('slider', { name: 'Rotation', exact: true }).getAttribute('aria-valuenow'), '15',
+    'tile-shaped thumbs preserve keyboard interaction');
+  const zoomThumb = page.getByRole('slider', { name: 'Zoom Level', exact: true });
+  await zoomThumb.scrollIntoViewIfNeeded();
+  const zoomBeforeDrag = Number(await zoomThumb.getAttribute('aria-valuenow'));
+  const thumbBounds = await zoomThumb.boundingBox();
+  const trackBounds = await zoomThumb.evaluate((thumb) => {
+    const { x, y, width, height } = thumb.parentElement.parentElement.getBoundingClientRect();
+    return { x, y, width, height };
+  });
+  await page.mouse.move(thumbBounds.x + thumbBounds.width / 2, thumbBounds.y + thumbBounds.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(trackBounds.x + trackBounds.width * 0.8, trackBounds.y + trackBounds.height / 2, { steps: 5 });
+  await page.mouse.up();
+  assert.ok(Number(await zoomThumb.getAttribute('aria-valuenow')) > zoomBeforeDrag,
+    'tile-shaped thumbs preserve pointer dragging');
   await page.getByRole('button', { name: 'About this tiling' }).click();
   const about = page.getByRole('dialog');
   assert.equal(await about.getByText(/Regular hexagons fit together/).isVisible(), true);
@@ -125,6 +173,8 @@ try {
   await about.waitFor({ state: 'hidden' });
   await page.getByRole('button', { name: /^Pattern:/ }).click();
   await page.getByRole('button', { name: /^Penrose Tiling/ }).click();
+  assert.match(await page.getByRole('slider', { name: 'Detail Level' }).getAttribute('class'), /slider-thumb-hexagon/,
+    'pattern sliders receive stable tile silhouettes');
   await page.getByRole('button', { name: 'About this tiling' }).click();
   assert.equal(await about.getByText(/P3 uses thick and thin rhombi/).isVisible(), true);
   await page.keyboard.press('Escape');
@@ -148,22 +198,39 @@ try {
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload({ waitUntil: 'networkidle' });
-  assert.ok(await canvas.evaluate(element => element.getBoundingClientRect().top <= 90),
-    'mobile toolbar leaves room for the canvas');
+  assert.equal(await page.getByRole('heading', { name: 'Penrose Tiling', exact: true }).isVisible(), true,
+    'active tiling identity remains visible on phones');
+  assert.equal(await page.locator('.tessella-toolbar').count(), 0, 'there is no separate toolbar row');
+  const moreActions = page.getByRole('button', { name: 'More actions' });
+  assert.equal(await moreActions.isVisible(), true, 'narrow layouts collect secondary actions in one menu');
+  await moreActions.click();
+  assert.equal(await page.getByRole('combobox', { name: 'Appearance' }).isVisible(), true);
+  assert.equal(await page.getByRole('button', { name: 'Learning guide' }).isVisible(), true);
+  await page.keyboard.press('Escape');
+  assert.equal(await moreActions.evaluate(element => document.activeElement === element),
+    true, 'Escape closes the action menu and restores focus');
+  assert.ok(await canvas.evaluate(element => element.getBoundingClientRect().top <= 110),
+    'single responsive header leaves room for the canvas');
   assert.ok(await canvas.evaluate(element => Math.abs(element.getBoundingClientRect().width - innerWidth) < 2));
   await page.setViewportSize({ width: 320, height: 700 });
   await page.reload({ waitUntil: 'networkidle' });
-  await page.getByRole('button', { name: 'About this tiling' }).click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Learning guide' }).click();
-  assert.equal(await page.getByRole('dialog').getByRole('heading', { name: 'Beyond the pattern' }).isVisible(), true);
-  await page.getByRole('dialog').getByRole('heading', { name: /Physics: quasicrystals/ }).waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true,
+    '320px layout has no horizontal overflow');
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('button', { name: 'Learning guide' }).click();
+  const mobileGuide = page.getByRole('dialog');
+  assert.equal(await mobileGuide.getByRole('heading', { name: 'Beyond the pattern' }).isVisible(), true);
+  await mobileGuide.getByRole('heading', { name: /Physics: quasicrystals/ }).waitFor();
   await page.keyboard.press('Escape');
-  await page.getByRole('dialog').getByRole('button', { name: 'Learning guide' }).waitFor();
+  await mobileGuide.waitFor({ state: 'hidden' });
   await page.keyboard.press('Escape');
-  await page.getByRole('dialog').waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'More actions' }).click();
+  await page.getByRole('combobox', { name: 'Appearance' }).waitFor();
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Controls', exact: true }).click();
   assert.equal(await page.getByRole('dialog', { name: 'Controls' }).isVisible(), true);
-  assert.equal(await page.getByRole('combobox', { name: 'Appearance', exact: true }).isVisible(), true);
+  assert.equal(await page.getByRole('combobox', { name: 'Appearance', exact: true }).isVisible(), false,
+    'appearance stays in the action menu rather than duplicating in Controls');
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true);
   if (process.env.THEME_SCREENSHOT_DIR) {
     await page.screenshot({ path: `${process.env.THEME_SCREENSHOT_DIR}/mobile.png` });

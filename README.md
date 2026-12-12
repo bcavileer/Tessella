@@ -19,10 +19,11 @@ repeating.
 
 Pan, zoom and rotate; choose patterns and palettes; animate rotation and color;
 and export PNG, JPG or SVG stills or share a link. The app is an installable
-PWA. On phones, tap **Controls** to open the pattern and appearance drawer.
+PWA. On phones, tap **Controls** for pattern settings and **More actions** for
+appearance, information and diagnostics.
 Scroll over the canvas to zoom, or use Ctrl+wheel.
-Use **Appearance** in the toolbar (or the Controls drawer on phones) to follow
-the system theme or choose light or dark; this preference is saved locally and
+Use **Appearance** in the header or its action menu to follow the system theme
+or choose light or dark; this preference is saved locally and
 does not change the tiling or its exported colors.
 **About** explains the selected pattern, and **Learning guide** opens the
 project's [mathematical background](docs/LEARNING.md) in the app.

@@ -107,6 +107,7 @@ export function TilingControls({
                       max={5}
                       step={0.1}
                       className="w-full"
+                      thumbShape="square"
                       aria-label="Zoom Level"
                     />
                   </div>
@@ -133,15 +134,16 @@ export function TilingControls({
                   max={360}
                   step={15}
                   className="w-full"
+                  thumbShape="triangle"
                   aria-label="Rotation"
                 />
                 <div className="text-xs text-muted-foreground mt-1">
                   Angle: {tilingState.rotation}°
                 </div>
               </div>
-              <Button onClick={onResetView} variant="outline" className="w-full h-auto min-h-10 flex-wrap whitespace-normal py-2">
-                <RotateCcw className="h-4 w-4 mr-2" />
-                Reset View
+              <Button onClick={onResetView} variant="outline" className="view-action-button h-10 w-full flex-nowrap justify-center whitespace-nowrap">
+                <RotateCcw aria-hidden="true" className="h-4 w-4 shrink-0" />
+                <span>Reset View</span>
               </Button>
             </div>
           </AccordionContent>
@@ -213,6 +215,7 @@ export function TilingControls({
                   max={0.4}
                   step={0.02}
                   className="w-full"
+                  thumbShape="hexagon"
                   aria-label="Grout Width"
                 />
                 <div className="text-xs text-muted-foreground mt-1">
@@ -268,19 +271,24 @@ export function TilingControls({
                   max={8}
                   step={0.25}
                   className="w-full"
+                  thumbShape="square"
                   aria-label="Grid Width"
                 />
                 <div className="text-xs text-muted-foreground mt-1">
                   {tilingState.renderStyle.gridWidth}px, constant at every zoom
                 </div>
               </div>
-              <Button
-                onClick={onRandomize}
-                className="w-full h-auto min-h-10 flex-wrap whitespace-normal px-2 py-2 text-xs sm:text-sm bg-primary hover:bg-primary/90 text-primary-foreground"
-              >
-                <Shuffle className="h-4 w-4 mr-2" />
-                Randomize Pattern & Colors
-              </Button>
+              <div className="randomize-action">
+                <Button
+                  onClick={onRandomize}
+                  aria-label="Randomize Pattern & Colors"
+                  className="view-action-button h-10 w-full flex-nowrap justify-center whitespace-nowrap bg-primary text-xs text-primary-foreground hover:bg-primary/90 sm:text-sm"
+                >
+                  <Shuffle aria-hidden="true" className="h-4 w-4 shrink-0" />
+                  <span className="randomize-full">Randomize Pattern &amp; Colors</span>
+                  <span aria-hidden="true" className="randomize-short">Randomize</span>
+                </Button>
+              </div>
             </div>
           </AccordionContent>
         </AccordionItem>
@@ -307,6 +315,7 @@ export function TilingControls({
               max={100}
               step={5}
               className="w-full"
+              thumbShape="hexagon"
               aria-label="Tile Size"
             />
             <div className="text-xs text-muted-foreground mt-1">

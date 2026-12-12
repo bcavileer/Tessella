@@ -64,6 +64,193 @@
 }
 
 @layer components {
+  .tessella-header-content {
+    container-name: tessella-header;
+    container-type: inline-size;
+    flex-wrap: wrap;
+    min-height: 4rem;
+  }
+
+  .tessella-header > .tessella-header-content {
+    gap: clamp(4px, 1vw, 12px);
+    padding: clamp(4px, 1vw, 8px) clamp(8px, 2vw, 24px);
+  }
+
+  .tessella-header-content .tessella-logo {
+    gap: clamp(4px, 1vw, 12px);
+  }
+
+  .tessella-header-content .tessella-logo > img {
+    width: clamp(32px, 9vw, 36px);
+    height: clamp(32px, 9vw, 36px);
+  }
+
+  .slider-thumb-square::after {
+    border-radius: 1px;
+  }
+
+  .slider-thumb-triangle::after {
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  }
+
+  .slider-thumb-hexagon::after {
+    clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+  }
+
+  .randomize-short {
+    display: none;
+  }
+
+  .randomize-action {
+    container-type: inline-size;
+  }
+
+  .tessella-tiling-controls .view-action-button {
+    height: auto;
+    min-height: 40px;
+    gap: 8px;
+    padding: 6px 8px;
+  }
+
+  .tessella-tiling-controls .view-action-button > svg {
+    width: 16px;
+    height: 16px;
+  }
+
+  @container (max-width: 15rem) {
+    .randomize-full {
+      display: none;
+    }
+
+    .randomize-short {
+      display: inline;
+    }
+  }
+
+  .tessella-header-tiling {
+    overflow-wrap: anywhere;
+  }
+
+  .tessella-header-tiling p {
+    overflow-wrap: anywhere;
+  }
+
+  .tessella-header-actions {
+    position: relative;
+    flex-shrink: 0;
+  }
+
+  .tessella-header-actions > button {
+    display: flex;
+    width: 40px;
+    height: 40px;
+    cursor: pointer;
+    list-style: none;
+    align-items: center;
+    justify-content: center;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    color: hsl(var(--foreground));
+  }
+
+  .tessella-header-actions > button:hover {
+    background: hsl(var(--accent));
+  }
+
+  .tessella-header-actions > button:focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  .tessella-header-actions:not([data-open="true"]) > .atlas-actions {
+    display: none;
+  }
+
+  .atlas-actions {
+    position: absolute;
+    top: calc(100% + 0.5rem);
+    right: 0;
+    z-index: 60;
+    display: flex;
+    min-width: 12rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    background: hsl(var(--card));
+    padding: 0.75rem;
+    box-shadow: 0 8px 24px hsl(var(--foreground) / 0.15);
+  }
+
+  .atlas-actions > button,
+  .atlas-actions > label {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .header-controls-button {
+    height: auto;
+    min-height: 40px;
+    gap: 4px;
+    padding: 6px 8px;
+  }
+
+  @container tessella-header (min-width: 76rem) {
+    .tessella-header-content {
+      flex-wrap: nowrap;
+    }
+
+    .tessella-header-content > .tessella-header-tiling {
+      order: 0;
+      flex-basis: auto;
+      border-top: 0;
+      padding: 0;
+    }
+
+    .tessella-header-actions > button {
+      display: none;
+    }
+
+    .tessella-header-actions:not([data-open="true"]) > .atlas-actions {
+      display: flex;
+    }
+
+    .atlas-actions {
+      position: static;
+      min-width: 0;
+      flex-direction: row;
+      align-items: center;
+      gap: 0.5rem;
+      border: 0;
+      background: transparent;
+      padding: 0;
+      box-shadow: none;
+    }
+
+    .atlas-actions > button,
+    .atlas-actions > label {
+      width: auto;
+      white-space: nowrap;
+    }
+  }
+
+  .tessella-header-content > .tessella-header-tiling {
+    order: 3;
+    flex-basis: 100%;
+    border-top: 1px solid hsl(var(--border));
+    padding: 0.5rem 0.25rem 0.125rem;
+  }
+
+  @container tessella-header (min-width: 22rem) {
+    .tessella-header-content > .tessella-header-tiling {
+      order: 0;
+      flex-basis: 0%;
+      border-top: 0;
+      padding: 0;
+    }
+  }
+
   /* Keep the next pattern's controls stationary when the index closes. */
   .tessella-tiling-selector [role="region"][data-state] {
     animation: none;
@@ -140,29 +327,7 @@
     @apply border border-border p-2 align-top;
   }
 
-  @media (min-width: 1200px) {
-    @media (min-width: 640px) {
-      .atlas-actions > button {
-        border: 0;
-        border-radius: 0;
-        background: transparent;
-      }
-
-      .atlas-actions > button:hover {
-        background: hsl(var(--accent));
-      }
-    }
-  }
-
   @media (max-width: 639px) {
-    .tessella-toolbar > .order-2 {
-      gap: 0.25rem;
-    }
-
-    .tessella-toolbar > .order-2 > button {
-      padding-inline: 0.5rem;
-    }
-
     .atlas-plate {
       padding: 0;
     }
@@ -178,16 +343,6 @@
 }
 
 @layer utilities {
-  .atlas-rule {
-    width: 10rem;
-    height: 0.4rem;
-    background: repeating-linear-gradient(135deg,
-      hsl(var(--primary)) 0 0.4rem,
-      hsl(var(--mosaic-gold)) 0.4rem 0.8rem,
-      hsl(var(--mosaic-clay)) 0.8rem 1.2rem,
-      transparent 1.2rem 1.6rem);
-  }
-
   .fullscreen-controls-hidden,
   .fullscreen-controls-hidden canvas {
     cursor: none !important;

@@ -390,6 +390,12 @@ async function main() {
       const canvas = document.querySelector('canvas[data-active-renderer="true"]');
       return canvas instanceof HTMLCanvasElement && canvas.getAttribute('aria-hidden') !== 'true';
     });
+    await page.waitForFunction(() => {
+      const canvas = document.querySelector('canvas[data-active-renderer="true"]');
+      return canvas instanceof HTMLCanvasElement && canvas.getContext('2d')?.getImageData(
+        Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1,
+      ).data[3] === 255;
+    });
     check(await page.locator('canvas[data-active-renderer="true"]').evaluate((canvas) =>
       canvas.getContext('2d')?.getImageData(
         Math.floor(canvas.width / 2), Math.floor(canvas.height / 2), 1, 1,
@@ -674,6 +680,7 @@ async function main() {
       while (window.pendingGeometryJobs.length) window.pendingGeometryJobs.shift()();
     });
     await rebuildPage.getByRole('status').filter({ hasText: 'CANVAS fallback' }).waitFor({ state: 'visible', timeout: 30000 });
+    await rebuildPage.getByRole('button', { name: 'More actions' }).click();
     await rebuildPage.getByRole('button', { name: 'Diagnostics' }).click();
     check(await rebuildPage.getByRole('dialog').getByText(/Simulated geometry worker failure/).isVisible(),
       'geometry worker failures produce a visible renderer fallback');
@@ -950,7 +957,7 @@ async function main() {
     console.log('Pattern parameter changes re-render:');
     await selectPattern(page, 'Hexagonal Tiling');
     const before = await page.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
-    const combo = page.getByRole('combobox').first();
+    const combo = page.getByRole('combobox', { name: 'Hexagon Orientation' });
     await combo.click();
     await page.getByRole('option', { name: /flat/i }).first().click();
     await waitForCanvasChange(page, before);
@@ -1259,11 +1266,14 @@ async function main() {
       'mobile page does not scroll horizontally');
     check(await mobile.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => Math.abs(canvas.getBoundingClientRect().width - innerWidth) < 2),
       'mobile canvas fills the viewport width');
-    check(await mobile.locator('header').count() === 0 &&
-      await mobile.locator('.tessella-toolbar').getByRole('button', { name: 'Controls', exact: true }).isVisible(),
-    'mobile controls are in the toolbar without a separate header');
-    check(await mobile.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.getBoundingClientRect().top <= 90),
-      'single mobile toolbar leaves more vertical space for the canvas');
+    check(await mobile.locator('header').count() === 1 &&
+      await mobile.getByRole('heading', { name: 'Hexagonal Tiling', exact: true }).isVisible() &&
+      await mobile.getByRole('button', { name: 'Controls', exact: true }).isVisible(),
+    'mobile header retains the tiling identity and separate Controls drawer trigger');
+    check(await mobile.locator('.tessella-toolbar').count() === 0,
+      'mobile layout has no secondary toolbar row');
+    check(await mobile.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.getBoundingClientRect().top <= 110),
+      'single responsive header leaves room for the canvas');
     const mobileControls = mobile.getByRole('button', { name: 'Controls', exact: true });
     check(await mobileControls.getAttribute('aria-expanded') === 'false', 'mobile controls start closed');
     const uncoveredCanvas = await mobile.screenshot({ clip: { x: 335, y: 400, width: 30, height: 30 } });
@@ -1284,9 +1294,10 @@ async function main() {
       return element.scrollHeight > element.clientHeight && element.scrollTop > 0;
     }), 'mobile drawer scrolls independently');
     await drawer.evaluate((element) => { element.scrollTop = 0; });
-    check(await drawer.getByRole('button', { name: 'Randomize Pattern & Colors' }).evaluate(
-      (button) => button.scrollWidth <= button.clientWidth
-    ), 'randomize button text fits the mobile sidebar');
+    const randomize = drawer.getByRole('button', { name: 'Randomize Pattern & Colors' });
+    check(await randomize.isVisible() && (await randomize.innerText()).trim() === 'Randomize' &&
+      await randomize.evaluate((button) => button.scrollWidth <= button.clientWidth),
+    'narrow sidebar shows a one-line Randomize label with a full accessible name');
     const canvasBeforeColorChange = await mobile.locator('canvas[data-active-renderer="true"]').evaluate((canvas) => canvas.toDataURL());
     await drawer.getByRole('combobox', { name: 'Color Scheme' }).click();
     await mobile.getByRole('option', { name: 'Rainbow' }).click();
@@ -1323,6 +1334,7 @@ async function main() {
     await drawer.waitFor({ state: 'hidden' });
     await mobileControls.and(mobile.locator(':focus')).waitFor();
     check(await mobileControls.evaluate((button) => document.activeElement === button), 'close button dismisses drawer and restores focus');
+    await mobile.getByRole('button', { name: 'More actions' }).click();
     const mobileRendererDetails = mobile.getByRole('button', { name: 'Diagnostics' });
     check(await mobileRendererDetails.isVisible(), 'renderer diagnostics are available on mobile');
     await mobileRendererDetails.click();
@@ -1443,9 +1455,9 @@ async function main() {
     await largeText.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
     await largeText.goto(BASE_URL, { waitUntil: 'networkidle' });
     await largeText.addStyleTag({ content: 'html { font-size: 32px; }' });
-    check(await largeText.locator('.tessella-toolbar').evaluate((toolbar) =>
-      toolbar.scrollWidth <= toolbar.clientWidth && toolbar.scrollHeight <= toolbar.clientHeight
-    ), 'toolbar does not clip at increased text size');
+    check(await largeText.locator('.tessella-header').evaluate((header) =>
+      header.scrollWidth <= header.clientWidth && header.scrollHeight <= header.clientHeight
+    ), 'responsive header does not clip at increased text size');
     await largeText.getByRole('button', { name: 'Controls', exact: true }).click();
     check(await largeText.getByRole('dialog', { name: 'Controls' }).evaluate((element) =>
       element.scrollWidth <= element.clientWidth && element.scrollHeight > element.clientHeight

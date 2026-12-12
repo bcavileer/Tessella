@@ -213,6 +213,7 @@ export function ExportDialog({ onExport, children }: ExportDialogProps) {
                 min={0.1}
                 step={0.1}
                 className="export-quality-slider"
+                thumbShape="triangle"
                 aria-label="Quality"
               />
               <p className="export-quality-description text-xs text-muted-foreground">

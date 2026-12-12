@@ -3,7 +3,6 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { getTiling } from '@/lib/tilings';
 import { getTilingEducation } from '@/lib/tiling-education';
 import { TilingState } from '@/types/tiling';
-import { LearningGuide } from '@/components/learning-guide';
 
 export function TilingAbout({ tilingState }: { tilingState: TilingState }) {
   const entry = getTiling(tilingState.currentTiling);
@@ -32,9 +31,6 @@ export function TilingAbout({ tilingState }: { tilingState: TilingState }) {
             <a className="text-primary underline" href={content.source.url} target="_blank" rel="noopener noreferrer">
               {content.source.label} <span className="sr-only">(opens in a new tab)</span>
             </a>
-          </div>
-          <div className="sm:hidden">
-            <LearningGuide />
           </div>
         </div>
       </DialogContent>
