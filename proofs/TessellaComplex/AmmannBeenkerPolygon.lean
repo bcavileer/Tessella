@@ -49,13 +49,13 @@ theorem zeta8_pow_eq_step (k : ℕ) (hk : k < 4) :
     Zeta8.pow Zeta8.zeta k = step k := by
   interval_cases k <;> rfl
 
-private def unitSquare : Set (ℝ × ℝ) :=
+@[expose] def unitSquare : Set (ℝ × ℝ) :=
   Set.Icc (0 : ℝ) 1 ×ˢ Set.Icc (0 : ℝ) 1
 
-private def unitSquareVertices : Set (ℝ × ℝ) :=
+@[expose] def unitSquareVertices : Set (ℝ × ℝ) :=
   {(0, 0), (1, 0), (1, 1), (0, 1)}
 
-private theorem unitSquare_eq_convexHull :
+theorem unitSquare_eq_convexHull :
     unitSquare = convexHull ℝ unitSquareVertices := by
   apply Set.Subset.antisymm
   · intro p hp
@@ -86,7 +86,7 @@ private theorem unitSquare_eq_convexHull :
       rcases hp with rfl | rfl | rfl | rfl <;> norm_num [unitSquare]
     · exact (convex_Icc (0 : ℝ) 1).prod (convex_Icc (0 : ℝ) 1)
 
-private def faceLinear (e f : ℝ × ℝ) : (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ) where
+@[expose] def faceLinear (e f : ℝ × ℝ) : (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ) where
   toFun := fun q => (q.1 * e.1 + q.2 * f.1, q.1 * e.2 + q.2 * f.2)
   map_add' := by
     intro a b
@@ -95,7 +95,7 @@ private def faceLinear (e f : ℝ × ℝ) : (ℝ × ℝ) →ₗ[ℝ] (ℝ × ℝ
     intro r a
     apply Prod.ext <;> simp <;> ring
 
-private noncomputable def faceHomeomorph (p e f : ℝ × ℝ)
+@[expose] noncomputable def faceHomeomorph (p e f : ℝ × ℝ)
     (hdet : e.1 * f.2 - e.2 * f.1 ≠ 0) : (ℝ × ℝ) ≃ₜ (ℝ × ℝ) where
   toFun := fun q => p + faceLinear e f q
   invFun := fun q =>
@@ -118,7 +118,7 @@ private noncomputable def faceHomeomorph (p e f : ℝ × ℝ)
     fun_prop
   continuous_invFun := by fun_prop
 
-private theorem faceHomeomorph_image_square (p e f : ℝ × ℝ)
+theorem faceHomeomorph_image_square (p e f : ℝ × ℝ)
     (hdet : e.1 * f.2 - e.2 * f.1 ≠ 0) :
     faceHomeomorph p e f hdet '' unitSquare =
       convexHull ℝ (faceHomeomorph p e f hdet '' unitSquareVertices) := by

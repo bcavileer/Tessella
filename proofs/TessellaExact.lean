@@ -7,6 +7,7 @@ import TessellaExact.Rhombitrihexagonal
 import TessellaExact.PeriodicGenerator
 import TessellaExact.PeriodicWgsl
 import TessellaExact.Zeta10
+import TessellaExact.PenroseWindow
 import TessellaExact.Zeta8
 import TessellaExact.P2
 import TessellaExact.P3

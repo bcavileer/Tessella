@@ -153,6 +153,39 @@ it. Arbitrarily small nonsingular pushes and finite-set tie-break stability
 extend coverage to singular exact shifts. This exact result does not establish
 Float viewport completeness or Float output accuracy.
 
+The separate 5D Penrose cut-and-project mathematical tiling proof is complete.
+`TessellaExact/PenroseWindow.lean` retains all five lattice coordinates and
+provides quadratic facet comparisons, a sum-zero infinitesimal tie-break and
+resource-capped integer-box enumeration. `TessellaComplex/PenroseWindow.lean`,
+`PenroseGeometry.lean`, `PenroseTie.lean` and `PenrosePush.lean` prove
+exact integer-box membership, the diagonal kernel
+of page projection, reconstruction from page and internal coordinates,
+the four-layer restriction for classic zero-sum shifts, finite tie-break
+stability, arbitrarily small constructive pushes avoiding all exact facet
+boundaries. `PenroseCube.lean` identifies the twenty-facet window with the
+hidden projection of the open five-cube, using Helly's theorem on the page
+plane's five two-sided slabs. `PenroseFaceDomain.lean` identifies four strict
+corner tests with the open complementary 3D parallelepiped;
+`PenroseDisjoint.lean` proves disjoint page interiors for every exact shift.
+`PenrosePotential.lean` reuses the Ammann–Beenker one-dimensional potential
+and proves five-grid coercivity. `PenroseCover.lean` moves a global minimizer
+to two grid lines, excludes triple concurrence with constructive
+`sqrt(2)/(N+1)` pushes, and transfers coverage to every exact shift using a
+uniform finite bound from a compact coordinate family.
+`PenrosePolygon.lean` proves unit edges, 36/72-degree acute dot products,
+positive signed area, and equality of the actual emitted vertex convex hulls
+and their mathematical closed faces. Its
+`accepted_faces_polygons_tile_plane` proves whole-plane coverage and
+pairwise-disjoint topological interiors, including singular tie-break shifts;
+generated polygons inherit interior disjointness. The shared affine-square
+polygon bridge and first-grid-line selection are reused from Ammann–Beenker.
+`PenroseWindowTests.lean` compares four bounded queries against independent
+3D cross-product window enumeration and checks resource limits. The four-layer
+theorem is a restriction on accepted vertex layers, not a separate
+classification of every slice polygon. Equivalence to substitution P3,
+matching rules, aperiodicity and Float viewport completeness remain unproved.
+There is no new Wasm or browser entry point.
+
 The P1 native geometry tests independently check prototile shapes, sampled
 coverage and edge matching in several viewports. They also compare the tiles
 retained for a viewport with those retained using a larger pruning box, including

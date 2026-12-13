@@ -166,6 +166,41 @@ done
 for theorem in accepted_faces_polygons_tile_plane generated_polygons_interiors_disjoint; do
   check_axioms "TessellaExact.AmmannBeenkerWindow.$theorem" TessellaComplex.AmmannBeenkerPolygon
 done
+for theorem in project_kernel mem_generateBox_iff; do
+  check_axioms "TessellaExact.PenroseWindow.$theorem" TessellaComplex.PenroseWindow
+done
+for theorem in projection_reconstruction pageStep_toRealProd; do
+  check_axioms "TessellaExact.PenroseWindow.$theorem" TessellaComplex.PenroseGeometry
+done
+for theorem in acceptedTieBreak_stable four_pentagonal_layers; do
+  check_axioms "TessellaExact.PenroseWindow.$theorem" TessellaComplex.PenroseTie
+done
+for theorem in constructive_push_margin_ne_zero exists_small_constructive_push \
+  constructive_push_facets_nonsingular; do
+  check_axioms "TessellaExact.PenroseWindow.$theorem" TessellaComplex.PenrosePush
+done
+for theorem in fourWindow_iff_complementary_coordinates; do
+  check_axioms "TessellaExact.PenroseWindow.$theorem" TessellaComplex.PenroseFaceDomain
+done
+for theorem in strictWindow_iff_projected_cube accepted_iff_mem_interior \
+  faceAccepted_iff_complementary_coordinates; do
+  check_axioms "TessellaExact.PenroseWindow.$theorem" TessellaComplex.PenroseCube
+done
+for theorem in accepted_faces_interior_unique_all generated_faces_interior_unique; do
+  check_axioms "TessellaExact.PenroseWindow.$theorem" TessellaComplex.PenroseDisjoint
+done
+for theorem in multigridPotential_lower multigridPotential_exists_minimizer; do
+  check_axioms "TessellaExact.PenroseWindow.$theorem" TessellaComplex.PenrosePotential
+done
+for theorem in multigridPotential_min_two_lines real_faces_cover_plane_nonsingular \
+  constructive_push_grid_nonsingular pushed_face_base_bound accepted_faces_cover_plane; do
+  check_axioms "TessellaExact.PenroseWindow.$theorem" TessellaComplex.PenroseCover
+done
+for theorem in tile_unit_edges tile_signed_area_pos tile_acute_dot_eq_cos \
+  tilePolygon_eq_pageFaceClosure interior_tilePolygon_eq_pageFaceInterior \
+  accepted_faces_polygons_tile_plane generated_polygons_interiors_disjoint; do
+  check_axioms "TessellaExact.PenroseWindow.$theorem" TessellaComplex.PenrosePolygon
+done
 check_axioms \
   TessellaExact.AmmannBeenkerWindow.native_renders_generated_tiles \
   TessellaNativeProofs.NativeAmmannBeenkerWindow

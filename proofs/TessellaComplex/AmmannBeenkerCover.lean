@@ -149,13 +149,13 @@ theorem gridPotential_affine_to_next (s h t : ℝ) (hh : h ≠ 0)
   ring
 
 /-- Choose the first line reached by any nonstationary grid coordinate. -/
-theorem firstGridLine (s h : Fin 4 → ℝ)
+theorem firstGridLine {ι : Type*} [Fintype ι] (s h : ι → ℝ)
     (hnonzero : ∃ j, h j ≠ 0)
     (hnonsingular : ∀ j, h j ≠ 0 → s j ≠ (Int.floor (s j) : ℝ)) :
     ∃ t > 0, (∃ j, h j ≠ 0 ∧ ∃ n : ℤ, s j + t * h j = n) ∧
       ∀ j, h j ≠ 0 → t ≤ gridNextTime (s j) (h j) := by
   classical
-  let indices : Finset (Fin 4) := Finset.univ.filter (fun j => h j ≠ 0)
+  let indices : Finset ι := Finset.univ.filter (fun j => h j ≠ 0)
   let times : Finset ℝ := indices.image (fun j => gridNextTime (s j) (h j))
   have htimes : times.Nonempty := by
     obtain ⟨j, hj⟩ := hnonzero

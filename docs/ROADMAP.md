@@ -220,8 +220,24 @@ remain unproved. Sampled runtime tests do not prove these Float properties.
 The default may change older
 links that omitted a construction.
 
-Continue investigating the proposed 5D Penrose model, efficient bounded
-queries and local phason flips;
+The 5D Penrose mathematics-only tiling proof is complete. Its exact integer-box
+generator uses quadratic facet comparisons and preserves the diagonal layer
+lost by cyclotomic page projection. Lean checks the projection reconstruction,
+four-layer restriction for zero-sum shifts, finite tie-break stability,
+unit edges, 36/72-degree acute dot products and positive signed area.
+The twenty-facet window equals the hidden projection of the open five-cube,
+and four strict corner tests equal the complementary 3D parallelepiped.
+Constructive irrational pushes exclude triple grid concurrence; a compact
+coordinate bound supports finite tie-break transfer. The convex hulls of the
+actual emitted vertices cover the whole plane with disjoint topological
+interiors for every exact shift, including singular tie-break cases.
+Independent tests exercise singular and nonsingular shifts and resource caps.
+The four-layer restriction is not a separate slice-polygon classification;
+substitution equivalence, matching rules, aperiodicity and Float viewport
+completeness remain unproved. Wasm/browser integration is deferred to the
+separately planned UI redesign.
+
+Continue investigating efficient bounded queries and local phason flips;
 an E8 Coxeter-plane/6D-window projection and potential 30-fold structure are
 further research questions, not a guaranteed tiling.
 
