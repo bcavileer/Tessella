@@ -86,12 +86,20 @@ describe('tiling proof scope', () => {
     expect(p2.limitations).toContain('infinite aperiodicity are not proved');
   });
 
-  it('reports the selected Ammann-Beenker construction without claiming global coverage', () => {
+  it('distinguishes exact cut-and-project coverage from multigrid and Float output', () => {
     const window = getTilingProofScope('ammann-beenker');
     const multigrid = getTilingProofScope('ammann-beenker', { ammannConstruction: 'multigrid' });
-    expect(window.summary).toContain('window');
-    expect(window.limitations).toContain('global coverage, are not proved');
-    expect(window.evidence.some(item => item.label.includes('accepted_faces_interior_unique_all'))).toBe(true);
+    expect(window.summary).toContain('every exact shift');
+    expect(window.summary).toContain('cover the plane with pairwise-disjoint interiors');
+    expect(window.limitations).toContain('Float viewport-query completeness and Float output accuracy are not proved');
+    expect(window.evidence).toContainEqual(expect.objectContaining({
+      label: 'Lean theorem: accepted_faces_polygons_tile_plane',
+      href: expect.stringMatching(/\/proofs\/TessellaComplex\/AmmannBeenkerPolygon\.lean$/),
+    }));
     expect(multigrid.limitations).toContain('Float grid selection');
+    expect(multigrid.limitations).toContain('global coverage or non-overlap are not proved');
+    expect(multigrid.evidence.map(item => item.label)).not.toContain(
+      'Lean theorem: accepted_faces_polygons_tile_plane'
+    );
   });
 });

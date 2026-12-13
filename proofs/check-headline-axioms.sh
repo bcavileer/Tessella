@@ -160,6 +160,12 @@ check_axioms \
 check_axioms \
   TessellaExact.AmmannBeenkerWindow.generated_faces_interior_unique \
   TessellaComplex.AmmannBeenkerDisjoint
+for theorem in accepted_faces_cover_plane_nonsingular accepted_faces_cover_plane; do
+  check_axioms "TessellaExact.AmmannBeenkerWindow.$theorem" TessellaComplex.AmmannBeenkerCover
+done
+for theorem in accepted_faces_polygons_tile_plane generated_polygons_interiors_disjoint; do
+  check_axioms "TessellaExact.AmmannBeenkerWindow.$theorem" TessellaComplex.AmmannBeenkerPolygon
+done
 check_axioms \
   TessellaExact.AmmannBeenkerWindow.native_renders_generated_tiles \
   TessellaNativeProofs.NativeAmmannBeenkerWindow

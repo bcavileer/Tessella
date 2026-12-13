@@ -118,7 +118,7 @@ const penroseP1Scope: TilingProofScope = {
 };
 
 const ammannWindowScope: TilingProofScope = {
-  summary: 'Lean proves that the exact window test agrees with the projected open cube away from its boundary, and that slider shifts avoid that boundary. The bounded generator emits exactly the accepted faces in its integer query box; exact accepted faces have disjoint page interiors and each tile has unit edges and positive area.',
+  summary: 'For every exact shift, including singular tie-break cases, Lean proves that accepted Ammann-Beenker renderer-vertex polygons cover the plane with pairwise-disjoint interiors. The bounded generator emits exactly the accepted faces in its integer query box; the window and per-tile geometry are also proved.',
   evidence: [
     theorem('nonnegSqrt2_iff', 'proofs/TessellaComplex/AmmannBeenkerWindow.lean'),
     theorem('accepted_iff_strict_margins', 'proofs/TessellaComplex/AmmannBeenkerWindow.lean'),
@@ -126,9 +126,12 @@ const ammannWindowScope: TilingProofScope = {
     theorem('slider_margins_nonsingular', 'proofs/TessellaComplex/AmmannBeenkerWindow.lean'),
     theorem('mem_generateBox_iff', 'proofs/TessellaComplex/AmmannBeenkerWindow.lean'),
     theorem('accepted_faces_interior_unique_all', 'proofs/TessellaComplex/AmmannBeenkerDisjoint.lean'),
+    theorem('accepted_faces_cover_plane', 'proofs/TessellaComplex/AmmannBeenkerCover.lean'),
+    theorem('accepted_faces_polygons_tile_plane', 'proofs/TessellaComplex/AmmannBeenkerPolygon.lean'),
+    theorem('generated_polygons_interiors_disjoint', 'proofs/TessellaComplex/AmmannBeenkerPolygon.lean'),
     theorem('ammannTile_unit_edges_and_pos_area', 'proofs/TessellaComplex/Zeta8.lean'),
   ],
-  limitations: 'Float viewport selection and output accuracy, and global coverage, are not proved. Comparisons with multigrid and sampled coverage are tests, not proofs.',
+  limitations: 'Float viewport-query completeness and Float output accuracy are not proved. The plane-tiling result concerns the exact accepted family, not every rendered viewport. Comparisons with multigrid and sampled coverage are tests, not proofs.',
 };
 
 export function getTilingProofScope(

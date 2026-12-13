@@ -123,8 +123,9 @@ Prioritize proof steps that connect the shipped generator to the exact model:
 2. Prove P1 substitution, collision/bucket behavior and patch
    coverage/non-overlap; investigate matching rules and aperiodicity as
    separate, larger theorems.
-3. Prove the Ammann-Beenker cut-and-project Float viewport query complete,
-   then address global coverage and Float output accuracy. Certify the
+3. Prove the Ammann-Beenker cut-and-project Float viewport query complete
+   and address Float output accuracy; exact accepted polygons now have
+   whole-plane coverage and disjoint interiors for every shift. Certify the
    optional multigrid selection separately.
 
 **Exit:** each result states precisely what the executable path guarantees,
@@ -212,10 +213,11 @@ The 4D Ammann-Beenker window construction is the default, with multigrid
 still selectable and two phason controls. Integer acceptance resolves
 boundary ties by a fixed infinitesimal push; slider shifts are proved
 nonsingular. The exact window, candidate coordinate bounds and integer-box
-enumeration have proofs. Exact accepted faces have disjoint page interiors
-for every exact shift, including singular tie-break cases. Float viewport
-completeness, Float output accuracy and whole-plane coverage remain unproved.
-Test results are not proofs of these properties. The default may change older
+enumeration have proofs. Exact accepted renderer-vertex polygons cover the
+plane with disjoint interiors for every exact shift, including singular
+tie-break cases. Float viewport-query completeness and Float output accuracy
+remain unproved. Sampled runtime tests do not prove these Float properties.
+The default may change older
 links that omitted a construction.
 
 Continue investigating the proposed 5D Penrose model, efficient bounded

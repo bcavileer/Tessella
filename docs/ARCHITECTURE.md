@@ -29,10 +29,11 @@ generator uses exact lattice cells before conversion and transformation to
 floating-point output. Ammann–Beenker defaults to a four-dimensional
 cut-and-project generator with an exact integer acceptance window and two
 phason controls; the Float multigrid construction remains selectable. Both
-construct tiles over `ℤ[ζ₈]`. Per-tile geometry, exact integer-box
-enumeration and disjoint page interiors of accepted cut-and-project faces
-are proved, including singular shifts. Float viewport completeness, Float
-output accuracy and global coverage are not. Parametric truncated-square vertices are computed at
+construct tiles over `ℤ[ζ₈]`. Per-tile geometry and exact integer-box
+enumeration are proved. For every exact shift, including singular tie-break
+cases, accepted cut-and-project renderer-vertex polygons cover the plane with
+pairwise-disjoint interiors. Float viewport-query completeness and Float
+output accuracy remain unproved. Parametric truncated-square vertices are computed at
 the Float boundary. The proofs concern the stated mathematical models and generators, not
 the entire TypeScript rendering path or floating-point equivalence. In
 particular, the Float-box-pruned exact P2 generator does not have the unpruned

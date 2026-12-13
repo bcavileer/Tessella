@@ -99,9 +99,10 @@ proofs of global tiling validity or floating-point accuracy.
   the accepted faces in its integer query box, and the native export renders
   those generated tiles. For nonsingular shifts, the four-corner face test is
   equivalent to membership in the open complementary-generator parallelogram.
-  For every exact shift, accepted faces with a common
-  open page-parallelogram point are the same face; this includes singular
-  shifts and applies to generated tiles. An accepted base sufficiently close to a
+  For every exact shift, including singular tie-break cases, the convex hulls
+  of the exact renderer vertices of all accepted faces cover the plane with
+  pairwise-disjoint topological interiors. Generated tiles inherit interior
+  disjointness. An accepted base sufficiently close to a
   viewport also lies in the ideal real-arithmetic padded query; this does not
   establish the accuracy of the executable Float query.
   The P1 deflation factor maps to `φ⁻²` in `ℂ`; each exact outline sent to the
@@ -140,19 +141,17 @@ proofs of global tiling validity or floating-point accuracy.
   certified error bound.
 - Cut-and-project Float viewport-query completeness is not proved. The
   integer-box theorem does not establish that the Float-computed box contains
-  every required face. Whole-plane coverage and Float output accuracy are
-  also unproved.
+  every required face. Float output accuracy is also unproved.
 - P1 substitution correctness, the collision predicate and bucket lookup,
   Float pruning or emitted Float accuracy. The signed-64-bit coordinate bounds
   do not prove that every intermediate of the arbitrary-precision collision or
   bucket calculations fits signed 64 bits.
 
-For cut-and-project coverage, the potential approach has a checked
-one-dimensional supporting-line lemma, but its four-direction minimizer has
-not been connected to an accepted face. The edge-partner approach has a
-checked nonsingular local case, but the remaining edges, singular boundaries
-and global covering argument are not established. These partial results do
-not prove coverage; sampled coverage is testing only.
+The cut-and-project plane-tiling proof minimizes a coercive piecewise-affine
+multigrid potential, then reaches a two-line intersection without increasing
+it. Arbitrarily small nonsingular pushes and finite-set tie-break stability
+extend coverage to singular exact shifts. This exact result does not establish
+Float viewport completeness or Float output accuracy.
 
 The P1 native geometry tests independently check prototile shapes, sampled
 coverage and edge matching in several viewports. They also compare the tiles
@@ -223,6 +222,8 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `mem_generateBox_iff`, `native_renders_accepted_faces` | `TessellaComplex/AmmannBeenkerWindow`, `TessellaNativeProofs/NativeAmmannBeenkerWindow` | Successful generation emits exactly the accepted faces in the integer query box, and a successful native export renders those tiles. |
 | `faceAccepted_iff_complementary_coordinates` | `TessellaComplex/AmmannBeenkerFaceDomain` | At a nonsingular shift, the four-corner acceptance test is equivalent to membership in the open parallelogram of the complementary hidden generators. |
 | `accepted_faces_interior_unique_all`, `generated_faces_interior_unique` | `TessellaComplex/AmmannBeenkerDisjoint` | For every exact shift, accepted faces (and generated tiles) sharing a point in their open page parallelograms are identical, including singular tie-break cases. |
+| `accepted_faces_cover_plane_nonsingular`, `accepted_faces_cover_plane` | `TessellaComplex/AmmannBeenkerCover` | Closed accepted page faces cover the plane, first for nonsingular multigrids and then for every exact shift. |
+| `accepted_faces_polygons_tile_plane`, `generated_polygons_interiors_disjoint` | `TessellaComplex/AmmannBeenkerPolygon` | Convex hulls of accepted exact renderer vertices cover the plane with pairwise-disjoint interiors; generated polygons inherit interior disjointness. |
 | `native_renders_generated_tiles` | `TessellaNativeProofs/NativeAmmannBeenkerWindow` | A successful cut-and-project export renders exactly the generated tiles, with unit edges and positive signed area before Float conversion. |
 | `deflation_toComplex`, `outline_edge_normSq` | `TessellaComplex/P1` | Exact P1 deflation maps to `φ⁻²`; every edge in an exact renderer outline has the common squared length. |
 | `levelScales_safe_through_depth`, `substitution_path_int64`, `substitution_path_vertices_int64`, `generate_int64_safe`, `p1_export_int64_safe` | `TessellaNativeProofs/P1Bounds`, `P1Provenance`, `NativeP1` | Through depth 24, returned exact P1 centers and outline vertices fit signed 64 bits, including those rendered by successful native exports. The arbitrary-precision intermediate computations are not covered. |
@@ -320,10 +321,13 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 - `TessellaExact/AmmannBeenkerWindow.lean` implements the default exact
   cut-and-project window and bounded generator. The corresponding
   `TessellaComplex/AmmannBeenkerWindow.lean`, `AmmannBeenkerTie.lean`,
-  `AmmannBeenkerGeometry.lean`, `AmmannBeenkerDisjoint.lean` and
+  `AmmannBeenkerGeometry.lean`, `AmmannBeenkerDisjoint.lean`,
+  `AmmannBeenkerPotential.lean`, `AmmannBeenkerCover.lean`,
+  `AmmannBeenkerPolygon.lean` and
   `TessellaNativeProofs/NativeAmmannBeenkerWindow.lean` prove the window,
-  finite tie-break, disjoint interiors, integer-box enumeration and native-render results listed
-  above; they do not prove Float viewport completeness or whole-plane tiling.
+  finite tie-break, exact plane tiling, integer-box enumeration and native-render
+  results listed above; they do not prove Float viewport completeness or Float
+  output accuracy.
 - `TessellaExact/P1Generator.lean` implements exact P1 substitutions, exact
   center/rotation deduplication and exact-arithmetic candidate tests, with
   Float viewport pruning and explicit resource and conversion checks.

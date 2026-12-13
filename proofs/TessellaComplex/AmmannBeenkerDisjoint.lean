@@ -10,7 +10,7 @@ public section
 
 namespace TessellaExact.AmmannBeenkerWindow
 
-private theorem pushedWindow (n shift : Zeta8) (ε : ℝ) :
+theorem pushedWindow (n shift : Zeta8) (ε : ℝ) :
     (∀ v ∈ realMargins ((shifted n shift).c0 + 2 * ε) (shifted n shift).c1
       ((shifted n shift).c2 - ε) (shifted n shift).c3, 0 < v) ↔
     strictWindow (Real.sqrt 2 / 2) (hiddenX n shift + 2 * ε / 10000)
