@@ -16,6 +16,11 @@ export interface NativeCore {
   ammannBeenker(
     minX: number, minY: number, maxX: number, maxY: number, tileSize: number,
   ): Float64Array;
+  /** Exact-window Ammann–Beenker tiles with four shift numerators over 10,000. */
+  ammannBeenkerWindow(
+    minX: number, minY: number, maxX: number, maxY: number, tileSize: number,
+    s0: number, s1: number, s2: number, s3: number,
+  ): Float64Array;
   /** Periodic tiles as `[kind, vertexCount, x, y, ...]` records. */
   periodic(
     tiling: number, variant: number, param: number,
@@ -60,6 +65,10 @@ interface CoreExports {
     a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number,
   ): number;
   tessella_run_ammann_beenker(a: number, b: number, c: number, d: number, e: number): number;
+  tessella_run_ammann_beenker_window(
+    a: number, b: number, c: number, d: number, e: number,
+    f: number, g: number, h: number, i: number,
+  ): number;
   tessella_run_penrose_p1(a: number, b: number, c: number, d: number, e: number, f: number): number;
   tessella_run_penrose_p2(
     a: number, b: number, c: number, d: number, e: number, f: number, g: number,
@@ -186,6 +195,9 @@ export async function instantiateNativeCore(
     e8Graph: () => collect(core.tessella_run_e8_graph(), 'E8 graph'),
     penroseP1: (...args) => collect(core.tessella_run_penrose_p1(...args), 'Penrose P1'),
     ammannBeenker: (...args) => collect(core.tessella_run_ammann_beenker(...args), 'Ammann-Beenker'),
+    ammannBeenkerWindow: (...args) => collect(
+      core.tessella_run_ammann_beenker_window(...args), 'Ammann-Beenker window',
+    ),
     periodic: (...args) => collect(core.tessella_run_periodic(...args, maxPeriodicCells), 'periodic', args),
     penroseP2: (...args) => collect(core.tessella_run_penrose_p2(...args), 'Penrose P2'),
     penroseP3: (...args) => collect(core.tessella_run_penrose_p3(...args), 'Penrose P3'),

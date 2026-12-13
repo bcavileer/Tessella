@@ -190,6 +190,128 @@ it.skipIf(!nativeBuilt)('preserves Ammann-Beenker coverage in translated viewpor
   }
 });
 
+it.skipIf(!nativeBuilt)('matches multigrid tiles with the default exact window', async () => {
+  const core = await initializeNativeCore();
+  for (const bounds of [
+    { minX: -270, minY: -210, maxX: 270, maxY: 210 },
+    { minX: 1200, minY: -1650, maxX: 1740, maxY: -1230 },
+    { minX: -30090, minY: 60030, maxX: -29700, maxY: 60360 },
+  ]) {
+    const request: AmmannBeenkerGeneratorRequest = { tiling: 'ammann-beenker', bounds, tileSize: 30 };
+    const records = (values: Float64Array) => decodeGeneratorBuffer(
+      filterGeneratorBuffer(values, request), request,
+    ).map((tile) => JSON.stringify([
+      tile.colorIndex, ...tile.vertices.flatMap(({ x, y }) => [x, y]),
+    ])).sort();
+    const { minX, minY, maxX, maxY } = bounds;
+    expect(records(core.ammannBeenkerWindow(
+      minX, minY, maxX, maxY, 30, 1801, 2204, 3403, 2602,
+    ))).toEqual(records(core.ammannBeenker(minX, minY, maxX, maxY, 30)));
+  }
+});
+
+it.skipIf(!nativeBuilt)('matches an independent projected-window reference', async () => {
+  const core = await initializeNativeCore();
+  const bounds = { minX: -60, minY: -60, maxX: 60, maxY: 60 };
+  const request: AmmannBeenkerGeneratorRequest = { tiling: 'ammann-beenker', bounds, tileSize: 30 };
+  const c = Math.SQRT1_2;
+  const directions = [[1, 0], [c, c], [0, 1], [-c, c]];
+  const normalize = (values: Float64Array) => decodeGeneratorBuffer(
+    filterGeneratorBuffer(values, request), request,
+  ).map(tile => JSON.stringify([
+    tile.colorIndex, ...tile.vertices.flatMap(({ x, y }) => [x.toFixed(6), y.toFixed(6)]),
+  ])).sort();
+
+  for (const shift of [[1801, 2204, 3403, 2602], [2801, 2204, 1403, 2602]] as const) {
+    const accepted = ([n0, n1, n2, n3]: number[]) => {
+      const m = [n0, n1, n2, n3].map((n, i) => n + shift[i] / 10000);
+      const x = m[0] - c * m[1] + c * m[3];
+      const y = c * m[1] - m[2] + c * m[3];
+      return -1 < y && y < 2 * c && -1 < x + y && x + y < 1 + 2 * c &&
+        -c < x && x < 1 + c && -2 * c < x - y && x - y < 2;
+    };
+    const expected: number[] = [];
+    for (let n0 = -7; n0 <= 7; n0++) for (let n1 = -7; n1 <= 7; n1++) {
+      for (let n2 = -7; n2 <= 7; n2++) for (let n3 = -7; n3 <= 7; n3++) {
+        const n = [n0, n1, n2, n3];
+        if (!accepted(n)) continue;
+        const x = 30 * (n0 + c * (n1 - n3));
+        const y = 30 * (n2 + c * (n1 + n3));
+        for (let k = 0; k < 4; k++) for (let l = k + 1; l < 4; l++) {
+          const corner = (dk: number, dl: number) =>
+            n.map((v, i) => v + (i === k ? dk : 0) + (i === l ? dl : 0));
+          if (!accepted(corner(1, 0)) || !accepted(corner(0, 1)) || !accepted(corner(1, 1))) continue;
+          const [kx, ky] = directions[k].map(v => 30 * v);
+          const [lx, ly] = directions[l].map(v => 30 * v);
+          expected.push(l - k === 2 ? 0 : 1, 4,
+            x, y, x + kx, y + ky, x + kx + lx, y + ky + ly, x + lx, y + ly);
+        }
+      }
+    }
+    expect(normalize(core.ammannBeenkerWindow(-60, -60, 60, 60, 30, ...shift)))
+      .toEqual(normalize(Float64Array.from(expected)));
+  }
+});
+
+it.skipIf(!nativeBuilt)('covers sampled viewports at singular and shifted exact windows', async () => {
+  const core = await initializeNativeCore();
+  const bounds = { minX: -300, minY: -300, maxX: 300, maxY: 300 };
+  const request: AmmannBeenkerGeneratorRequest = { tiling: 'ammann-beenker', bounds, tileSize: 30 };
+  const interior = { minX: -200, minY: -200, maxX: 200, maxY: 200 };
+  for (const shift of [
+    [0, 0, 0, 0], [5000, 5000, 5000, 5000], [11801, 2204, -16597, 2602],
+  ] as const) {
+    const tiles = decodeGeneratorBuffer(filterGeneratorBuffer(core.ammannBeenkerWindow(
+      bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, 30, ...shift,
+    ), request), request);
+    const edges = checkEdgeToEdge(tiles, interior, 1e-7);
+    const coverage = checkCoverage(tiles, interior, 500, 1e-7);
+    expect(edges.interiorEdges).toBeGreaterThan(0);
+    expect(edges.mismatched).toEqual([]);
+    expect(coverage.sampled).toBeGreaterThan(400);
+    expect(coverage.gaps).toEqual([]);
+    expect(coverage.overlaps).toEqual([]);
+  }
+});
+
+it.skipIf(!nativeBuilt)('covers distant viewports with large window shifts', async () => {
+  const core = await initializeNativeCore();
+  const originX = 10_000_000;
+  const originY = -10_000_000;
+  const bounds = { minX: originX - 150, minY: originY - 150, maxX: originX + 150, maxY: originY + 150 };
+  const request: AmmannBeenkerGeneratorRequest = { tiling: 'ammann-beenker', bounds, tileSize: 30 };
+  const interior = { minX: -100, minY: -100, maxX: 100, maxY: 100 };
+  for (const shift of [
+    [2_000_000_000, -2_000_000_000, 2_000_000_000, -2_000_000_000],
+    [-1_999_999_999, 1_234_567_890, -987_654_321, 1_999_999_999],
+  ] as const) {
+    const tiles = decodeGeneratorBuffer(filterGeneratorBuffer(core.ammannBeenkerWindow(
+      bounds.minX, bounds.minY, bounds.maxX, bounds.maxY, 30, ...shift,
+    ), request), request).map((tile) => ({
+      ...tile,
+      center: { x: tile.center.x - originX, y: tile.center.y - originY },
+      vertices: tile.vertices.map(({ x, y }) => ({ x: x - originX, y: y - originY })),
+    }));
+    const edges = checkEdgeToEdge(tiles, interior, 1e-6);
+    const coverage = checkCoverage(tiles, interior, 500, 1e-6);
+    expect(edges.interiorEdges).toBeGreaterThan(0);
+    expect(edges.mismatched).toEqual([]);
+    expect(coverage.sampled).toBeGreaterThan(400);
+    expect(coverage.gaps).toEqual([]);
+    expect(coverage.overlaps).toEqual([]);
+  }
+});
+
+it.skipIf(!nativeBuilt)('rejects invalid exact-window shifts and oversized requests', async () => {
+  const core = await initializeNativeCore();
+  for (const shift of [0.5, Number.NaN, Infinity, 2_000_000_001]) {
+    expect(() => core.ammannBeenkerWindow(-30, -30, 30, 30, 30, shift, 0, 0, 0))
+      .toThrow(NativeGeneratorLimitError);
+  }
+  expect(() => core.ammannBeenkerWindow(-1e6, -1e6, 1e6, 1e6, 1, 0, 0, 0, 0))
+    .toThrow(NativeGeneratorLimitError);
+});
+
 it.skipIf(!nativeBuilt)('refuses invalid and oversized generator requests explicitly', async () => {
   const core = await initializeNativeCore();
   for (const args of [

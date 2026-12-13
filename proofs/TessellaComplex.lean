@@ -9,6 +9,8 @@ import TessellaComplex.P2
 import TessellaComplex.P2Bridge
 import TessellaComplex.Zeta10
 import TessellaComplex.Zeta8
+import TessellaComplex.AmmannBeenkerGeometry
+import TessellaComplex.AmmannBeenkerDisjoint
 import TessellaComplex.P1
 import TessellaComplex.ExactP2
 import TessellaComplex.ExactP3

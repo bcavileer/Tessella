@@ -234,8 +234,41 @@ export const TILING_REGISTRY: TilingEntry[] = [
     periodic: false,
     symmetryGroup: '8-fold',
     description:
-      'An aperiodic tiling of squares and 45° rhombi with eight-fold symmetry, generated exactly by de Bruijn’s multigrid method.',
-    controls: [],
+      'An aperiodic tiling of squares and 45° rhombi, constructed by projection from a four-dimensional lattice or by multigrid.',
+    controls: [
+      {
+        kind: 'select',
+        key: 'ammannConstruction',
+        label: 'Construction',
+        options: [
+          { value: 'cut-and-project', label: 'Cut and project' },
+          { value: 'multigrid', label: 'Multigrid' },
+        ],
+        defaultValue: 'cut-and-project',
+      },
+      {
+        kind: 'slider',
+        key: 'phasonX',
+        label: 'Phason X',
+        min: -10000,
+        max: 10000,
+        step: 100,
+        defaultValue: 0,
+        format: (value) => (value / 10000).toFixed(2),
+        visibleWhen: (params) => params.ammannConstruction !== 'multigrid',
+      },
+      {
+        kind: 'slider',
+        key: 'phasonY',
+        label: 'Phason Y',
+        min: -10000,
+        max: 10000,
+        step: 100,
+        defaultValue: 0,
+        format: (value) => (value / 10000).toFixed(2),
+        visibleWhen: (params) => params.ammannConstruction !== 'multigrid',
+      },
+    ],
   }),
 ];
 
@@ -252,7 +285,7 @@ export function generatorRequest(
         : undefined }
       : { tiling, bounds, tileSize, detail, seedBounds: detailBounds };
   }
-  if (type === 'ammann-beenker') return { tiling: type, bounds, tileSize, detailBounds };
+  if (type === 'ammann-beenker') return { tiling: type, bounds, tileSize, detailBounds, params };
   return { tiling: type, bounds, tileSize, params };
 }
 

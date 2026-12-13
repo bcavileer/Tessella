@@ -12,8 +12,9 @@ interface PatternControlsProps {
 export function PatternControls({ tilingState, onStateChange }: PatternControlsProps) {
   const { currentTiling, patternParams = {} } = tilingState;
   const entry = getTiling(currentTiling);
+  const controls = entry.controls.filter((control) => control.visibleWhen?.(patternParams) ?? true);
 
-  if (entry.controls.length === 0) return null;
+  if (controls.length === 0) return null;
 
   const updatePatternParams = (updates: Partial<PatternParameters>) => {
     onStateChange({
@@ -24,6 +25,8 @@ export function PatternControls({ tilingState, onStateChange }: PatternControlsP
   const thumbShapes: Partial<Record<keyof PatternParameters, 'square' | 'triangle' | 'hexagon'>> = {
     truncationLevel: 'triangle',
     iterations: 'hexagon',
+    phasonX: 'square',
+    phasonY: 'hexagon',
   };
 
   const renderControl = (control: ParamControl) => {
@@ -77,7 +80,7 @@ export function PatternControls({ tilingState, onStateChange }: PatternControlsP
     <div className="px-3 pb-1">
       <div className="border-t border-border px-3 py-4">
         <h3 className="font-display text-base text-foreground mb-3">Pattern Options</h3>
-        <div className="space-y-4">{entry.controls.map(renderControl)}</div>
+        <div className="space-y-4">{controls.map(renderControl)}</div>
       </div>
     </div>
   );

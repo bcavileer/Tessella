@@ -26,6 +26,8 @@ void lean_initialize_runtime_module(void);
 lean_object *tessella_periodic(uint32_t, uint32_t, uint32_t, double, double, double,
                                double, double, double);
 lean_object *tessella_ammann_beenker(double, double, double, double, double);
+lean_object *tessella_ammann_beenker_window(double, double, double, double, double,
+                                            uint32_t, uint32_t, uint32_t, uint32_t);
 lean_object *tessella_penrose_p1(double, uint32_t, double, double, double, double);
 lean_object *tessella_penrose_p2(double, uint32_t, uint32_t, double, double,
                                  double, double);
@@ -76,6 +78,14 @@ static int parse_u32_in_range(double value, uint32_t max_value, uint32_t *out) {
   return 1;
 }
 
+static int parse_window_shift(double value, int32_t *out) {
+  if (!(value >= -2000000000.0 && value <= 2000000000.0)) return 0;
+  int32_t parsed = (int32_t)value;
+  if ((double)parsed != value) return 0;
+  *out = parsed;
+  return 1;
+}
+
 TESSELLA_EXPORT(tessella_run_e8_graph)
 int32_t tessella_run_e8_graph(void) {
   if (tessella_init() != 0) return -1;
@@ -110,6 +120,29 @@ int32_t tessella_run_ammann_beenker(double min_x, double min_y, double max_x,
   if (tessella_init() != 0) return -1;
   lean_object *result = tessella_ammann_beenker(min_x, min_y, max_x, max_y,
                                                  tile_size);
+  if (lean_is_scalar(result)) {
+    tessella_release();
+    return -2;
+  }
+  lean_object *array = lean_ctor_get(result, 0);
+  lean_inc_ref(array);
+  lean_dec_ref(result);
+  return tessella_keep(array);
+}
+
+TESSELLA_EXPORT(tessella_run_ammann_beenker_window)
+int32_t tessella_run_ammann_beenker_window(double min_x, double min_y, double max_x,
+                                            double max_y, double tile_size,
+                                            double s0, double s1, double s2, double s3) {
+  if (tessella_init() != 0) return -1;
+  int32_t shift0, shift1, shift2, shift3;
+  if (!parse_window_shift(s0, &shift0) || !parse_window_shift(s1, &shift1) ||
+      !parse_window_shift(s2, &shift2) || !parse_window_shift(s3, &shift3)) {
+    tessella_release();
+    return -2;
+  }
+  lean_object *result = tessella_ammann_beenker_window(min_x, min_y, max_x, max_y,
+    tile_size, (uint32_t)shift0, (uint32_t)shift1, (uint32_t)shift2, (uint32_t)shift3);
   if (lean_is_scalar(result)) {
     tessella_release();
     return -2;

@@ -41,4 +41,19 @@ describe('Ammann-Beenker tiling', () => {
     expect(squares).toBeGreaterThan(10);
     expect(rhombi).toBeGreaterThan(10);
   });
+
+  it('uses the exact window by default and changes only part of the patch for a small phason move', async () => {
+    const tiling = getTiling('ammann-beenker');
+    const baseline = await tiling.generate(BOUNDS, 40, {});
+    const explicit = await tiling.generate(BOUNDS, 40, { ammannConstruction: 'cut-and-project' });
+    const moved = await tiling.generate(BOUNDS, 40, { phasonX: 1000 });
+    const keys = (tiles: typeof baseline) => new Set(tiles.map((tile) =>
+      JSON.stringify([tile.colorIndex, tile.vertices])));
+    const original = keys(baseline);
+    const shifted = keys(moved);
+    expect(keys(explicit)).toEqual(original);
+    const retained = [...original].filter((key) => shifted.has(key)).length;
+    expect(retained).toBeGreaterThan(0);
+    expect(retained).toBeLessThan(original.size);
+  });
 });

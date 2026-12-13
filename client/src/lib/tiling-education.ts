@@ -108,14 +108,20 @@ const education: Record<TilingType, Education> = {
   },
   'ammann-beenker': {
     overview: 'The Ammann–Beenker family uses squares and 45° rhombi to create patterns with eightfold features.',
-    detail: 'Named for Robert Ammann and F. P. M. Beenker, these nonperiodic tilings are related to the silver ratio, 1 + √2. This app generates a patch using a multigrid method.',
-    tryThis: 'Look for square-and-rhombus arrangements that suggest an eight-pointed star.',
+    detail: 'Named for Robert Ammann and F. P. M. Beenker, these nonperiodic tilings are related to the silver ratio, 1 + √2.',
+    tryThis: 'Move the phason sliders and watch local tile rearrangements.',
     source: ammannBeenker,
   },
 };
 
 export function getTilingEducation(id: TilingType, params: PatternParameters): Education {
   const entry = education[id];
+  if (id === 'ammann-beenker') {
+    return params.ammannConstruction === 'multigrid'
+      ? { ...entry, detail: `${entry.detail} This patch uses a multigrid construction.`,
+        tryThis: 'Look for square-and-rhombus arrangements that suggest an eight-pointed star.' }
+      : { ...entry, detail: `${entry.detail} Cut and project selects points from a four-dimensional lattice using a two-dimensional window.` };
+  }
   if (id !== 'penrose') return entry;
 
   const variants = {

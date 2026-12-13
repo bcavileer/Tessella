@@ -118,6 +118,22 @@ describe('permalinks', () => {
     expect(readPermalink(url.search).state.patternParams.snubChirality).toBe('left');
   });
 
+  it('round-trips Ammann-Beenker construction and window shifts', () => {
+    const state = {
+      ...INITIAL_STATE,
+      currentTiling: 'ammann-beenker' as const,
+      patternParams: { ...INITIAL_STATE.patternParams, ammannConstruction: 'multigrid' as const,
+        phasonX: 2500, phasonY: -1200 },
+    };
+    const url = writePermalink(new URL('https://example.com/'), state);
+    expect(readPermalink(url.search)).toEqual({ state, invalid: [] });
+    expect(readPermalink('?tiling=ammann-beenker').state.patternParams.ammannConstruction)
+      .toBe('cut-and-project');
+    expect(readPermalink('?phasonX=1.5&phasonY=10001&ammannConstruction=other').invalid)
+      .toEqual(expect.arrayContaining(['phasonX', 'phasonY', 'ammannConstruction']));
+    expect(readPermalink('?phasonX=1').invalid).toEqual(['phasonX']);
+  });
+
   it('rejects invalid and oversized custom settings without losing valid settings', () => {
     const params = new URLSearchParams({
       colorScheme: 'custom',

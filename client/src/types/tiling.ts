@@ -94,6 +94,11 @@ export interface PatternParameters {
   
   // Snub Square specific: mirror image selection
   snubChirality?: 'left' | 'right';
+
+  // Ammann–Beenker window shifts are integer numerators over 10,000.
+  ammannConstruction?: 'cut-and-project' | 'multigrid';
+  phasonX?: number;
+  phasonY?: number;
 }
 
 export interface CanvasState {

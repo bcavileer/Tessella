@@ -94,9 +94,18 @@ export const nativeGeneratorBackend = {
       }
       const span = Math.max(bounds.maxX - bounds.minX, bounds.maxY - bounds.minY) / 2;
       const size = adaptiveTileSize(request.tileSize, span / AMMANN_MAX_LINES);
-      const raw = core.ammannBeenker(
-        request.bounds.minX, request.bounds.minY, request.bounds.maxX, request.bounds.maxY, size,
-      );
+      const construction = request.params?.ammannConstruction ?? 'cut-and-project';
+      const x = request.params?.phasonX ?? 0;
+      const y = request.params?.phasonY ?? 0;
+      if (!['cut-and-project', 'multigrid'].includes(construction) ||
+          !Number.isInteger(x) || !Number.isInteger(y) ||
+          Math.abs(x) > 10000 || Math.abs(y) > 10000 || x % 100 !== 0 || y % 100 !== 0) {
+        throw new Error('The Ammann-Beenker construction or phason shift is invalid.');
+      }
+      const { minX, minY, maxX, maxY } = request.bounds;
+      const raw = construction === 'multigrid'
+        ? core.ammannBeenker(minX, minY, maxX, maxY, size)
+        : core.ammannBeenkerWindow(minX, minY, maxX, maxY, size, 1801 + x, 2204, 3403 + y, 2602);
       return filterGeneratorBuffer(raw, request);
     }
     const values = core.periodic(

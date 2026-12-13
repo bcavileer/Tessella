@@ -47,6 +47,11 @@ size; the adapter preserves separate generation and detail bounds and removes
 tiles outside the generation bounds. The near-integer ambiguity check is
 conservative but not a certified floating-point error bound.
 
+`tessella_run_ammann_beenker_window` uses exact integer window comparisons
+with four signed shift numerators over 10,000. Boundary ties use a fixed
+infinitesimal direction. The viewport query uses Float arithmetic; its
+completeness is not proved.
+
 `tessella_run_penrose_p1` substitutes a star seed in doubled `ℤ[ζ₁₀]`
 coordinates. Exact keys deduplicate tiles and exact arithmetic tests diamond
 candidate containment; Float bounds prune the growing patch. Kind `0` is a
@@ -60,6 +65,7 @@ The seed-depth and Float-pruning coverage are not formally proved.
 | `int32_t tessella_run_e8_graph(void)` | number of doubles, or `-1` for initialisation failure |
 | `int32_t tessella_run_periodic(id, variant, param, minX, minY, maxX, maxY, tileSize, maxCells)` | number of doubles (which may be zero), `-1` for initialisation failure, or `-2` for invalid input, unsafe coordinates or more than the host-supplied positive 32-bit lattice-cell limit |
 | `int32_t tessella_run_ammann_beenker(minX, minY, maxX, maxY, tileSize)` | number of doubles, `-1` for initialisation failure, or `-2` for invalid/unsafe input, ambiguous grid selection, more than 500,000 candidate intersections or more than 150,000 retained tiles |
+| `int32_t tessella_run_ammann_beenker_window(minX, minY, maxX, maxY, tileSize, s0, s1, s2, s3)` | number of doubles, `-1` for initialisation failure, or `-2` for invalid/unsafe input, shift numerators outside ±2,000,000,000, more than 1,000,000 base candidates or more than 150,000 retained tiles |
 | `int32_t tessella_run_penrose_p1(edge, depth, minX, minY, maxX, maxY)` | number of doubles, `-1` for initialisation failure, or `-2` for invalid input, depth outside 1–24, unsafe coordinates or resource limits (50,000 retained tiles, 200,000 temporary children) |
 | `int32_t tessella_run_penrose_p2(scale, rotationSteps, depth, minX, minY, maxX, maxY)` | number of doubles, `-1` for initialisation failure, or `-2` for non-finite input, an inverted box, a non-positive scale, a rotation that is not a whole number from 0 to 9, depth above 48 or a level retaining more than 1,000,000 halves |
 | `int32_t tessella_run_penrose_p3(scale, rotationSteps, depth, minX, minY, maxX, maxY)` | same bounds and refusal contract as P2 |

@@ -4,6 +4,7 @@ public import TessellaExact.P2
 public import TessellaExact.P3
 public import TessellaExact.PeriodicGenerator
 public import TessellaExact.AmmannBeenker
+public import TessellaExact.AmmannBeenkerWindow
 public import TessellaExact.P1Generator
 public import TessellaExact.E8
 
@@ -45,6 +46,7 @@ prune (for example an infinite one) would otherwise grow without bound. -/
 /-- Bound multigrid work and the exact tiles retained before rendering. -/
 @[expose] def maxAmmannCandidates : Nat := 500000
 @[expose] def maxAmmannTiles : Nat := 150000
+@[expose] def maxAmmannWindowCandidates : Nat := 1000000
 
 /-- Limits for P1 subdivision and temporary children. -/
 @[expose] def maxP1Tiles : Nat := 50000
@@ -164,6 +166,15 @@ contain an empty array. -/
 def tessellaAmmannBeenker (minX minY maxX maxY tileSize : Float) : Option FloatArray := do
   let tiles ← TessellaExact.AmmannBeenker.generate minX minY maxX maxY tileSize
     TessellaNative.maxAmmannCandidates TessellaNative.maxAmmannTiles
+  TessellaExact.AmmannBeenker.render tileSize tiles
+
+/-- `none` is an invalid or resource-limited cut-and-project request. -/
+@[expose, export tessella_ammann_beenker_window]
+def tessellaAmmannBeenkerWindow (minX minY maxX maxY tileSize : Float)
+    (s0 s1 s2 s3 : Int32) : Option FloatArray := do
+  let shift : TessellaExact.Zeta8 := ⟨s0.toInt, s1.toInt, s2.toInt, s3.toInt⟩
+  let tiles ← TessellaExact.AmmannBeenkerWindow.generate minX minY maxX maxY tileSize
+    shift TessellaNative.maxAmmannWindowCandidates TessellaNative.maxAmmannTiles
   TessellaExact.AmmannBeenker.render tileSize tiles
 
 /-- `none` is an invalid or resource-limited request; `some` may be empty. -/

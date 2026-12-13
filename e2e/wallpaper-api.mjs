@@ -63,6 +63,15 @@ try {
     Number(penroseReport.summary.polygonCounts['5']) > 0 &&
     Number(penroseReport.summary.polygonCounts['10']) > 0,
   'inspection endpoint applies pattern-specific parameters');
+  const ammannInspection = await request(
+    '/inspect?tiling=ammann-beenker&phasonX=2500&phasonY=-1200&width=240&height=240&tileSize=40',
+    '192.0.2.12'
+  );
+  const ammannReport = await ammannInspection.json();
+  check(ammannInspection.ok && ammannReport.request.parameters.ammannConstruction === 'cut-and-project' &&
+    ammannReport.request.parameters.phasonX === 2500 && ammannReport.request.parameters.phasonY === -1200 &&
+    ammannReport.coverage.gapSampleCount === 0 && ammannReport.coverage.overlapSampleCount === 0,
+  'inspection endpoint applies exact-window phason settings');
   const leanInspection = await request(
     '/inspect?tiling=rhombitrihexagonal&width=240&height=240&tileSize=40',
     '192.0.2.10'

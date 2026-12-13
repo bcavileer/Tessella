@@ -19,11 +19,11 @@ const parameters = new Set([
   'colorScheme', 'customPalette', 'motion', 'renderStyle', 'showGridLines',
   'tileSize', 'rotation', 'tileSpacing',
   'truncationLevel', 'triangleType', 'hexOrientation', 'penroseType',
-  'iterations', 'snubChirality',
+  'iterations', 'snubChirality', 'ammannConstruction', 'phasonX', 'phasonY',
 ]);
 const inspectionParameters = new Set([
   'tiling', 'width', 'height', 'tileSize', 'truncationLevel', 'triangleType',
-  'hexOrientation', 'penroseType', 'iterations', 'snubChirality',
+  'hexOrientation', 'penroseType', 'iterations', 'snubChirality', 'ammannConstruction', 'phasonX', 'phasonY',
 ]);
 let initialized: Promise<void> | undefined;
 

@@ -123,8 +123,9 @@ Prioritize proof steps that connect the shipped generator to the exact model:
 2. Prove P1 substitution, collision/bucket behavior and patch
    coverage/non-overlap; investigate matching rules and aperiodicity as
    separate, larger theorems.
-3. Give Ammann-Beenker grid selection and pruning exact or certified
-   numerical bounds, then address global coverage and non-overlap.
+3. Prove the Ammann-Beenker cut-and-project Float viewport query complete,
+   then address global coverage and Float output accuracy. Certify the
+   optional multigrid selection separately.
 
 **Exit:** each result states precisely what the executable path guarantees,
 including input and resource limits; theorem assumptions, remaining Float
@@ -207,11 +208,18 @@ proved. Do not present a finite patch as an aperiodicity proof.
 
 ### 3.2 Cut-and-project and phasons
 
-Investigate independently sourced Penrose and Ammann-Beenker cut-and-project
-models, acceptance windows, boundary ambiguities and efficient bounded
-queries, including the proposed 5D Penrose and 4D Ammann-Beenker models.
-Prototype a separate mode before considering links or replacement of existing
-patches. Study perpendicular-space movement and local phason flips;
+The 4D Ammann-Beenker window construction is the default, with multigrid
+still selectable and two phason controls. Integer acceptance resolves
+boundary ties by a fixed infinitesimal push; slider shifts are proved
+nonsingular. The exact window, candidate coordinate bounds and integer-box
+enumeration have proofs. Exact accepted faces have disjoint page interiors
+for every exact shift, including singular tie-break cases. Float viewport
+completeness, Float output accuracy and whole-plane coverage remain unproved.
+Test results are not proofs of these properties. The default may change older
+links that omitted a construction.
+
+Continue investigating the proposed 5D Penrose model, efficient bounded
+queries and local phason flips;
 an E8 Coxeter-plane/6D-window projection and potential 30-fold structure are
 further research questions, not a guaranteed tiling.
 

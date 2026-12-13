@@ -29,6 +29,9 @@ export const INITIAL_STATE: TilingState = {
     penroseType: 'P3',
     iterations: 4,
     snubChirality: 'right',
+    ammannConstruction: 'cut-and-project',
+    phasonX: 0,
+    phasonY: 0,
   },
 };
 
@@ -72,11 +75,12 @@ export function readPermalink(search: string): { state: TilingState; invalid: st
     return fallback;
   }
 
-  function number(key: string, fallback: number, min: number, max: number, integer = false): number {
+  function number(key: string, fallback: number, min: number, max: number, integer = false, step?: number): number {
     const raw = value(key);
     if (raw === null) return fallback;
     const parsed = Number(raw);
-    if (raw.trim() !== '' && Number.isFinite(parsed) && parsed >= min && parsed <= max && (!integer || Number.isInteger(parsed))) return parsed;
+    if (raw.trim() !== '' && Number.isFinite(parsed) && parsed >= min && parsed <= max &&
+        (!integer || Number.isInteger(parsed)) && (step === undefined || (parsed - min) % step === 0)) return parsed;
     invalid.push(key);
     return fallback;
   }
@@ -109,6 +113,9 @@ export function readPermalink(search: string): { state: TilingState; invalid: st
     penroseType: choice('penroseType', ['P1', 'P2', 'P3'] as const, defaults.penroseType!),
     iterations: number('iterations', defaults.iterations!, 1, 7, true),
     snubChirality: choice('snubChirality', ['left', 'right'] as const, defaults.snubChirality!),
+    ammannConstruction: choice('ammannConstruction', ['cut-and-project', 'multigrid'] as const, defaults.ammannConstruction!),
+    phasonX: number('phasonX', defaults.phasonX!, -10000, 10000, true, 100),
+    phasonY: number('phasonY', defaults.phasonY!, -10000, 10000, true, 100),
   };
   return {
     state: {

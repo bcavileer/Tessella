@@ -5,3 +5,4 @@ import TessellaNativeProofs.NativeP3
 import TessellaNativeProofs.NativeP1
 import TessellaNativeProofs.NativePeriodic
 import TessellaNativeProofs.NativeAmmannBeenker
+import TessellaNativeProofs.NativeAmmannBeenkerWindow

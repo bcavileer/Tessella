@@ -16,7 +16,11 @@ View and appearance parameters are `tiling`, `zoom`, `panX`, `panY`,
 `colorScheme`, `customPalette`, `motion`, `renderStyle`, `showGridLines`,
 `tileSize`, `rotation` and `tileSpacing`. Pattern parameters are
 `truncationLevel`, `triangleType`, `hexOrientation`, `penroseType`,
-`iterations` and `snubChirality`. Invalid, duplicate and unknown parameters
+`iterations`, `snubChirality`, `ammannConstruction`, `phasonX` and
+`phasonY`. Ammann–Beenker defaults to `cut-and-project`;
+`ammannConstruction=multigrid` selects the older construction. Phason
+values are integer multiples of 100 between -10000 and 10000 and apply to
+cut-and-project. Invalid, duplicate and unknown parameters
 return a JSON error.
 
 Requests are limited to approximately 10 per minute per client per Cloudflare

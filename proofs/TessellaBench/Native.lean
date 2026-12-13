@@ -1,6 +1,7 @@
 import TessellaExact.PeriodicGenerator
 import TessellaExact.P2
 import TessellaExact.P3
+import TessellaNative.Entry
 
 /-!
 # Native generator benchmark
@@ -181,6 +182,24 @@ def runPeriodic (iterations tiling variant : Nat) (param minX minY maxX maxY til
      s!"\"checksum\":{checksum}," ++
      s!"\"iterations\":{iterations},\"totalMs\":{medianMs times}}")
 
+def runAmmann (iterations : Nat) (window : Bool) (minX minY maxX maxY tileSize : Float) :
+    IO Unit := do
+  let mut times : Array Nat := #[]
+  let mut tileCount := 0
+  for i in [0:iterations + warmups] do
+    let jitter := Float.ofNat i * 0.0
+    let t0 ← IO.monoNanosNow
+    let result := if window then
+      tessellaAmmannBeenkerWindow (minX + jitter) minY maxX maxY tileSize
+        (Int32.ofInt 1801) (Int32.ofInt 2204) (Int32.ofInt 3403) (Int32.ofInt 2602)
+    else tessellaAmmannBeenker (minX + jitter) minY maxX maxY tileSize
+    let some floats := result | throw (IO.userError "Ammann-Beenker benchmark request refused")
+    tileCount := periodicTileCount floats
+    let t1 ← IO.monoNanosNow
+    if i ≥ warmups then times := times.push (t1 - t0)
+  IO.println (s!"\{\"kind\":\"ammann\",\"tiles\":{tileCount}," ++
+    s!"\"iterations\":{iterations},\"totalMs\":{medianMs times}}")
+
 def main (args : List String) : IO UInt32 := do
   match args with
   | ["p2", iterations, scale, steps, depth, minX, minY, maxX, maxY] =>
@@ -210,7 +229,20 @@ def main (args : List String) : IO UInt32 := do
     | _, _, _, _ =>
       IO.eprintln "iterations, tiling ID, variant and maxCells must be natural numbers"
       return 1
+  | ["ammann", construction, iterations, minX, minY, maxX, maxY, tileSize] =>
+    match iterations.toNat? with
+    | some n =>
+      if construction != "window" && construction != "multigrid" then
+        IO.eprintln "construction must be window or multigrid"
+        return 1
+      runAmmann n (construction == "window") (parseBits minX) (parseBits minY)
+        (parseBits maxX) (parseBits maxY) (parseBits tileSize)
+      return 0
+    | none =>
+      IO.eprintln "iterations must be a natural number"
+      return 1
   | _ =>
     IO.eprintln "usage: bench_native p2 ITER SCALE ROTSTEPS DEPTH MINX MINY MAXX MAXY"
     IO.eprintln "       bench_native periodic ITER ID VARIANT PARAM MINX MINY MAXX MAXY TILESIZE MAXCELLS"
+    IO.eprintln "       bench_native ammann window|multigrid ITER MINX MINY MAXX MAXY TILESIZE"
     return 2

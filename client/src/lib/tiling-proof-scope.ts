@@ -117,10 +117,25 @@ const penroseP1Scope: TilingProofScope = {
   limitations: 'P1 substitution and patch validity are not proved. Float pruning and arbitrary-precision intermediate computations remain outside the coordinate-bound results.',
 };
 
+const ammannWindowScope: TilingProofScope = {
+  summary: 'Lean proves that the exact window test agrees with the projected open cube away from its boundary, and that slider shifts avoid that boundary. The bounded generator emits exactly the accepted faces in its integer query box; exact accepted faces have disjoint page interiors and each tile has unit edges and positive area.',
+  evidence: [
+    theorem('nonnegSqrt2_iff', 'proofs/TessellaComplex/AmmannBeenkerWindow.lean'),
+    theorem('accepted_iff_strict_margins', 'proofs/TessellaComplex/AmmannBeenkerWindow.lean'),
+    theorem('accepted_iff_mem_interior', 'proofs/TessellaComplex/AmmannBeenkerGeometry.lean'),
+    theorem('slider_margins_nonsingular', 'proofs/TessellaComplex/AmmannBeenkerWindow.lean'),
+    theorem('mem_generateBox_iff', 'proofs/TessellaComplex/AmmannBeenkerWindow.lean'),
+    theorem('accepted_faces_interior_unique_all', 'proofs/TessellaComplex/AmmannBeenkerDisjoint.lean'),
+    theorem('ammannTile_unit_edges_and_pos_area', 'proofs/TessellaComplex/Zeta8.lean'),
+  ],
+  limitations: 'Float viewport selection and output accuracy, and global coverage, are not proved. Comparisons with multigrid and sampled coverage are tests, not proofs.',
+};
+
 export function getTilingProofScope(
   id: TilingType,
   params: PatternParameters = {}
 ): TilingProofScope {
   if (id === 'penrose' && params.penroseType === 'P1') return penroseP1Scope;
+  if (id === 'ammann-beenker' && params.ammannConstruction !== 'multigrid') return ammannWindowScope;
   return proofScopes[id];
 }

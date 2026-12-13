@@ -85,4 +85,13 @@ describe('tiling proof scope', () => {
     expect(p2.summary).toContain('P2 and P3');
     expect(p2.limitations).toContain('infinite aperiodicity are not proved');
   });
+
+  it('reports the selected Ammann-Beenker construction without claiming global coverage', () => {
+    const window = getTilingProofScope('ammann-beenker');
+    const multigrid = getTilingProofScope('ammann-beenker', { ammannConstruction: 'multigrid' });
+    expect(window.summary).toContain('window');
+    expect(window.limitations).toContain('global coverage, are not proved');
+    expect(window.evidence.some(item => item.label.includes('accepted_faces_interior_unique_all'))).toBe(true);
+    expect(multigrid.limitations).toContain('Float grid selection');
+  });
 });

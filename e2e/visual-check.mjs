@@ -870,6 +870,26 @@ async function main() {
     await truncation.focus();
     await page.keyboard.press('ArrowLeft');
     check(Number(await truncation.getAttribute('aria-valuenow')) < 1, 'truncation slider works with the keyboard');
+    await selectPattern(page, 'Ammann-Beenker');
+    const construction = page.getByRole('combobox', { name: 'Construction' });
+    const phason = page.getByRole('slider', { name: 'Phason X' });
+    check((await construction.innerText()).includes('Cut and project') && await phason.isVisible(),
+      'Ammann-Beenker defaults to cut and project with phason controls');
+    const beforePhason = await page.locator('canvas[data-active-renderer="true"]')
+      .evaluate((canvas) => canvas.toDataURL());
+    await phason.focus();
+    for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowRight');
+    await waitForCanvasChange(page, beforePhason);
+    await page.waitForFunction(() => new URL(location.href).searchParams.get('phasonX') === '1000');
+    check(Number(await phason.getAttribute('aria-valuenow')) === 1000, 'phason slider updates the canvas and permalink');
+    const phasonUrl = page.url();
+    await page.goto(phasonUrl, { waitUntil: 'networkidle' });
+    check(Number(await page.getByRole('slider', { name: 'Phason X' }).getAttribute('aria-valuenow')) === 1000,
+      'shared phason setting is restored');
+    await page.getByRole('combobox', { name: 'Construction' }).click();
+    await page.getByRole('option', { name: 'Multigrid' }).click();
+    check(!(await page.getByRole('slider', { name: 'Phason X' }).isVisible()),
+      'multigrid hides phason controls');
     await selectPattern(page, 'Penrose Tiling');
     await page.getByRole('combobox', { name: 'Penrose Type' }).click();
     await page.getByRole('option', { name: /P2/ }).click();

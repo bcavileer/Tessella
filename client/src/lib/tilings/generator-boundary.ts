@@ -32,6 +32,7 @@ export interface AmmannBeenkerGeneratorRequest {
   bounds: Bounds;
   detailBounds?: Bounds;
   tileSize: number;
+  params?: PatternParameters;
 }
 
 export type PeriodicTiling = Exclude<TilingType, 'penrose' | 'ammann-beenker'>;

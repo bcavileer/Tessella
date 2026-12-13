@@ -14,6 +14,9 @@ Options:
   --penrose-type TYPE         P1, P2, or P3
   --iterations INTEGER        Penrose detail, 1–7
   --snub-chirality TYPE       left or right
+  --ammann-construction TYPE  cut-and-project or multigrid
+  --phason-x INTEGER          Window shift numerator, -10000–10000 in steps of 100
+  --phason-y INTEGER          Window shift numerator, -10000–10000 in steps of 100
   --help                      Show this help
 
 The report is deterministic JSON written to stdout.`;
@@ -29,6 +32,9 @@ const optionToQuery = new Map([
   ['penrose-type', 'penroseType'],
   ['iterations', 'iterations'],
   ['snub-chirality', 'snubChirality'],
+  ['ammann-construction', 'ammannConstruction'],
+  ['phason-x', 'phasonX'],
+  ['phason-y', 'phasonY'],
 ]);
 
 function parseOptions(args) {

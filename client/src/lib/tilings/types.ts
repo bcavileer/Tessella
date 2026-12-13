@@ -14,7 +14,7 @@ export type TileGenerator = (
 ) => Promise<Tile[]>;
 
 /** Declarative description of one pattern-specific control. */
-export type ParamControl =
+export type ParamControl = (
   | {
       kind: 'select';
       key: keyof PatternParameters;
@@ -31,7 +31,8 @@ export type ParamControl =
       step: number;
       defaultValue: number;
       format: (value: number) => string;
-    };
+    }
+) & { visibleWhen?: (params: PatternParameters) => boolean };
 
 export interface TilingEntry {
   id: TilingType;

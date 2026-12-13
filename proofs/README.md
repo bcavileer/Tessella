@@ -89,7 +89,21 @@ proofs of global tiling validity or floating-point accuracy.
   checked lattice-window corners, and the meaning of the integer-range checks.
 - Ammann–Beenker dual tiles over `ℤ[ζ₈]` (`Φ₈(X) = X⁴ + 1`) have four unit
   edges and strictly positive signed area. Every tile in a successful native
-  Ammann–Beenker export is passed to the renderer as such an exact tile.
+  Ammann–Beenker export, for either construction, is passed to the renderer
+  as such an exact tile. For cut-and-project, the exact acceptance test
+  agrees with the projected open four-cube away from window boundaries;
+  slider shifts avoid the boundary, and the tie-break is stable on any
+  finite set. Every accepted base falls within the searched coordinate
+  candidates, and every accepted base in an integer query box has the
+  corresponding loop indices. A successful bounded generation emits exactly
+  the accepted faces in its integer query box, and the native export renders
+  those generated tiles. For nonsingular shifts, the four-corner face test is
+  equivalent to membership in the open complementary-generator parallelogram.
+  For every exact shift, accepted faces with a common
+  open page-parallelogram point are the same face; this includes singular
+  shifts and applies to generated tiles. An accepted base sufficiently close to a
+  viewport also lies in the ideal real-arithmetic padded query; this does not
+  establish the accuracy of the executable Float query.
   The P1 deflation factor maps to `φ⁻²` in `ℂ`; each exact outline sent to the
   native renderer has the common nonzero P1 edge length. The explicit checked
   P1 coefficient bound implies signed-64-bit safety before Float conversion;
@@ -120,14 +134,25 @@ proofs of global tiling validity or floating-point accuracy.
   also not proved.
 - Formal viewport coverage or floating-point accuracy of the periodic native
   generator's lattice window and output; conformance is tested, not proved.
-- Correctness of the Ammann–Beenker Float grid selection, ambiguity margin,
-  viewport pruning, emitted Float coordinates, or global coverage and
+- Correctness of the multigrid Ammann–Beenker Float grid selection, ambiguity
+  margin, viewport pruning, emitted Float coordinates, or global coverage and
   non-overlap. The near-integer check is a conservative heuristic, not a
   certified error bound.
+- Cut-and-project Float viewport-query completeness is not proved. The
+  integer-box theorem does not establish that the Float-computed box contains
+  every required face. Whole-plane coverage and Float output accuracy are
+  also unproved.
 - P1 substitution correctness, the collision predicate and bucket lookup,
   Float pruning or emitted Float accuracy. The signed-64-bit coordinate bounds
   do not prove that every intermediate of the arbitrary-precision collision or
   bucket calculations fits signed 64 bits.
+
+For cut-and-project coverage, the potential approach has a checked
+one-dimensional supporting-line lemma, but its four-direction minimizer has
+not been connected to an accepted face. The edge-partner approach has a
+checked nonsingular local case, but the remaining edges, singular boundaries
+and global covering argument are not established. These partial results do
+not prove coverage; sampled coverage is testing only.
 
 The P1 native geometry tests independently check prototile shapes, sampled
 coverage and edge matching in several viewports. They also compare the tiles
@@ -192,6 +217,13 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `squarePolygons_tile_plane`, `slider_zero_squarePolygons_tile_plane`, `slider_tilePolygons_tile_plane`, `closed_slider_tilePolygons_tile_plane` | `TessellaComplex/TruncatedSquareCover` | Coverage and pairwise-disjoint interiors throughout `[0, 1]`: the closed-slider theorem selects one square per cell at `s = 0` and the octagon and diamond per cell at positive slider values. |
 | `ammannTile_unit_edges_and_pos_area` | `TessellaComplex/Zeta8` | Every Ammann–Beenker dual tile over `ℤ[ζ₈]` has four unit-length edges and strictly positive signed area. |
 | `native_renders_generated_tiles` | `TessellaNativeProofs/NativeAmmannBeenker` | A successful native export renders tiles from the guarded generator, each with exact unit edges and positive signed area before Float conversion. |
+| `accepted_iff_mem_interior`, `acceptedTieBreak_stable` | `TessellaComplex/AmmannBeenkerGeometry`, `AmmannBeenkerTie` | For nonsingular points, acceptance is membership in the projected open cube; for any finite set the tie-break agrees with a sufficiently small fixed-direction push. |
+| `accepted_base_candidates_bounds`, `accepted_base_has_indices`, `slider_margins_nonsingular` | `TessellaComplex/AmmannBeenkerWindow` | Every accepted base is in the searched coordinate ranges and, inside the query box, has corresponding loop indices; slider shifts have no window-boundary ties. |
+| `accepted_base_real_viewport` | `TessellaComplex/AmmannBeenkerGeometry` | An accepted base within two unit edges of the viewport lies inside the ideal real-arithmetic padded query, not necessarily the Float-computed query. |
+| `mem_generateBox_iff`, `native_renders_accepted_faces` | `TessellaComplex/AmmannBeenkerWindow`, `TessellaNativeProofs/NativeAmmannBeenkerWindow` | Successful generation emits exactly the accepted faces in the integer query box, and a successful native export renders those tiles. |
+| `faceAccepted_iff_complementary_coordinates` | `TessellaComplex/AmmannBeenkerFaceDomain` | At a nonsingular shift, the four-corner acceptance test is equivalent to membership in the open parallelogram of the complementary hidden generators. |
+| `accepted_faces_interior_unique_all`, `generated_faces_interior_unique` | `TessellaComplex/AmmannBeenkerDisjoint` | For every exact shift, accepted faces (and generated tiles) sharing a point in their open page parallelograms are identical, including singular tie-break cases. |
+| `native_renders_generated_tiles` | `TessellaNativeProofs/NativeAmmannBeenkerWindow` | A successful cut-and-project export renders exactly the generated tiles, with unit edges and positive signed area before Float conversion. |
 | `deflation_toComplex`, `outline_edge_normSq` | `TessellaComplex/P1` | Exact P1 deflation maps to `φ⁻²`; every edge in an exact renderer outline has the common squared length. |
 | `levelScales_safe_through_depth`, `substitution_path_int64`, `substitution_path_vertices_int64`, `generate_int64_safe`, `p1_export_int64_safe` | `TessellaNativeProofs/P1Bounds`, `P1Provenance`, `NativeP1` | Through depth 24, returned exact P1 centers and outline vertices fit signed 64 bits, including those rendered by successful native exports. The arbitrary-precision intermediate computations are not covered. |
 | `safePoint_int64`, `safePoint_bucket_int64`, `render_points_safe`, `p1_export_renders_exact_outlines` | `TessellaNativeProofs/P1Bounds`, `NativeP1` | Checked coordinates and bucket inputs fit signed 64 bits; successful exports check all rendered vertices and render exact outlines with the proved edge lengths. |
@@ -285,6 +317,13 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 - `TessellaExact/AmmannBeenker.lean` uses guarded Float multigrid selection to
   construct exact `ℤ[ζ₈]` tiles. `TessellaNativeProofs/NativeAmmannBeenker.lean`
   connects those tiles and their individual geometry to the native export.
+- `TessellaExact/AmmannBeenkerWindow.lean` implements the default exact
+  cut-and-project window and bounded generator. The corresponding
+  `TessellaComplex/AmmannBeenkerWindow.lean`, `AmmannBeenkerTie.lean`,
+  `AmmannBeenkerGeometry.lean`, `AmmannBeenkerDisjoint.lean` and
+  `TessellaNativeProofs/NativeAmmannBeenkerWindow.lean` prove the window,
+  finite tie-break, disjoint interiors, integer-box enumeration and native-render results listed
+  above; they do not prove Float viewport completeness or whole-plane tiling.
 - `TessellaExact/P1Generator.lean` implements exact P1 substitutions, exact
   center/rotation deduplication and exact-arithmetic candidate tests, with
   Float viewport pruning and explicit resource and conversion checks.

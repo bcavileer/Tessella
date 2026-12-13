@@ -65,6 +65,7 @@ function differentRenderStyle(current: RenderStyle): RenderStyle {
 export function randomizeTiling(state: TilingState): Partial<TilingState> {
   let patternParams = { ...state.patternParams };
   for (const control of getTiling(state.currentTiling).controls) {
+    if (control.visibleWhen && !control.visibleWhen(patternParams)) continue;
     if (control.kind === 'select') {
       const current = patternParams[control.key] ?? control.defaultValue;
       const value = chooseDifferent(control.options.map((option) => option.value), current);

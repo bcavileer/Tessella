@@ -156,6 +156,32 @@ for (const [width, height] of [[800, 600], [1920, 1080], [3840, 2160]] as const)
   });
 }
 
+for (const [width, height] of [[800, 600], [1920, 1080], [3840, 2160]] as const) {
+  const { minX, minY, maxX, maxY } = centered(width, height);
+  const tileSize = 40;
+  for (const construction of ['multigrid', 'window'] as const) {
+    const lean = runNative([
+      'ammann', construction, String(ITERATIONS), bits(minX), bits(minY), bits(maxX), bits(maxY), bits(tileSize),
+    ]);
+    const wasmCall = () => construction === 'window'
+      ? wasm.ammannBeenkerWindow(minX, minY, maxX, maxY, tileSize, 1801, 2204, 3403, 2602)
+      : wasm.ammannBeenker(minX, minY, maxX, maxY, tileSize);
+    let wasmCounts = countTiles(wasmCall());
+    const wasmMs = timeWasm(() => {
+      const result = wasmCall();
+      wasmCounts = countTiles(result);
+      return result;
+    });
+    rows.push({
+      name: `AB ${construction} ${width}x${height}`,
+      leanTiles: Number(lean.tiles),
+      wasmTiles: wasmCounts.tiles,
+      leanMs: Number(lean.totalMs),
+      wasmMs,
+    });
+  }
+}
+
 const f = (value: number) => value.toFixed(value < 10 ? 3 : 1);
 const ratio = (value: number, base: number) => `${(value / base).toFixed(1)}x`;
 console.log(`iterations=${ITERATIONS} warmups(wasm)=${WARMUPS} node=${process.version}`);

@@ -138,6 +138,34 @@ check_axioms \
 check_axioms \
   TessellaExact.AmmannBeenker.native_renders_generated_tiles \
   TessellaNativeProofs.NativeAmmannBeenker
+for theorem in nonnegSqrt2_iff floorDivSqrt2_spec accepted_base_candidates_bounds accepted_base_has_indices mem_generateBox_iff \
+  slider_margins_nonsingular; do
+  check_axioms "TessellaExact.AmmannBeenkerWindow.$theorem" TessellaComplex.AmmannBeenkerWindow
+done
+check_axioms \
+  TessellaExact.AmmannBeenkerWindow.accepted_iff_mem_interior \
+  TessellaComplex.AmmannBeenkerGeometry
+check_axioms \
+  TessellaExact.AmmannBeenkerWindow.accepted_base_real_viewport \
+  TessellaComplex.AmmannBeenkerGeometry
+check_axioms \
+  TessellaExact.AmmannBeenkerWindow.acceptedTieBreak_stable \
+  TessellaComplex.AmmannBeenkerTie
+check_axioms \
+  TessellaExact.AmmannBeenkerWindow.faceAccepted_iff_complementary_coordinates \
+  TessellaComplex.AmmannBeenkerFaceDomain
+check_axioms \
+  TessellaExact.AmmannBeenkerWindow.accepted_faces_interior_unique_all \
+  TessellaComplex.AmmannBeenkerDisjoint
+check_axioms \
+  TessellaExact.AmmannBeenkerWindow.generated_faces_interior_unique \
+  TessellaComplex.AmmannBeenkerDisjoint
+check_axioms \
+  TessellaExact.AmmannBeenkerWindow.native_renders_generated_tiles \
+  TessellaNativeProofs.NativeAmmannBeenkerWindow
+check_axioms \
+  TessellaExact.AmmannBeenkerWindow.native_renders_accepted_faces \
+  TessellaNativeProofs.NativeAmmannBeenkerWindow
 check_axioms \
   TessellaExact.P1.deflation_toComplex \
   TessellaComplex.P1
