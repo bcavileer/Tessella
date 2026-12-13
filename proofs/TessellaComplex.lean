@@ -2,6 +2,10 @@ import TessellaComplex.Plane
 import TessellaComplex.QuadraticInt
 import TessellaComplex.Transformations
 import TessellaComplex.PeriodicTilingsGeometry
+import TessellaComplex.PeriodicVertexConfig
+import TessellaComplex.PeriodicSymmetry
+import TessellaComplex.PeriodicPointGroup
+import TessellaComplex.PeriodicChirality
 import TessellaComplex.PeriodicWgsl
 import TessellaComplex.TruncatedSquare
 import TessellaComplex.TruncatedSquareCover

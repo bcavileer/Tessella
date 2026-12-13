@@ -4,6 +4,9 @@ public import TessellaComplex.QuadraticInt
 public import Mathlib.Analysis.Complex.Norm
 public import Mathlib.Topology.Homeomorph.Defs
 public import Mathlib.Topology.MetricSpace.Isometry
+public import Mathlib.Topology.Algebra.ConstMulAction
+public import Mathlib.Analysis.Normed.Affine.Isometry
+public import Mathlib.Analysis.Convex.Hull
 
 /-!
 # Transforming periodic edge matching
@@ -627,22 +630,21 @@ theorem latticeParallelogram_partition_lifts {ι : Type*} [Finite ι]
   exact fundamentalCell_partition_lifts u v (latticeParallelogram u v hdet)
     tiles hcellCover hcellDisjoint htilesContained htilesCover htilesDisjoint
 
-/-- A homeomorphism transports coverage of the plane to the image family. -/
-theorem homeomorph_image_preserves_coverage {ι : Type*} (h : ℂ ≃ₜ ℂ)
-    (tiles : ι → Set ℂ) (hcover : CoversPlane tiles) :
-    CoversPlane (fun i => (h : ℂ → ℂ) '' tiles i) := by
+/-- Coverage transports between arbitrary homeomorphic spaces. -/
+theorem homeomorph_image_preserves_coverageIn {X Y ι : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] (h : X ≃ₜ Y)
+    (tiles : ι → Set X) (hcover : CoversSpace tiles) :
+    CoversSpace (fun i => h '' tiles i) := by
   intro z
   obtain ⟨x, hx⟩ := h.surjective z
   obtain ⟨i, hxi⟩ := hcover x
   exact ⟨i, ⟨x, hxi, hx⟩⟩
 
-/-- A homeomorphism transports pairwise interior-disjointness to the image
-family. This requires a proved base-family property; it does not establish
-coverage or non-overlap for any particular periodic specification. -/
-theorem homeomorph_image_preserves_interior_disjointness {ι : Type*}
-    (h : ℂ ≃ₜ ℂ) (tiles : ι → Set ℂ)
-    (hdisjoint : InteriorsPairwiseDisjoint tiles) :
-    InteriorsPairwiseDisjoint (fun i => (h : ℂ → ℂ) '' tiles i) := by
+/-- Interior-disjointness transports between arbitrary homeomorphic spaces. -/
+theorem homeomorph_image_preserves_interior_disjointnessIn {X Y ι : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] (h : X ≃ₜ Y)
+    (tiles : ι → Set X) (hdisjoint : InteriorsPairwiseDisjointIn tiles) :
+    InteriorsPairwiseDisjointIn (fun i => h '' tiles i) := by
   intro i j hij
   rw [← h.image_interior (tiles i), ← h.image_interior (tiles j)]
   apply Set.disjoint_left.mpr
@@ -652,6 +654,112 @@ theorem homeomorph_image_preserves_interior_disjointness {ι : Type*}
   have hxy : x = y := h.injective (hxz.trans hyz.symm)
   subst y
   exact (Set.disjoint_left.mp (hdisjoint i j hij)) hx hy
+
+/-- A homeomorphism transports both defining properties of a tiling. -/
+theorem homeomorph_preserves_tiles_plane {X Y ι : Type*}
+    [TopologicalSpace X] [TopologicalSpace Y] (h : X ≃ₜ Y)
+    (tiles : ι → Set X)
+    (htiles : CoversSpace tiles ∧ InteriorsPairwiseDisjointIn tiles) :
+    CoversSpace (fun i => h '' tiles i) ∧
+      InteriorsPairwiseDisjointIn (fun i => h '' tiles i) :=
+  ⟨homeomorph_image_preserves_coverageIn h tiles htiles.1,
+    homeomorph_image_preserves_interior_disjointnessIn h tiles htiles.2⟩
+
+/-- A homeomorphism transports coverage of the complex plane. -/
+theorem homeomorph_image_preserves_coverage {ι : Type*} (h : ℂ ≃ₜ ℂ)
+    (tiles : ι → Set ℂ) (hcover : CoversPlane tiles) :
+    CoversPlane (fun i => (h : ℂ → ℂ) '' tiles i) :=
+  homeomorph_image_preserves_coverageIn h tiles hcover
+
+/-- A homeomorphism transports interior-disjointness of a complex-plane family. -/
+theorem homeomorph_image_preserves_interior_disjointness {ι : Type*}
+    (h : ℂ ≃ₜ ℂ) (tiles : ι → Set ℂ)
+    (hdisjoint : InteriorsPairwiseDisjoint tiles) :
+    InteriorsPairwiseDisjoint (fun i => (h : ℂ → ℂ) '' tiles i) :=
+  homeomorph_image_preserves_interior_disjointnessIn h tiles hdisjoint
+
+/-- Use the Euclidean complex metric, not the default product metric, when
+transporting rigid motions to the real coordinate plane. -/
+theorem euclideanIsometry_preserves_tiles_plane {ι : Type*} (h : ℂ ≃ᵢ ℂ)
+    (tiles : ι → Set (ℝ × ℝ))
+    (htiles : CoversSpace tiles ∧ InteriorsPairwiseDisjointIn tiles) :
+    let e := Complex.equivRealProdCLM.toHomeomorph
+    CoversSpace (fun i => (fun x => e (h (e.symm x))) '' tiles i) ∧
+      InteriorsPairwiseDisjointIn
+        (fun i => (fun x => e (h (e.symm x))) '' tiles i) := by
+  let e := Complex.equivRealProdCLM.toHomeomorph
+  exact homeomorph_preserves_tiles_plane
+    (e.symm.trans (h.toHomeomorph.trans e)) tiles htiles
+
+/-- Nonzero uniform scalings are homeomorphisms; zero is excluded. -/
+noncomputable def scaleHomeomorph {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] (c : ℝ) (hc : c ≠ 0) : V ≃ₜ V :=
+  Homeomorph.smulOfNeZero c hc
+
+theorem scaleHomeomorph_preserves_tiles_plane {V ι : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] (c : ℝ) (hc : c ≠ 0)
+    (tiles : ι → Set V)
+    (htiles : CoversSpace tiles ∧ InteriorsPairwiseDisjointIn tiles) :
+    CoversSpace (fun i => (fun x => c • x) '' tiles i) ∧
+      InteriorsPairwiseDisjointIn (fun i => (fun x => c • x) '' tiles i) :=
+  homeomorph_preserves_tiles_plane (scaleHomeomorph c hc) tiles htiles
+
+/-- Rigid motions transport polygon tilings as hulls of the transformed
+vertices, not merely as images of arbitrary regions. -/
+theorem affineIsometry_preserves_polygon_tiling {ι : Type*}
+    (h : ℂ ≃ᵃⁱ[ℝ] ℂ) (vertices : ι → Set ℂ)
+    (htiles : CoversSpace (fun i => convexHull ℝ (vertices i)) ∧
+      InteriorsPairwiseDisjointIn (fun i => convexHull ℝ (vertices i))) :
+    CoversSpace (fun i => convexHull ℝ (h '' vertices i)) ∧
+      InteriorsPairwiseDisjointIn (fun i => convexHull ℝ (h '' vertices i)) := by
+  have himage (s : Set ℂ) :
+      h '' convexHull ℝ s = convexHull ℝ (h '' s) :=
+    h.toAffineEquiv.toAffineMap.image_convexHull s
+  have result := homeomorph_preserves_tiles_plane h.toHomeomorph
+    (fun i => convexHull ℝ (vertices i)) htiles
+  change CoversSpace (fun i => h '' convexHull ℝ (vertices i)) ∧
+    InteriorsPairwiseDisjointIn (fun i => h '' convexHull ℝ (vertices i)) at result
+  simpa only [himage] using result
+
+/-- The same Euclidean polygon theorem on the real-coordinate families used
+by the periodic models. The coordinate bridge is linear, so it preserves hulls. -/
+theorem euclideanAffineIsometry_preserves_polygon_tiling {ι : Type*}
+    (h : ℂ ≃ᵃⁱ[ℝ] ℂ) (vertices : ι → Set (ℝ × ℝ))
+    (htiles : CoversSpace (fun i => convexHull ℝ (vertices i)) ∧
+      InteriorsPairwiseDisjointIn (fun i => convexHull ℝ (vertices i))) :
+    let e := Complex.equivRealProdCLM
+    CoversSpace (fun i => convexHull ℝ ((fun x => e (h (e.symm x))) '' vertices i)) ∧
+      InteriorsPairwiseDisjointIn
+        (fun i => convexHull ℝ ((fun x => e (h (e.symm x))) '' vertices i)) := by
+  let e := Complex.equivRealProdCLM
+  let a := e.toLinearEquiv.toAffineEquiv
+  let f := a.symm.trans (h.toAffineEquiv.trans a)
+  have himage (s : Set (ℝ × ℝ)) :
+      (fun x => e (h (e.symm x))) '' convexHull ℝ s =
+        convexHull ℝ ((fun x => e (h (e.symm x))) '' s) :=
+    f.toAffineMap.image_convexHull s
+  have result := homeomorph_preserves_tiles_plane
+    (e.toHomeomorph.symm.trans (h.toHomeomorph.trans e.toHomeomorph))
+    (fun i => convexHull ℝ (vertices i)) htiles
+  change CoversSpace (fun i => (fun x => e (h (e.symm x))) '' convexHull ℝ (vertices i)) ∧
+    InteriorsPairwiseDisjointIn
+      (fun i => (fun x => e (h (e.symm x))) '' convexHull ℝ (vertices i)) at result
+  simpa only [himage] using result
+
+theorem scaleHomeomorph_preserves_polygon_tiling {V ι : Type*}
+    [NormedAddCommGroup V] [NormedSpace ℝ V] (c : ℝ) (hc : c ≠ 0)
+    (vertices : ι → Set V)
+    (htiles : CoversSpace (fun i => convexHull ℝ (vertices i)) ∧
+      InteriorsPairwiseDisjointIn (fun i => convexHull ℝ (vertices i))) :
+    CoversSpace (fun i => convexHull ℝ ((fun x => c • x) '' vertices i)) ∧
+      InteriorsPairwiseDisjointIn
+        (fun i => convexHull ℝ ((fun x => c • x) '' vertices i)) := by
+  have himage (s : Set V) :
+      (fun x => c • x) '' convexHull ℝ s = convexHull ℝ ((fun x => c • x) '' s) :=
+    (c • (LinearMap.id : V →ₗ[ℝ] V)).toAffineMap.image_convexHull s
+  simpa only [himage] using
+    scaleHomeomorph_preserves_tiles_plane c hc
+      (fun i => convexHull ℝ (vertices i)) htiles
 
 /-- The distinct-index reversed-edge property after embedding and mapping all
 vertices of a periodic specification. -/
@@ -697,6 +805,22 @@ theorem isometry_edge_dot (f : ℂ → ℂ) (hf : Isometry f) (a b c : ℂ) :
   have hac := isometry_normSq_sub f hf a c
   simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im] at *
   nlinarith
+
+/-- Uniform scaling multiplies squared edge lengths by the square of its
+factor, including for negative factors. -/
+theorem scale_normSq_sub (c : ℝ) (a b : ℂ) :
+    Complex.normSq (c • a - c • b) = c ^ 2 * Complex.normSq (a - b) := by
+  simp [Complex.normSq_apply]
+  ring
+
+/-- Both edge dot products and squared lengths acquire the same factor, so
+nonzero uniform scaling leaves angles unchanged. -/
+theorem scale_edge_dot (s : ℝ) (a b c : ℂ) :
+    (s • a - s • b).re * (s • c - s • b).re +
+        (s • a - s • b).im * (s • c - s • b).im =
+      s ^ 2 * ((a - b).re * (c - b).re + (a - b).im * (c - b).im) := by
+  simp
+  ring
 
 /-- A regular exact tile keeps its edge lengths and interior dot products
 after embedding and applying any isometry. -/

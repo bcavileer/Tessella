@@ -2,6 +2,9 @@ import TessellaExact.QuadraticInt
 import TessellaExact.PeriodicLattice
 import TessellaExact.PeriodicTilings
 import TessellaExact.PeriodicCertificates
+import TessellaExact.PeriodicVertexConfig
+import TessellaExact.PeriodicSymmetry
+import TessellaExact.PeriodicSymmetryCertificates
 import TessellaExact.PeriodicCover
 import TessellaExact.Rhombitrihexagonal
 import TessellaExact.PeriodicGenerator

@@ -90,14 +90,37 @@ Float implementation or host conversion remains documented as such.
 **Status:** In progress. All eleven fixed exact uniform tilings, including
 regular `4.8.8`, have kernel-checked certificates for whole-plane coverage
 and pairwise-disjoint interiors. The half-plane regions are proved equal to
-the convex hulls of their exact vertex lists. The `4.6.12` model also has an
-exhaustive square-hexagon-dodecagon incidence theorem at every base-cell
-vertex. The exact-real truncated-square family is proved for every
+the convex hulls of their exact vertex lists. All eleven models now have
+exhaustive cyclic vertex configurations at every vertex of their infinite
+real-plane families. Exact coefficient inversion proves complete incidence;
+the checked fans have positive turns, paired rays, no repeated corners and
+exactly one half-plane wrap. The distinct `3.3.3.4.4` and `3.3.4.3.4`
+arrangements are checked by cyclic order, not just polygon counts.
+All eleven fixed models are also proved vertex-transitive under Euclidean
+affine symmetries preserving their actual infinite polygon families. Explicit
+kernel-checked certificates provide faithful finite point-group actions
+(`D4`, `D6`, `D2`, or `C6`) and geometric lifts of every element. Generated
+symmetry subgroups include every lattice translation and preserve the polygons.
+Every pair of certified affine representatives composes to another
+representative followed by an integer lattice translation, with the equality
+proved at every plane point rather than just for linear parts.
+A snub-square glide has no fixed point and squares to a lattice translation.
+The elongated-triangular lattice is centered rectangular, not the proposed
+primitive-rectangular `pmm` model. Geometric chirality of snub hexagonal is
+proved for arbitrary polygon-family isometries, not just searched candidates.
+Exhaustiveness of the generated symmetry groups and full wallpaper
+classification remain separate, unproved claims.
+The exact-real truncated-square family is proved for every
 `0 < c < a/2`, and the renderer's exact cell is covered on the closed slider
 interval `[0, 1]`, including its plain-square zero branch. Vertex
-configurations for the other models, permitted transforms, and equivalence
-between the exact-real family and the runtime Float implementation remain
-open.
+configurations for that parametric family and equivalence between it and
+the runtime Float implementation remain open. Generic
+homeomorphism transport now preserves both whole-plane tiling properties;
+rigid motions and nonzero uniform scalings preserve the vertex-hull
+interpretation as well. Isometries preserve edge lengths and dot products;
+uniform scaling multiplies both squared lengths and dot products by its
+squared factor. This is an exact mathematical result, not a Float/runtime
+transform equivalence claim.
 
 ### 1.2 Connect proofs to the periodic GPU path
 

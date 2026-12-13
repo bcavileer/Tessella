@@ -353,6 +353,62 @@ check_axioms \
 check_axioms \
   TessellaExact.PeriodicSpec.homeomorph_image_preserves_interior_disjointness \
   TessellaComplex.Transformations
+for theorem in homeomorph_preserves_tiles_plane \
+  euclideanIsometry_preserves_tiles_plane scaleHomeomorph_preserves_tiles_plane \
+  affineIsometry_preserves_polygon_tiling euclideanAffineIsometry_preserves_polygon_tiling \
+  scaleHomeomorph_preserves_polygon_tiling \
+  scale_normSq_sub scale_edge_dot; do
+  check_axioms "TessellaExact.PeriodicSpec.$theorem" TessellaComplex.Transformations
+done
+for spec in square truncatedSquare triangular hexagonal trihexagonal \
+  elongatedTriangular truncatedHexagonal snubSquare snubHexagonal \
+  rhombitrihexagonal truncatedTrihexagonal; do
+  check_axioms "TessellaExact.${spec}_vertex_fan_check" TessellaExact.PeriodicVertexConfig
+  for suffix in vertex_configuration real_vertex_configuration; do
+    check_axioms "TessellaExact.${spec}_${suffix}" TessellaComplex.PeriodicVertexConfig
+  done
+done
+for theorem in candidateCell_eq mem_incidentCorners_iff vertexFanCheck_sound \
+  vertexConfiguration_translate allVertexFans_sound vertexConfiguration_toPlane; do
+  check_axioms "TessellaExact.PeriodicSpec.$theorem" TessellaComplex.PeriodicVertexConfig
+done
+for theorem in elongatedTriangular_rejects_snubSquare_fan \
+  snubSquare_rejects_elongatedTriangular_fan; do
+  check_axioms "TessellaExact.$theorem" TessellaExact.PeriodicVertexConfig
+done
+for spec in square truncatedSquare triangular hexagonal trihexagonal \
+  elongatedTriangular truncatedHexagonal snubSquare snubHexagonal \
+  rhombitrihexagonal truncatedTrihexagonal; do
+  for suffix in symmetry_certificates vertex_orbit_check composition_relations_check; do
+    check_axioms "TessellaExact.${spec}_${suffix}" TessellaExact.PeriodicSymmetryCertificates
+  done
+  check_axioms "TessellaExact.${spec}_vertex_transitive" TessellaComplex.PeriodicSymmetry
+  check_axioms "TessellaExact.${spec}_point_group_action" TessellaComplex.PeriodicPointGroup
+  check_axioms "TessellaExact.${spec}_affine_composition_relations" TessellaComplex.PeriodicPointGroup
+done
+for theorem in SpecSymmetry.vertexSet_image SpecSymmetry.polygon_image \
+  SpecSymmetry.isTilingSymmetry SpecSymmetry.toIsometry_linear \
+  IsTilingSymmetry.trans IsTilingSymmetry.symm latticeTranslation_isTilingSymmetry \
+  generatedSymmetryGroup_preserves_polygons latticeTranslation_mem_generatedSymmetryGroup \
+  SpecSymmetry.mem_generatedSymmetryGroup generatedSymmetryRepresentation_injective \
+  vertexOrbitCheck_sound; do
+  check_axioms "TessellaExact.PeriodicSpec.$theorem" TessellaComplex.PeriodicSymmetry
+done
+for theorem in LinearMotion.comp_normalizedLinear LinearMotion.sameMap_sound \
+  LinearMotion.sameMap_complete linearRepresentation_injective certifiedPointGroupAction \
+  ExactIsometry.comp_normalizedApply compositionRelationCheck_sound compositionRelationsCheck_sound; do
+  check_axioms "TessellaExact.PeriodicSpec.$theorem" TessellaComplex.PeriodicPointGroup
+done
+for theorem in snubSquareGlide_isTilingSymmetry snubSquareGlide_squared \
+  snubSquareGlide_no_fixed_point elongatedTriangular_centered_rectangular_basis; do
+  check_axioms "TessellaExact.$theorem" TessellaComplex.PeriodicPointGroup
+done
+for theorem in snubHexagonal_reflection_numerator_ne snubHexagonal_vertex_normSq \
+  snubHexagonal_polygon_extremePoints snubHexagonal_symmetry_preserves_hexagons \
+  snubHexagonal_symmetry_hexagon_center snubHexagonal_symmetry_linear_lattice \
+  snubHexagonal_symmetry_linear_rotation snubHexagonal_chiral; do
+  check_axioms "TessellaExact.$theorem" TessellaComplex.PeriodicChirality
+done
 check_axioms \
   TessellaExact.PeriodicSpec.isometry_tile_regular \
   TessellaComplex.Transformations

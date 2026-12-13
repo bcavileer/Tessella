@@ -71,6 +71,29 @@ proofs of global tiling validity or floating-point accuracy.
   point in the region; `convexCCW` places every vertex in the region, and
   convexity gives the reverse inclusion. Thus the tiling theorems apply to
   the vertex polygons, not only to auxiliary regions.
+- All eleven fixed models have exhaustive cyclic vertex configurations and
+  are vertex-transitive under geometric symmetries of their infinite polygon
+  families. Exact affine certificates induce bijections of all tile indices
+  and preserve actual vertex sets and convex hulls. Their generated symmetry
+  subgroups include every lattice translation and act faithfully on the plane.
+- Faithful finite point-group representations are proved with every group
+  element lifted to a certified geometric tiling symmetry: `D4` for square,
+  truncated square and snub square; `D2` for elongated triangular; `D6` for
+  the six remaining nonchiral models; and `C6` for snub hexagonal. Full
+  multiplication tables and faithfulness are checked, not inferred from counts.
+  The snub-square glide has no fixed point and squares to translation by
+  the sum of its lattice generators. The elongated-triangular lattice is
+  centered rectangular; the point-group result alone does not identify `pmm`.
+  Every pair of certified affine motions composes to another certified motion
+  followed by an integer lattice translation. These are geometric affine
+  composition relations, not merely relations between linear matrices.
+- Every geometric symmetry of the snub-hexagonal polygon family has a rotation
+  as its linear part. The proof recovers polygon vertices as extreme points,
+  forces preservation of hexagons and their center lattice, then excludes all
+  six possible reflected hexagons by exact coefficient arithmetic.
+  This is geometric chirality, not absence of reflection search certificates.
+  Exhaustiveness of the generated symmetry subgroups and full wallpaper-group
+  classification are not claimed.
 - The exact-real truncated-square model has distinct indexed reversed-edge
   partners for every cell; for `0 < c < a/2`, its polygons have strict turns
   and positive signed area. At the regular cut, its base vertices and lattice
@@ -125,10 +148,12 @@ proofs of global tiling validity or floating-point accuracy.
 - Pairing or coverage guarantees for the Float-box-pruned exact generator
   (`generateFloatsPruned`); the exact pairing theorem covers the unpruned one.
 - Equivalence of a fixed-width implementation to the exact `Int` one.
-- Vertex configurations beyond the proved `4.6.12` base-cell incidence
-  result.
-- Coverage or non-overlap of transformed periodic tilings. Distinct tile
-  indices and matching edges alone do not prove these properties.
+- Vertex configurations for the parametric truncated-square family. All
+  eleven fixed exact uniform models now have complete cyclic configurations
+  at every vertex of their infinite real-plane polygon families.
+- Coverage or non-overlap after noninvertible transforms. Homeomorphisms
+  preserve both properties of the proved polygon families; rigid motions and
+  nonzero uniform scalings also commute with their vertex convex hulls.
 - Equivalence of the exact-real truncation model to the runtime Float
   implementation: it switches to square cells for `c < 1e-9`, not just at
   `c = 0`; Float translations and the parametric vertex configuration are
@@ -227,9 +252,22 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `rhombitrihexagonal_infinite_lattice_edge_partners` | `TessellaExact/Rhombitrihexagonal` | Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the infinite 3.4.6.4 lattice has a distinct reversed-edge partner. |
 | `truncatedTrihexagonal_infinite_lattice_edge_partners` | `TessellaExact/PeriodicTilings` | Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the exact 4.6.12 lattice has a distinct reversed-edge partner. |
 | `truncatedTrihexagonal_base_vertex_configuration` | `TessellaExact/PeriodicTilings` | Every base-cell vertex has one square, hexagon and dodecagon corner; coordinate bounds prove the 3×3 incidence window exhaustive. |
+| `<spec>_vertex_fan_check` | `TessellaExact/PeriodicVertexConfig` | For all eleven fixed models, kernel-checked fans contain every candidate exactly once, pair adjacent rays, have positive turns and exactly one half-plane wrap, and match the cyclic Archimedean tuple up to rotation/reversal. The two distinct triangle/square arrangements are also checked to reject each other's tuples. |
+| `candidateCell_eq`, `mem_incidentCorners_iff` | `TessellaComplex/PeriodicVertexConfig` | Two independent integer coefficient rows uniquely recover any incident corner's cell. The finite candidate list is exhaustive in the infinite lattice, without a guessed search radius. |
+| `<spec>_vertex_configuration`, `<spec>_real_vertex_configuration` | `TessellaComplex/PeriodicVertexConfig` | All eleven configurations lift by translation to every actual tile vertex. Injective quadratic embeddings transfer incidence to the real plane, preserving adjacent rays, positive Euclidean turns and the single-wrap condition. |
+| `<spec>_symmetry_certificates`, `<spec>_vertex_orbit_check` | `TessellaExact/PeriodicSymmetryCertificates` | Explicit affine motions and tile permutations are independently kernel-checked. Integer division only proposes candidates; certification compares exact numerators. |
+| `SpecSymmetry.vertexSet_image`, `SpecSymmetry.polygon_image`, `<spec>_vertex_transitive` | `TessellaComplex/PeriodicSymmetry` | Checked Euclidean affine isometries act bijectively on the actual infinite polygon family. Every pair of tiling vertices is related by such a symmetry for all eleven models. |
+| `generatedSymmetryGroup_preserves_polygons`, `generatedSymmetryRepresentation_injective` | `TessellaComplex/PeriodicSymmetry` | The subgroup generated by certified motions and every lattice translation preserves the polygon family and acts faithfully on the plane. No exhaustive symmetry-group classification is asserted. |
+| `<spec>_point_group_action`, `linearRepresentation_injective` | `TessellaComplex/PeriodicPointGroup` | Faithful `D4`, `D6`, `D2`, and `C6` representations with all elements lifted to checked affine tiling symmetries. Kernel-checked multiplication tables establish group relations, including faithfulness. |
+| `<spec>_composition_relations_check`, `<spec>_affine_composition_relations` | `TessellaExact/PeriodicSymmetryCertificates`, `TessellaComplex/PeriodicPointGroup` | Every pair of affine representatives composes to a representative followed by an integer lattice translation. Exact cross-multiplied offset checks prove the equality at every real-plane point, retaining the affine information lost by point groups. |
+| `snubSquareGlide_squared`, `snubSquareGlide_no_fixed_point`, `elongatedTriangular_centered_rectangular_basis` | `TessellaComplex/PeriodicPointGroup` | A genuine glide squares to translation by `U + V`; the elongated-triangular basis satisfies `2V = U + W` with rectangular `U,W`, correcting the proposed primitive-rectangular `pmm` claim. |
+| `snubHexagonal_symmetry_linear_rotation`, `snubHexagonal_chiral` | `TessellaComplex/PeriodicChirality` | Arbitrary geometric polygon-family symmetries preserve hexagon centers and have rotational linear parts. All orientation-reversing complex isometries are excluded under standard axioms. |
 | `truncatedTrihexagonal_cell_cover_check`, `truncatedTrihexagonal_window_separated_check`, `truncatedTrihexagonal_strip_bounded_check`, `truncatedTrihexagonal_convex_ccw_check` | `TessellaExact/PeriodicTilings` | Kernel-checked finite-cell coverage, nearby-pair separation, far-offset bounds, and strict convex counterclockwise vertex lists for the exact `4.6.12` specification. |
 | `mapped_infinite_edge_partners` | `TessellaComplex/Transformations` | Applying any point map to the embedded periodic vertices preserves their distinct-index reversed-edge partners; it does not prove nondegeneracy or coverage. |
 | `homeomorph_image_preserves_coverage`, `homeomorph_image_preserves_interior_disjointness` | `TessellaComplex/Transformations` | A homeomorphism transports coverage and pairwise interior-disjointness of a region family; the base-family properties remain hypotheses. |
+| `homeomorph_preserves_tiles_plane`, `euclideanIsometry_preserves_tiles_plane` | `TessellaComplex/Transformations` | Transport both tiling properties between homeomorphic spaces; Euclidean motions use the complex metric and the complex/real-plane coordinate homeomorphism, not the default product metric. These apply to all eleven proved periodic families. |
+| `affineIsometry_preserves_polygon_tiling`, `euclideanAffineIsometry_preserves_polygon_tiling`, `scaleHomeomorph_preserves_polygon_tiling` | `TessellaComplex/Transformations` | Rigid motions and nonzero uniform scalings preserve tilings by convex hulls of the transformed vertices, including the real-coordinate families of all eleven periodic models. Arbitrary homeomorphisms need not preserve convexity or regularity. |
+| `scale_normSq_sub`, `scale_edge_dot` | `TessellaComplex/Transformations` | Uniform scaling multiplies both squared edge lengths and edge dot products by the square of its factor; nonzero scaling therefore preserves angles, not edge lengths. |
 | `fundamentalCell_partition_lifts` | `TessellaComplex/Transformations` | A finite partition of one cell lifts to a whole-space tiling when translated cells cover the space with pairwise-disjoint interiors. |
 | `latticeParallelogram_translates_tile_plane` | `TessellaComplex/Transformations` | For any non-degenerate real plane lattice basis, translates of its closed fundamental parallelogram cover the plane and have pairwise-disjoint interiors. |
 | `latticeParallelogram_partition_lifts` | `TessellaComplex/Transformations` | Specializes the finite-cell lifting theorem to the parallelogram generated by any non-degenerate real plane lattice basis. |
@@ -404,6 +442,18 @@ lake build                # all proof libraries
 lake build TessellaExact  # only the Mathlib-free library
 bash check-headline-axioms.sh
 ```
+
+To reproduce the periodic symmetry witnesses, run from this directory:
+
+```sh
+nice -n 10 lake env lean --run GeneratePeriodicSymmetry.lean
+nice -n 10 lake build TessellaExact.PeriodicSymmetryCertificates
+```
+
+The generator proposes explicit witnesses and rejects invalid certificates,
+incomplete vertex orbits, or failed affine composition relations modulo the
+lattice. The generated theorem bodies independently check
+those witnesses in Lean's kernel; execution of the generator is not trusted.
 
 ## Lean in the browser
 
