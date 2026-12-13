@@ -1,19 +1,19 @@
-# Tessella tome outline
+# Book I · Tilings & Symmetry: outline
 
 *As of 13 December 2026*
 
-The tome answers one question: how do simple local rules produce patterns that cover the whole plane? It is organised as six planes, each a surface with its own rules, from the flat plane of a tiled floor to slices of higher-dimensional grids. The planes hold 46 chapters.
+Book I answers one question: how do simple local rules produce patterns that cover the whole plane? It is organised as six parts, which hold 46 chapters.
 
-This file has two parts:
+This file has two sections:
 
-- **Part A, the outline:** the planes and chapter titles at a glance.
-- **Part B, the content:** each chapter written out.
+- **Section A, the outline:** the parts and chapter titles at a glance.
+- **Section B, the content:** each chapter written out.
 
 ---
 
-# Part A · Outline
+# Section A · Outline
 
-## Plane 1 · Symmetry
+## Part 1 · Symmetry
 
 - 1.1 Moves that change nothing
 - 1.2 Clock turns
@@ -23,7 +23,7 @@ This file has two parts:
 - 1.6 Why only 2, 3, 4 and 6
 - 1.7 Symmetry in colour
 
-## Plane 2 · Building tilings
+## Part 2 · Building tilings
 
 - 2.1 The 360° rule
 - 2.2 Reading vertex codes
@@ -31,10 +31,10 @@ This file has two parts:
 - 2.4 Dual tilings
 - 2.5 Mixing corner types
 - 2.6 Shapes that tile on their own
-- 2.7 Curved planes
+- 2.7 Curved surfaces
 - 2.8 Tiles you can hold
 
-## Plane 3 · Order without repetition
+## Part 3 · Order without repetition
 
 - 3.1 Pentagons don't fit
 - 3.2 Growing by subdivision
@@ -47,7 +47,7 @@ This file has two parts:
 - 3.9 One tile is enough
 - 3.10 Tiles that compute
 
-## Plane 4 · Tilings that move
+## Part 4 · Tilings that move
 
 - 4.0 Who are my neighbours?
 - 4.1 Game of Life
@@ -61,7 +61,7 @@ This file has two parts:
 - 4.9 Turning and colour waves
 - 4.10 Random tilings
 
-## Plane 5 · Packing and higher dimensions
+## Part 5 · Packing and higher dimensions
 
 - 5.1 Coins on a table
 - 5.2 Kissing numbers
@@ -69,7 +69,7 @@ This file has two parts:
 - 5.4 Shadows of eight dimensions
 - 5.5 Viazovska's magic function
 
-## Plane 6 · Proof and mystery
+## Part 6 · Proof and mystery
 
 - 6.1 What a proof checker does
 - 6.2 What Tessella has proved
@@ -79,7 +79,7 @@ This file has two parts:
 
 ---
 
-# Part B · Content
+# Section B · Content
 
 Every chapter has the same shape:
 
@@ -92,9 +92,9 @@ Status key: **Idea** (not started), **Planned** (on the roadmap), **Partial** (t
 
 One rule governs the order of work: no feature ships until a chapter explains it in plain words.
 
-## Plane 1 · Symmetry
+## Part 1 · Symmetry
 
-A symmetry is a move that leaves a pattern looking exactly the same, and the moves of any pattern always form a group. This plane builds that idea from one square up to all 17 ways a pattern can repeat.
+A symmetry is a move that leaves a pattern looking exactly the same, and the moves of any pattern always form a group. This part builds that idea from one square up to all 17 ways a pattern can repeat.
 
 ### 1.1 Moves that change nothing
 
@@ -166,9 +166,9 @@ Colouring tiles can remove symmetries a pattern had. A move that swaps two colou
 - **Field note:** Escher's two-colour prints are colour-group patterns, made before the theory was widely known.
 - **In Tessella:** colour schemes exist; a symmetry overlay for them does not.
 
-## Plane 2 · Building tilings
+## Part 2 · Building tilings
 
-One local rule, that the corners meeting at a point add up to 360°, decides which tilings can exist. This plane follows that rule from regular polygons to single odd-shaped tiles, curved planes and real tiles in the hand.
+One local rule, that the corners meeting at a point add up to 360°, decides which tilings can exist. This part follows that rule from regular polygons to single odd-shaped tiles, curved surfaces and real tiles in the hand.
 
 ### 2.1 The 360° rule
 
@@ -230,7 +230,7 @@ Drop the rule that tiles be regular, and every triangle and every four-sided sha
 - **Field note:** Marjorie Rice, an amateur with no formal training, found four new pentagon types in the 1970s. The full list of 15 is reported complete since 2017.
 - **In Tessella:** not yet built.
 
-### 2.7 Curved planes
+### 2.7 Curved surfaces
 
 *Status: Idea (roadmap 4.2) · View: a disk view of the hyperbolic plane*
 
@@ -250,15 +250,15 @@ Exported geometry can become laser-cut or 3D-printed tiles. Holding real kites a
 - **Field note:** *tessella* is Latin for a small mosaic tile.
 - **In Tessella:** SVG export exists; fabrication-ready output is roadmap 4.3.
 
-## Plane 3 · Order without repetition
+## Part 3 · Order without repetition
 
-Some tilings fill the plane in perfect order yet never repeat. This plane explains how, and it is where Tessella's proofs are strongest: Lean proves that both the 5D Penrose and the 4D Ammann–Beenker slice constructions cover the plane with no gaps and no overlaps, for every exact shift.
+Some tilings fill the plane in perfect order yet never repeat. This part explains how, and it is where Tessella's proofs are strongest: Lean proves that both the 5D Penrose and the 4D Ammann–Beenker slice constructions cover the plane with no gaps and no overlaps, for every exact shift.
 
 ### 3.1 Pentagons don't fit
 
 *Status: Partial · View: learning guide, Penrose P1*
 
-Regular pentagons have 108° corners, which never add up to 360°, so they always leave gaps. Plane 1 showed why no repeating pattern can have 5-fold turns at all. The only way out is to give up repeating.
+Regular pentagons have 108° corners, which never add up to 360°, so they always leave gaps. Part 1 showed why no repeating pattern can have 5-fold turns at all. The only way out is to give up repeating.
 
 - **You do:** try to tile with pentagons and fill the gaps with other shapes until something works.
 - **Field note:** Kepler tried this in 1619. Persian artisans built near-Penrose girih patterns, such as the Darb-i Imam shrine in Isfahan (1453), without any theory of them.
@@ -348,13 +348,13 @@ For decades every set of tiles that forced non-repetition needed at least two sh
 
 *Status: Idea · View: a new coloured-edge tile mode*
 
-Square tiles with coloured edges, where only matching colours may touch, can imitate any computer program. That is how the first tile sets that never repeat were found. This chapter bridges to Plane 4.
+Square tiles with coloured edges, where only matching colours may touch, can imitate any computer program. That is how the first tile sets that never repeat were found. This chapter bridges to Part 4.
 
 - **You do:** solve small coloured-edge puzzles, then watch a tiling carry out a simple calculation.
 - **Field note:** Hao Wang posed the coloured-tile question in 1961, and Robert Berger answered it in 1966.
 - **In Tessella:** not yet built.
 
-## Plane 4 · Tilings that move
+## Part 4 · Tilings that move
 
 Once each tile knows its neighbours, a tiling becomes a place where things live, spread and change. Game of Life is the centrepiece, and almost every chapter here needs a map of which tiles touch which (roadmap 2.1).
 
@@ -366,7 +366,7 @@ A tile's neighbours can be the tiles that share an edge with it, or also those t
 
 - **You do:** tap a tile and see its neighbours light up, switching between edge and corner neighbours.
 - **Field note:** treating a tiling as dots and lines is graph theory, which began with Leonhard Euler's bridges of Königsberg in 1736.
-- **In Tessella:** every other chapter in this plane builds on it.
+- **In Tessella:** every other chapter in this part builds on it.
 
 ### 4.1 Game of Life
 
@@ -468,7 +468,7 @@ Fill an Aztec diamond shape with dominoes at random and something strange appear
 - **Field note:** William Jockusch, James Propp and Peter Shor proved this arctic circle theorem in 1995.
 - **In Tessella:** not yet built.
 
-## Plane 5 · Packing and higher dimensions
+## Part 5 · Packing and higher dimensions
 
 The finale climbs from coins on a table to spheres in eight dimensions, where one pattern, E8, turns out to be perfect. The Colab notebook already holds most of this material.
 
@@ -522,9 +522,9 @@ Showing E8 is the best packing in eight dimensions needs a special function that
 - **Field note:** Viazovska's 2016 proof won the 2022 Fields Medal. One week later, she and four colleagues solved 24 dimensions the same way.
 - **In Tessella:** not yet built. The explorer is a picture of the proof, not a proof.
 
-## Plane 6 · Proof and mystery
+## Part 6 · Proof and mystery
 
-The last plane steps back to ask how anyone knows these things are true forever, what Tessella has proved, and which simple-sounding tiling questions nobody has answered yet.
+The last part steps back to ask how anyone knows these things are true forever, what Tessella has proved, and which simple-sounding tiling questions nobody has answered yet.
 
 ### 6.1 What a proof checker does
 
@@ -578,16 +578,16 @@ Tiling still holds questions a child can understand and no one can answer. How m
 
 ## Build order
 
-The neighbour map (roadmap 2.1) should come next, because Plane 4 and chapter 2.4 cannot start without it. The four tracks share no other dependencies, so each can move at its own pace.
+The neighbour map (roadmap 2.1) should come next, because Part 4 and chapter 2.4 cannot start without it. The four tracks share no other dependencies, so each can move at its own pace.
 
 | Track | Done | Next | Then |
 | --- | --- | --- | --- |
-| Symmetry first | — | Fix two symmetry labels | Wallpaper-group overlay, then Planes 1 and 2 |
-| Make it move | — | Neighbour map (2.1) | Life, colouring and duals (2.2, 2.3), then Plane 4 |
-| Slices of higher-dimensional grids | 5D Penrose and 4D Ammann–Beenker proofs | Penrose slice in the app (3.2) | Plane 3 |
-| Packing and E8 | E8 explorer first version | Circle-packing overlay (3.4) | Plane 5 |
+| Symmetry first | — | Fix two symmetry labels | Wallpaper-group overlay, then Parts 1 and 2 |
+| Make it move | — | Neighbour map (2.1) | Life, colouring and duals (2.2, 2.3), then Part 4 |
+| Slices of higher-dimensional grids | 5D Penrose and 4D Ammann–Beenker proofs | Penrose slice in the app (3.2) | Part 3 |
+| Packing and E8 | E8 explorer first version | Circle-packing overlay (3.4) | Part 5 |
 
-Plane 6 runs alongside all four: chapter 6.2 grows each time a proof lands, and 6.5 waits until the rest of the tome is in place.
+Part 6 runs alongside all four: chapter 6.2 grows each time a proof lands, and 6.5 waits until the rest of Book I is in place.
 
 ## Facts to check before publishing
 

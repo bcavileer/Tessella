@@ -21,7 +21,7 @@ Puzzles are optional, for learning only, and never block content.
 
 | Path | What it is | How to use it |
 | --- | --- | --- |
-| `OUTLINE.md` | The full Book I outline: Part A lists parts and chapters, Part B gives each chapter's text | The only source of reader-facing prose. Copy from it; do not paraphrase. |
+| `OUTLINE.md` | The full Book I outline: Section A lists parts and chapters, Section B gives each chapter's text | The only source of reader-facing prose. Copy from it; do not paraphrase. |
 | `design/screens/1-phone-home.dc.html` | Book home, phone width | Layout reference |
 | `design/screens/2-phone-part.dc.html` | Part 3 page, phone width | Layout reference |
 | `design/screens/3-phone-chapter.dc.html` | Chapter 1.2 page with Figure 1.2 (dial) and an Exercise | Layout and interaction reference |
@@ -62,19 +62,16 @@ https://claude.ai/artifact/Hqx7vp7hbKQ7UPtU8KGBvR
 
 Reserve **plane** for the mathematical 2D plane only. Never use **tome**.
 
-`OUTLINE.md` predates this vocabulary and still says "plane" and "tome" for
-structure. When copying from it, make only these substitutions and change
-nothing else:
+`OUTLINE.md` uses this vocabulary. Two of its per-chapter labels map onto
+page elements rather than appearing as text:
 
-| Outline says | Write |
+| Outline label | On the page |
 | --- | --- |
-| Plane N (a section) | Part N |
-| "The tome answers one question…" | "Book I answers one question…" |
-| "This plane explains how…" | "This part explains how…" |
-| "The last plane steps back…" | "The last part steps back…" |
-| "It is organised as six planes, each a surface…" | Leave this sentence out |
-| "You do:" prefix | Drop the prefix; the sentence becomes the Figure caption |
+| "You do:" | Drop the label; the sentence becomes the Figure caption |
 | "In Tessella:" | Becomes the Proof block (see section 5) |
+
+The outline's Section A and Section B are document sections, not Parts, and its
+status and roadmap lines are planning notes that never appear on a page.
 
 ## 4. Copy rules (strict)
 
@@ -209,8 +206,8 @@ Build the smallest version that works end to end, then stop for review.
 
 Acceptance:
 
-- Every reader-facing sentence can be found in `OUTLINE.md` (after the
-  substitutions in section 3) or is a bracketed placeholder.
+- Every reader-facing sentence can be found in `OUTLINE.md` or is a
+  bracketed placeholder.
 - No status or roadmap language appears anywhere in the rendered UI.
 - All controls are real buttons, links or inputs, at least 44 px, with visible
   focus; every Figure has a text description; status uses an icon and a word.
