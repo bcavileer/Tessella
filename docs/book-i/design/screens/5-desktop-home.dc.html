@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tessella home on a desktop</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F1E6}
+a{color:#7A4E0E}a:hover{color:#5C3A08}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #3A6EA5;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F6F1E6; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; color: #1E1B16">
+<header style="position: sticky; top: 0; z-index: 5; background: #1A1F2B; border-bottom: 1px solid #C9A24A">
+<div style="max-width: 1200px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 10px">
+<a href="Main.dc.html" style="font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 26px; color: #E8C873; text-decoration: none; min-height: 44px; display: flex; align-items: center">Tessella</a>
+<button type="button" aria-label="Search Tessella" style="width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid #4A5163; background: transparent; color: #EDE6D6; display: flex; align-items: center; justify-content: center; font: 700 16px 'Atkinson Hyperlegible', sans-serif; flex: none; margin-left: auto"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+<button type="button" aria-label="Text size and reading options" style="width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid #4A5163; background: transparent; color: #EDE6D6; display: flex; align-items: center; justify-content: center; font: 700 16px 'Atkinson Hyperlegible', sans-serif; flex: none">Aa</button>
+</div>
+</header>
+<section aria-label="Cover" style="position: relative; overflow: hidden; background: #1A1F2B; color: #EDE6D6">
+<svg aria-hidden="true" width="100%" height="100%" style="position: absolute; inset: 0"><defs><pattern id="rh" width="60" height="104" patternUnits="userSpaceOnUse"><path d="M30 0 L60 52 L30 104 L0 52 Z M0 0 L30 52 M60 0 L30 52" fill="none" stroke="#C9A24A" stroke-opacity="0.13" stroke-width="1.2"/></pattern></defs><rect width="100%" height="100%" fill="url(#rh)"/></svg>
+<div style="position: relative; max-width: 1200px; margin: 0 auto; padding: 56px 32px; display: flex; flex-wrap: wrap; gap: 48px; align-items: center">
+<div style="flex: 1 1 420px; min-width: 0; display: flex; flex-direction: column; gap: 18px">
+<h1 style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 72px; line-height: 1; color: #E8C873">Tessella</h1>
+<p style="margin: 0; font-size: 22px; font-weight: 700; color: #EDE6D6">Book I · Tilings &amp; Symmetry</p>
+<p style="margin: 0; font-size: 19px; line-height: 1.55; color: #D6CFBF; max-width: 34em">Book I answers one question: how do simple local rules produce patterns that cover the whole plane?</p>
+<div style="display: flex; flex-wrap: wrap; gap: 12px">
+<a href="#parts" style="min-height: 52px; padding: 0 28px; display: flex; align-items: center; border-radius: 12px; background: #E8C873; color: #1A1F2B; font-weight: 700; font-size: 17px; text-decoration: none">Open Book I</a>
+<a href="MobileChapter.dc.html" style="min-height: 52px; padding: 0 24px; display: flex; align-items: center; border-radius: 12px; border: 1.5px solid #C9A24A; color: #E8C873; font-weight: 700; font-size: 16px; text-decoration: none">Continue: 1.2 Clock turns</a>
+</div>
+</div>
+<div style="flex: 0 1 280px; display: flex; justify-content: center"><div style="width: 260px; height: 260px; border-radius: 50%; border: 2px solid #C9A24A; background: #222838; display: flex; align-items: center; justify-content: center"><svg role="img" aria-label="Five rhombi forming a Penrose star" width="200" height="200" viewBox="0 0 100 100" style="flex: none"><g stroke="#1E1B16" stroke-width="2" stroke-linejoin="round"><polygon points="50,50 37.1,32.2 50,14.4 62.9,32.2" fill="#E0A526"/><polygon points="50,50 62.9,32.2 83.9,39 70.9,56.8" fill="#0F766E"/><polygon points="50,50 70.9,56.8 70.9,78.8 50,72" fill="#E0A526"/><polygon points="50,50 50,72 29.1,78.8 29.1,56.8" fill="#0F766E"/><polygon points="50,50 29.1,56.8 16.1,39 37.1,32.2" fill="#E0A526"/></g></svg></div></div>
+</div>
+</section>
+<main style="max-width: 1200px; margin: 0 auto; padding: 40px 32px 56px; display: flex; flex-direction: column; gap: 48px">
+<section id="parts" aria-labelledby="parts-h" style="display: flex; flex-direction: column; gap: 14px">
+<h2 id="parts-h" style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 32px; line-height: 1.1; font-size: 38px">Parts</h2>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px">
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 16px; background: #FFFDF7; border: 1.5px solid #D9CFBA">
+<div style="display: flex; gap: 14px; align-items: center"><svg role="img" aria-label="A square with coloured corners and its mirror lines" width="64" height="64" viewBox="0 0 100 100" style="flex: none"><rect x="22" y="22" width="56" height="56" fill="#EFE6D2" stroke="#1E1B16" stroke-width="2.5"/><path d="M50 12V88M12 50H88M16 16L84 84M84 16L16 84" stroke="#5A5246" stroke-width="1.5" stroke-dasharray="4 4"/><circle cx="22" cy="22" r="7" fill="#D9502A"/><circle cx="78" cy="22" r="7" fill="#E0A526"/><circle cx="78" cy="78" r="7" fill="#3A6EA5"/><circle cx="22" cy="78" r="7" fill="#0F766E"/></svg><div><p style="margin: 0; font-size: 14px; color: #5A5246">Part 1 · 7 chapters</p><h3 style="margin: 2px 0 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 26px; line-height: 1.05">Symmetry</h3></div></div>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #3D372E">A symmetry is a move that leaves a pattern looking exactly the same, and the moves of any pattern always form a group.</p>
+<ul style="list-style: none; margin: auto 0 0; padding: 0"><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">1.1 Moves that change nothing</a></li><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">1.2 Clock turns</a></li><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">1.3 Border patterns</a></li></ul>
+<a href="MobileChapter.dc.html" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 16px">Open Part 1</a>
+</article>
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 16px; background: #FFFDF7; border: 1.5px solid #D9CFBA">
+<div style="display: flex; gap: 14px; align-items: center"><svg role="img" aria-label="A hexagon ringed by six triangles" width="64" height="64" viewBox="0 0 100 100" style="flex: none"><g stroke="#1E1B16" stroke-width="2" stroke-linejoin="round"><polygon points="70,50 60,67.3 40,67.3 30,50 40,32.7 60,32.7" fill="#0F766E"/><polygon points="70,50 60,67.3 80,67.3" fill="#E0A526"/><polygon points="60,67.3 40,67.3 50,84.6" fill="#E0A526"/><polygon points="40,67.3 30,50 20,67.3" fill="#E0A526"/><polygon points="30,50 40,32.7 20,32.7" fill="#E0A526"/><polygon points="40,32.7 60,32.7 50,15.4" fill="#E0A526"/><polygon points="60,32.7 70,50 80,32.7" fill="#E0A526"/></g></svg><div><p style="margin: 0; font-size: 14px; color: #5A5246">Part 2 · 8 chapters</p><h3 style="margin: 2px 0 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 26px; line-height: 1.05">Building tilings</h3></div></div>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #3D372E">One local rule, that the corners meeting at a point add up to 360°, decides which tilings can exist.</p>
+<ul style="list-style: none; margin: auto 0 0; padding: 0"><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">2.1 The 360° rule</a></li><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">2.2 Reading vertex codes</a></li><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">2.3 Sorting the eleven</a></li></ul>
+<a href="#" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 16px">Open Part 2</a>
+</article>
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 16px; background: #FFFDF7; border: 1.5px solid #D9CFBA">
+<div style="display: flex; gap: 14px; align-items: center"><svg role="img" aria-label="Five rhombi forming a Penrose star" width="64" height="64" viewBox="0 0 100 100" style="flex: none"><g stroke="#1E1B16" stroke-width="2" stroke-linejoin="round"><polygon points="50,50 37.1,32.2 50,14.4 62.9,32.2" fill="#E0A526"/><polygon points="50,50 62.9,32.2 83.9,39 70.9,56.8" fill="#0F766E"/><polygon points="50,50 70.9,56.8 70.9,78.8 50,72" fill="#E0A526"/><polygon points="50,50 50,72 29.1,78.8 29.1,56.8" fill="#0F766E"/><polygon points="50,50 29.1,56.8 16.1,39 37.1,32.2" fill="#E0A526"/></g></svg><div><p style="margin: 0; font-size: 14px; color: #5A5246">Part 3 · 10 chapters</p><h3 style="margin: 2px 0 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 26px; line-height: 1.05">Order without repetition</h3></div></div>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #3D372E">Some tilings fill the plane in perfect order yet never repeat.</p>
+<ul style="list-style: none; margin: auto 0 0; padding: 0"><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">3.1 Pentagons don't fit</a></li><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">3.2 Growing by subdivision</a></li><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">3.3 Kites, darts, rhombi and matching rules</a></li></ul>
+<a href="MobilePlanes.dc.html" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 16px">Open Part 3</a>
+</article>
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 16px; background: #FFFDF7; border: 1.5px solid #D9CFBA">
+<div style="display: flex; gap: 14px; align-items: center"><svg role="img" aria-label="A glider on a square grid" width="64" height="64" viewBox="0 0 100 100" style="flex: none"><rect x="15" y="15" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="29" y="15" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="43" y="15" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="57" y="15" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="71" y="15" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="15" y="29" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="29" y="29" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="43" y="29" width="14" height="14" fill="#D9502A" stroke="#1E1B16" stroke-width="1.2"/><rect x="57" y="29" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="71" y="29" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="15" y="43" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="29" y="43" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="43" y="43" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="57" y="43" width="14" height="14" fill="#D9502A" stroke="#1E1B16" stroke-width="1.2"/><rect x="71" y="43" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="15" y="57" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="29" y="57" width="14" height="14" fill="#D9502A" stroke="#1E1B16" stroke-width="1.2"/><rect x="43" y="57" width="14" height="14" fill="#D9502A" stroke="#1E1B16" stroke-width="1.2"/><rect x="57" y="57" width="14" height="14" fill="#D9502A" stroke="#1E1B16" stroke-width="1.2"/><rect x="71" y="57" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="15" y="71" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="29" y="71" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="43" y="71" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="57" y="71" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/><rect x="71" y="71" width="14" height="14" fill="#EFE6D2" stroke="#1E1B16" stroke-width="1.2"/></svg><div><p style="margin: 0; font-size: 14px; color: #5A5246">Part 4 · 11 chapters</p><h3 style="margin: 2px 0 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 26px; line-height: 1.05">Tilings that move</h3></div></div>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #3D372E">Once each tile knows its neighbours, a tiling becomes a place where things live, spread and change.</p>
+<ul style="list-style: none; margin: auto 0 0; padding: 0"><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">4.0 Who are my neighbours?</a></li><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">4.1 Game of Life</a></li><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">4.2 Rules for uneven neighbourhoods</a></li></ul>
+<a href="#" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 16px">Open Part 4</a>
+</article>
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 16px; background: #FFFDF7; border: 1.5px solid #D9CFBA">
+<div style="display: flex; gap: 14px; align-items: center"><svg role="img" aria-label="Seven coins packed in a hexagon" width="64" height="64" viewBox="0 0 100 100" style="flex: none"><circle cx="50.0" cy="50.0" r="11.5" fill="#3A6EA5" stroke="#1E1B16" stroke-width="2"/><circle cx="74.0" cy="50.0" r="11.5" fill="#EFE6D2" stroke="#1E1B16" stroke-width="2"/><circle cx="62.0" cy="70.8" r="11.5" fill="#EFE6D2" stroke="#1E1B16" stroke-width="2"/><circle cx="38.0" cy="70.8" r="11.5" fill="#EFE6D2" stroke="#1E1B16" stroke-width="2"/><circle cx="26.0" cy="50.0" r="11.5" fill="#EFE6D2" stroke="#1E1B16" stroke-width="2"/><circle cx="38.0" cy="29.2" r="11.5" fill="#EFE6D2" stroke="#1E1B16" stroke-width="2"/><circle cx="62.0" cy="29.2" r="11.5" fill="#EFE6D2" stroke="#1E1B16" stroke-width="2"/></svg><div><p style="margin: 0; font-size: 14px; color: #5A5246">Part 5 · 5 chapters</p><h3 style="margin: 2px 0 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 26px; line-height: 1.05">Packing and higher dimensions</h3></div></div>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #3D372E">The finale climbs from coins on a table to spheres in eight dimensions, where one pattern, E8, turns out to be perfect.</p>
+<ul style="list-style: none; margin: auto 0 0; padding: 0"><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">5.1 Coins on a table</a></li><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">5.2 Kissing numbers</a></li><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">5.3 E8, the miracle lattice</a></li></ul>
+<a href="#" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 16px">Open Part 5</a>
+</article>
+<article style="display: flex; flex-direction: column; gap: 12px; padding: 20px; border-radius: 16px; background: #FFFDF7; border: 1.5px solid #D9CFBA">
+<div style="display: flex; gap: 14px; align-items: center"><svg role="img" aria-label="A seal with a check mark" width="64" height="64" viewBox="0 0 100 100" style="flex: none"><circle cx="50" cy="50" r="34" fill="#E0A526" stroke="#1E1B16" stroke-width="2.5"/><circle cx="50" cy="50" r="26" fill="none" stroke="#1E1B16" stroke-width="1.2" stroke-dasharray="3 3"/><path d="M37 51L46 60L64 40" fill="none" stroke="#1E1B16" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg><div><p style="margin: 0; font-size: 14px; color: #5A5246">Part 6 · 5 chapters</p><h3 style="margin: 2px 0 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 26px; line-height: 1.05">Proof and mystery</h3></div></div>
+<p style="margin: 0; font-size: 16px; line-height: 1.5; color: #3D372E">The last part steps back to ask how anyone knows these things are true forever, what Tessella has proved, and which simple-sounding tiling questions nobody has answered yet.</p>
+<ul style="list-style: none; margin: auto 0 0; padding: 0"><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">6.1 What a proof checker does</a></li><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">6.2 What Tessella has proved</a></li><li><a href="#" style="display: flex; align-items: center; min-height: 40px; font-size: 16px; text-decoration: none; color: #1E1B16; border-bottom: 1px solid #E2D8C3">6.3 Exact numbers</a></li></ul>
+<a href="#" style="align-self: flex-start; min-height: 44px; display: flex; align-items: center; font-weight: 700; font-size: 16px">Open Part 6</a>
+</article>
+</div>
+</section>
+<section aria-labelledby="notes-h" style="display: flex; flex-direction: column; gap: 16px">
+<h2 id="notes-h" style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 32px; line-height: 1.1; font-size: 38px">Field notes</h2>
+<ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 24px">
+<li style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 3px solid #7A4E0E">
+<span style="font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 34px; line-height: 1; color: #7A4E0E">1619</span>
+<span style="font-size: 16px; line-height: 1.5">Johannes Kepler catalogued these tilings in <em>Harmonices Mundi</em> in 1619.</span>
+</li>
+<li style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 3px solid #7A4E0E">
+<span style="font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 34px; line-height: 1; color: #7A4E0E">1801</span>
+<span style="font-size: 16px; line-height: 1.5">Carl Friedrich Gauss set out clock arithmetic in 1801.</span>
+</li>
+<li style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 3px solid #7A4E0E">
+<span style="font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 34px; line-height: 1; color: #7A4E0E">1974</span>
+<span style="font-size: 16px; line-height: 1.5">Roger Penrose found his tiles in 1974, and Martin Gardner's column made them famous in 1977.</span>
+</li>
+<li style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 3px solid #7A4E0E">
+<span style="font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 34px; line-height: 1; color: #7A4E0E">1982</span>
+<span style="font-size: 16px; line-height: 1.5">Dan Shechtman saw sharp 10-fold scattering from an aluminium–manganese alloy in 1982, discovering quasicrystals; it won the 2011 Nobel Prize in Chemistry.</span>
+</li>
+<li style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px; padding-top: 14px; border-top: 3px solid #7A4E0E">
+<span style="font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 34px; line-height: 1; color: #7A4E0E">2023</span>
+<span style="font-size: 16px; line-height: 1.5">David Smith, an amateur, found the hat; he proved it with Joseph Myers, Craig Kaplan and Chaim Goodman-Strauss.</span>
+</li>
+</ol>
+</section>
+<section aria-labelledby="set-h" style="display: flex; flex-direction: column; gap: 16px">
+<h2 id="set-h" style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 32px; line-height: 1.1; font-size: 38px">Settings</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 240px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 14px; background: #FFFDF7; border: 1.5px solid #D9CFBA"><span style="font-size: 17px; font-weight: 700">Plain pages</span><button type="button" aria-pressed="false" style="flex: none; min-height: 44px; min-width: 72px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #B8AD96; background: #FFFDF7; color: #1E1B16; font: 700 15px 'Atkinson Hyperlegible', sans-serif">Off</button></div>
+<div style="flex: 1 1 240px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 14px; background: #FFFDF7; border: 1.5px solid #D9CFBA"><span style="font-size: 17px; font-weight: 700">Larger text</span><button type="button" aria-pressed="false" style="flex: none; min-height: 44px; min-width: 72px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #B8AD96; background: #FFFDF7; color: #1E1B16; font: 700 15px 'Atkinson Hyperlegible', sans-serif">Off</button></div>
+<div style="flex: 1 1 240px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 14px; background: #FFFDF7; border: 1.5px solid #D9CFBA"><span style="font-size: 17px; font-weight: 700">Calm motion</span><button type="button" aria-pressed="true" style="flex: none; min-height: 44px; min-width: 72px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #0F766E; background: #0F766E; color: #FFFFFF; font: 700 15px 'Atkinson Hyperlegible', sans-serif">On</button></div>
+<div style="flex: 1 1 240px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 14px; background: #FFFDF7; border: 1.5px solid #D9CFBA"><span style="font-size: 17px; font-weight: 700">Describe pictures</span><button type="button" aria-pressed="true" style="flex: none; min-height: 44px; min-width: 72px; padding: 0 14px; border-radius: 999px; border: 1.5px solid #0F766E; background: #0F766E; color: #FFFFFF; font: 700 15px 'Atkinson Hyperlegible', sans-serif">On</button></div>
+</div>
+</section>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1740}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

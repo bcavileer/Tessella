@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Groups and tilings notebook</title>
+<meta name="claude:search" content="An interactive beginner notebook about mathematical groups, taught through the symmetries of tilings. Readers turn and flip a square, step around a clock of rotations, try to match a tiling with its mirror image, and sort eleven tilings into symmetry families. Bright, friendly lesson cards like a hands-on math workbook or explorable explanation.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#faf7f0,#141821);--card:light-dark(#fff,#1d2330);--ink:light-dark(#1c2230,#eef0f4);--mut:light-dark(#5b6475,#a7afbf);--line:light-dark(#e5dfd2,#323a4a);--teal:light-dark(#0f766e,#2fb3a8);--coral:light-dark(#e4572e,#ff7a52);--gold:#f2b134;--blue:light-dark(#3a6ea5,#6d9bd1);--face:light-dark(#efe8d8,#2a3242)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}h2{font-size:clamp(28px,5vw,40px);font-weight:800}
+p{margin:.5em 0;max-width:62ch}
+button{font:600 16px Figtree,system-ui,sans-serif;min-height:44px;padding:0 18px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.go{background:var(--teal);border-color:var(--teal);color:#fff}button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+section{padding:48px 16px;border-top:1px solid var(--line)}.in{max-width:1080px;margin:0 auto}
+.k{color:var(--teal);font-weight:600;font-size:14px}.row{display:flex;flex-wrap:wrap;gap:10px;margin:14px 0}
+.card{background:var(--card);border:1.5px solid var(--line);border-radius:16px;padding:16px 18px}.try{border-color:var(--coral)}.try b{color:var(--coral)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:28px;align-items:start;margin-top:20px}
+.say{font-size:20px;font-weight:600;min-height:1.6em}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:40px 16px 28px}header h1{font-size:clamp(34px,6vw,52px);font-weight:800;max-width:16ch}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .in{display:flex;gap:8px;overflow-x:auto;padding:10px 16px}nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:600;padding:8px 14px;border-radius:999px;border:1.5px solid var(--line);font-size:15px}
+nav a:hover{border-color:var(--teal)}
+.idea{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:12px;margin-top:22px}.idea div{padding:14px 16px;border-radius:14px;background:var(--card);border:1.5px solid var(--line)}.idea b{display:block;color:var(--teal)}
+</style>
+<header><div class="in">
+<p class="k">A notebook for Tessella</p>
+<h1>Groups: the moves that change nothing</h1>
+<p>A <b>group</b> is a set of moves where doing one move after another always gives another move from the set. In tilings, the moves we care about are the ones that leave a pattern looking exactly the same. Play with each lesson; the math follows from what you see.</p>
+<div class="idea">
+<div><b>Combine</b>Two moves in a row equal one move.</div>
+<div><b>Do nothing</b>Standing still counts as a move.</div>
+<div><b>Undo</b>Every move can be reversed.</div>
+<div><b>Grouping</b>For three moves in a row, it doesn't matter which pair you work out first.</div>
+</div>
+</div></header>
+<nav aria-label="Lessons"><div class="in"><a href="#eight-moves">1 · Eight moves</a><a href="#clock-turns">2 · Clock turns</a><a href="#mirror">3 · Mirror detective</a><a href="#sort">4 · Sort the eleven</a></div></nav>
+
+<style>
+#stage{display:grid;place-items:center;aspect-ratio:1;max-width:300px;margin:0 auto}
+#outer,#inner{transition:transform .55s cubic-bezier(.3,.7,.2,1)}#outer,#inner{width:220px;height:220px}
+.res{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:10px}
+.res div{text-align:center;font-size:13px;color:var(--mut);padding:8px 2px;border-radius:12px;border:2px solid transparent;transition:border-color .2s,background .2s}
+.res div.on{border-color:var(--teal);background:var(--card);color:var(--ink);font-weight:600}
+.res svg{width:100%;max-width:56px;display:block;margin:0 auto 4px}
+table.cay{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px;table-layout:fixed}
+.cay th,.cay td{border:1px solid var(--line);text-align:center;height:36px;padding:0}
+.cay th{background:var(--card);color:var(--teal)}
+.cay td button{all:unset;display:block;width:100%;height:36px;cursor:pointer;color:var(--mut)}
+.cay td button:focus-visible{outline:2px solid var(--coral)}
+.cay td.turn{box-shadow:inset 0 0 0 2px var(--coral)}.cay td.shown{background:var(--card);color:var(--ink);font-weight:600}.cay td.hl{background:var(--teal)}.cay td.hl button{color:#fff}
+</style>
+<section id="eight-moves"><div class="in">
+<p class="k">Lesson 1</p><h2>Eight moves</h2>
+<p>Which moves leave a square looking like a square? The coloured corners show where each corner went, so you can tell moves apart.</p>
+<div class="two">
+<div>
+<div id="stage"><div id="outer"><div id="inner"><svg viewBox="0 0 100 100" width="220" height="220" aria-hidden="true"><rect x="12" y="12" width="76" height="76" rx="2" fill="var(--face)" stroke="var(--ink)" stroke-width="2"/><circle cx="12" cy="12" r="9" fill="var(--coral)"/><circle cx="88" cy="12" r="9" fill="var(--gold)"/><circle cx="88" cy="88" r="9" fill="var(--blue)"/><circle cx="12" cy="88" r="9" fill="var(--teal)"/></svg></div></div></div>
+<div class="row" style="justify-content:center"><button class="go" id="bT">Turn 90°</button><button id="bF">Flip left–right</button><button id="bR">Start over</button></div>
+<p class="say" id="sq-say" aria-live="polite" style="text-align:center"></p>
+</div>
+<div>
+<h3>The 8 results</h3>
+<p style="color:var(--mut);font-size:15px">However many times you press, you only ever land on one of these.</p>
+<div class="res" id="res"></div>
+</div>
+</div>
+<div class="card try" style="margin-top:24px"><b>Try it: does order matter?</b>
+<p>Start over, press Turn then Flip, and note the result. Start over again and press Flip then Turn. Different results! So "this then that" is not always the same as "that then this".</p></div>
+<h3 style="margin-top:32px">The "this then that" table</h3>
+<p>Every pair of moves combines into one of the same eight. Tap a cell to see the answer for <i>row move, then column move</i>. A full table with no new moves is what makes these eight a group.</p>
+<div class="scroll"><table class="cay" id="cay"></table></div>
+<p style="font-size:14px;color:var(--mut)">Key: 0, 90, 180, 270 are turns. F is a flip; F90 means flip, then turn 90°.</p>
+<div class="row"><button id="cayAll">Fill the whole table</button><button id="cayTurns">Show the turns-only corner</button><button id="cayHide">Clear</button></div>
+<div class="card try" style="margin-top:8px"><b>A group inside a group</b><p>Look at the top-left corner of the table, where both moves are turns (0, 90, 180, 270). Turns combined with turns only ever give turns, never a flip. So the four turns form a smaller group of their own. Lesson 2 is about exactly that smaller group.</p></div>
+</div></section>
+
+<style>
+#clock{width:100%;max-width:340px;display:block;margin:0 auto}
+#poly{transition:transform .5s cubic-bezier(.3,.7,.2,1);transform-origin:0 0}
+.chips button[aria-pressed=true]{background:var(--teal);color:#fff;border-color:var(--teal)}
+.big{font-size:clamp(26px,4vw,34px);font-weight:800;text-align:center;margin:6px 0}
+</style>
+<section id="clock-turns"><div class="in">
+<p class="k">Lesson 2</p><h2>Clock turns</h2>
+<p>Here is Lesson 1's square again, but now we only turn it, never flip it. Each press of <b>Step forward</b> is the same as the <b>Turn 90°</b> button. Watch the orange corner: it visits each number and comes home after four steps, like a clock with four hours. The dashed outline shows where the square started; after every full step the square fits it exactly, which is why each turn is a symmetry.</p><p>Other tilings have bigger clocks. A hexagon fits itself after a sixth of a turn, so it has six hours. Tessella's Penrose code turns in steps of 36°, a ten-hour clock.</p>
+<div class="row chips" id="clockPick"></div>
+<div class="two">
+<div><svg id="clock" viewBox="-160 -160 320 320" role="img" aria-label="Rotation clock"></svg></div>
+<div>
+<p class="big" id="cpos"></p>
+<p id="cnote" style="text-align:center;color:var(--mut)"></p>
+<div class="row" style="justify-content:center"><button id="cBack">Step back</button><button class="go" id="cFwd">Step forward</button></div>
+<div class="row" style="justify-content:center"><button id="cUndo">Show me the undo</button><button id="cZero">Start over</button></div>
+<div class="card try"><b>Try it</b><p id="ctry"></p></div>
+</div></div>
+</div></section>
+
+<style>
+#mir{width:100%;display:block;border-radius:16px;border:1.5px solid var(--line);background:var(--card);touch-action:none;cursor:grab;aspect-ratio:17/11}
+#mir:active{cursor:grabbing}
+.fb{margin-top:12px;font-weight:600}
+</style>
+<section id="mirror"><div class="in">
+<p class="k">Lesson 3</p><h2>Mirror detective</h2>
+<p>This is the snub hexagonal tiling. The coloured outline is its mirror image laid on top. Drag the outline and turn it: can you make it sit exactly on the tiles underneath?</p>
+<div class="two">
+<div><svg id="mir" viewBox="-170 -110 340 220" aria-label="Snub hexagonal tiling with its mirror image as a draggable outline"></svg>
+<div class="row"><button id="mL">Turn ↺ 60°</button><button id="mR">Turn ↻ 60°</button><button id="mH">Hide outline</button></div></div>
+<div>
+<p class="say">Can the mirror image match?</p>
+<div class="row"><button id="aYes">Yes, it can</button><button id="aNo">No, never</button></div>
+<p class="fb" id="mfb" aria-live="polite"></p>
+<div class="card try"><b>Hint</b><p>Look at the triangles around one green hexagon. In the original they seem to swirl one way; in the outline they swirl the other way. No slide or turn changes the direction of a swirl.</p></div>
+</div></div>
+</div></section>
+
+<style>
+.pool{display:flex;flex-wrap:wrap;gap:8px;min-height:52px;margin:14px 0}
+.chip{border-radius:999px;border-color:var(--teal);font-weight:500;font-size:15px;padding:0 14px}
+.chip[aria-pressed=true]{background:var(--teal);color:#fff}.chip.ok{border-color:var(--teal);background:color-mix(in srgb,var(--teal) 14%,var(--card))}.chip.bad{border-color:var(--coral);background:color-mix(in srgb,var(--coral) 14%,var(--card))}
+.fams{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px}
+.fam{text-align:left;display:block;width:100%;padding:14px 16px;height:auto;min-height:96px;font-weight:400}
+.fam .n{font-size:22px;font-weight:800;color:var(--teal)}.fam .d{font-size:15px;color:var(--mut)}.fam .got{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fam .got span{font-size:13px;padding:2px 10px;border-radius:999px;border:1.5px solid var(--line)}.fam .got span.ok{border-color:var(--teal)}.fam .got span.bad{border-color:var(--coral);color:var(--coral)}
+.fam.ready{border-color:var(--teal);border-style:dashed}
+</style>
+<section id="sort"><div class="in">
+<p class="k">Lesson 4</p><h2>Sort the eleven</h2>
+<p>Tessella's eleven repeating tilings fall into only five symmetry families (called wallpaper groups). Tap a tiling, then tap the family it belongs to.</p>
+<div class="pool" id="pool"></div>
+<div class="fams" id="fams"></div>
+<p class="say" id="sscore" aria-live="polite" style="margin-top:16px"></p>
+<div class="row"><button id="sCheck" class="go">Check my answers</button><button id="sReset">Start over</button></div>
+<div class="card" style="margin-top:12px"><b>Note for the project</b><p style="font-size:15px">This lesson puts elongated triangular (3.3.3.4.4) in cmm, which is where standard references place it. Tessella's code currently labels it pmm, and also offers a "mirror" option for snub square even though its mirror image is the same pattern. Both are worth fixing before teaching from the app.</p></div>
+</div></section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const CL=['var(--coral)','var(--gold)','var(--blue)','var(--teal)'];
+/* ---------- Lesson 1 ---------- */
+const turn=a=>[a[3],a[0],a[1],a[2]],flip=a=>[a[1],a[0],a[3],a[2]];
+const start=[0,1,2,3];
+const NAMES=['Start (do nothing)','Turn 90°','Turn 180°','Turn 270°','Flip','Flip, turn 90°','Flip, turn 180°','Flip, turn 270°'];
+const SHORT=['0','90','180','270','F','F90','F180','F270'];
+const seq=k=>{let s=k>=4?flip(start):start;for(let i=0;i<k%4;i++)s=turn(s);return s};
+const STATES=[...Array(8).keys()].map(seq);
+const idOf=s=>STATES.findIndex(t=>t.join()==s.join());
+const mini=c=>`<svg viewBox="0 0 100 100"><rect x="14" y="14" width="72" height="72" fill="var(--face)" stroke="var(--ink)" stroke-width="3"/>${[[14,14],[86,14],[86,86],[14,86]].map((p,i)=>`<circle cx="${p[0]}" cy="${p[1]}" r="11" fill="${CL[c[i]]}"/>`).join('')}</svg>`;
+$('res').innerHTML=STATES.map((s,i)=>`<div id="r${i}">${mini(s)}${NAMES[i].replace(' (do nothing)','')}</div>`).join('');
+let cur=start,rot=0,flipped=false,hist=[];
+function showSq(){$('outer').style.transform=`scaleX(${flipped?-1:1})`;$('inner').style.transform=`rotate(${rot}deg)`;const k=idOf(cur);STATES.forEach((_,i)=>$('r'+i).classList.toggle('on',i===k));$('sq-say').textContent=hist.length?`${hist.join(', then ')} = ${NAMES[k]}`:'Press a button';}
+$('bT').onclick=()=>{cur=turn(cur);rot+=flipped?-90:90;hist.push('turn');if(hist.length>4)hist=hist.slice(-4);showSq()};
+$('bF').onclick=()=>{cur=flip(cur);flipped=!flipped;hist.push('flip');if(hist.length>4)hist=hist.slice(-4);showSq()};
+$('bR').onclick=()=>{cur=start;rot=0;flipped=false;hist=[];showSq()};
+showSq();
+const apply=(s,k)=>{if(k>=4)s=flip(s);for(let i=0;i<k%4;i++)s=turn(s);return s};
+const comb=(a,b)=>idOf(apply(apply(start,a),b));
+$('cay').innerHTML='<tr><th>then →</th>'+SHORT.map(s=>`<th>${s}</th>`).join('')+'</tr>'+SHORT.map((r,a)=>`<tr><th>${r}</th>`+SHORT.map((_,b)=>`<td data-a="${a}" data-b="${b}"><button aria-label="${NAMES[a]} then ${NAMES[b]}">?</button></td>`).join('')+'</tr>').join('');
+const reveal=td=>{const v=comb(+td.dataset.a,+td.dataset.b);td.classList.add('shown');td.firstChild.textContent=SHORT[v];td.classList.toggle('hl',v===0)};
+$('cay').onclick=e=>{const td=e.target.closest('td');if(td)reveal(td)};
+$('cayTurns').onclick=()=>document.querySelectorAll('#cay td').forEach(td=>{if(+td.dataset.a<4&&+td.dataset.b<4){reveal(td);td.classList.add('turn')}});
+$('cayAll').onclick=()=>document.querySelectorAll('#cay td').forEach(reveal);
+$('cayHide').onclick=()=>document.querySelectorAll('#cay td').forEach(td=>{td.className='';td.firstChild.textContent='?'});
+
+/* ---------- Lesson 2 ---------- */
+const CLOCKS=[['Square tiling',4],['Hexagon tiling',6],['Ammann–Beenker',8],['Penrose',10]];
+let N=4,steps=0;
+$('clockPick').innerHTML=CLOCKS.map(([n,k])=>`<button data-n="${k}" aria-pressed="${k===4}">${n} · ${k}</button>`).join('');
+$('clockPick').onclick=e=>{const b=e.target.closest('button');if(!b)return;N=+b.dataset.n;steps=0;[...$('clockPick').children].forEach(x=>x.setAttribute('aria-pressed',x===b));drawClock()};
+function drawClock(){const o=N===4?-45:0,ang=k=>(o+360*k/N)*Math.PI/180,P=(k,r)=>[r*Math.sin(ang(k)),-r*Math.cos(ang(k))];
+const pts=[...Array(N).keys()].map(k=>P(k,92).map(v=>v.toFixed(1)).join(',')).join(' ');
+const sqC=['var(--coral)','var(--gold)','var(--blue)','var(--teal)'];
+let s='<circle r="136" fill="none" stroke="var(--line)" stroke-width="2"/>';
+for(let k=0;k<N;k++){const[x,y]=P(k,136);s+=`<g id="ck${k}"><circle cx="${x}" cy="${y}" r="17" stroke="var(--ink)" stroke-width="1.5"/><text x="${x}" y="${y+6}" text-anchor="middle" font-size="16" font-weight="600">${k}</text></g>`}
+s+=`<g id="poly"><polygon points="${pts}" fill="var(--face)" stroke="var(--ink)" stroke-width="2.5" stroke-linejoin="round"/>`;
+if(N>4)for(let k=0;k<N;k++){const[x,y]=P(k,92);s+=`<line x1="0" y1="0" x2="${x}" y2="${y}" stroke="var(--line)" stroke-width="1.5"/>`}
+for(let k=0;k<N;k++){const[x,y]=P(k,92);s+=`<circle cx="${x}" cy="${y}" r="${N===4||k===0?11:5}" fill="${N===4?sqC[k]:k===0?'var(--coral)':'var(--ink)'}"/>`}
+s+='</g>'+`<polygon points="${pts}" fill="none" stroke="var(--mut)" stroke-width="1.5" stroke-dasharray="5 5"/>`;
+$('clock').innerHTML=s+'<circle r="4" fill="var(--ink)"/>';showClock()}
+function showClock(){const pos=((steps%N)+N)%N,deg=360/N;
+document.getElementById('poly').style.transform=`rotate(${steps*deg}deg)`;
+for(let k=0;k<N;k++){const g=document.getElementById('ck'+k);g.querySelector('circle').setAttribute('fill',k===pos?'var(--coral)':'var(--card)');g.querySelector('text').setAttribute('fill',k===pos?'#fff':'var(--ink)')}
+$('cpos').textContent=`At ${pos} · ${pos*deg}°`+(N===4?` · "${['Start','Turn 90°','Turn 180°','Turn 270°'][pos]}"`:'');
+$('cnote').textContent=steps===0?(N===4?'These are the four turn results from Lesson 1.':`Each step turns ${deg}°, a ${N===6?'sixth':N===8?'eighth':'tenth'} of a full turn.`):`You've pressed ${Math.abs(steps)} time${Math.abs(steps)==1?'':'s'} ${steps>0?'forward':'back'}, but the shape only shows where you are, not how many laps you made.`;
+$('ctry').textContent=pos===0?`Step forward a few times, then work out how many more steps bring the orange corner home to 0.`:`You're at ${pos}. Going forward ${N-pos} more steps undoes it, because ${pos} + ${N-pos} = ${N}, a full lap. Every position has an undo like this, which is one of the four rules that make these turns a group.`}
+$('cFwd').onclick=()=>{steps++;showClock()};$('cBack').onclick=()=>{steps--;showClock()};
+$('cZero').onclick=()=>{steps=0;showClock()};
+$('cUndo').onclick=()=>{const pos=((steps%N)+N)%N;if(!pos)return;let i=0;const t=setInterval(()=>{steps++;showClock();if(++i>=N-pos)clearInterval(t)},260)};
+drawClock();
+
+/* ---------- Lesson 3 ---------- */
+const R=28,H=Math.sqrt(3)/2;
+function snub(mirror,ext,fillT,fillH,stroke,sw){const pos=(a,b)=>{let x=(a+b/2)*R,y=b*H*R;if(mirror)x=-x;return x.toFixed(1)+','+y.toFixed(1)};const ctr=(a,b)=>(((a+3*b)%7)+7)%7===0;let o='';const pg=(p,f)=>`<polygon points="${p.join(' ')}" fill="${f}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"/>`;const bm=Math.ceil(ext/(H*R))+2,am=Math.ceil(ext/R)+bm;
+for(let b=-bm;b<=bm;b++)for(let a=-am;a<=am;a++){const x=(a+b/2)*R,y=b*H*R;if(Math.abs(x)>ext||Math.abs(y)>ext)continue;for(const t of [[[a,b],[a+1,b],[a,b+1]],[[a+1,b],[a+1,b+1],[a,b+1]]])if(!t.some(q=>ctr(...q)))o+=pg(t.map(q=>pos(...q)),fillT);if(ctr(a,b))o+=pg([[1,0],[0,1],[-1,1],[-1,0],[0,-1],[1,-1]].map(d=>pos(a+d[0],b+d[1])),fillH)}return o}
+$('mir').innerHTML=`<g>${snub(false,230,'var(--gold)','var(--teal)','var(--ink)',.8)}</g><g id="mlay">${snub(true,330,'none','none','var(--coral)',2)}</g>`;
+let mx=10,my=7,mr=0,drag=null;const mlay=$('mlay');
+const showM=()=>mlay.setAttribute('transform',`translate(${mx} ${my}) rotate(${mr})`);showM();
+const svgPt=e=>{const m=$('mir').getScreenCTM().inverse();return{x:e.clientX*m.a+e.clientY*m.c+m.e,y:e.clientX*m.b+e.clientY*m.d+m.f}};
+$('mir').addEventListener('pointerdown',e=>{const p=svgPt(e);drag={x:p.x-mx,y:p.y-my};$('mir').setPointerCapture(e.pointerId)});
+$('mir').addEventListener('pointermove',e=>{if(!drag)return;const p=svgPt(e);mx=Math.max(-90,Math.min(90,p.x-drag.x));my=Math.max(-90,Math.min(90,p.y-drag.y));showM()});
+$('mir').addEventListener('pointerup',()=>drag=null);
+$('mL').onclick=()=>{mr-=60;showM()};$('mR').onclick=()=>{mr+=60;showM()};
+$('mH').onclick=()=>{const h=mlay.style.display==='none';mlay.style.display=h?'':'none';$('mH').textContent=h?'Hide outline':'Show outline'};
+$('aYes').onclick=()=>{$('mfb').style.color='var(--coral)';$('mfb').textContent='Not quite. The hexagons can line up, but the triangles around them always swirl the wrong way. Keep dragging to convince yourself.'};
+$('aNo').onclick=()=>{$('mfb').style.color='var(--teal)';$('mfb').textContent='Right. Snub hexagonal is the only one of Tessella’s eleven repeating tilings whose mirror image is truly different. Its symmetry group (p6) has turns but no mirrors.'};
+
+/* ---------- Lesson 4 ---------- */
+const TIL=[['4.4.4.4','Square','p4m'],['3.3.3.3.3.3','Triangular','p6m'],['6.6.6','Hexagonal','p6m'],['4.8.8','Truncated square','p4m'],['3.6.3.6','Trihexagonal','p6m'],['3.3.3.4.4','Elongated triangular','cmm'],['3.3.3.3.6','Snub hexagonal','p6'],['3.12.12','Truncated hexagonal','p6m'],['3.3.4.3.4','Snub square','p4g'],['3.4.6.4','Rhombitrihexagonal','p6m'],['4.6.12','Truncated trihexagonal','p6m']];
+const FAM=[['p6m','Sixfold turns, with mirrors'],['p4m','Quarter turns, centred on mirrors'],['p4g','Quarter turns, centred off mirrors'],['p6','Sixfold turns, no mirrors'],['cmm','Half turns, mirrors in two directions']];
+let place={},pick=null,checked=false;
+function drawSort(){$('pool').innerHTML=TIL.map((t,i)=>place[i]?'':`<button class="chip" data-i="${i}" aria-pressed="${pick===i}">${t[0]} · ${t[1]}</button>`).join('')||'<p style="color:var(--mut);margin:12px 0">All placed. Check your answers below.</p>';
+$('fams').innerHTML=FAM.map(([f,d])=>`<button class="card fam${pick!==null?' ready':''}" data-f="${f}"><span class="n">${f}</span><br><span class="d">${d}</span><span class="got">${TIL.map((t,i)=>place[i]===f?`<span class="${checked?(t[2]===f?'ok':'bad'):''}">${t[0]}</span>`:'').join('')}</span></button>`).join('')}
+$('pool').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;pick=pick===+b.dataset.i?null:+b.dataset.i;drawSort()};
+$('fams').onclick=e=>{const b=e.target.closest('.fam');if(!b)return;if(pick===null){const f=b.dataset.f;const back=Object.keys(place).filter(i=>place[i]===f).pop();if(back!==undefined){delete place[back];checked=false;$('sscore').textContent='';drawSort()}return}place[pick]=b.dataset.f;pick=null;checked=false;$('sscore').textContent='';drawSort()};
+$('sCheck').onclick=()=>{checked=true;const n=Object.keys(place).length,ok=TIL.filter((t,i)=>place[i]===t[2]).length;$('sscore').textContent=n<11?`${ok} of ${n} placed are right. ${11-n} still to place.`:ok===11?'All eleven right. Six of them share p6m, the most symmetric family.':`${ok} of 11 right. Tap a family with nothing selected to send its last tiling back.`;drawSort()};
+$('sReset').onclick=()=>{place={};pick=null;checked=false;$('sscore').textContent='';drawSort()};
+drawSort();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chapter 3.4 on a tablet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;background:#F6F1E6}
+a{color:#7A4E0E}a:hover{color:#5C3A08}
+a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #3A6EA5;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{transition:none!important;animation:none!important}}
+</style>
+</helmet>
+<div style="min-height: 100vh; background: #F6F1E6; font-family: 'Atkinson Hyperlegible', system-ui, sans-serif; color: #1E1B16">
+<header style="position: sticky; top: 0; z-index: 5; background: #1A1F2B; border-bottom: 1px solid #C9A24A">
+<div style="max-width: 1200px; margin: 0 auto; padding: 8px 16px; display: flex; align-items: center; gap: 10px">
+<a href="MobilePlanes.dc.html" style="display: flex; align-items: center; gap: 6px; min-height: 44px; color: #E8C873; font-weight: 700; font-size: 16px; text-decoration: none"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>Part 3</a>
+<button type="button" aria-label="Search Tessella" style="width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid #4A5163; background: transparent; color: #EDE6D6; display: flex; align-items: center; justify-content: center; font: 700 16px 'Atkinson Hyperlegible', sans-serif; flex: none; margin-left: auto"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+<button type="button" aria-label="Text size and reading options" style="width: 44px; height: 44px; border-radius: 12px; border: 1.5px solid #4A5163; background: transparent; color: #EDE6D6; display: flex; align-items: center; justify-content: center; font: 700 16px 'Atkinson Hyperlegible', sans-serif; flex: none">Aa</button>
+</div>
+</header>
+<div style="max-width: 1120px; margin: 0 auto; padding: 24px 24px 56px; display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-start">
+<main style="flex: 1 1 380px; min-width: 0; display: flex; flex-direction: column; gap: 20px">
+<div style="display: flex; flex-direction: column; gap: 8px">
+<p style="margin: 0; font-size: 14px; color: #5A5246">Part 3 · Chapter 4 of 10</p>
+<h1 style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 44px; line-height: 1.02">Slicing a higher-dimensional grid</h1>
+</div>
+<p style="margin: 0; font-size: 17px; line-height: 1.6">A Penrose tiling is a slanted slice through a perfectly regular grid of cubes in five dimensions, flattened onto the page. Ammann–Beenker is the same idea from four dimensions.</p>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 32px; line-height: 1.1; color: #5A5246; font-style: italic">[Section heading]</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #5A5246; font-style: italic">[Body]</p>
+</section>
+<section style="display: flex; flex-direction: column; gap: 10px">
+<h2 style="margin: 0; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 32px; line-height: 1.1; color: #5A5246; font-style: italic">[Section heading]</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.6; color: #5A5246; font-style: italic">[Body]</p>
+</section>
+<aside aria-label="Field note" style="display: flex; gap: 14px; padding: 14px 16px; border-radius: 14px; background: #EFE6D2">
+<span style="flex: none; font-family: 'Cormorant Garamond', Georgia, serif; font-weight: 700; font-size: 30px; line-height: 1; color: #7A4E0E">1981</span>
+<span style="font-size: 16px; line-height: 1.5">Nicolaas de Bruijn worked out this slicing picture of Penrose tilings in 1981.</span>
+</aside>
+<section aria-labelledby="proof-h" style="display: flex; flex-direction: column; gap: 8px; padding: 14px 16px; border-radius: 14px; background: #FFFDF7; border: 1.5px solid #D9CFBA">
+<h2 id="proof-h" style="margin: 0; font-size: 15px; font-weight: 700; color: #1E1B16">Proof</h2>
+<p style="margin: 0; display: flex; gap: 10px; font-size: 16px; line-height: 1.5; color: #0B5A54"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex: none"><path d="M5 12l5 5 9-10"/></svg><span style="color: #1E1B16"><strong style="color: #0B5A54">Proved:</strong> Lean proves that both the 5D Penrose and the 4D Ammann–Beenker slice constructions cover the plane with no gaps and no overlaps, for every exact shift.</span></p>
+</section>
+<section aria-labelledby="try-h" style="display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: 14px; border: 1.5px solid #D9502A; background: #FFFDF7">
+<h2 id="try-h" style="margin: 0; font-size: 15px; font-weight: 700; color: #A83A1A">Exercise</h2>
+<p style="margin: 0; font-size: 17px; line-height: 1.5; color: #5A5246; font-style: italic">[Exercise]</p>
+<p aria-live="polite" style="margin: 0; font-size: 16px; line-height: 1.5; color: #5A5246; font-style: italic">{{answer}}</p>
+<button type="button" onClick="{{reveal}}" style="align-self: flex-start; min-height: 44px; padding: 0; border: 0; background: none; color: #7A4E0E; font: 700 15px 'Atkinson Hyperlegible', sans-serif; text-decoration: underline">Show the answer</button>
+</section>
+<aside style="padding: 14px 16px; border-radius: 14px; border: 1.5px dashed #B8AD96; font-size: 16px; color: #5A5246; font-style: italic">[Terms]</aside>
+<nav aria-label="Chapters" style="display: flex; gap: 10px; flex-wrap: wrap">
+<a href="#" style="flex: 1 1 180px; min-height: 56px; display: flex; flex-direction: column; justify-content: center; padding: 6px 14px; border-radius: 12px; border: 1.5px solid #D9CFBA; background: #FFFDF7; text-decoration: none; color: #1E1B16"><span style="font-size: 13px; color: #5A5246">Previous</span><span style="font-size: 16px; font-weight: 700">3.3 Kites, darts, rhombi and matching rules</span></a>
+<a href="#" style="flex: 1 1 180px; min-height: 56px; display: flex; flex-direction: column; justify-content: center; padding: 6px 14px; border-radius: 12px; border: 1.5px solid #D9CFBA; background: #FFFDF7; text-decoration: none; color: #1E1B16; text-align: right"><span style="font-size: 13px; color: #5A5246">Next</span><span style="font-size: 16px; font-weight: 700">3.5 Phasons</span></a>
+</nav>
+</main>
+<aside aria-labelledby="fig-h" style="flex: 1 1 420px; min-width: 0; position: sticky; top: 76px; display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 16px; background: #1A1F2B; color: #EDE6D6">
+<div style="display: flex; justify-content: space-between; align-items: center; gap: 8px">
+<p id="fig-h" style="margin: 0; font-size: 16px; font-weight: 700; color: #E8C873">Figure 3.4</p>
+<button type="button" style="min-height: 44px; padding: 0 14px; border-radius: 12px; border: 1.5px solid #4A5163; background: transparent; color: #EDE6D6; font: 700 15px 'Atkinson Hyperlegible', sans-serif">Describe</button>
+</div>
+<svg role="img" aria-label="{{alt}}" viewBox="0 0 506 382" style="display: block; width: 100%; height: auto">
+<path d="{{grid}}" stroke="#2E3546" stroke-width="1"/>
+<path d="{{strip}}" fill="#C9A24A" fill-opacity="0.16" stroke="#C9A24A" stroke-width="1.5"/>
+<sc-for list="{{pts}}" as="p" hint-placeholder-count="20"><circle cx="{{p.x}}" cy="{{p.y}}" r="{{p.r}}" fill="{{p.fill}}"/></sc-for>
+<path d="{{stair}}" fill="none" stroke="#E8C873" stroke-width="3" stroke-linejoin="round"/>
+</svg>
+<label for="shift" style="font-size: 16px; font-weight: 700">Shift</label>
+<input id="shift" type="range" min="0" max="100" value="{{shift}}" onChange="{{onShift}}" onInput="{{onShift}}" style="width: 100%; height: 44px; accent-color: #E8C873">
+<div style="padding: 12px 14px; border-radius: 12px; background: #222838">
+<p style="margin: 0 0 4px; font-size: 14px; color: #C9C2B2">L long · S short</p>
+<p aria-live="polite" style="margin: 0; font-size: 19px; font-weight: 700; letter-spacing: 0.06em; word-break: break-all; color: #EDE6D6">{{word}}</p>
+</div>
+<p style="margin: 0; font-size: 15px; line-height: 1.5; color: #D6CFBF">Watch a slanted line cut through a square grid in 2D, then see the same idea one level up.</p>
+</aside>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1024,"height":1270}}'>
+class Component extends DCLogic {
+state = { shift: 30, shown: false };
+renderVals() {
+const phi = (1 + Math.sqrt(5)) / 2, u = 34, ox = 20, oy = 362, nI = 14, nJ = 10;
+const c = -0.2 - this.state.shift / 100;
+const X = i => ox + i * u, Y = j => oy - j * u;
+let grid = '';
+for (let i = 0; i <= nI; i++) grid += 'M' + X(i) + ' ' + Y(0) + 'V' + Y(nJ);
+for (let j = 0; j <= nJ; j++) grid += 'M' + X(0) + ' ' + Y(j) + 'H' + X(nI);
+const lo = i => i / phi + c, hi = i => i / phi + c + phi;
+const strip = 'M' + X(0) + ' ' + Y(lo(0)) + 'L' + X(nI) + ' ' + Y(lo(nI)) + 'L' + X(nI) + ' ' + Y(hi(nI)) + 'L' + X(0) + ' ' + Y(hi(0)) + 'Z';
+const pts = [], sel = [];
+for (let i = 0; i <= nI; i++) for (let j = 0; j <= nJ; j++) {
+const v = j - i / phi, inside = v >= c && v < c + phi;
+pts.push({ x: X(i), y: Y(j), r: inside ? 6 : 2.5, fill: inside ? '#E8C873' : '#5A6275' });
+if (inside) sel.push([i, j]);
+}
+sel.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+let stair = '', word = [];
+sel.forEach((p, k) => { stair += (k ? 'L' : 'M') + X(p[0]) + ' ' + Y(p[1]); if (k) word.push(p[0] > sel[k - 1][0] ? 'L' : 'S'); });
+const w = word.join(' ');
+return {
+grid, strip, pts, stair, word: w, shift: this.state.shift,
+alt: 'A square grid of dots crossed by a slanted strip. Dots inside the strip are joined into a staircase whose steps read ' + w,
+onShift: (e) => this.setState({ shift: Number(e.target.value) }),
+answer: this.state.shown ? '[Answer]' : '',
+reveal: () => this.setState({ shown: true })
+};
+}
+}
+</script>
+</body>
+</html>
