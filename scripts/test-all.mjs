@@ -41,6 +41,7 @@ const checks = [
   }),
   npmRun('test:periodic-wgsl'),
   npmRun('test:periodic-wgsl-parity'),
+  npmRun('test:e8'),
   npmRun('test:e2e'),
   npmRun('test:theme'),
   npmRun('test:pwa'),

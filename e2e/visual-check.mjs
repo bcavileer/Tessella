@@ -939,7 +939,8 @@ async function main() {
       await about.press('Enter');
       const dialog = page.getByRole('dialog', { name: `About ${name}` });
       await dialog.waitFor();
-      check(await dialog.isVisible() && await dialog.getByRole('link', { name: /opens in a new tab/ }).isVisible(),
+      const furtherReading = dialog.getByRole('heading', { name: 'Further reading' }).locator('..');
+      check(await dialog.isVisible() && await furtherReading.getByRole('link', { name: /opens in a new tab/ }).isVisible(),
         `${name} has an accessible About panel and further reading`);
       await page.keyboard.press('Escape');
       await dialog.waitFor({ state: 'hidden' });

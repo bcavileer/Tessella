@@ -183,6 +183,7 @@
     box-shadow: 0 8px 24px hsl(var(--foreground) / 0.15);
   }
 
+  .atlas-actions > a,
   .atlas-actions > button,
   .atlas-actions > label {
     width: 100%;
@@ -228,6 +229,7 @@
       box-shadow: none;
     }
 
+    .atlas-actions > a,
     .atlas-actions > button,
     .atlas-actions > label {
       width: auto;

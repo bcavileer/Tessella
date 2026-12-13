@@ -16,16 +16,24 @@ check_axioms() {
     exit 1
   fi
   printf '%s\n' "$output"
-  if [[ "$output" == *"does not depend on any axioms"* ]]; then
+  if [[ "$output" == "'$theorem' does not depend on any axioms" ]]; then
     return
   fi
 
+  if [[ "$output" != "'$theorem' depends on axioms: ["*"]" ]]; then
+    printf 'Unrecognized axiom output for %s:\n%s\n' "$theorem" "$output" >&2
+    exit 1
+  fi
   axioms="$(printf '%s\n' "$output" |
     tr '\n' ' ' |
     sed -n 's/.*depends on axioms: \[\([^]]*\)\].*/\1/p' |
     tr ',' '\n' |
     sed 's/^ *//;s/ *$//' |
     sed '/^$/d')"
+  if [[ -z "$axioms" ]]; then
+    printf 'Could not parse axioms for %s\n' "$theorem" >&2
+    exit 1
+  fi
   unexpected="$(printf '%s\n' "$axioms" |
     grep -vE '^(propext|Classical\.choice|Quot\.sound)$' || true)"
   if [[ -n "$unexpected" ]]; then
@@ -33,6 +41,21 @@ check_axioms() {
     exit 1
   fi
 }
+
+for theorem in root_iff integer_roots_count half_integer_roots_count roots_nodup \
+  roots_count simpleRoots_are_roots coxeterOrbit_valid; do
+  check_axioms "TessellaExact.E8.$theorem" TessellaExact.E8Roots
+done
+for theorem in edges_count edges_nodup edge_mem_iff edge_mem_iff_nearest nearest; do
+  check_axioms "TessellaExact.E8.$theorem" TessellaExact.E8Edges
+done
+for theorem in coxeter_permutes_roots coxeterOrbitIndices_valid; do
+  check_axioms "TessellaExact.E8.$theorem" TessellaExact.E8Coxeter
+done
+for theorem in basis_gram unimodular even_lattice self_dual span_iff \
+  lattice_iff_double root_shell_double real_root_shell; do
+  check_axioms "TessellaExact.E8.$theorem" TessellaComplex.E8Lattice
+done
 
 check_axioms \
   TessellaProofs.p2_kept_half_has_exactly_one_retained_partner \

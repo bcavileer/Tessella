@@ -12,3 +12,4 @@ import TessellaComplex.Zeta8
 import TessellaComplex.P1
 import TessellaComplex.ExactP2
 import TessellaComplex.ExactP3
+import TessellaComplex.E8Lattice

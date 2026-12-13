@@ -12,6 +12,13 @@ proofs of global tiling validity or floating-point accuracy.
 
 **Proved (exact models and native correspondence)**
 
+- The doubled-integer E8 root list is the complete norm-2 shell of the same
+  real lattice proved even and self-dual, with Gram determinant 1. Its 240
+  roots are distinct; its 6,720 edges are exactly the unordered nearest-root
+  pairs and contain no duplicates. The Coxeter product permutes the roots,
+  and the seed orbit and its indices have length 30 without repetition.
+  Numerical projection and the native payload are tested, not Lean proofs of
+  GPU or floating-point behavior.
 - Penrose P2 and P3 substitution: children cover the parent, stay inside it,
   have disjoint interiors, preserve nondegeneracy and signed area.
 - The initial P2/P3 wheels are nondegenerate, pairwise disjoint and cover the
@@ -136,6 +143,10 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 
 | Theorem | Module | Says |
 | --- | --- | --- |
+| `root_iff`, `roots_count`, `roots_nodup` | `TessellaExact/E8`, `E8Roots` | The exact doubled root list is the complete parity-constrained norm-8 shell, with 240 distinct entries. |
+| `edge_mem_iff_nearest`, `edges_count`, `edges_nodup` | `TessellaExact/E8Edges` | The 6,720 distinct unordered index pairs are exactly the nearest root pairs. |
+| `coxeter_permutes_roots`, `coxeterOrbit_valid`, `coxeterOrbitIndices_valid` | `TessellaExact/E8Coxeter`, `E8Roots` | The Coxeter action permutes the root list and the seed orbit has 30 distinct roots and valid, distinct indices. |
+| `real_root_shell`, `even_lattice`, `unimodular`, `self_dual` | `TessellaComplex/E8Lattice` | The real lattice is even, self-dual and has determinant-one physical Gram matrix, and its norm-2 shell is exactly the executable roots. |
 | `p2_kept_half_has_exactly_one_retained_partner` | `TessellaProofs/WheelEdges` | With wheel radius `edge · φⁿ`, a `2 · edge` inner box whose corners lie in the closed `0.9 × radius` disk, a `3 · edge` padded box, and a retained half whose bounding box meets the unpadded target: it has one same-kind partner, they are the only two list entries on the seam, both survive pruning, and the list has no duplicates. |
 | `p3_wheel_interior_disk_has_unique_partner` | `TessellaProofs/P3WheelEdges` | At every finite depth `n`, any P3 half with a seam endpoint in the closed `0.9 × radius` disk has a unique distinct same-kind seam partner. |
 | `generateHalves_correspond` | `TessellaComplex/ExactP2` | The exact `ℤ[ζ₁₀]` halves map through one ring homomorphism to the recursive `ℂ` model, for every depth. |

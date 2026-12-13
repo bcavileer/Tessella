@@ -11,6 +11,7 @@ import { TilingState, TilingType, CanvasState, MotionSettings, AnimationPhases, 
 import { Button } from '@/components/ui/button';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Menu, MoreHorizontal, X } from 'lucide-react';
+import { Link } from 'wouter';
 import { useTheme } from '@/hooks/use-theme';
 import {
   Dialog as DiagnosticsDialog,
@@ -565,6 +566,7 @@ export default function Home() {
               <MoreHorizontal className="h-5 w-5" />
             </Button>
             <div id="header-actions-menu" className="atlas-actions">
+              <Button variant="outline" size="sm" asChild><Link href="/e8">E8 explorer</Link></Button>
               {themeControl}
               <TilingAbout tilingState={tilingState} />
               <LearningGuide />

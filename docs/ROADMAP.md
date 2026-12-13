@@ -222,15 +222,20 @@ are free or silently change existing navigation.
 
 ### 3.3 E8 projection explorer
 
-Explore a doubled-integer basis and root enumeration in Lean, and use simple
-reflections and Coxeter-plane projection for an interactive visualization. Prove
-finite algebraic properties separately from numerical projection; investigate
-the 240 roots, 6,720 nearest-neighbor edges and finite shell counts against
-independent sources. Candidate Lean results include evenness, unimodularity,
-self-duality, root inner products and checked shell counts against the
-proposed E4 identity. Explore emitting roots and edges from Lean into
-Wasm/WebGPU, ring and inner-product filters, root-coordinate inspection and
-interactive 8D projection-plane rotation.
+**Status:** Initial spike implemented on a standalone `/e8` route. The separate
+WebGPU explorer projects the finite first E8 shell in a fixed Coxeter plane.
+Lean proves the 240-root shell, the 6,720 nearest-neighbor edges, evenness,
+determinant one and self-duality; numerical projection and GPU behavior are
+tested separately. This finite graph is not a cut-and-project tiling and does
+not implement a six-dimensional acceptance window.
+
+The current `/e8` view is a minimal spike rather than a fully integrated UI
+feature. Further work includes integrating it into Tessella's visual shell
+(shared header chrome, theme toggle, shadcn/Radix controls, and an E8
+About/Proof Scope dialog matching the atlas while staying separate from the 2D
+tiling registry), as well as investigating other shell counts, the E4 identity,
+ring and inner-product filters, root inspection and interactive 8D plane
+rotation.
 
 **Exit:** exact root and edge counts and invariants have independent checks
 and clearly scoped Lean theorems; projection and plane rotation have

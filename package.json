@@ -26,6 +26,7 @@
     "test:gpu-parity": "node e2e/gpu-parity.mjs",
     "test:periodic-wgsl": "node e2e/periodic-wgsl.mjs",
     "test:periodic-wgsl-parity": "node e2e/periodic-wgsl-parity.mjs",
+    "test:e8": "node e2e/e8.mjs",
     "test:pwa": "node e2e/pwa-update.mjs",
     "test:worker": "node e2e/wallpaper-api.mjs",
     "bench:generators": "node scripts/bench-generators.mjs",

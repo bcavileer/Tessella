@@ -31,6 +31,7 @@ lean_object *tessella_penrose_p2(double, uint32_t, uint32_t, double, double,
                                  double, double);
 lean_object *tessella_penrose_p3(double, uint32_t, uint32_t, double, double,
                                  double, double);
+lean_object *tessella_e8_graph(lean_object *);
 
 static int tessella_ready = 0;
 static lean_object *tessella_result_object = NULL;
@@ -73,6 +74,12 @@ static int parse_u32_in_range(double value, uint32_t max_value, uint32_t *out) {
   if ((double)parsed != value) return 0;
   *out = parsed;
   return 1;
+}
+
+TESSELLA_EXPORT(tessella_run_e8_graph)
+int32_t tessella_run_e8_graph(void) {
+  if (tessella_init() != 0) return -1;
+  return tessella_keep(tessella_e8_graph(lean_box(0)));
 }
 
 TESSELLA_EXPORT(tessella_run_penrose_p1)

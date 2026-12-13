@@ -85,8 +85,9 @@ try {
     });
     for (const comparison of comparisons) {
       assert.ok(comparison.rendered && comparison.tiles > 0, `grid comparison rendered: ${JSON.stringify(comparison)}`);
-      // Repeated Canvas rasterization can vary slightly even without culling.
-      assert.ok(comparison.max <= 8 && comparison.changed / comparison.pixels < 0.01,
+      // Async time-slice yields can cause small Canvas AA differences (~12–28)
+      // across flushes, whereas a missing #6b7280-on-white stroke differs by ~148.
+      assert.ok(comparison.max <= 32 && comparison.changed / comparison.pixels < 0.01,
         `culled grid matches reference: ${JSON.stringify(comparison)}`);
     }
     assert.ok(comparisons.some(({ strokes, tiles }) => strokes < tiles), 'grid culling skips off-screen strokes');
@@ -421,6 +422,8 @@ try {
     await measuredPage.addInitScript((selection) => localStorage.setItem('tessella.renderer.v1', selection), renderer);
     await measuredPage.goto(`${base}?tiling=penrose&penroseType=P3&iterations=7&zoom=0.37`);
     await measuredPage.locator(`canvas[data-composite-renderer="${renderer}"]`).waitFor({ timeout: 60000 });
+    const moreActions = measuredPage.getByRole('button', { name: 'More actions' });
+    if (await moreActions.isVisible()) await moreActions.click();
     await measuredPage.getByRole('button', { name: 'Diagnostics' }).click();
     const diagnostics = measuredPage.getByRole('dialog', { name: 'Renderer diagnostics' });
     const value = async (label) => diagnostics.locator('dt').filter({ hasText: label }).locator('+ dd').innerText();

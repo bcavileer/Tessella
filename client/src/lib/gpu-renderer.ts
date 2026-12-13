@@ -1356,7 +1356,7 @@ const sharedWebGpuFailureListeners = new WeakMap<
   Set<(message: string) => void>
 >();
 
-async function sharedWebGpuDevice(
+export async function sharedWebGpuDevice(
   allowFallbackAdapter = true,
 ): Promise<{ adapter: GPUAdapter; device: GPUDevice }> {
   if (!sharedWebGpuAdapter) {

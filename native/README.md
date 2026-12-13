@@ -13,11 +13,19 @@ runtime, the generated C and the bridge) and natively for testing.
 ## Entry points and bridge API
 
 Output is one flat array of doubles, `[kind, vertexCount, x0, y0, ..., xN, yN]`
-per tile. Kind for 3.4.6.4 is `0` hexagon, `1` square, `2` triangle; for P2 it is
+per tile, except for the separate E8 graph entry described below. Kind for 3.4.6.4 is `0` hexagon, `1` square, `2` triangle; for P2 it is
 `0` kite, `1` dart. P2 generates the exact wheel at radius 1, rotates it exactly by a
 whole number of 36° steps (multiplication by `ζ₁₀ ^ k`), and prunes against a
 host-aligned box in that unit space; `scale` applies only when exact coordinates
 become floats, so no float rotation is involved.
+
+`tessella_run_e8_graph` emits a versioned graph, not tile records:
+`[1, 240, 6720, coordinates..., endpoints..., orbit...]`. Coordinates are
+240 eight-component doubled integer roots; endpoints are 6,720 ordered
+index pairs `(i, j)` with `i < j`; the final 30 indices give the orbit of
+the first simple root under successive Coxeter steps. The buffer contains
+15,393 doubles. The browser validates the record before narrowing to GPU
+types, and copies it before releasing the Lean result.
 
 `tessella_run_periodic` covers the eleven periodic registry entries in order:
 square `0`, triangular `1`, hexagonal `2`, truncated square `3`, trihexagonal
@@ -49,6 +57,7 @@ The seed-depth and Float-pruning coverage are not formally proved.
 | C function (bridge) | Returns |
 | --- | --- |
 | `int tessella_init(void)` | `0` on success; called by the others on first use |
+| `int32_t tessella_run_e8_graph(void)` | number of doubles, or `-1` for initialisation failure |
 | `int32_t tessella_run_periodic(id, variant, param, minX, minY, maxX, maxY, tileSize, maxCells)` | number of doubles (which may be zero), `-1` for initialisation failure, or `-2` for invalid input, unsafe coordinates or more than the host-supplied positive 32-bit lattice-cell limit |
 | `int32_t tessella_run_ammann_beenker(minX, minY, maxX, maxY, tileSize)` | number of doubles, `-1` for initialisation failure, or `-2` for invalid/unsafe input, ambiguous grid selection, more than 500,000 candidate intersections or more than 150,000 retained tiles |
 | `int32_t tessella_run_penrose_p1(edge, depth, minX, minY, maxX, maxY)` | number of doubles, `-1` for initialisation failure, or `-2` for invalid input, depth outside 1–24, unsafe coordinates or resource limits (50,000 retained tiles, 200,000 temporary children) |

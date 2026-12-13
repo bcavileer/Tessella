@@ -5,6 +5,7 @@ public import TessellaExact.P3
 public import TessellaExact.PeriodicGenerator
 public import TessellaExact.AmmannBeenker
 public import TessellaExact.P1Generator
+public import TessellaExact.E8
 
 /-!
 # Native core entry points
@@ -129,6 +130,11 @@ against the box in that unit space; `scale` maps the output into host space. -/
     (FloatArray.emptyWithCapacity 0)
 
 end TessellaNative
+
+/-- Versioned exact E8 root graph; the result is not a polygon tile buffer. -/
+@[export tessella_e8_graph]
+def tessellaE8Graph (_ : Unit) : FloatArray :=
+  TessellaExact.E8.graphPayload
 
 /-- P1's exact frame is rotated by 90 degrees relative to the host frame. -/
 @[expose] def TessellaNative.p1Plan (edge : Float) (depth : UInt32)
