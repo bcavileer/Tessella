@@ -1,11 +1,13 @@
 module
 
 public import TessellaExact.PeriodicTilings
+public import TessellaExact.PeriodicGenerator
 public import TessellaComplex.QuadraticInt
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import Mathlib.Tactic.IntervalCases
 
 /-!
 # Parametric truncated-square edges
@@ -19,19 +21,21 @@ public section
 
 namespace TessellaComplex.TruncatedSquare
 
+open TessellaExact
+
 abbrev sides (t : Fin 2) : Nat := if t.val = 0 then 8 else 4
 
-noncomputable def vertex (a c : ℝ) (t : Fin 2) : Fin (sides t) → ℂ :=
+@[expose] noncomputable def vertex (a c : ℝ) (t : Fin 2) : Fin (sides t) → ℂ :=
   match t with
   | 0 => ![⟨c, 0⟩, ⟨a - c, 0⟩, ⟨a, c⟩, ⟨a, a - c⟩,
            ⟨a - c, a⟩, ⟨c, a⟩, ⟨0, a - c⟩, ⟨0, c⟩]
   | 1 => ![⟨c, 0⟩, ⟨0, c⟩, ⟨-c, 0⟩, ⟨0, -c⟩]
 
-noncomputable def tileVertex (a c : ℝ) (i j : ℤ)
+@[expose] noncomputable def tileVertex (a c : ℝ) (i j : ℤ)
     (t : Fin 2) (e : Fin (sides t)) : ℂ :=
   vertex a c t e + ⟨(i : ℝ) * a, (j : ℝ) * a⟩
 
-def next (t : Fin 2) (e : Fin (sides t)) : Fin (sides t) :=
+@[expose] def next (t : Fin 2) (e : Fin (sides t)) : Fin (sides t) :=
   ⟨(e.val + 1) % sides t, Nat.mod_lt _ (by fin_cases t <;> decide)⟩
 
 local macro "finish_edge" : tactic =>
@@ -100,6 +104,52 @@ theorem cut_bounds (a t : ℝ) (ha : 0 < a) (ht : 0 < t) (ht1 : t ≤ 1) :
     convert h' using 1
     ring
 
+/-- The renderer's cut-square operations over exact reals. -/
+noncomputable def realOps : PeriodicGenerator.CutSquareOps ℝ :=
+  ⟨0, 2, √2, (· + ·), (· - ·), (· * ·), (· / ·), Neg.neg⟩
+
+/-- Exact-real instance of the same generic cell constructor used by the
+periodic CPU and shader generators. -/
+@[expose] noncomputable def rendererCell (size level : ℝ) :=
+  PeriodicGenerator.cutSquareCell realOps size level
+
+/-- The generic renderer constructor returns the same cut-square vertices,
+in the same order, as `vertex`. -/
+theorem rendererCell_eq (size level : ℝ) :
+    rendererCell size level =
+      (size * 2, level * (size * 2 / (2 + √2)),
+        #[(0, Array.ofFn fun e : Fin (sides 0) =>
+            Complex.equivRealProd
+              (vertex (size * 2) (level * (size * 2 / (2 + √2))) 0 e)),
+          (1, Array.ofFn fun e : Fin (sides 1) =>
+            Complex.equivRealProd
+              (vertex (size * 2) (level * (size * 2 / (2 + √2))) 1 e))]) := by
+  simp [rendererCell, realOps, PeriodicGenerator.cutSquareCell, vertex,
+    sides, Complex.equivRealProd, Fin.isValue]
+  constructor
+  · apply Array.ext
+    · simp
+    · intro i hi₁ hi₂
+      have hi : i < 8 := by simpa using hi₁
+      interval_cases i <;>
+        simp [Array.getElem_ofFn, Fin.isValue]
+  · apply Array.ext
+    · simp
+    · intro i hi₁ hi₂
+      have hi : i < 4 := by simpa using hi₁
+      interval_cases i <;>
+        simp [Array.getElem_ofFn, Fin.isValue]
+
+/-- The exact renderer cut is proper throughout its nonzero slider range,
+including the endpoint `level = 1`. -/
+theorem rendererCell_proper_cut (size level : ℝ) (hsize : 0 < size)
+    (hlevel : 0 < level) (hlevel1 : level ≤ 1) :
+    0 < (rendererCell size level).2.1 ∧
+      2 * (rendererCell size level).2.1 < (rendererCell size level).1 := by
+  rw [rendererCell_eq]
+  have hcut := cut_bounds (size * 2) level (by positivity) hlevel hlevel1
+  simpa [mul_comm] using hcut
+
 theorem regular_cut : (1 : ℝ) * ((2 + √2) / (2 + √2)) = 1 := by
   have hd : (2 : ℝ) + √2 ≠ 0 := by positivity
   simp [hd]
@@ -116,7 +166,7 @@ theorem regular_vertex (t : Fin 2) (e : Fin (sides t)) :
       TessellaExact.QuadraticInt.toReal] <;> ring
 
 /-- The renderer's zero-cut branch is the ordinary square cell. -/
-noncomputable def squareVertex (a : ℝ) : Fin 4 → ℂ :=
+@[expose] noncomputable def squareVertex (a : ℝ) : Fin 4 → ℂ :=
   ![⟨0, 0⟩, ⟨a, 0⟩, ⟨a, a⟩, ⟨0, a⟩]
 
 theorem square_vertex (e : Fin 4) :

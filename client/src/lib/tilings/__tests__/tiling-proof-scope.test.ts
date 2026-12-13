@@ -53,10 +53,27 @@ describe('tiling proof scope', () => {
     expect(scope.evidence.map(({ label }) => label)).toContain(
       'Lean theorem: truncatedSquare_polygons_tile_plane'
     );
-    expect(scope.summary).toContain('fixed regular 4.8.8 model');
+    expect(scope.evidence.map(({ label }) => label)).toContain(
+      'Lean theorem: tilePolygons_tile_plane'
+    );
+    expect(scope.evidence.map(({ label }) => label)).toContain(
+      'Lean theorem: slider_tilePolygons_tile_plane'
+    );
+    expect(scope.evidence.map(({ label }) => label)).not.toContain(
+      'Lean theorem: slider_zero_tilePolygons_tile_plane'
+    );
+    expect(scope.evidence.map(({ label }) => label)).toContain(
+      'Lean theorem: slider_zero_squarePolygons_tile_plane'
+    );
+    expect(scope.evidence.map(({ label }) => label)).toContain(
+      'Lean theorem: closed_slider_tilePolygons_tile_plane'
+    );
+    expect(scope.summary).toContain('every exact-real cut 0 < c < a/2');
     expect(scope.summary).toContain('0 < c < a/2');
     expect(scope.summary).toContain('at zero cut');
-    expect(scope.limitations).toContain('not for the full parameter range');
+    expect(scope.limitations).toContain('runtime Float implementation');
+    expect(scope.limitations).toContain('c < 1e-9');
+    expect(scope.limitations).toContain('vertex configuration');
   });
 
   it('keeps P1 proof scope distinct from P2 and P3 substitution results', () => {

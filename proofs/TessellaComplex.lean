@@ -4,6 +4,7 @@ import TessellaComplex.Transformations
 import TessellaComplex.PeriodicTilingsGeometry
 import TessellaComplex.PeriodicWgsl
 import TessellaComplex.TruncatedSquare
+import TessellaComplex.TruncatedSquareCover
 import TessellaComplex.P2
 import TessellaComplex.P2Bridge
 import TessellaComplex.Zeta10

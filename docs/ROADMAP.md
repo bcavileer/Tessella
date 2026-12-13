@@ -92,9 +92,12 @@ regular `4.8.8`, have kernel-checked certificates for whole-plane coverage
 and pairwise-disjoint interiors. The half-plane regions are proved equal to
 the convex hulls of their exact vertex lists. The `4.6.12` model also has an
 exhaustive square-hexagon-dodecagon incidence theorem at every base-cell
-vertex. Vertex configurations for the other models, permitted transforms,
-and coverage and disjointness for the parametric truncated-square family
-remain open.
+vertex. The exact-real truncated-square family is proved for every
+`0 < c < a/2`, and the renderer's exact cell is covered on the closed slider
+interval `[0, 1]`, including its plain-square zero branch. Vertex
+configurations for the other models, permitted transforms, and equivalence
+between the exact-real family and the runtime Float implementation remain
+open.
 
 ### 1.2 Connect proofs to the periodic GPU path
 

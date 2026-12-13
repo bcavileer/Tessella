@@ -26,11 +26,11 @@ def InteriorsPairwiseDisjoint {ι : Type*} (tiles : ι → Set ℂ) : Prop :=
   ∀ i j, i ≠ j → Disjoint (interior (tiles i)) (interior (tiles j))
 
 /-- Covers a topological space with a family of regions. -/
-def CoversSpace {X ι : Type*} (tiles : ι → Set X) : Prop :=
+@[expose] def CoversSpace {X ι : Type*} (tiles : ι → Set X) : Prop :=
   ∀ x, ∃ i, x ∈ tiles i
 
 /-- Distinct regions have pairwise-disjoint topological interiors. -/
-def InteriorsPairwiseDisjointIn {X ι : Type*} [TopologicalSpace X]
+@[expose] def InteriorsPairwiseDisjointIn {X ι : Type*} [TopologicalSpace X]
     (tiles : ι → Set X) : Prop :=
   ∀ i j, i ≠ j → Disjoint (interior (tiles i)) (interior (tiles j))
 

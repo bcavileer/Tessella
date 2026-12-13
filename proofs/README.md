@@ -68,7 +68,13 @@ proofs of global tiling validity or floating-point accuracy.
   partners for every cell; for `0 < c < a/2`, its polygons have strict turns
   and positive signed area. At the regular cut, its base vertices and lattice
   offsets agree with the exact 4.8.8 specification. At zero cut its octagon
-  repeats the square corners and its diamond collapses to a point.
+  repeats the square corners and its diamond collapses to a point. The
+  parameterized vertex polygons cover the plane with pairwise-disjoint
+  interiors for every `0 < c < a/2`. The exact renderer cell is proved for
+  every slider value in `[0, 1]`: the nonzero cut is proper even at `s = 1`,
+  while `s = 0` is proved as the ordinary square tiling. The half-plane
+  regions used in the proof are equal to the exact renderer vertex polygons,
+  in the same order and with the same coordinates.
 - The periodic generator checks its Float inputs and lattice window, enforces
   the positive cell limit supplied by its host, and checks exact integer
   coordinates before fixed-width conversion. The guard proofs establish the
@@ -99,11 +105,12 @@ proofs of global tiling validity or floating-point accuracy.
 - Equivalence of a fixed-width implementation to the exact `Int` one.
 - Vertex configurations beyond the proved `4.6.12` base-cell incidence
   result.
-- Coverage or non-overlap of transformed or parametric periodic tilings.
-  Distinct tile indices and matching edges alone do not prove these properties.
+- Coverage or non-overlap of transformed periodic tilings. Distinct tile
+  indices and matching edges alone do not prove these properties.
 - Equivalence of the exact-real truncation model to the runtime Float
   implementation: it switches to square cells for `c < 1e-9`, not just at
-  `c = 0`.
+  `c = 0`; Float translations and the parametric vertex configuration are
+  also not proved.
 - Formal viewport coverage or floating-point accuracy of the periodic native
   generator's lattice window and output; conformance is tested, not proved.
 - Correctness of the Ammann–Beenker Float grid selection, ambiguity margin,
@@ -169,6 +176,9 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `triangleMap_vertices`, `triangleMap_injective` | `TessellaComplex/Transformations` | The explicit triangle map sends unit equilateral vertices to the requested base and apex, and is injective for nonzero base and height. |
 | `infinite_edge_partners`, `strict_turns`, `signedArea2_pos`, `cut_bounds` | `TessellaComplex/TruncatedSquare` | Parametric cells have reversed edge partners; for the nonzero slider range and positive cell size the cut lies in `(0, a/2)`, giving strict turns and positive signed area. |
 | `regular_vertex`, `regular_offset`, `zero_cut_octagon`, `zero_cut_diamond`, `square_vertex` | `TessellaComplex/TruncatedSquare` | The regular-cut vertices and offsets match 4.8.8; at zero cut the vertices collapse to the existing square and a point. |
+| `tilePolygons_tile_plane`, `tileRegion_eq_convexHull`, `polygons_tile_plane` | `TessellaComplex/TruncatedSquareCover` | For every exact-real `0 < c < a/2`, the parameterized vertex polygons cover the plane with pairwise-disjoint interiors; their half-plane representation is proved equal to the same ordered vertex lists. |
+| `rendererCell_eq`, `rendererCell_proper_cut` | `TessellaComplex/TruncatedSquare` | The exact-real cell constructor is the renderer's `cutSquareCell`, with the same size, cut and ordered vertices; its cut stays proper through slider endpoint `s = 1`. |
+| `squarePolygons_tile_plane`, `slider_zero_squarePolygons_tile_plane`, `slider_tilePolygons_tile_plane`, `closed_slider_tilePolygons_tile_plane` | `TessellaComplex/TruncatedSquareCover` | Coverage and pairwise-disjoint interiors throughout `[0, 1]`: the closed-slider theorem selects one square per cell at `s = 0` and the octagon and diamond per cell at positive slider values. |
 | `ammannTile_unit_edges_and_pos_area` | `TessellaComplex/Zeta8` | Every Ammann–Beenker dual tile over `ℤ[ζ₈]` has four unit-length edges and strictly positive signed area. |
 | `native_renders_generated_tiles` | `TessellaNativeProofs/NativeAmmannBeenker` | A successful native export renders tiles from the guarded generator, each with exact unit edges and positive signed area before Float conversion. |
 | `deflation_toComplex`, `outline_edge_normSq` | `TessellaComplex/P1` | Exact P1 deflation maps to `φ⁻²`; every edge in an exact renderer outline has the common squared length. |

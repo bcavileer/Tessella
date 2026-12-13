@@ -198,7 +198,28 @@ check_axioms \
   TessellaExact.PeriodicTilings
 check_axioms \
   TessellaExact.PeriodicSpec.fan_triangle_of_edges \
-  TessellaComplex.PeriodicCover
+  TessellaComplex.RealPolygon
+check_axioms \
+  TessellaExact.triangleHalfPlane_mem_convexHull \
+  TessellaComplex.RealPolygon
+check_axioms \
+  TessellaExact.interior_subset_strict_halfPlane \
+  TessellaComplex.RealPolygon
+check_axioms \
+  TessellaExact.PeriodicSpec.exists_sign_change \
+  TessellaComplex.RealPolygon
+check_axioms \
+  TessellaExact.disjoint_interior_of_linear_separation \
+  TessellaComplex.RealPolygon
+check_axioms \
+  TessellaExact.polygonRegion_convex \
+  TessellaComplex.RealPolygon
+check_axioms \
+  TessellaExact.polygonRegion_eq_convexHull \
+  TessellaComplex.RealPolygon
+check_axioms \
+  TessellaExact.PeriodicSpec.translateRegion_convexHull \
+  TessellaComplex.RealPolygon
 check_axioms \
   TessellaExact.PeriodicSpec.tileRegion_eq_convexHull \
   TessellaComplex.PeriodicCover
@@ -285,6 +306,23 @@ check_axioms \
 check_axioms \
   TessellaComplex.TruncatedSquare.square_vertex \
   TessellaComplex.TruncatedSquare
+check_axioms \
+  TessellaComplex.TruncatedSquare.rendererCell_eq \
+  TessellaComplex.TruncatedSquare
+check_axioms \
+  TessellaComplex.TruncatedSquare.rendererCell_proper_cut \
+  TessellaComplex.TruncatedSquare
+for theorem in tiles_plane tileRegion_eq_vertexRegion octagonRegion_eq_convexHull \
+  diamondRegion_eq_convexHull tileRegion_eq_convexHull polygons_tile_plane \
+  cellCopy_eq_tilePolygon tilePolygons_tile_plane \
+  slider_tilePolygons_tile_plane squareHull_eq_cell \
+  squarePolygons_tile_plane tilePolygon_zero_cut \
+  zero_cut_tilePolygons_tile_plane slider_zero_tilePolygons_tile_plane \
+  slider_zero_squarePolygons_tile_plane \
+  closed_slider_tilePolygons_tile_plane; do
+  check_axioms "TessellaComplex.TruncatedSquare.$theorem" \
+    TessellaComplex.TruncatedSquareCover
+done
 check_axioms \
   TessellaExact.Zeta8.ammannTile_unit_edges_and_pos_area \
   TessellaComplex.Zeta8

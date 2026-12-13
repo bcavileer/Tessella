@@ -156,7 +156,7 @@ structure CutSquareOps (α : Type) where
   neg : α → α
 
 /-- Cut-square parameters and vertices, shared by the CPU and shader emitters. -/
-def cutSquareCell {α : Type} (op : CutSquareOps α) (size level : α) :
+@[expose] def cutSquareCell {α : Type} (op : CutSquareOps α) (size level : α) :
     α × α × Array (Nat × Array (α × α)) :=
   let a := op.mul size op.two
   let c := op.mul level (op.div a (op.add op.two op.sqrtTwo))

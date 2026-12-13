@@ -1,6 +1,7 @@
 module
 
 public import TessellaComplex.Transformations
+public import TessellaComplex.RealPolygon
 public import TessellaExact.PeriodicCover
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
@@ -25,72 +26,6 @@ public section
 namespace TessellaExact
 
 open PeriodicSpec
-
-/-- A point satisfying the three oriented edge inequalities of a positively
-oriented triangle belongs to its convex hull. -/
-theorem triangleHalfPlane_mem_convexHull
-    (a b c point : ℝ × ℝ)
-    (horient : 0 < parallelogramDet (b - a) (c - a))
-    (hab : 0 ≤ parallelogramDet (b - a) (point - a))
-    (hbc : 0 ≤ parallelogramDet (c - b) (point - b))
-    (hca : 0 ≤ parallelogramDet (a - c) (point - c)) :
-    point ∈ convexHull ℝ ({a, b, c} : Set (ℝ × ℝ)) := by
-  let wa := parallelogramDet (c - b) (point - b) /
-    parallelogramDet (b - a) (c - a)
-  let wb := parallelogramDet (a - c) (point - c) /
-    parallelogramDet (b - a) (c - a)
-  let wc := parallelogramDet (b - a) (point - a) /
-    parallelogramDet (b - a) (c - a)
-  have hwa : 0 ≤ wa := div_nonneg hbc horient.le
-  have hwb : 0 ≤ wb := div_nonneg hca horient.le
-  have hwc : 0 ≤ wc := div_nonneg hab horient.le
-  have hsum : wa + wb + wc = 1 := by
-    rw [show wa + wb + wc =
-        (parallelogramDet (c - b) (point - b) +
-          parallelogramDet (a - c) (point - c) +
-          parallelogramDet (b - a) (point - a)) /
-          parallelogramDet (b - a) (c - a) by
-          dsimp [wa, wb, wc]
-          ring]
-    rw [div_eq_iff (ne_of_gt horient)]
-    simp [parallelogramDet]
-    ring
-  have hrepr : wa • a + wb • b + wc • c = point := by
-    apply Prod.ext
-    · change
-        (parallelogramDet (c - b) (point - b) /
-            parallelogramDet (b - a) (c - a)) * a.1 +
-          (parallelogramDet (a - c) (point - c) /
-            parallelogramDet (b - a) (c - a)) * b.1 +
-          (parallelogramDet (b - a) (point - a) /
-            parallelogramDet (b - a) (c - a)) * c.1 = point.1
-      field_simp [ne_of_gt horient]
-      simp [parallelogramDet]
-      ring
-    · change
-        (parallelogramDet (c - b) (point - b) /
-            parallelogramDet (b - a) (c - a)) * a.2 +
-          (parallelogramDet (a - c) (point - c) /
-            parallelogramDet (b - a) (c - a)) * b.2 +
-          (parallelogramDet (b - a) (point - a) /
-            parallelogramDet (b - a) (c - a)) * c.2 = point.2
-      field_simp [ne_of_gt horient]
-      simp [parallelogramDet]
-      ring
-  let weights : Fin 3 → ℝ := ![wa, wb, wc]
-  let vertices : Fin 3 → ℝ × ℝ := ![a, b, c]
-  have hweights : ∀ i, 0 ≤ weights i := by
-    intro i
-    fin_cases i <;> simp [weights] <;> assumption
-  have hweights_sum : ∑ i, weights i = 1 := by
-    simpa [weights, Fin.sum_univ_succ, add_assoc] using hsum
-  have hvertices : ∀ i, vertices i ∈ ({a, b, c} : Set (ℝ × ℝ)) := by
-    intro i
-    fin_cases i <;> simp [vertices]
-  have hpoint : ∑ i, weights i • vertices i = point := by
-    simpa [weights, vertices, Fin.sum_univ_succ, add_assoc] using hrepr
-  exact mem_convexHull_of_exists_fintype weights vertices
-    hweights hweights_sum hvertices hpoint
 
 /-- Real-plane image of an exact point. -/
 @[expose] noncomputable def PointQ.toPlane {d : Int} (p : PointQ d) :
@@ -351,36 +286,6 @@ theorem HalfPlane.implied_sound {d : Int} (hd : 0 < d)
       mul_nonneg hmu2 hsecond, hC', hmu0, hCeq]
   exact htarget
 
-/-- A set contained in a closed half-plane has its interior strictly on the
-open side, provided the boundary line is non-degenerate. -/
-theorem interior_subset_strict_halfPlane (normal anchor : ℝ × ℝ)
-    (hnormal : normal ≠ 0) (region : Set (ℝ × ℝ))
-    (hregion : ∀ q ∈ region,
-      0 ≤ parallelogramDet normal (q - anchor))
-    {point : ℝ × ℝ} (hpoint : point ∈ interior region) :
-    0 < parallelogramDet normal (point - anchor) := by
-  let perpendicular : ℝ × ℝ := (-normal.2, normal.1)
-  have hcontinuous : Continuous fun t : ℝ => point - t • perpendicular := by
-    fun_prop
-  have heventually :
-      ∀ᶠ t in nhds (0 : ℝ), point - t • perpendicular ∈ interior region := by
-    apply hcontinuous.continuousAt.eventually
-    simpa using isOpen_interior.mem_nhds hpoint
-  obtain ⟨t, ht, hnear⟩ := heventually.exists_gt
-  have hside := hregion _ (interior_subset hnear)
-  have hnorm : 0 < normal.1 * normal.1 + normal.2 * normal.2 := by
-    rcases normal with ⟨nx, ny⟩
-    have hne : nx ≠ 0 ∨ ny ≠ 0 := by
-      by_contra h
-      push Not at h
-      exact hnormal (by simp [h.1, h.2])
-    rcases hne with hx | hy
-    · nlinarith [mul_self_pos.2 hx, mul_self_nonneg ny]
-    · nlinarith [mul_self_pos.2 hy, mul_self_nonneg nx]
-  simp only [perpendicular, parallelogramDet, Prod.fst_sub,
-    Prod.snd_sub, Prod.smul_fst, Prod.smul_snd, smul_eq_mul] at hside ⊢
-  nlinarith [mul_pos ht hnorm]
-
 namespace PeriodicSpec
 
 variable {d : Int}
@@ -391,36 +296,6 @@ one exact tile's counterclockwise edges. -/
     (tile : Nat) : Set (ℝ × ℝ) :=
   {p | ∀ edge ∈ PeriodicTile.edges spec.cellTiles[tile]!,
     edge.Holds p}
-
-/-- Intersections of the edge half-planes defining a tile are convex. -/
-theorem tileRegion_convex (spec : PeriodicSpec d) (tile : Nat) :
-    Convex ℝ (spec.tileRegion tile) := by
-  intro p hp q hq s t hs ht hst edge hedge
-  have hpEdge := hp edge hedge
-  have hqEdge := hq edge hedge
-  have htranslate :
-      s • p + t • q - edge.1.toPlane =
-        s • (p - edge.1.toPlane) + t • (q - edge.1.toPlane) := by
-    apply Prod.ext
-    · simp
-      linear_combination hst * edge.1.toPlane.1
-    · simp
-      linear_combination hst * edge.1.toPlane.2
-  have hlinear :
-      parallelogramDet (edge.2.toPlane - edge.1.toPlane)
-          (s • p + t • q - edge.1.toPlane) =
-        s * parallelogramDet (edge.2.toPlane - edge.1.toPlane)
-          (p - edge.1.toPlane) +
-        t * parallelogramDet (edge.2.toPlane - edge.1.toPlane)
-          (q - edge.1.toPlane) := by
-    rw [htranslate]
-    simp [parallelogramDet]
-    ring
-  change 0 ≤ parallelogramDet
-    (edge.2.toPlane - edge.1.toPlane)
-    (s • p + t • q - edge.1.toPlane)
-  rw [hlinear]
-  exact add_nonneg (mul_nonneg hs hpEdge) (mul_nonneg ht hqEdge)
 
 /-- The half-plane intersection for a tile translated by an exact point. -/
 @[expose] noncomputable def tileRegionAt (spec : PeriodicSpec d)
@@ -533,61 +408,6 @@ noncomputable def tileVertexSet (spec : PeriodicSpec d) (tile : Nat) :
   Set.range fun i : Fin (spec.cellTiles[tile]!.vertices.size) =>
     (spec.cellTiles[tile]!.vertices[i.val]!).toPlane
 
-/-- A sign sequence that starts nonnegative and ends nonpositive has an
-adjacent pair with those respective signs. -/
-theorem exists_sign_change (f : ℕ → ℝ) (m : ℕ) (hm : 0 < m)
-    (h0 : 0 ≤ f 0) (hend : f m ≤ 0) :
-    ∃ k, k < m ∧ 0 ≤ f k ∧ f (k + 1) ≤ 0 := by
-  induction m with
-  | zero => omega
-  | succ m ih =>
-      by_cases hmid : f m ≤ 0
-      · rcases Nat.eq_zero_or_pos m with rfl | hpos
-        · exact ⟨0, by omega, h0, hend⟩
-        · obtain ⟨k, hk, hleft, hright⟩ := ih hpos hmid
-          exact ⟨k, by omega, hleft, hright⟩
-      · exact ⟨m, by omega, le_of_lt (lt_of_not_ge hmid), hend⟩
-
-private theorem det_flip (a w p : ℝ × ℝ) :
-    parallelogramDet (a - w) (p - w) =
-      -parallelogramDet (w - a) (p - a) := by
-  simp only [parallelogramDet, Prod.fst_sub, Prod.snd_sub]
-  ring
-
-/-- Every point in all closed edge half-planes of a cyclic polygon lies in a
-fan triangle rooted at its first vertex. -/
-theorem fan_triangle_of_edges (v : ℕ → ℝ × ℝ) (n : ℕ) (hn : 3 ≤ n)
-    (point : ℝ × ℝ)
-    (hedge : ∀ i, i < n →
-      0 ≤ parallelogramDet (v ((i + 1) % n) - v i) (point - v i)) :
-    ∃ k, 1 ≤ k ∧ k + 1 < n ∧
-      0 ≤ parallelogramDet (v k - v 0) (point - v 0) ∧
-      0 ≤ parallelogramDet (v (k + 1) - v k) (point - v k) ∧
-      0 ≤ parallelogramDet (v 0 - v (k + 1)) (point - v (k + 1)) := by
-  let f : ℕ → ℝ := fun k =>
-    parallelogramDet (v (k + 1) - v 0) (point - v 0)
-  have h0 : 0 ≤ f 0 := by
-    have h := hedge 0 (by omega)
-    rwa [show (0 + 1) % n = 1 from Nat.mod_eq_of_lt (by omega)] at h
-  have hend : f (n - 2) ≤ 0 := by
-    have h := hedge (n - 1) (by omega)
-    rw [show (n - 1 + 1) % n = 0 by
-      rw [Nat.sub_add_cancel (by omega)]
-      exact Nat.mod_self n,
-      det_flip] at h
-    change parallelogramDet (v (n - 2 + 1) - v 0) (point - v 0) ≤ 0
-    rw [show n - 2 + 1 = n - 1 by omega]
-    linarith
-  obtain ⟨k, hk, hk1, hk2⟩ :=
-    exists_sign_change f (n - 2) (by omega) h0 hend
-  refine ⟨k + 1, by omega, by omega, hk1, ?_, ?_⟩
-  · have h := hedge (k + 1) (by omega)
-    rwa [Nat.mod_eq_of_lt (by omega)] at h
-  · rw [det_flip]
-    change f (k + 1) ≤ 0 at hk2
-    change 0 ≤ -f (k + 1)
-    linarith
-
 /-- Membership in the cyclic edge list is equivalent to being one of its
 indexed consecutive vertex pairs. -/
 theorem PeriodicTile.mem_edges_iff {d : Int} (tile : PeriodicTile d)
@@ -602,6 +422,33 @@ theorem PeriodicTile.mem_edges_iff {d : Int} (tile : PeriodicTile d)
     exact ⟨i, hi, rfl⟩
   · rintro ⟨i, hi, rfl⟩
     exact ⟨i, hi, rfl⟩
+
+/-- The half-plane region of a tile is the cyclic polygon region of its
+vertex list in the same order. -/
+theorem tileRegion_eq_polygonRegion (spec : PeriodicSpec d) (tile : Nat) :
+    spec.tileRegion tile =
+      polygonRegion
+        (fun i => (spec.cellTiles[tile]!.vertices[i]!).toPlane)
+        spec.cellTiles[tile]!.vertices.size := by
+  ext point
+  constructor
+  · intro hpoint i hi
+    have hheld := hpoint
+      (spec.cellTiles[tile]!.vertices[i]!,
+        spec.cellTiles[tile]!.vertices[(i + 1) %
+          spec.cellTiles[tile]!.vertices.size]!)
+      ((PeriodicTile.mem_edges_iff _ _).mpr ⟨i, hi, rfl⟩)
+    simpa [polygonRegion, HalfPlane.Holds, PointQ.toPlane_sub] using hheld
+  · intro hpoint edge hedge
+    obtain ⟨i, hi, rfl⟩ := (PeriodicTile.mem_edges_iff _ _).mp hedge
+    have hside := hpoint i hi
+    simpa [polygonRegion, HalfPlane.Holds, PointQ.toPlane_sub] using hside
+
+/-- Intersections of the edge half-planes defining a tile are convex. -/
+theorem tileRegion_convex (spec : PeriodicSpec d) (tile : Nat) :
+    Convex ℝ (spec.tileRegion tile) := by
+  rw [spec.tileRegion_eq_polygonRegion]
+  exact polygonRegion_convex _ _
 
 theorem convexCCW_size (spec : PeriodicSpec d)
     (hcheck : spec.convexCCW = true) (tile : Nat)
@@ -670,24 +517,6 @@ theorem convexCCW_side (spec : PeriodicSpec d)
     have hreal := QuadraticInt.isPos_sound hd _ hcase
     exact ⟨hreal.le, fun _ _ => hreal⟩
 
-/-- A point in a tile's edge half-planes is contained by all the edge lines. -/
-theorem edge_halfplanes_to_real (spec : PeriodicSpec d)
-    (tile : Nat) (point : ℝ × ℝ)
-    (hpoint : point ∈ spec.tileRegion tile) :
-    ∀ i, i < spec.cellTiles[tile]!.vertices.size →
-      0 ≤ parallelogramDet
-        ((spec.cellTiles[tile]!.vertices[(i + 1) %
-          spec.cellTiles[tile]!.vertices.size]!).toPlane -
-          (spec.cellTiles[tile]!.vertices[i]!).toPlane)
-        (point - (spec.cellTiles[tile]!.vertices[i]!).toPlane) := by
-  intro i hi
-  have hheld := hpoint
-    (spec.cellTiles[tile]!.vertices[i]!,
-      spec.cellTiles[tile]!.vertices[(i + 1) %
-        spec.cellTiles[tile]!.vertices.size]!)
-    ((PeriodicTile.mem_edges_iff _ _).mpr ⟨i, hi, rfl⟩)
-  simpa [HalfPlane.Holds, PointQ.toPlane_sub] using hheld
-
 private theorem det_cycle (a b c : ℝ × ℝ) :
     parallelogramDet (b - a) (c - a) =
       parallelogramDet (c - b) (a - b) := by
@@ -701,46 +530,32 @@ theorem tileRegion_eq_convexHull (spec : PeriodicSpec d)
     (htile : tile < spec.cellTiles.size) (hd : 0 < d) :
     spec.tileRegion tile = convexHull ℝ (spec.tileVertexSet tile) := by
   have hsize := spec.convexCCW_size hconvex tile htile
-  apply Set.Subset.antisymm
-  · intro point hpoint
-    have hedge := spec.edge_halfplanes_to_real tile point hpoint
-    obtain ⟨k, hk1, hk2, hab, hbc, hca⟩ :=
-      fan_triangle_of_edges
-        (fun i => (spec.cellTiles[tile]!.vertices[i]!).toPlane)
-        spec.cellTiles[tile]!.vertices.size hsize point hedge
+  let vertex (i : ℕ) :=
+    (spec.cellTiles[tile]!.vertices[i]!).toPlane
+  have hinside : ∀ j, j < spec.cellTiles[tile]!.vertices.size →
+      vertex j ∈ polygonRegion vertex spec.cellTiles[tile]!.vertices.size := by
+    intro j hj
+    change ∀ i, i < spec.cellTiles[tile]!.vertices.size →
+      0 ≤ parallelogramDet (vertex ((i + 1) %
+        spec.cellTiles[tile]!.vertices.size) - vertex i) (vertex j - vertex i)
+    intro i hi
+    have hside := (spec.convexCCW_side hconvex tile htile i j hi hj hd).1
+    rw [HalfPlane.side_toReal hd.le] at hside
+    exact hside
+  have hfan : ∀ k, 1 ≤ k →
+      k + 1 < spec.cellTiles[tile]!.vertices.size →
+      0 < parallelogramDet (vertex k - vertex 0) (vertex (k + 1) - vertex 0) := by
+    intro k hk hk1
     have hstrict := (spec.convexCCW_side hconvex tile htile k 0
       (by omega) (by omega) hd).2 (by omega)
-      (by rw [Nat.mod_eq_of_lt hk2]; omega)
-    rw [HalfPlane.side_toReal hd.le, Nat.mod_eq_of_lt hk2,
+      (by rw [Nat.mod_eq_of_lt hk1]; omega)
+    rw [HalfPlane.side_toReal hd.le, Nat.mod_eq_of_lt hk1,
       ← det_cycle] at hstrict
-    change (0 : ℝ) < parallelogramDet
-      ((spec.cellTiles[tile]!.vertices[k]!).toPlane -
-        (spec.cellTiles[tile]!.vertices[0]!).toPlane)
-      ((spec.cellTiles[tile]!.vertices[k + 1]!).toPlane -
-        (spec.cellTiles[tile]!.vertices[0]!).toPlane) at hstrict
-    have htriangleOrient :
-        (0 : ℝ) < parallelogramDet
-          ((spec.cellTiles[tile]!.vertices[k]!).toPlane -
-            (spec.cellTiles[tile]!.vertices[0]!).toPlane)
-          ((spec.cellTiles[tile]!.vertices[k + 1]!).toPlane -
-            (spec.cellTiles[tile]!.vertices[0]!).toPlane) := by
-      simpa only [Int.cast_zero] using hstrict
-    have hhull := triangleHalfPlane_mem_convexHull
-      ((spec.cellTiles[tile]!.vertices[0]!).toPlane)
-      ((spec.cellTiles[tile]!.vertices[k]!).toPlane)
-      ((spec.cellTiles[tile]!.vertices[k + 1]!).toPlane)
-      point htriangleOrient hab hbc hca
-    refine convexHull_mono ?_ hhull
-    rintro x (rfl | rfl | rfl)
-    · exact ⟨⟨0, by omega⟩, rfl⟩
-    · exact ⟨⟨k, by omega⟩, rfl⟩
-    · exact ⟨⟨k + 1, hk2⟩, rfl⟩
-  · refine convexHull_min ?_ (spec.tileRegion_convex tile)
-    rintro _ ⟨j, rfl⟩ edge hedge
-    obtain ⟨i, hi, rfl⟩ := (PeriodicTile.mem_edges_iff _ _).mp hedge
-    have hside :=
-      (spec.convexCCW_side hconvex tile htile i j hi j.isLt hd).1
-    rwa [HalfPlane.side_toReal hd.le] at hside
+    exact hstrict
+  have hpoly := polygonRegion_eq_convexHull vertex
+    spec.cellTiles[tile]!.vertices.size hsize hinside hfan
+  have hregion := spec.tileRegion_eq_polygonRegion tile
+  simpa [tileVertexSet, vertex] using hregion.trans hpoly
 
 /-- A lower supporting line parallel to the second basis vector bounds the
 first lattice coordinate from below. -/
