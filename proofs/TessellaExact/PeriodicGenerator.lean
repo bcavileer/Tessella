@@ -88,13 +88,12 @@ def periodicFrame (tiling variant : Nat) (size : Float) : Option Frame :=
     if 1 < variant then none
     else some (if variant == 0 then plain else ⟨half, 0.0, 0.0, -half, 0.0, 0.0⟩)
   | 8 =>
-    if 1 < variant then none
+    if variant != 0 then none
     else
       let cos := Float.sqrt (2.0 + sqrt3) / 2.0
       let sin := Float.sqrt (2.0 - sqrt3) / 2.0
-      let sign := if variant == 0 then 1.0 else -1.0
-      some ⟨half * cos, -half * sin, sign * half * sin,
-        sign * half * cos, -half * (cos - sin), -sign * half * (sin + cos)⟩
+      some ⟨half * cos, -half * sin, half * sin, half * cos, -half * (cos - sin),
+        -half * (sin + cos)⟩
   | _ => none
 
 /-- Generate transformed exact cells in a conservative guarded window. The

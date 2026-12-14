@@ -17,7 +17,8 @@ View and appearance parameters are `tiling`, `zoom`, `panX`, `panY`,
 `tileSize`, `rotation` and `tileSpacing`. Pattern parameters are
 `truncationLevel`, `triangleType`, `hexOrientation`, `penroseType`,
 `iterations`, `snubChirality`, `ammannConstruction`, `phasonX` and
-`phasonY`. Ammann–Beenker defaults to `cut-and-project`;
+`phasonY`. Pattern parameters the selected tiling does not use are accepted
+and ignored. Ammann–Beenker defaults to `cut-and-project`;
 `ammannConstruction=multigrid` selects the older construction. Phason
 values are integer multiples of 100 between -10000 and 10000 and apply to
 cut-and-project. Invalid, duplicate and unknown parameters

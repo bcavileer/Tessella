@@ -83,9 +83,9 @@ const education: Record<TilingType, Education> = {
     source: semiregular,
   },
   'snub-square': {
-    overview: 'Squares and triangles fit together in a pattern with a sense of handedness.',
-    detail: 'The vertex notation 3.3.4.3.4 records three triangles and two squares in order around a corner. Its two handed forms are mirror images.',
-    tryThis: 'Change the handedness and compare the direction of the pattern.',
+    overview: 'Squares and triangles fit together, with the squares tilted alternately left and right.',
+    detail: 'The vertex notation 3.3.4.3.4 records three triangles and two squares in order around a corner. A glide reflection carries the pattern onto its mirror image, so it has only one form.',
+    tryThis: 'Pick a square and compare its tilt with each square that shares a corner with it.',
     source: semiregular,
   },
   rhombitrihexagonal: {

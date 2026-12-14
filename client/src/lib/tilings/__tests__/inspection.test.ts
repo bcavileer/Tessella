@@ -165,12 +165,18 @@ describe('tiling inspection', () => {
 
   it('identifies the snub-hexagonal vertex configuration', async () => {
     const report = await inspectTiling('snub-hexagonal', BOUNDS, 40, { snubChirality: 'right' }, 64);
+    expect(report.request.parameters).toEqual({ snubChirality: 'right' });
     expect(report.summary.vertexConfigurations).toContainEqual({
       configuration: '3-3-3-3-6',
       count: expect.any(Number),
     });
     expect(report.summary.angleSumFailureCount).toBe(0);
     expect(report.summary.unmatchedInteriorEdgeCount).toBe(0);
+  });
+
+  it('reports only the parameters the tiling uses', async () => {
+    const report = await inspectTiling('snub-square', BOUNDS, 40, { snubChirality: 'left', triangleType: 'scalene' }, 16);
+    expect(report.request.parameters).toEqual({});
   });
 
   it('identifies the elongated-triangular vertex configuration', async () => {

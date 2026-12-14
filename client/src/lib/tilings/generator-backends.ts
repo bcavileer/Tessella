@@ -30,9 +30,7 @@ export function periodicVariant(tiling: PeriodicTiling, params?: PatternParamete
       params?.triangleType === 'scalene' ? 2 : 0;
   }
   if (tiling === 'hexagonal') return params?.hexOrientation === 'flat' ? 1 : 0;
-  if (tiling === 'snub-square' || tiling === 'snub-hexagonal') {
-    return params?.snubChirality === 'left' ? 1 : 0;
-  }
+  if (tiling === 'snub-hexagonal') return params?.snubChirality === 'left' ? 1 : 0;
   return 0;
 }
 

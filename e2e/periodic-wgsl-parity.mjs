@@ -176,8 +176,7 @@ try {
         .map((truncationLevel) => ['truncated-square', { truncationLevel }]),
       ['trihexagonal', {}], ['elongated-triangular', {}],
       ...['right', 'left'].map((snubChirality) => ['snub-hexagonal', { snubChirality }]),
-      ['truncated-hexagonal', {}],
-      ...['right', 'left'].map((snubChirality) => ['snub-square', { snubChirality }]),
+      ['truncated-hexagonal', {}], ['snub-square', {}],
       ['rhombitrihexagonal', {}], ['truncated-trihexagonal', {}],
       ['trihexagonal', {}, { rotationCenter: 'view', groutWidth: 0 }],
       ['rhombitrihexagonal', {}, { customShapeColors: true, groutWidth: 0 }],
@@ -355,7 +354,7 @@ try {
               ['truncated-square', { truncationLevel: 0.5 }],
               ['trihexagonal', {}], ['elongated-triangular', {}],
               ['snub-hexagonal', { snubChirality: 'left' }],
-              ['truncated-hexagonal', {}], ['snub-square', { snubChirality: 'left' }],
+              ['truncated-hexagonal', {}], ['snub-square', {}],
               ['rhombitrihexagonal', {}],
             ]) {
               const settings = { ...INITIAL_STATE, patternParams: { ...INITIAL_STATE.patternParams, ...params } };

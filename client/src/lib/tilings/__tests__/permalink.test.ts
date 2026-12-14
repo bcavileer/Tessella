@@ -112,10 +112,17 @@ describe('permalinks', () => {
     expect(url.hash).toBe('#top');
   });
 
-  it.each(['snub-square', 'snub-hexagonal'] as const)('shares handedness for %s', (tiling) => {
-    const state = { ...INITIAL_STATE, currentTiling: tiling, patternParams: { ...INITIAL_STATE.patternParams, snubChirality: 'left' as const } };
+  it('shares handedness for snub-hexagonal', () => {
+    const state = { ...INITIAL_STATE, currentTiling: 'snub-hexagonal' as const, patternParams: { ...INITIAL_STATE.patternParams, snubChirality: 'left' as const } };
     const url = writePermalink(new URL('https://example.com/'), state);
     expect(readPermalink(url.search).state.patternParams.snubChirality).toBe('left');
+  });
+
+  it('canonicalizes settings the selected tiling does not use', () => {
+    const result = readPermalink('?tiling=snub-square&snubChirality=left&triangleType=scalene');
+    expect(result.invalid).toEqual([]);
+    expect(result.state.patternParams).toEqual(INITIAL_STATE.patternParams);
+    expect(writePermalink(new URL('https://example.com/'), result.state).search).toBe('?tiling=snub-square');
   });
 
   it('round-trips Ammann-Beenker construction and window shifts', () => {

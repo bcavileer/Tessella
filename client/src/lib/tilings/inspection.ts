@@ -762,7 +762,8 @@ export async function inspectTiling(
     request: {
       bounds,
       tileSize,
-      parameters,
+      parameters: Object.fromEntries(entry.controls.map((control) =>
+        [control.key, parameters[control.key] ?? control.defaultValue])) as PatternParameters,
       coordinateTolerance: tolerance,
     },
     summary: {

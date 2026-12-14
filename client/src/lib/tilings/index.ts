@@ -159,19 +159,8 @@ export const TILING_REGISTRY: TilingEntry[] = [
     periodic: true,
     symmetryGroup: 'p4g',
     description:
-      'Squares tilted alternately by ±15° with equilateral triangles between them. The pattern comes in left- and right-handed mirror forms.',
-    controls: [
-      {
-        kind: 'select',
-        key: 'snubChirality',
-        label: 'Handedness',
-        options: [
-          { value: 'right', label: 'Right-handed' },
-          { value: 'left', label: 'Left-handed (mirror)' },
-        ],
-        defaultValue: 'right',
-      },
-    ],
+      'Squares tilted alternately by ±15° with equilateral triangles between them. Its glide reflections map the pattern to its mirror image, so it has a single form.',
+    controls: [],
   }),
   nativeEntry({
     id: 'rhombitrihexagonal',

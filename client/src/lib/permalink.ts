@@ -40,6 +40,10 @@ const allColorSchemes: ColorScheme[] = [...COLOR_SCHEMES, 'custom'];
 const speeds: AnimationSpeed[] = ['slow', 'normal', 'fast', 'instant'];
 const tilings: TilingType[] = TILING_REGISTRY.map((entry) => entry.id);
 
+function activePatternKeys(tiling: TilingType): Set<keyof PatternParameters> {
+  return new Set(getTiling(tiling).controls.map((control) => control.key));
+}
+
 export function isRenderStyle(value: unknown): value is RenderStyle {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
   const style = value as Record<string, unknown>;
@@ -106,7 +110,7 @@ export function readPermalink(search: string): { state: TilingState; invalid: st
 
   const currentTiling = choice('tiling', tilings, INITIAL_STATE.currentTiling);
   const defaults = INITIAL_STATE.patternParams;
-  const patternParams: PatternParameters = {
+  const parsedParams: PatternParameters = {
     truncationLevel: number('truncationLevel', defaults.truncationLevel!, 0, 1),
     triangleType: choice('triangleType', ['equilateral', 'isosceles', 'scalene'] as const, defaults.triangleType!),
     hexOrientation: choice('hexOrientation', ['pointy', 'flat'] as const, defaults.hexOrientation!),
@@ -117,6 +121,10 @@ export function readPermalink(search: string): { state: TilingState; invalid: st
     phasonX: number('phasonX', defaults.phasonX!, -10000, 10000, true, 100),
     phasonY: number('phasonY', defaults.phasonY!, -10000, 10000, true, 100),
   };
+  // Settings the tiling does not use take their defaults, matching what writePermalink emits.
+  const activeKeys = activePatternKeys(currentTiling);
+  const patternParams = Object.fromEntries(Object.entries(parsedParams).map(([key, item]) =>
+    [key, activeKeys.has(key as keyof PatternParameters) ? item : defaults[key as keyof PatternParameters]])) as PatternParameters;
   return {
     state: {
       ...INITIAL_STATE,
@@ -158,7 +166,7 @@ export function writePermalink(url: URL, state: TilingState): URL {
     if (value === fallback) result.searchParams.delete(key);
     else result.searchParams.set(key, String(value));
   }
-  const activeKeys = new Set(getTiling(state.currentTiling).controls.map((control) => control.key));
+  const activeKeys = activePatternKeys(state.currentTiling);
   for (const key of Object.keys(INITIAL_STATE.patternParams) as (keyof PatternParameters)[]) {
     const value = state.patternParams[key];
     if (!activeKeys.has(key) || value === undefined || value === INITIAL_STATE.patternParams[key]) {

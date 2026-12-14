@@ -88,9 +88,10 @@ describe('periodic tilings are valid tessellations', () => {
     await expectValidTiling('truncated-hexagonal');
   });
 
-  it('snub square (both chiralities)', async () => {
-    await expectValidTiling('snub-square', { snubChirality: 'right' });
-    await expectValidTiling('snub-square', { snubChirality: 'left' });
+  it('snub square has one form and ignores handedness', async () => {
+    await expectValidTiling('snub-square');
+    const tile = (params: object) => getTiling('snub-square').generate(BOUNDS, TILE_SIZE, params);
+    expect(await tile({ snubChirality: 'left' })).toEqual(await tile({}));
   });
 
   it('rhombitrihexagonal', async () => {

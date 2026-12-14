@@ -13,7 +13,7 @@ Options:
   --hex-orientation TYPE      pointy or flat
   --penrose-type TYPE         P1, P2, or P3
   --iterations INTEGER        Penrose detail, 1–7
-  --snub-chirality TYPE       left or right
+  --snub-chirality TYPE       Snub-hexagonal handedness, left or right
   --ammann-construction TYPE  cut-and-project or multigrid
   --phason-x INTEGER          Window shift numerator, -10000–10000 in steps of 100
   --phason-y INTEGER          Window shift numerator, -10000–10000 in steps of 100

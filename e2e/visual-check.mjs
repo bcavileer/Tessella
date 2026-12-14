@@ -861,7 +861,7 @@ async function main() {
     await page.getByRole('combobox', { name: 'Triangle Type' }).click();
     await page.getByRole('option', { name: /Scalene/ }).click();
     check((await page.getByRole('combobox', { name: 'Triangle Type' }).innerText()).includes('Scalene'), 'triangle shape can be selected');
-    await selectPattern(page, 'Snub Square');
+    await selectPattern(page, 'Snub Hexagonal');
     await page.getByRole('combobox', { name: 'Handedness' }).click();
     await page.getByRole('option', { name: /Left-handed/ }).click();
     check((await page.getByRole('combobox', { name: 'Handedness' }).innerText()).includes('Left-handed'), 'snub handedness can be selected');
