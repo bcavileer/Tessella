@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { generateGeometryAsync, getTileColor, renderRotation } from '@/lib/tiling-algorithms';
+import { generateGeometryAsync, getTileColor, renderRotation } from '@/lib/tilings/tiling-algorithms';
 import { ColorScheme, Tile } from '@/types/tiling';
 import { DEFAULT_MOTION, DEFAULT_PALETTE, advanceAnimationPhases, animationFrameInterval, customTileColor, displayRefreshInterval, gpuFrameInterval, nextRefreshAlignedDeadline, cycleTileColor, formatRotationTime, nextAnimationFrameDeadline, positionHash } from '@/lib/creative';
 import { INITIAL_STATE } from '@/lib/permalink';

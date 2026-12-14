@@ -1,6 +1,6 @@
 import { CanvasState, TilingState } from '@/types/tiling';
-import { setGeometryObserver } from './tiling-algorithms';
-import { gpuExperiments } from './gpu-experiments';
+import { setGeometryObserver } from './tilings/tiling-algorithms';
+import { gpuExperiments } from './gpu/gpu-experiments';
 
 const CAPTURE_MS = 60_000;
 const CHECKPOINT_MS = 10_000;

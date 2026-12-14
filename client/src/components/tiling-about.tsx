@@ -1,7 +1,7 @@
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog';
 import { getTiling } from '@/lib/tilings';
-import { getTilingEducation } from '@/lib/tiling-education';
+import { getTilingEducation } from '@/lib/tilings/tiling-education';
 import { TilingProofScope } from '@/components/tiling-proof-scope';
 import { TilingState } from '@/types/tiling';
 

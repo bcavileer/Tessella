@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
-import { initializeNativeCore } from '@/lib/lean-native';
-import { decodeE8Graph } from '@/lib/e8-graph';
-import { createE8Renderer, type E8Renderer, type E8View } from '@/lib/e8-renderer';
+import { initializeNativeCore } from '@/lib/native/lean-native';
+import { decodeE8Graph } from '@/lib/e8/e8-graph';
+import { createE8Renderer, type E8Renderer, type E8View } from '@/lib/e8/e8-renderer';
 
 const initialView: E8View = { zoom: 1, panX: 0, panY: 0, showEdges: true };
 

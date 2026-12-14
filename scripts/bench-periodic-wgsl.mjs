@@ -44,12 +44,12 @@ try {
         await page.exposeFunction('benchmarkProgress', (iteration) =>
           console.log(`  ${mode}, grid ${gridVisible}: ${iteration === 0 ? 'warm-up' : `run ${iteration}`} complete`));
         const results = await page.evaluate(async ({ mode, gridVisible }) => {
-          const { instantiateNativeCore } = await import('/src/lib/lean-native.ts');
-          const { wasmUrl } = await import('/src/lib/lean-native-browser.ts');
+          const { instantiateNativeCore } = await import('/src/lib/native/lean-native.ts');
+          const { wasmUrl } = await import('/src/lib/native/lean-native-browser.ts');
           const { filterGeneratorBuffer } = await import('/src/lib/tilings/generator-boundary.ts');
-          const { sceneGeometryFromBuffer, geometryFrameBounds } = await import('/src/lib/tiling-algorithms.ts');
-          const { packScene, createWebGl2Renderer, createWebGpuPeriodicRenderer } = await import('/src/lib/gpu-renderer.ts');
-          const { loadPeriodicShaderAssets, hexWindowForBounds } = await import('/src/lib/periodic-wgsl.ts');
+          const { sceneGeometryFromBuffer, geometryFrameBounds } = await import('/src/lib/tilings/tiling-algorithms.ts');
+          const { packScene, createWebGl2Renderer, createWebGpuPeriodicRenderer } = await import('/src/lib/gpu/gpu-renderer.ts');
+          const { loadPeriodicShaderAssets, hexWindowForBounds } = await import('/src/lib/gpu/periodic-wgsl.ts');
           const { INITIAL_STATE } = await import('/src/lib/permalink.ts');
           const bounds = { minX: -7562, minY: -10099, maxX: 19442, maxY: 9065 };
           const width = 1280, height = 720;

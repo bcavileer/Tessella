@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
-import { ParityReport, runParity } from '@/lib/gpu-parity';
+import { ParityReport, runParity } from '@/lib/gpu/gpu-parity';
 
 export function GpuParity() {
   const [running, setRunning] = useState(false);

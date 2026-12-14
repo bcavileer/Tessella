@@ -19,7 +19,7 @@ try {
     await page.goto(base);
     const comparisons = await page.evaluate(async () => {
       const { INITIAL_STATE } = await import('/src/lib/permalink.ts');
-      const { effectivePan, generateGeometryAsync, renderRotation, TilingRenderer } = await import('/src/lib/tiling-algorithms.ts');
+      const { effectivePan, generateGeometryAsync, renderRotation, TilingRenderer } = await import('/src/lib/tilings/tiling-algorithms.ts');
       const results = [];
       for (const [variant, ratio, rotation, pan, gridWidth] of [
         ['P2', 1, 37, 250, 0.75], ['P3', 2, 73, -1e9, 2],

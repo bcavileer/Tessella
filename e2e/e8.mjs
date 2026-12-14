@@ -62,10 +62,10 @@ try {
   assert.equal(await page.getByRole('alert').count(), 0);
 
   const result = await page.evaluate(async () => {
-    const { initializeNativeCore } = await import('/Tessella/src/lib/lean-native.ts');
-    const { decodeE8Graph, e8CoxeterFrame } = await import('/Tessella/src/lib/e8-graph.ts');
-    const { E8_SHADER } = await import('/Tessella/src/lib/e8-renderer.ts');
-    const { sharedWebGpuDevice } = await import('/Tessella/src/lib/gpu-renderer.ts');
+    const { initializeNativeCore } = await import('/Tessella/src/lib/native/lean-native.ts');
+    const { decodeE8Graph, e8CoxeterFrame } = await import('/Tessella/src/lib/e8/e8-graph.ts');
+    const { E8_SHADER } = await import('/Tessella/src/lib/e8/e8-renderer.ts');
+    const { sharedWebGpuDevice } = await import('/Tessella/src/lib/gpu/gpu-renderer.ts');
     const graph = decodeE8Graph((await initializeNativeCore()).e8Graph());
     const axes = e8CoxeterFrame(graph);
     const { device } = await sharedWebGpuDevice();

@@ -1,4 +1,4 @@
-import { geometryVisibleBounds, RenderOptions } from '@/lib/tiling-algorithms';
+import { geometryVisibleBounds, RenderOptions } from '@/lib/tilings/tiling-algorithms';
 import { Bounds } from '@/lib/tilings/geometry';
 import { EDGE_KEY_LIMIT, EDGE_KEY_SCALE } from './gpu-edge-keys';
 import { gpuExperiments } from './gpu-experiments';

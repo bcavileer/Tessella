@@ -376,7 +376,7 @@ do not claim minimality beyond them.
 ### 4.1 High-scale GPU and resilience
 
 Investigate far-coordinate precision in experimental
-[Penrose compute](../client/src/lib/gpu-penrose-compute.ts), using a
+[Penrose compute](../client/src/lib/gpu/gpu-penrose-compute.ts), using a
 CPU-prefix, higher-precision representation or another measured approach.
 Separately investigate GPU grid equivalence, dense-view memory limits and
 rotation/zoom reuse. Reassess generation, P1 collision filtering, packing,

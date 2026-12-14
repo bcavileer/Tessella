@@ -1,4 +1,4 @@
-import { geometryVisibleBounds, RenderOptions } from '@/lib/tiling-algorithms';
+import { geometryVisibleBounds, RenderOptions } from '@/lib/tilings/tiling-algorithms';
 import { Bounds } from '@/lib/tilings/geometry';
 import { PeriodicTiling } from '@/lib/tilings/generator-boundary';
 import { periodicVariant } from '@/lib/tilings/generator-backends';

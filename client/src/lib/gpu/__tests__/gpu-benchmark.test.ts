@@ -1,18 +1,18 @@
 import { describe, expect, it, vi } from 'vitest';
-import { frameStatistics, pixelDifference } from '@/lib/gpu-benchmark';
-import { createWebGpuRenderer, gpuUniforms, packScene, triangulatePolygon, visibleDrawRuns } from '@/lib/gpu-renderer';
-import { generateFlatGeometryAsync, generateGeometryAsync, geometryVisibleBounds, SceneGeometry, sceneGeometryFromBuffer } from '@/lib/tiling-algorithms';
+import { frameStatistics, pixelDifference } from '@/lib/gpu/gpu-benchmark';
+import { createWebGpuRenderer, gpuUniforms, packScene, triangulatePolygon, visibleDrawRuns } from '@/lib/gpu/gpu-renderer';
+import { generateFlatGeometryAsync, generateGeometryAsync, geometryVisibleBounds, SceneGeometry, sceneGeometryFromBuffer } from '@/lib/tilings/tiling-algorithms';
 import { polygonArea } from '@/lib/tilings/geometry';
 import { INITIAL_STATE } from '@/lib/permalink';
-import { sampleGpuRender } from '@/lib/gpu-timing';
+import { sampleGpuRender } from '@/lib/gpu/gpu-timing';
 import { generatorRequest, TILING_REGISTRY } from '@/lib/tilings';
-import { EDGE_KEY_LIMIT, EDGE_KEY_SCALE } from '@/lib/gpu-edge-keys';
-import { hexWindow, loadPeriodicShaderAssets } from '@/lib/periodic-wgsl';
-import { generalPeriodicWindowForBounds, loadGeneralPeriodicAssets } from '@/lib/periodic-general-wgsl';
+import { EDGE_KEY_LIMIT, EDGE_KEY_SCALE } from '@/lib/gpu/gpu-edge-keys';
+import { hexWindow, loadPeriodicShaderAssets } from '@/lib/gpu/periodic-wgsl';
+import { generalPeriodicWindowForBounds, loadGeneralPeriodicAssets } from '@/lib/gpu/periodic-general-wgsl';
 import type { PatternParameters } from '@/types/tiling';
 import { encodeGeneratorTiles } from '@/lib/tilings/generator-boundary';
 
-vi.mock('@/lib/gpu-timing', () => ({ sampleGpuRender: vi.fn(() => null) }));
+vi.mock('@/lib/gpu/gpu-timing', () => ({ sampleGpuRender: vi.fn(() => null) }));
 
 describe('GPU benchmark statistics', () => {
   it('keeps both shared-edge copies outside the edge-key integer range', () => {

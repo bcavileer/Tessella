@@ -9,17 +9,17 @@ import {
   packedSceneBytes,
   packScene,
   warmWebGpuRenderer,
-} from '@/lib/gpu-renderer';
-import { containsGeometryBounds, generateFlatGeometryAsync, geometryDetailBounds, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions, SceneGeometry, withAdaptivePeriodicPadding } from '@/lib/tiling-algorithms';
+} from './gpu-renderer';
+import { containsGeometryBounds, generateFlatGeometryAsync, geometryDetailBounds, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions, SceneGeometry, withAdaptivePeriodicPadding } from '@/lib/tilings/tiling-algorithms';
 import { TilingType } from '@/types/tiling';
 import { p1SeedSteps } from '@/lib/tilings/penrose-planning';
 import { Bounds } from '@/lib/tilings/geometry';
-import { performanceCapture } from './performance-capture';
+import { performanceCapture } from '../performance-capture';
 import { gpuExperiments } from './gpu-experiments';
 import { decodeGeometryAsync, TransferredGeometry } from './geometry-transfer';
 import { hexWindow, loadPeriodicShaderAssets, periodicShaderSupported } from './periodic-wgsl';
 import { generalPeriodicWindow, loadGeneralPeriodicAssets } from './periodic-general-wgsl';
-import type { PeriodicTiling } from './tilings/generator-boundary';
+import type { PeriodicTiling } from '../tilings/generator-boundary';
 
 export type InteractiveRendererKind = 'webgpu' | 'webgl2' | 'canvas';
 export type RendererSelection = InteractiveRendererKind | 'auto';

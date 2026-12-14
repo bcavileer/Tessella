@@ -25,8 +25,8 @@ import { getTiling } from '@/lib/tilings';
 import { readPermalink, writePermalink } from '@/lib/permalink';
 import { toast } from '@/hooks/use-toast';
 import { randomizeTiling } from '@/lib/randomize';
-import { renderPenroseSvg, renderTilingSvg } from '@/lib/tiling-svg';
-import { panForRotationCenter, TilingRenderer } from '@/lib/tiling-algorithms';
+import { renderPenroseSvg, renderTilingSvg } from '@/lib/tilings/tiling-svg';
+import { panForRotationCenter, TilingRenderer } from '@/lib/tilings/tiling-algorithms';
 import { GpuBenchmark } from '@/components/gpu-benchmark';
 import { GpuParity } from '@/components/gpu-parity';
 import { performanceCapture } from '@/lib/performance-capture';
@@ -35,7 +35,7 @@ import {
   rememberRendererSelection,
   InteractiveGpuRuntime,
   RendererSelection,
-} from '@/lib/gpu-runtime';
+} from '@/lib/gpu/gpu-runtime';
 
 function warnInvalidLink(invalid: string[]) {
   if (invalid.length) {

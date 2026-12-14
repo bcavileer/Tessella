@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { INITIAL_STATE } from '@/lib/permalink';
-import { SceneGeometry, TilingRenderer } from '@/lib/tiling-algorithms';
+import { SceneGeometry, TilingRenderer } from '@/lib/tilings/tiling-algorithms';
 
 function tile(x: number): SceneGeometry {
   const vertices = [{ x, y: 40 }, { x: x + 1, y: 41 }, { x, y: 42 }];

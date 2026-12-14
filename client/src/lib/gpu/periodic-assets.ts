@@ -1,14 +1,14 @@
-const shaders = import.meta.glob<string>('../../../generated/lean-wgsl/*.wgsl', {
+const shaders = import.meta.glob<string>('../../../../generated/lean-wgsl/*.wgsl', {
   query: '?raw',
   import: 'default',
 });
-const metadata = import.meta.glob<string>('../../../generated/lean-wgsl/*.json', {
+const metadata = import.meta.glob<string>('../../../../generated/lean-wgsl/*.json', {
   query: '?raw',
   import: 'default',
 });
 
 export async function loadPeriodicAssetPair(name: string): Promise<{ shader: string; metadata: unknown }> {
-  const prefix = `../../../generated/lean-wgsl/${name}`;
+  const prefix = `../../../../generated/lean-wgsl/${name}`;
   const loadShader = shaders[`${prefix}.wgsl`];
   const loadMetadata = metadata[`${prefix}.json`];
   if (!loadShader || !loadMetadata) {

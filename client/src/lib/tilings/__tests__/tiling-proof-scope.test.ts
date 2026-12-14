@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getTilingProofScope } from '../../tiling-proof-scope';
+import { getTilingProofScope } from '../tiling-proof-scope';
 
 describe('tiling proof scope', () => {
   it.each([

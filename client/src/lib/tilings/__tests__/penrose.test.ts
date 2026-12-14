@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { DEFAULT_MOTION, DEFAULT_PALETTE } from '@/lib/creative';
-import { generateSceneAsync } from '@/lib/tiling-algorithms';
+import { generateSceneAsync } from '@/lib/tilings/tiling-algorithms';
 import { INITIAL_STATE } from '@/lib/permalink';
 import { Tile } from '@/types/tiling';
 import { Bounds } from '../geometry';

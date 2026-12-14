@@ -1,12 +1,12 @@
 import { Point, Tile, TilingType, ColorScheme, PatternParameters, CustomPalette, MotionSettings, RotationCenter } from '@/types/tiling';
 import { RenderStyle } from '@/types/tiling';
-import { generatorRequest, getTiling } from './tilings';
-import { Bounds, bbox, boundsIntersect, centroid, makeTile } from './tilings/geometry';
-import { filterGeneratorBuffer, forEachGeneratorRecord, GeneratorRequest } from './tilings/generator-boundary';
-import { nativeGeneratorBackend } from './tilings/generator-backends';
-import { customTileColorAt, cycleTileColorAt, positionHashAt } from './creative';
-import { adaptiveTileSize, AMMANN_MAX_LINES, PENROSE_TILE_BUDGET } from './tilings/detail';
-import { NativeGeneratorLimitError } from './lean-native';
+import { generatorRequest, getTiling } from './index';
+import { Bounds, bbox, boundsIntersect, centroid, makeTile } from './geometry';
+import { filterGeneratorBuffer, forEachGeneratorRecord, GeneratorRequest } from './generator-boundary';
+import { nativeGeneratorBackend } from './generator-backends';
+import { customTileColorAt, cycleTileColorAt, positionHashAt } from '../creative';
+import { adaptiveTileSize, AMMANN_MAX_LINES, PENROSE_TILE_BUDGET } from './detail';
+import { NativeGeneratorLimitError } from '../native/lean-native';
 
 let geometryObserver: ((type: TilingType, tiles: number, start: number, duration: number) => void) | null = null;
 

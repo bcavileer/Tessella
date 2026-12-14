@@ -2,10 +2,10 @@ import { initWasm, Resvg } from '@resvg/resvg-wasm';
 import resvgWasm from '@resvg/resvg-wasm/index_bg.wasm';
 import coreWasm from '../generated/lean-native/tessella-core.wasm';
 import { encode as encodeJpeg } from 'jpeg-js';
-import { instantiateNativeCore, NativeGeneratorLimitError, setNativeCoreLoader } from '../client/src/lib/lean-native';
+import { instantiateNativeCore, NativeGeneratorLimitError, setNativeCoreLoader } from '../client/src/lib/native/lean-native';
 import { readPermalink } from '../client/src/lib/permalink';
-import { renderTilingSvg } from '../client/src/lib/tiling-svg';
-import { renderRotation } from '../client/src/lib/tiling-algorithms';
+import { renderTilingSvg } from '../client/src/lib/tilings/tiling-svg';
+import { renderRotation } from '../client/src/lib/tilings/tiling-algorithms';
 import { inspectTiling } from '../client/src/lib/tilings/inspection';
 
 setNativeCoreLoader(() => instantiateNativeCore(coreWasm, { maxPeriodicCells: 100_000 }));

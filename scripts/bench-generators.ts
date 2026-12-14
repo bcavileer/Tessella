@@ -5,8 +5,8 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { Bounds } from '../client/src/lib/tilings/geometry';
-import { initializeNativeCore, NativeCore } from '../client/src/lib/lean-native';
-import { useNativeNodeHost } from '../client/src/lib/lean-native-node';
+import { initializeNativeCore, NativeCore } from '../client/src/lib/native/lean-native';
+import { useNativeNodeHost } from '../client/src/lib/native/lean-native-node';
 import { planPenroseCoreRequest } from '../client/src/lib/tilings/penrose-planning';
 
 const root = process.env.TESSELLA_ROOT ?? process.cwd();

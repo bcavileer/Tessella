@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { decodeGeometry, encodeGeometry } from '@/lib/geometry-transfer';
-import { SceneGeometry } from '@/lib/tiling-algorithms';
+import { decodeGeometry, encodeGeometry } from '@/lib/gpu/geometry-transfer';
+import { SceneGeometry } from '@/lib/tilings/tiling-algorithms';
 
 describe('geometry transfer', () => {
   it('preserves triangles, quadrilaterals, fill vertices and metadata', () => {

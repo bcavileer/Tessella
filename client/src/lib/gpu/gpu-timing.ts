@@ -1,4 +1,4 @@
-import { performanceCapture } from './performance-capture';
+import { performanceCapture } from '../performance-capture';
 
 let lastSample = -Infinity;
 let lastSession: number | null = null;

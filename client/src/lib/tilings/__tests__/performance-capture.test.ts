@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { performanceCapture } from '@/lib/performance-capture';
 import { INITIAL_STATE } from '@/lib/permalink';
-import { sampleGpuRender } from '@/lib/gpu-timing';
+import { sampleGpuRender } from '@/lib/gpu/gpu-timing';
 
 describe('interactive performance capture', () => {
   beforeEach(() => {

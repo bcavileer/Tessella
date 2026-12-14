@@ -1,8 +1,8 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import { initializeNativeCore } from '@/lib/lean-native';
-import { useNativeNodeHost } from '@/lib/lean-native-node';
+import { initializeNativeCore } from '@/lib/native/lean-native';
+import { useNativeNodeHost } from '@/lib/native/lean-native-node';
 import { Tile } from '@/types/tiling';
 import { Bounds, bbox, boundsIntersect } from '../geometry';
 import { decodeGeneratorBuffer, P1GeneratorRequest } from '../generator-boundary';

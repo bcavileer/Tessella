@@ -1,8 +1,8 @@
 import { packScene } from './gpu-renderer';
-import { countVisibleTiles, generateFlatGeometryAsync, RenderOptions, SceneGeometry, withAdaptivePeriodicPadding } from './tiling-algorithms';
+import { countVisibleTiles, generateFlatGeometryAsync, RenderOptions, SceneGeometry, withAdaptivePeriodicPadding } from '../tilings/tiling-algorithms';
 import { TilingType } from '@/types/tiling';
 import { encodeGeometry } from './geometry-transfer';
-import './lean-native-browser';
+import '../native/lean-native-browser';
 
 interface GeometryRequest {
   type: TilingType;

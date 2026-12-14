@@ -1,5 +1,5 @@
 import { e8CoxeterFrame, type E8Graph } from './e8-graph';
-import { sharedWebGpuDevice, subscribeToWebGpuFailures } from './gpu-renderer';
+import { sharedWebGpuDevice, subscribeToWebGpuFailures } from '../gpu/gpu-renderer';
 
 export const E8_SHADER = /* wgsl */ `
 struct View {

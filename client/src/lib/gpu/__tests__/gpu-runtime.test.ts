@@ -1,15 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { InteractiveGpuRuntime } from '@/lib/gpu-runtime';
-import { createWebGl2Renderer, packScene } from '@/lib/gpu-renderer';
-import { generateGeometryAsync, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions, withAdaptivePeriodicPadding } from '@/lib/tiling-algorithms';
-import { NativeGeneratorLimitError } from '@/lib/lean-native';
+import { InteractiveGpuRuntime } from '@/lib/gpu/gpu-runtime';
+import { createWebGl2Renderer, packScene } from '@/lib/gpu/gpu-renderer';
+import { generateGeometryAsync, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions, withAdaptivePeriodicPadding } from '@/lib/tilings/tiling-algorithms';
+import { NativeGeneratorLimitError } from '@/lib/native/lean-native';
 import { bbox, boundsIntersect } from '@/lib/tilings/geometry';
 import { INITIAL_STATE } from '@/lib/permalink';
 import { TilingType } from '@/types/tiling';
-import { encodeGeometry } from '@/lib/geometry-transfer';
+import { encodeGeometry } from '@/lib/gpu/geometry-transfer';
 
-vi.mock('@/lib/gpu-renderer', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/gpu-renderer')>();
+vi.mock('@/lib/gpu/gpu-renderer', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/gpu/gpu-renderer')>();
   return {
     ...original,
     createWebGl2Renderer: vi.fn(() => ({

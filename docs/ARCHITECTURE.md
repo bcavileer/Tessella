@@ -56,8 +56,8 @@ Ammann–Beenker and all eleven periodic tilings through a [C bridge](../native/
 [WebAssembly build](../scripts/build-lean-wasm.mjs) compiles Lean-generated C,
 the required runtime and the bridge into `generated/lean-native/tessella-core.wasm`.
 Vite emits a hashed Wasm asset for browser loading; the Cloudflare Worker
-imports the original generated module. The [loader](../client/src/lib/lean-native.ts) initializes the runtime and
-copies each result out of WebAssembly memory.
+imports the original generated module. The [loader](../client/src/lib/native/lean-native.ts)
+initializes the runtime and copies each result out of WebAssembly memory.
 
 The [generator boundary](../client/src/lib/tilings/generator-boundary.ts)
 defines requests and flat `Float64` records for P1, P2, P3, Ammann–Beenker and

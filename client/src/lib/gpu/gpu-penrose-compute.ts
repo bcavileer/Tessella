@@ -1,8 +1,8 @@
 import { Bounds } from '@/lib/tilings/geometry';
 import { PenroseSubdivisionPlan, Tri } from '@/lib/tilings/penrose-planning';
-import { GpuRenderer, subscribeToWebGpuFailures } from '@/lib/gpu-renderer';
-import { RenderOptions, effectivePan, sceneTileColor } from '@/lib/tiling-algorithms';
-import { performanceCapture } from './performance-capture';
+import { GpuRenderer, subscribeToWebGpuFailures } from './gpu-renderer';
+import { RenderOptions, effectivePan, sceneTileColor } from '@/lib/tilings/tiling-algorithms';
+import { performanceCapture } from '../performance-capture';
 import { sampleGpuRender } from './gpu-timing';
 
 const TRI_BYTES = 28;

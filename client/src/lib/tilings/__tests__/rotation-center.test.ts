@@ -8,7 +8,7 @@ import {
   geometryVisibleBounds,
   panForRotationCenter,
   rotatePoint,
-} from '@/lib/tiling-algorithms';
+} from '@/lib/tilings/tiling-algorithms';
 import { bbox, boundsIntersect } from '@/lib/tilings/geometry';
 
 describe('rotation center', () => {

@@ -71,7 +71,7 @@ if (process.argv.includes('--help')) {
       logLevel: 'error',
       server: { middlewareMode: true },
     });
-    const { useNativeNodeHost } = await server.ssrLoadModule('/src/lib/lean-native-node.ts');
+    const { useNativeNodeHost } = await server.ssrLoadModule('/src/lib/native/lean-native-node.ts');
     useNativeNodeHost();
     const [{ readPermalink }, { inspectTiling }] = await Promise.all([
       server.ssrLoadModule('/src/lib/permalink.ts'),

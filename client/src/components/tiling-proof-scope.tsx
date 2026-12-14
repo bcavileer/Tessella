@@ -1,4 +1,4 @@
-import { getTilingProofScope } from '@/lib/tiling-proof-scope';
+import { getTilingProofScope } from '@/lib/tilings/tiling-proof-scope';
 import { PatternParameters, TilingType } from '@/types/tiling';
 
 export function TilingProofScope({

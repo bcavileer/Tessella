@@ -1,9 +1,9 @@
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
-import { decodeE8Graph, e8CoxeterFrame } from '@/lib/e8-graph';
-import { initializeNativeCore } from '@/lib/lean-native';
-import { useNativeNodeHost } from '@/lib/lean-native-node';
+import { decodeE8Graph, e8CoxeterFrame } from '@/lib/e8/e8-graph';
+import { initializeNativeCore } from '@/lib/native/lean-native';
+import { useNativeNodeHost } from '@/lib/native/lean-native-node';
 
 const wasmPath = path.join(process.cwd(), 'generated/lean-native/tessella-core.wasm');
 const nativeBuilt = existsSync(wasmPath);

@@ -508,7 +508,7 @@ those witnesses in Lean's kernel; execution of the generator is not trusted.
 compiles Lean's runtime, the generated C and the bridge to
 `generated/lean-native/tessella-core.wasm` (gitignored). Vite emits a hashed
 browser asset; the Cloudflare Worker imports the generated Wasm directly.
-The host-specific loaders configure `client/src/lib/lean-native.ts`, and
+The host-specific loaders configure `client/src/lib/native/lean-native.ts`, and
 `nativeGeneratorBackend` exposes it to the app. The
 browser registry, Worker and inspection tools use this core directly. There is
 no TypeScript tile-generator fallback: module-load errors and resource refusals

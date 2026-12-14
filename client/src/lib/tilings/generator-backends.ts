@@ -1,4 +1,4 @@
-import { initializeNativeCore } from '../lean-native';
+import { initializeNativeCore } from '../native/lean-native';
 import { p1SeedSteps, planPenroseCoreRequest } from './penrose-planning';
 import { adaptiveTileSize, AMMANN_MAX_LINES, PENROSE_TILE_BUDGET } from './detail';
 import { PatternParameters } from '@/types/tiling';

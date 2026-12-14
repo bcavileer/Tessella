@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { useCanvas } from '@/hooks/use-canvas';
-import { containsGeometryBounds, generateGeometryAsync, geometryFrameBounds, geometryVisibleBounds, panDeltaToScreen, renderRotation, rotatePoint, SceneGeometry, TilingRenderer, withAdaptivePeriodicPadding } from '@/lib/tiling-algorithms';
+import { containsGeometryBounds, generateGeometryAsync, geometryFrameBounds, geometryVisibleBounds, panDeltaToScreen, renderRotation, rotatePoint, SceneGeometry, TilingRenderer, withAdaptivePeriodicPadding } from '@/lib/tilings/tiling-algorithms';
 import { Bounds } from '@/lib/tilings/geometry';
 import {
   advanceAnimationPhases,
@@ -14,10 +14,10 @@ import {
 import { AnimationPhases, TilingState, CanvasState } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import { ZoomIn, ZoomOut, Crosshair, Maximize, Minimize } from 'lucide-react';
-import { InteractiveGpuRuntime, RendererSelection } from '@/lib/gpu-runtime';
+import { InteractiveGpuRuntime, RendererSelection } from '@/lib/gpu/gpu-runtime';
 import { performanceCapture } from '@/lib/performance-capture';
-import { gpuExperiments } from '@/lib/gpu-experiments';
-import { periodicShaderSupported } from '@/lib/periodic-wgsl';
+import { gpuExperiments } from '@/lib/gpu/gpu-experiments';
+import { periodicShaderSupported } from '@/lib/gpu/periodic-wgsl';
 import { createBuildIndicator } from '@/lib/build-indicator';
 
 const viewControlClassName = 'border-border bg-card/90 text-card-foreground shadow-sm backdrop-blur-sm hover:bg-card hover:text-primary';

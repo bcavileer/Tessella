@@ -1,8 +1,8 @@
 import { positionHash, positionHashAt } from '@/lib/creative';
-import { SceneGeometrySource, FlatBufferSceneGeometrySource, RenderOptions, containsGeometryBounds, effectivePan, geometryFrameBounds, sceneTileColor, sceneTileColorAt } from '@/lib/tiling-algorithms';
-import { forEachGeneratorRecord } from './tilings/generator-boundary';
+import { SceneGeometrySource, FlatBufferSceneGeometrySource, RenderOptions, containsGeometryBounds, effectivePan, geometryFrameBounds, sceneTileColor, sceneTileColorAt } from '@/lib/tilings/tiling-algorithms';
+import { forEachGeneratorRecord } from '../tilings/generator-boundary';
 import { Point } from '@/types/tiling';
-import { performanceCapture } from './performance-capture';
+import { performanceCapture } from '../performance-capture';
 import { sampleGpuRender } from './gpu-timing';
 import { gpuExperiments } from './gpu-experiments';
 import { EDGE_KEY_LIMIT, EDGE_KEY_SCALE } from './gpu-edge-keys';
@@ -10,9 +10,9 @@ import { hexWindowForBounds } from './periodic-wgsl';
 import type { HexWindow, PeriodicShaderAssets } from './periodic-wgsl';
 import { generalPeriodicWindowForBounds } from './periodic-general-wgsl';
 import type { GeneralPeriodicAssets, GeneralPeriodicWindow } from './periodic-general-wgsl';
-import type { PeriodicTiling } from './tilings/generator-boundary';
-import { signedArea, triangulatePolygon } from './tilings/geometry';
-export { triangulatePolygon } from './tilings/geometry';
+import type { PeriodicTiling } from '../tilings/generator-boundary';
+import { signedArea, triangulatePolygon } from '../tilings/geometry';
+export { triangulatePolygon } from '../tilings/geometry';
 
 const VERTEX_FLOATS = 6;
 const VERTEX_BYTES = VERTEX_FLOATS * 4;

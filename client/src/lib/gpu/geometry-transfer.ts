@@ -1,4 +1,4 @@
-import { SceneGeometry } from './tiling-algorithms';
+import { SceneGeometry } from '../tilings/tiling-algorithms';
 import { Point, Tile } from '@/types/tiling';
 
 export interface TransferredGeometry {

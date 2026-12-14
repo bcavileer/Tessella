@@ -7,8 +7,8 @@ import {
   instantiateNativeCore,
   NativeGeneratorLimitError,
   setNativeCoreLoader,
-} from '@/lib/lean-native';
-import { useNativeNodeHost } from '@/lib/lean-native-node';
+} from '@/lib/native/lean-native';
+import { useNativeNodeHost } from '@/lib/native/lean-native-node';
 import {
   AmmannBeenkerGeneratorRequest,
   decodeGeneratorBuffer,

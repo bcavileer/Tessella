@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { BenchmarkComputeRun, BenchmarkResult, BENCHMARK_SCENES, BenchmarkRun, measureRefreshRate, queryGpuEnvironment, runCanvasBenchmark, runGpuBenchmark, runPenroseComputeBenchmark } from '@/lib/gpu-benchmark';
+import { BenchmarkComputeRun, BenchmarkResult, BENCHMARK_SCENES, BenchmarkRun, measureRefreshRate, queryGpuEnvironment, runCanvasBenchmark, runGpuBenchmark, runPenroseComputeBenchmark } from '@/lib/gpu/gpu-benchmark';
 import { Button } from '@/components/ui/button';
-import { GpuEnvironment } from '@/lib/gpu-renderer';
+import { GpuEnvironment } from '@/lib/gpu/gpu-renderer';
 
 const WIDTH = 1280;
 const HEIGHT = 720;

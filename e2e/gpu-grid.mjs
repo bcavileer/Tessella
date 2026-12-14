@@ -16,8 +16,8 @@ try {
   await page.addInitScript(() => localStorage.setItem('tessella.renderer.v1', 'canvas'));
   await page.goto(`http://127.0.0.1:${address.port}/`);
   const results = await page.evaluate(async () => {
-    const { TilingRenderer, generateGeometryAsync } = await import('/src/lib/tiling-algorithms.ts');
-    const { createWebGl2Renderer, packScene } = await import('/src/lib/gpu-renderer.ts');
+    const { TilingRenderer, generateGeometryAsync } = await import('/src/lib/tilings/tiling-algorithms.ts');
+    const { createWebGl2Renderer, packScene } = await import('/src/lib/gpu/gpu-renderer.ts');
     const { INITIAL_STATE } = await import('/src/lib/permalink.ts');
     const cases = [
       { ratio: 1, width: 0.25, rotation: 0 },
