@@ -274,61 +274,6 @@
     @apply flex items-center justify-between gap-2 py-2 font-mono text-[9px] uppercase tracking-wider text-muted-foreground;
   }
 
-  .learning-article {
-    @apply min-w-0 text-sm leading-relaxed text-foreground;
-  }
-
-  .learning-article h1,
-  .learning-article h2,
-  .learning-article h3 {
-    @apply mt-7 font-display leading-tight text-foreground;
-  }
-
-  .learning-article h1 {
-    @apply text-3xl;
-  }
-
-  .learning-article h2 {
-    @apply border-t border-border pt-5 text-2xl;
-  }
-
-  .learning-article h3 {
-    @apply text-xl;
-  }
-
-  .learning-article p,
-  .learning-article ul,
-  .learning-article pre,
-  .learning-article table {
-    @apply mt-3;
-  }
-
-  .learning-article ul {
-    @apply list-disc space-y-2 pl-5;
-  }
-
-  .learning-article a {
-    @apply text-primary underline underline-offset-2;
-  }
-
-  .learning-article code {
-    @apply font-mono text-xs;
-  }
-
-  .learning-article pre {
-    @apply overflow-x-auto bg-muted p-3;
-  }
-
-  .learning-article table {
-    @apply block max-w-full overflow-x-auto text-left;
-    border-collapse: collapse;
-  }
-
-  .learning-article th,
-  .learning-article td {
-    @apply border border-border p-2 align-top;
-  }
-
   @media (max-width: 639px) {
     .atlas-plate {
       padding: 0;

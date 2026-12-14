@@ -217,9 +217,6 @@ try {
       return { wasm: module instanceof WebAssembly.Module, shader: imported.default.includes('fn hex_flat_vertex') };
     }, { base, ...assetsA });
     assert.deepEqual(offlineAssets, { wasm: true, shader: true });
-    await offline.getByRole('button', { name: 'More actions' }).click();
-    await offline.getByRole('button', { name: 'Learning guide' }).click();
-    await offline.getByRole('dialog').getByRole('heading', { name: /Physics: quasicrystals/ }).waitFor();
     const cachedFonts = await offline.evaluate(async () => {
       const names = (await Promise.all((await caches.keys()).map(async key =>
         (await caches.open(key)).keys()))).flat().map(request => request.url);

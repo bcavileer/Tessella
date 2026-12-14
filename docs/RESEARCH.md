@@ -5,7 +5,7 @@
 > references here have not been checked against primary sources. Verify them
 > before relying on them, and never copy them into the app or into proof
 > claims without that check. Established background lives in the
-> user-facing [learning guide](LEARNING.md); prioritized work lives in the
+> [learning guide](LEARNING.md); prioritized work lives in the
 > [roadmap](ROADMAP.md).
 
 ## Contents

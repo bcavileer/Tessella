@@ -185,16 +185,6 @@ try {
   await about.getByText(/P2 uses kites and darts/).waitFor();
   await page.keyboard.press('Escape');
   await about.waitFor({ state: 'hidden' });
-  await page.getByRole('button', { name: 'Learning guide' }).click();
-  const guide = page.getByRole('dialog');
-  assert.equal(await guide.getByRole('heading', { name: 'Beyond the pattern' }).isVisible(), true);
-  await guide.getByRole('heading', { name: /Physics: quasicrystals/ }).waitFor();
-  assert.equal(await guide.getByText(/electron diffraction pattern/).isVisible(), true);
-  assert.ok(await guide.locator('table').count() >= 1, 'learning guide renders the source document');
-  assert.match(await guide.getByRole('link', { name: /Zeta10\.lean/ }).getAttribute('href'),
-    /^https:\/\/github\.com\/bcavileer\/Tessella\/blob\/main\/proofs\//);
-  await page.keyboard.press('Escape');
-  await guide.waitFor({ state: 'hidden' });
 
   await page.setViewportSize({ width: 390, height: 844 });
   await page.reload({ waitUntil: 'networkidle' });
@@ -205,7 +195,6 @@ try {
   assert.equal(await moreActions.isVisible(), true, 'narrow layouts collect secondary actions in one menu');
   await moreActions.click();
   assert.equal(await page.getByRole('combobox', { name: 'Appearance' }).isVisible(), true);
-  assert.equal(await page.getByRole('button', { name: 'Learning guide' }).isVisible(), true);
   await page.keyboard.press('Escape');
   assert.equal(await moreActions.evaluate(element => document.activeElement === element),
     true, 'Escape closes the action menu and restores focus');
@@ -216,14 +205,6 @@ try {
   await page.reload({ waitUntil: 'networkidle' });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), true,
     '320px layout has no horizontal overflow');
-  await page.getByRole('button', { name: 'More actions' }).click();
-  await page.getByRole('button', { name: 'Learning guide' }).click();
-  const mobileGuide = page.getByRole('dialog');
-  assert.equal(await mobileGuide.getByRole('heading', { name: 'Beyond the pattern' }).isVisible(), true);
-  await mobileGuide.getByRole('heading', { name: /Physics: quasicrystals/ }).waitFor();
-  await page.keyboard.press('Escape');
-  await mobileGuide.waitFor({ state: 'hidden' });
-  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'More actions' }).click();
   await page.getByRole('combobox', { name: 'Appearance' }).waitFor();
   await page.keyboard.press('Escape');

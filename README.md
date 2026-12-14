@@ -25,8 +25,8 @@ Scroll over the canvas to zoom, or use Ctrl+wheel.
 Use **Appearance** in the header or its action menu to follow the system theme
 or choose light or dark; this preference is saved locally and
 does not change the tiling or its exported colors.
-**About** explains the selected pattern, and **Learning guide** opens the
-project's [mathematical background](docs/LEARNING.md) in the app.
+**About** explains the selected pattern. The project's
+[mathematical background](docs/LEARNING.md) is available in the repository.
 
 ## Exact and verified geometry generators
 

@@ -1,8 +1,7 @@
 # Learning resources and mathematical background
 
 Background notes on the mathematics, physics, history and art behind Tessella's
-tilings. This is a living guide and reference — both for curious readers and as
-source material for future in-app explanations.
+tilings. This is a living reference for curious readers and contributors.
 
 ## How the pieces fit together
 
@@ -279,7 +278,7 @@ tiling into a graph for coloring and simulation.
   Game of Life rules on Penrose rhomb tilings. Once a simulation reads only a
   tile's neighbor list, the same engine works on any tiling.
 
-The [research notes](../docs/RESEARCH.md) collect further ideas, open
+The [research notes](RESEARCH.md) collect further ideas, open
 problems and research leads that have not yet been checked for this guide.
 
 ## Further reading and videos

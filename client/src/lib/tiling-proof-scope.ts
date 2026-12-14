@@ -89,10 +89,6 @@ const proofScopes: Record<TilingType, TilingProofScope> = {
     evidence: [
       theorem('p2_finite_levels_disjoint', 'proofs/TessellaProofs/Coverage.lean'),
       theorem('p3_finite_levels_disjoint', 'proofs/TessellaProofs/Coverage.lean'),
-      {
-        label: 'Proof status and hypotheses',
-        href: source('proofs/README.md'),
-      },
     ],
     limitations: 'The P1 substitution and patch validity, matching-rule enforcement, and infinite aperiodicity are not proved. Float pruning and output equivalence also remain outside these results.',
   },
@@ -109,10 +105,8 @@ const proofScopes: Record<TilingType, TilingProofScope> = {
 const penroseP1Scope: TilingProofScope = {
   summary: 'Lean proves exact P1 outline edge lengths and checked coordinate bounds for successful exports within stated depth limits.',
   evidence: [
-    {
-      label: 'P1 proof status and hypotheses',
-      href: source('proofs/README.md'),
-    },
+    theorem('outline_edge_normSq', 'proofs/TessellaComplex/P1.lean'),
+    theorem('p1_export_int64_safe', 'proofs/TessellaNativeProofs/NativeP1.lean'),
   ],
   limitations: 'P1 substitution and patch validity are not proved. Float pruning and arbitrary-precision intermediate computations remain outside the coordinate-bound results.',
 };
