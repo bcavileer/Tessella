@@ -56,6 +56,26 @@ for theorem in basis_gram unimodular even_lattice self_dual span_iff \
   lattice_iff_double root_shell_double real_root_shell; do
   check_axioms "TessellaExact.E8.$theorem" TessellaComplex.E8Lattice
 done
+for theorem in unit_decoding units_count units_nodup units_norm units_inverse \
+  roots_correspond rootShell_nodup; do
+  check_axioms "TessellaExact.Icosian.$theorem" TessellaExact.Icosians
+done
+for theorem in toReal_injective toConjugateReal_add toConjugateReal_sub \
+  toConjugateReal_mul weighted_trace; do
+  check_axioms "TessellaExact.ZPhi.$theorem" TessellaComplex.E8Icosians
+done
+for theorem in numerator_mul numerator_norm toQuaternion_add toQuaternion_scale \
+  toQuaternion_mul toQuaternion_injective quaternion_normSq mul_assoc \
+  toE8_ofE8 ofE8_toE8 simple_gram weightedInner_ofE8 lattice_isometry \
+  orthogonalEmbedding_dot orthogonalPhysical_normSq root_coefficients_reconstruct \
+  rootCoefficients_basis; do
+  check_axioms "TessellaExact.Icosian.$theorem" TessellaComplex.E8Icosians
+done
+for theorem in units_closed mem_units_iff_norm_one unit_group_card unit_quaternion_norm \
+  unit_quaternion_mul unit_quaternion_injective normalized_shell_radii \
+  euclidean_shell_radii root_shell_iff root_map_injective; do
+  check_axioms "TessellaExact.Icosian.$theorem" TessellaComplex.IcosianUnits
+done
 
 check_axioms \
   TessellaProofs.p2_kept_half_has_exactly_one_retained_partner \

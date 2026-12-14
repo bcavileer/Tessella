@@ -17,6 +17,7 @@ import TessellaExact.P3
 import TessellaExact.P1
 import TessellaExact.E8Edges
 import TessellaExact.E8Coxeter
+import TessellaExact.Icosians
 
 /-!
 Exact integer models used by Tessella. This library must stay free of Mathlib

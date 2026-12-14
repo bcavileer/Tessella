@@ -278,6 +278,15 @@ determinant one and self-duality; numerical projection and GPU behavior are
 tested separately. This finite graph is not a cut-and-project tiling and does
 not implement a six-dimensional acceptance window.
 
+The mathematics-only icosian bridge now identifies the integral icosian order
+with E8 using the weighted physical/internal form. It proves that the 240
+roots project to a normalized unit 600-cell and its `φ`-scaled copy, with
+orthogonal Euclidean radii scaled by `√(1 - 1/√5)`, and that the 120 unit
+icosians form a faithfully represented quaternion group. This does not yet
+construct or verify the Elser–Sloane quasicrystalline Delone point set, and
+does not assert a polygon tiling. The 4D acceptance window and the 4D-to-2D
+bridge remain future proof work.
+
 The current `/e8` view is a minimal spike rather than a fully integrated UI
 feature. Further work includes integrating it into Tessella's visual shell
 (shared header chrome, theme toggle, shadcn/Radix controls, and an E8
