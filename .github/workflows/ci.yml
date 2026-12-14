@@ -29,6 +29,10 @@ jobs:
         run: cd proofs && lake build
       - name: Lean headline axioms
         run: cd proofs && bash check-headline-axioms.sh
+      - name: Check the Lean-generated brand mark
+        run: |
+          npm run build:logo
+          git diff --exit-code -- docs/brand/tessella-mark.svg
       - name: Build periodic WGSL
         run: npm run build:wgsl
       - name: Upload periodic WGSL

@@ -36,6 +36,7 @@
     "native:leaks": "node scripts/check-native-leaks.mjs",
     "build:wasm": "node scripts/build-lean-wasm.mjs",
     "build:wgsl": "lake -d proofs exe emit_hex_wgsl generated/lean-wgsl/hexagonal.wgsl",
+    "build:logo": "lake -d proofs exe emit_tessella_logo docs/brand/tessella-mark.svg",
     "inspect": "node scripts/inspect-tiling.mjs"
   },
   "dependencies": {

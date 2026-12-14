@@ -24,6 +24,15 @@ lean_lib TessellaNative where
 @[default_target]
 lean_lib TessellaNativeProofs
 
+/-- Exact geometry and SVG emitter for the platform mark; see `docs/BRAND.md`. -/
+@[default_target]
+lean_lib TessellaLogo where
+  roots := #[`TessellaLogo.Geometry, `TessellaLogo.Emit]
+
+/-- Write the Lean-generated platform mark (`--all DIR` writes every exploration candidate). -/
+lean_exe emit_tessella_logo where
+  root := `TessellaLogo.Emit
+
 /-- Native (non-interpreted) generator benchmark; see `TessellaBench/Native.lean`. -/
 lean_exe bench_native where
   root := `TessellaBench.Native
