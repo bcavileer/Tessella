@@ -162,6 +162,7 @@ try {
     assert.ok(precached.includes(`${base}assets/${assetsA.wasm}`), 'Wasm must be precached');
     assert.ok(precached.includes(`${base}assets/${assetsA.shader}`), 'Shader must be precached');
     assert.ok(precached.includes(`${base}tessella-mark.svg`), 'The app mark must be precached');
+    assert.ok(precached.includes(`${base}tessella-mark-dark.svg`), 'The dark app mark must be precached');
     const startupRace = await context.newPage();
     await startupRace.addInitScript(() => {
       const originalFetch = window.fetch;

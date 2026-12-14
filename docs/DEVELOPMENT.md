@@ -7,7 +7,7 @@ Node.js 24 and Node.js 26 or newer are also supported.
 npm install
 npm run build:wasm   # required by native/Wasm tests when run directly
 npm run build:wgsl   # required by generated periodic WGSL tests when run directly
-npm run build:logo   # regenerate docs/brand/tessella-mark.svg from Lean (see BRAND.md)
+npm run build:logo   # regenerate the Lean mark and site icons (see BRAND.md)
 npm run dev          # Vite on :5000
 npm run check        # TypeScript
 npm run test:fast    # pure, no-I/O Vitest subset; explicit file list

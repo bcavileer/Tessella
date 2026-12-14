@@ -519,7 +519,12 @@ export default function Home() {
             <img
               src={`${import.meta.env.BASE_URL}tessella-mark.svg`}
               alt=""
-              className="h-8 w-8 shrink-0 object-contain sm:h-9 sm:w-9"
+              className="h-8 w-8 shrink-0 object-contain dark:hidden sm:h-9 sm:w-9"
+            />
+            <img
+              src={`${import.meta.env.BASE_URL}tessella-mark-dark.svg`}
+              alt=""
+              className="hidden h-8 w-8 shrink-0 object-contain dark:block sm:h-9 sm:w-9"
             />
             <div>
               <h1 className={isMobile ? 'sr-only' : 'font-display text-xl leading-none text-foreground sm:text-2xl'}>

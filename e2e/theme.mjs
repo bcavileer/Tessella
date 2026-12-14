@@ -72,8 +72,32 @@ try {
   assert.equal(await appearance.inputValue(), 'light', 'other tabs receive preference changes');
   await second.close();
 
+  const marks = await page.evaluate(async base => {
+    return Promise.all(['tessella-mark.svg', 'tessella-mark-dark.svg'].map(async name => {
+      const response = await fetch(new URL(name, base));
+      if (!response.ok) throw new Error(`Failed to load ${name}: ${response.status}`);
+      const svg = new DOMParser().parseFromString(await response.text(), 'image/svg+xml');
+      if (svg.querySelector('parsererror')) throw new Error(`Invalid SVG: ${name}`);
+      return [...svg.querySelectorAll('line, polygon, circle')].map(element => [
+        element.tagName,
+        ...['x1', 'y1', 'x2', 'y2', 'points', 'cx', 'cy', 'r'].map(attr => element.getAttribute(attr)),
+      ]);
+    }));
+  }, baseUrl);
+  assert.ok(marks[0].length > 0, 'Generated logo contains geometry');
+  assert.deepEqual(marks[1], marks[0], 'Light and dark marks share the same geometry');
+
   for (const mode of ['light', 'dark']) {
     await appearance.selectOption(mode);
+    const mark = page.locator('.tessella-logo > img:visible');
+    await mark.waitFor({ state: 'visible' });
+    const markAppearance = await mark.evaluate(async image => {
+      await image.decode();
+      return { src: image.currentSrc, background: getComputedStyle(image).backgroundColor };
+    });
+    assert.ok(markAppearance.src.endsWith(mode === 'dark' ? '/tessella-mark-dark.svg' : '/tessella-mark.svg'),
+      `${mode} header uses its matching mark`);
+    assert.equal(markAppearance.background, 'rgba(0, 0, 0, 0)', `${mode} mark has no background tile`);
     await page.getByRole('button', { name: 'Diagnostics' }).click();
     assert.equal(await page.getByRole('dialog').isVisible(), true);
     await page.keyboard.press('Escape');

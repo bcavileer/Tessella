@@ -93,26 +93,50 @@ private def polygonSvg (view : View) (points : List RationalPoint) (fill stroke 
   s!"<polygon points=\"{screenPoints}\" fill=\"{fill}\" fill-opacity=\"{fillOpacity}\" " ++
     s!"stroke=\"{stroke}\" stroke-width=\"{width}\" stroke-linejoin=\"round\"/>"
 
-private def edgeLine (view : View) (e : Edge) (front : Bool) : String :=
+private structure Palette where
+  edge : String := "#17254a"
+  hiddenEdge : String := "#53617e"
+  dotFill : String := "#f5efe2"
+  accent : String := "#c85c43"
+  gold : String := "#d9a441"
+  pages : List String := ["#d9a441", "#7182bd", "#be654c"]
+  frontWidth : String := "4"
+  hiddenWidth : String := "2"
+  pageWidth : String := "2.5"
+  pageOpacity : String := "0.2"
+
+private def darkPalette : Palette where
+  edge := "#f2eadc"
+  hiddenEdge := "#a4b4d2"
+  dotFill := "#20263e"
+  accent := "#ed876b"
+  gold := "#efbd5a"
+  pages := ["#efbd5a", "#9aaee4", "#e2886f"]
+  frontWidth := "6"
+  hiddenWidth := "3"
+  pageWidth := "4"
+  pageOpacity := "0.32"
+
+private def edgeLine (view : View) (e : Edge) (front : Bool) (palette : Palette) : String :=
   let p := vertexPoint e.1.val
   let q := vertexPoint e.2.val
-  if front then lineSvg view p q "#17254a" "4" "1"
-  else lineSvg view p q "#53617e" "2" "0.5" "8 8"
+  if front then lineSvg view p q palette.edge palette.frontWidth "1"
+  else lineSvg view p q palette.hiddenEdge palette.hiddenWidth "0.5" "8 8"
 
-private def shellEdges (view : View) (front : Bool) : String :=
+private def shellEdges (view : View) (front : Bool) (palette : Palette) : String :=
   String.join <| (edges.filter fun e => edgeFacesView e view.direction == front).map
-    (edgeLine view · front)
+    (edgeLine view · front palette)
 
-private def vertexDots (view : View) : String :=
+private def vertexDots (view : View) (palette : Palette) : String :=
   String.join <| (List.range 12).map fun i =>
     let (x, y) := project view (vertexPoint i)
     let highlighted := i == frontmostVertex view.direction
-    let fill := if highlighted then "#c85c43" else "#f5efe2"
-    let stroke := if highlighted then "#d9a441" else "#17254a"
+    let fill := if highlighted then palette.accent else palette.dotFill
+    let stroke := if highlighted then palette.gold else palette.edge
     let radius := if highlighted then "8" else "4"
     let opacity := if isPositive (Vec3.dot (vertexAt i) view.direction) then "1" else "0.4"
     let ring := if highlighted then
-      s!"<circle cx=\"{x}\" cy=\"{y}\" r=\"13\" fill=\"none\" stroke=\"#d9a441\" " ++
+      s!"<circle cx=\"{x}\" cy=\"{y}\" r=\"13\" fill=\"none\" stroke=\"{palette.gold}\" " ++
         "stroke-width=\"2\"/>"
     else ""
     ring ++ s!"<circle cx=\"{x}\" cy=\"{y}\" r=\"{radius}\" fill=\"{fill}\" " ++
@@ -125,10 +149,9 @@ private def goldenRectangleOutlines (view : View) : String :=
   String.join <| rectangleIndices.map fun r =>
     polygonSvg view (rectanglePoints r) "none" "#bf7a3d" "0" "3"
 
-private def goldenRectanglePages (view : View) : String :=
-  let colors := ["#d9a441", "#7182bd", "#be654c"]
-  String.join <| (rectangleIndices.zip colors).map fun (r, color) =>
-    polygonSvg view (rectanglePoints r) color "#17254a" "0.2" "2.5"
+private def goldenRectanglePages (view : View) (palette : Palette) : String :=
+  String.join <| (rectangleIndices.zip palette.pages).map fun (r, color) =>
+    polygonSvg view (rectanglePoints r) color palette.edge palette.pageOpacity palette.pageWidth
 
 private def ringEdges (ring : List Nat) : List (Nat × Nat) :=
   (List.range ring.length).map fun i =>
@@ -203,16 +226,16 @@ private def Treatment.name : Treatment → String
 private def treatments : List Treatment :=
   [.shell, .goldenRectangles, .pages, .crowns, .dual, .fiveOctahedra]
 
-private def treatmentGeometry (view : View) (treatment : Treatment) : String :=
+private def treatmentGeometry (view : View) (treatment : Treatment) (palette : Palette) : String :=
   match treatment with
   | .shell => ""
   | .goldenRectangles => goldenRectangleOutlines view
-  | .pages => goldenRectanglePages view
+  | .pages => goldenRectanglePages view palette
   | .crowns => pentagonalCrowns view
   | .dual => dualEmblem view
   | .fiveOctahedra => fiveOctahedra view
 
-private def svgFor (view : View) (treatment : Treatment) : String :=
+private def svgFor (view : View) (treatment : Treatment) (palette : Palette := {}) : String :=
   let title := s!"Tessella exact icosahedron — {view.name}, {treatment.name}"
   let metadata :=
     "<metadata>Exact golden-ratio icosahedron; 12 vertices, 30 edges, 20 faces. " ++
@@ -220,10 +243,10 @@ private def svgFor (view : View) (treatment : Treatment) : String :=
     "are Float approximations.</metadata>"
   "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 800 800\">" ++
     s!"<title>{title}</title>{metadata}" ++
-    "<g fill=\"none\">" ++ shellEdges view false ++ "</g>" ++
-    "<g>" ++ treatmentGeometry view treatment ++ "</g>" ++
-    "<g fill=\"none\">" ++ shellEdges view true ++ "</g>" ++
-    "<g>" ++ vertexDots view ++ "</g></svg>\n"
+    "<g fill=\"none\">" ++ shellEdges view false palette ++ "</g>" ++
+    "<g>" ++ treatmentGeometry view treatment palette ++ "</g>" ++
+    "<g fill=\"none\">" ++ shellEdges view true palette ++ "</g>" ++
+    "<g>" ++ vertexDots view palette ++ "</g></svg>\n"
 
 private def fileName (view : View) (treatment : Treatment) : String :=
   s!"{view.name}__{treatment.name}.svg"
@@ -238,10 +261,18 @@ private def writeFile (path : System.FilePath) (contents : String) : IO Unit := 
   IO.FS.writeFile path contents
 
 private def usage : String :=
-  "usage: emit_tessella_logo OUTPUT.svg\n       emit_tessella_logo --all OUTPUT_DIRECTORY"
+  "usage: emit_tessella_logo OUTPUT.svg\n       emit_tessella_logo --dark OUTPUT.svg\n" ++
+    "       emit_tessella_logo --all OUTPUT_DIRECTORY"
 
 public def main (args : List String) : IO UInt32 := do
   match args with
+  | ["--dark", output] =>
+    if output.startsWith "-" then
+      IO.eprintln usage
+      return 1
+    writeFile output (svgFor ⟨"oblique", obliqueDirection⟩ .pages darkPalette)
+    IO.println s!"Wrote the dark Tessella mark to {output}."
+    return 0
   | ["--all", output] =>
     for view in views do
       for treatment in treatments do

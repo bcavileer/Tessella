@@ -43,6 +43,11 @@ floating-point pruning, output conversion and whole-patch coverage remain
 partly tested rather than fully proved. See [proofs/README.md](proofs/README.md)
 for the precise proof boundaries and current benchmark method.
 
+Even Tessella's platform mark is built from mathematics: Lean checks an exact
+icosahedron and three perpendicular golden rectangles, then generates the
+light and dark SVGs. CI checks the generated assets for drift. Explore the
+[mark and its construction](docs/BRAND.md#the-exact-mark).
+
 ## Run locally
 
 Use Node.js 26 (as in CI); Node.js 22.12+ within the Node 22 release line,
