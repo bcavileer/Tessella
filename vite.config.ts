@@ -187,7 +187,6 @@ export default defineConfig({
         cleanupOutdatedCaches: true,
         globPatterns: ["**/*.{js,css,html,wasm,svg,png,ico,webp,woff2}"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
-        importScripts: ["legacy-cache-cleanup.js"],
       },
     }),
   ],
@@ -201,7 +200,6 @@ export default defineConfig({
   resolve: {
     alias: {
       "@": path.resolve(import.meta.dirname, "client", "src"),
-      "@assets": path.resolve(import.meta.dirname, "attached_assets"),
     },
   },
   root: path.resolve(import.meta.dirname, "client"),

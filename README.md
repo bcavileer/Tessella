@@ -1,75 +1,62 @@
 # Tessella
 
-An interactive app for exploring mathematical tilings — patterns of shapes that
-cover a flat surface with no gaps and no overlaps, from familiar square and
-honeycomb grids to aperiodic Penrose tilings that fill the plane without ever
-repeating.
+Tessella is an interactive mathematics publication and computational workbench built on formally verified geometry.
 
-![Tessella showing a Penrose P3 tiling](.github/images/screenshot.webp)
+The goal is a single, extensible system where exact algebraic mathematics—machine-checked in Lean 4—flows directly into real-time GPU visualizations, guided chapters, dynamical simulations, sound, and physical fabrication.
 
-## Tilings
+---
 
-| Category | Patterns |
-|---|---|
-| Regular | Square `4.4.4.4` · Triangular `3.3.3.3.3.3` · Hexagonal `6.6.6` |
-| Semi-regular | Truncated Square `4.8.8` · Trihexagonal `3.6.3.6` · Elongated Triangular `3.3.3.4.4` · Rhombitrihexagonal `3.4.6.4` · Snub Hexagonal `3.3.3.3.6` · Truncated Hexagonal `3.12.12` · Snub Square `3.3.4.3.4` |
-| Aperiodic | Penrose **P1** (pentagons/boats/stars), **P2** (kites & darts), **P3** (rhombi) · Ammann–Beenker (octagonal) |
+## Books × Lenses
 
-## Explore
+Tessella is organized along two axes so it can expand across branches of mathematics without turning into a cluttered utility:
 
-Pan, zoom and rotate; choose patterns and palettes; animate rotation and color;
-and export PNG, JPG or SVG stills or share a link. The app is an installable
-PWA. On phones, tap **Controls** for pattern settings and **More actions** for
-appearance, information and diagnostics.
-Scroll over the canvas to zoom, or use Ctrl+wheel.
-Use **Appearance** in the header or its action menu to follow the system theme
-or choose light or dark; this preference is saved locally and
-does not change the tiling or its exported colors.
-**About** explains the selected pattern. The project's
-[mathematical background](docs/LEARNING.md) is available in the repository.
+* **Books** are mathematical worlds, each with its own verified Lean core, visual identity, and chapters.
+* **Lenses** are shared interaction modes that plug into any book.
 
-## Exact and verified geometry generators
+### Books
 
-Behind every picture is a generator that computes where each tile goes. A
-pattern can look right while hiding tiny cracks, overlaps or incomplete tiles at
-some zoom level nobody checked, and ordinary tests only verify the samples you
-thought to try.
+* **Book I · The Euclidean Plane**\
+  Periodic tilings, wallpaper symmetry groups, chirality, vertex transitivity, and the leap to aperiodicity: Penrose P1/P2/P3 ($\mathbb{Z}^5 \to \mathbb{R}^2$), Ammann–Beenker ($\mathbb{Z}^4 \to \mathbb{R}^2$), and aperiodic monotiles (Hat / Spectre).
+* **Book II · Higher Dimensions & Exceptional Symmetry**\
+  The 600-cell ($H_4$), 24-cell ($F_4 / D_4$), $E_8$ root system, and Elser–Sloane 4D quasicrystals. Real-time 4D $SO(4)$ double rotations, Hopf fibrations, interactive 3D hyperplane cross-sections, and Coxeter plane projections.
+* **Book III · Curved Space & Modular Geometry**\
+  Hyperbolic tessellations ($\mathbb{H}^2$, $\mathbb{H}^3$), Coxeter reflection groups, Apollonian gaskets, $SL_2(\mathbb{Z})$ and Ford circles, and quadratic-integer prime lattices.
+* **Book IV+ · Open Frontiers**\
+  Rauzy fractals, Voronoi/Delaunay duals, knots and braids, triply periodic minimal surfaces, and rigid origami.
 
-Tessella implements its tiling generators in [Lean](https://lean-lang.org/)
-and compiles them to WebAssembly. The browser, Worker and inspection tools use
-that shared generator core; tile generation is separate from rendering.
-Formal proofs cover specific exact models and native correspondences, while
-floating-point pruning, output conversion and whole-patch coverage remain
-partly tested rather than fully proved. See [proofs/README.md](proofs/README.md)
-for the precise proof boundaries and current benchmark method.
+### Lenses
 
-Even Tessella's platform mark is built from mathematics: Lean checks an exact
-icosahedron and three perpendicular golden rectangles, then generates the
-light and dark SVGs. CI checks the generated assets for drift. Explore the
-[mark and its construction](docs/BRAND.md#the-exact-mark).
+* **Explore (GPU):** Real-time 2D and 3D WebGPU rendering with continuous parameter controls (such as sliding the orthogonal acceptance window $E_\perp$ to drive phason flips, or rotating in 4D).
+* **Chapters (Notebook):** Guided reading structured as **Book → Part → Chapter → Figure**, pairing live interactive figures with historical field notes and optional exercises.
+* **Proof Scope:** Transparent **Proved / Open** blocks showing exactly what Lean 4 guarantees and what is left unproved or out of scope.
+* **Dynamics (CA & Physics):** Cellular automata on periodic and aperiodic graphs ($\mathbb{Z}^5$-lifted Penrose gliders, Ammann-bar channels, 240-neighbor $E_8$ density rules), phason-coupled dynamics, reaction–diffusion, and Laplacian eigenmodes.
+* **Listen (WebMIDI):** Aperiodic walks, vertex-star harmonies, and phason dynamics routed to external synthesizers and WebAudio.
+* **Make (Fabrication):** Export verified geometry to SVG, CAD, and STL with kerf compensation and edge-matching keys for laser cutting and 3D printing.
 
-## Run locally
+---
 
-Use Node.js 26 (as in CI); Node.js 22.12+ within the Node 22 release line,
-Node.js 24 and Node.js 26 or newer are also supported.
+## Architecture
 
-```bash
-npm install
-npm run dev    # Vite on :5000
-npm run check  # TypeScript
-npm test       # Vitest
-```
+Tessella enforces a strict separation between pure mathematics, executable runtime code, and presentation:
 
-See the [development guide](docs/DEVELOPMENT.md) for browser and Worker tests,
-the dev container, contribution guidance and deployment.
+1. **Exact Math & Proofs (`proofs/TessellaExact`, `proofs/TessellaProofs`)**\
+   100% `Float`-free exact algebraic definitions and Lean 4 proofs (verified against standard axioms only, with a CI gate enforcing zero `Float` dependencies in the exact core).
+2. **Native / Wasm Runtime (`proofs/TessellaNative`)**\
+   Executable viewport generators and floating-point adapters compiled from Lean to WebAssembly.
+3. **Lifted Graph & Geometry Layer**\
+   Geometry crossing into the browser is designed to carry higher-dimensional preimages ($\mathbb{Z}^5$, $\mathbb{Z}^4$, $E_8$, $\mathbb{Z}[\phi]$), adjacency lists, and vertex-star metadata—not just flat 2D polygons.
+4. **GPU Rendering & Compute (`client/src/lib/gpu`)**\
+   WebGPU rendering and compute shaders with clean WebGL2 and 2D Canvas fallbacks.
 
-## Documentation
+### Pragmatic Proof Scope
 
-- [Development](docs/DEVELOPMENT.md) — setup, tests, containers and deployment.
-- [Wallpaper and inspection API](docs/API.md) — local Worker usage.
-- [Architecture](docs/ARCHITECTURE.md) — geometry, rendering, state and tests.
-- [Brand direction](docs/BRAND.md) — Tessella platform identity and logo concept.
-- [Performance](docs/PERFORMANCE.md) — captures and benchmarking.
-- [Roadmap](docs/ROADMAP.md) — prioritized next steps and proof boundaries.
-- [Research notes](docs/RESEARCH.md) — unverified ideas, open problems and research leads.
-- [Lean proofs and exact generators](proofs/README.md) — proved theorems, limitations, WebAssembly builds and benchmarks.
+Lean is used to verify the invariants that directly power the geometry and lessons—gap-free/overlap-free covers, symmetry generators, group relations, vertex transitivity, chirality, and acceptance-window validity—without stalling on maximality or full classification theorems unless a feature needs them.
+
+---
+
+## Reference Docs
+
+* [Proofs & Verification Boundary](proofs/README.md)
+* [Architecture](docs/ARCHITECTURE.md)
+* [Development & Build](docs/DEVELOPMENT.md)
+* [Roadmap](docs/ROADMAP.md)

@@ -62,6 +62,10 @@ Regenerate and commit the mark and site icons after changing `proofs/TessellaLog
 npm run build:logo
 ```
 
+`build-logo-icons.mjs` copies the canonical SVGs from `docs/brand/` to
+`client/public/` and generates the raster icons there. The site serves
+`client/public/favicon.ico`; no second favicon is emitted in the client root.
+
 To explore other angles and constructions (fivefold, threefold, twofold, and oblique
 views; outlines, pages, pentagonal crowns, dodecahedral dual, and five octahedra),
 write all 24 candidates to an untracked directory:

@@ -61,4 +61,3 @@ for (const [index, size] of icoSizes.entries()) {
 }
 const ico = Buffer.concat([header, ...icoSizes.map((size) => pngs.get(size))]);
 await writeFile(path.join(publicDir, 'favicon.ico'), ico);
-await writeFile(path.join(root, 'client/favicon.ico'), ico);

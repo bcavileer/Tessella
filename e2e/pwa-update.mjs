@@ -52,7 +52,6 @@ try {
     cp(path.join(root, 'tailwind.config.ts'), path.join(fixture, 'tailwind.config.ts')),
     cp(path.join(root, 'tsconfig.json'), path.join(fixture, 'tsconfig.json')),
     symlink(path.join(root, 'node_modules'), path.join(fixture, 'node_modules'), 'dir'),
-    symlink(path.join(root, 'attached_assets'), path.join(fixture, 'attached_assets'), 'dir'),
   ]);
   const shaderFile = path.join(fixture, 'generated/lean-wgsl/hexagonal.wgsl');
   const metadataFile = path.join(fixture, 'generated/lean-wgsl/hexagonal.json');
@@ -143,7 +142,6 @@ try {
     const page = await context.newPage();
     await page.goto(`${origin}${base}__seed`);
     await page.evaluate(async () => {
-      await caches.open('tessella-v12');
       await caches.open('unrelated-cache');
     });
     await page.goto(`${origin}${base}?tiling=square`);
@@ -152,7 +150,6 @@ try {
     assert.equal(Number(await page.evaluate(() => sessionStorage.getItem('pwa-test-navigations'))), 2,
       'Initial installation must not reload the app');
     const cacheNames = await page.evaluate(() => caches.keys());
-    assert.ok(!cacheNames.includes('tessella-v12'), 'Legacy cache should be removed');
     assert.ok(cacheNames.includes('unrelated-cache'), 'Unrelated cache must be preserved');
     const precached = await page.evaluate(async () => {
       const keys = await Promise.all((await caches.keys()).map(async (name) =>

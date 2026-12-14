@@ -33,7 +33,7 @@ jobs:
         run: |
           npm run build:logo
           git ls-files --error-unmatch docs/brand/tessella-mark.svg docs/brand/tessella-mark-dark.svg client/public/tessella-mark.svg client/public/tessella-mark-dark.svg > /dev/null
-          git diff --exit-code -- 'docs/brand/tessella-mark*.svg' client/favicon.ico 'client/public/tessella-mark*.svg' client/public/favicon.ico 'client/public/favicon-*.png' 'client/public/android-icon-*.png' 'client/public/apple-icon-*.png' 'client/public/ms-icon-*.png'
+          git diff --exit-code -- 'docs/brand/tessella-mark*.svg' 'client/public/tessella-mark*.svg' client/public/favicon.ico 'client/public/favicon-*.png' 'client/public/android-icon-*.png' 'client/public/apple-icon-*.png' 'client/public/ms-icon-*.png'
       - name: Build periodic WGSL
         run: npm run build:wgsl
       - name: Upload periodic WGSL
