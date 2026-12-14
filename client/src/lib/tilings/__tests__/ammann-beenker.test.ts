@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Bounds } from '../geometry';
 import { getTiling } from '../index';
-import { anglesMatch, checkCoverage, polygonAngles } from './helpers';
+import { anglesMatch, checkCoverage, polygonAngles, expectDiskGeometry } from './helpers';
 
 const BOUNDS: Bounds = { minX: -300, minY: -300, maxX: 300, maxY: 300 };
 const CORE: Bounds = { minX: -200, minY: -200, maxX: 200, maxY: 200 };
@@ -11,6 +11,7 @@ describe('Ammann-Beenker tiling', () => {
     const tiles = await getTiling('ammann-beenker').generate(BOUNDS, 40, {});
     expect(tiles.length).toBeGreaterThan(50);
     const coverage = checkCoverage(tiles, CORE, 1500);
+    expectDiskGeometry(tiles, CORE);
     expect(coverage.sampled).toBeGreaterThan(800);
     expect(
       coverage.gaps,

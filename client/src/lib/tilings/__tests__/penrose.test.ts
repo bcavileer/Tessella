@@ -6,7 +6,7 @@ import { Tile } from '@/types/tiling';
 import { Bounds } from '../geometry';
 import { getTiling } from '../index';
 import { initialWheel, planPenroseSubdivision } from '../penrose-planning';
-import { anglesMatch, checkCoverage, checkEdgeToEdge, polygonAngles } from './helpers';
+import { anglesMatch, checkCoverage, checkEdgeToEdge, polygonAngles, expectDiskGeometry } from './helpers';
 
 const BOUNDS: Bounds = { minX: -300, minY: -300, maxX: 300, maxY: 300 };
 const CORE: Bounds = { minX: -200, minY: -200, maxX: 200, maxY: 200 };
@@ -52,6 +52,7 @@ describe('native Penrose tilings', () => {
       const tiles = await generate(BOUNDS, variant);
       expect(tiles.length).toBeGreaterThan(50);
       const coverage = checkCoverage(tiles, CORE, 1500);
+      expectDiskGeometry(tiles, CORE);
       expect(coverage.sampled).toBeGreaterThan(800);
       expect(coverage.gaps, `${variant} gaps: ${JSON.stringify(coverage.gaps[0])}`).toEqual([]);
       expect(coverage.overlaps, `${variant} overlaps: ${JSON.stringify(coverage.overlaps[0])}`).toEqual([]);

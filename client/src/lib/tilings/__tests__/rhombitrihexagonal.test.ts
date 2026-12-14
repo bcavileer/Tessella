@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Bounds } from '../geometry';
 import { getTiling } from '../index';
-import { checkCoverage, checkEdgeToEdge } from './helpers';
+import { checkCoverage, checkEdgeToEdge, expectDiskGeometry } from './helpers';
 
 const BOUNDS: Bounds = { minX: -400, minY: -400, maxX: 400, maxY: 400 };
 const CORE: Bounds = { minX: -250, minY: -250, maxX: 250, maxY: 250 };
@@ -13,6 +13,7 @@ describe('rhombitrihexagonal tiling', () => {
       const tiles = await getTiling('rhombitrihexagonal').generate(BOUNDS, tileSize, {});
       const coverage = checkCoverage(tiles, CORE, 2_000);
       const edges = checkEdgeToEdge(tiles, CORE);
+      expectDiskGeometry(tiles, CORE);
 
       expect(coverage.gaps).toEqual([]);
       expect(coverage.overlaps).toEqual([]);

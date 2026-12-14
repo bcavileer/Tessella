@@ -4,6 +4,7 @@ import {
   bbox,
   pointInPolygon,
   signedArea,
+  triangulatePolygon,
 } from './geometry';
 import { getTiling } from './index';
 import {
@@ -17,6 +18,7 @@ const MAX_SAMPLES = 1_000;
 
 export interface CoverageResult {
   sampled: number;
+  nearEdgeSamples: number;
   gaps: Point[];
   overlaps: Point[];
 }
@@ -24,6 +26,23 @@ export interface CoverageResult {
 export interface EdgeMatchResult {
   interiorEdges: number;
   mismatched: string[];
+  sameDirection: string[];
+}
+
+export interface DeterministicGeometryResult {
+  vertexClusterCount: number;
+  maxClusterSpread: number;
+  minClusterSeparation: number;
+  vertexClusteringReliable: boolean;
+  orientedEdgeMismatchCount: number;
+  orientedEdgeMismatches: string[];
+  tJunctionCount: number;
+  areaExpected: number;
+  areaMeasured: number;
+  areaResidual: number;
+  eulerCharacteristic: number;
+  connectedComponents: number;
+  holes: number;
 }
 
 export interface TilingInspection {
@@ -53,11 +72,13 @@ export interface TilingInspection {
     unmatchedInteriorEdgeCount: number;
     vertexConfigurations: { configuration: string; count: number }[];
     angleSumFailureCount: number;
+    deterministic: DeterministicGeometryResult;
   };
   coverage: {
     method: 'deterministic-sampling';
     requestedSamples: number;
     sampled: number;
+    nearEdgeSampleCount: number;
     gapSampleCount: number;
     overlapSampleCount: number;
     gapExamples: Point[];
@@ -69,6 +90,7 @@ export interface TilingInspection {
     unmatchedInteriorEdges: string[];
     nonManifoldEdges: string[];
     angleSumFailures: { point: Point; angleSum: number }[];
+    deterministic: DeterministicGeometryResult;
   };
   limitations: string[];
 }
@@ -97,6 +119,317 @@ function edgeKey(a: Point, b: Point, epsilon: number): string {
   const ka = pointKey(a, epsilon);
   const kb = pointKey(b, epsilon);
   return ka < kb ? `${ka}|${kb}` : `${kb}|${ka}`;
+}
+
+function directedEdgeKey(a: Point, b: Point, epsilon: number): string {
+  return `${pointKey(a, epsilon)}>${pointKey(b, epsilon)}`;
+}
+
+interface Cluster {
+  point: Point;
+  members: Point[];
+}
+
+interface ClusteredPoints {
+  ids: number[];
+  clusters: Cluster[];
+  maxSpread: number;
+  minSeparation: number;
+}
+
+function clusterPoints(points: Point[], epsilon: number, measureSeparation = true): ClusteredPoints {
+  const parent = points.map((_, index) => index);
+  const rank = points.map(() => 0);
+  const find = (index: number): number => {
+    let root = index;
+    while (parent[root] !== root) root = parent[root];
+    while (parent[index] !== index) {
+      const next = parent[index];
+      parent[index] = root;
+      index = next;
+    }
+    return root;
+  };
+  const union = (left: number, right: number) => {
+    let a = find(left);
+    let b = find(right);
+    if (a === b) return;
+    if (rank[a] < rank[b]) [a, b] = [b, a];
+    parent[b] = a;
+    if (rank[a] === rank[b]) rank[a]++;
+  };
+  const cells = new Map<string, number[]>();
+  const cellSize = epsilon;
+  const cell = (point: Point) => [Math.floor(point.x / cellSize), Math.floor(point.y / cellSize)];
+  for (let index = 0; index < points.length; index++) {
+    const [cx, cy] = cell(points[index]);
+    for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
+      const candidates = cells.get(`${cx + dx},${cy + dy}`) ?? [];
+      for (const candidate of candidates) {
+        if (Math.hypot(points[index].x - points[candidate].x, points[index].y - points[candidate].y) <= epsilon) {
+          union(index, candidate);
+        }
+      }
+    }
+    const key = `${cx},${cy}`;
+    const bucket = cells.get(key) ?? [];
+    bucket.push(index);
+    cells.set(key, bucket);
+  }
+  const clusterIndex = new Map<number, number>();
+  const clusters: Cluster[] = [];
+  const ids = points.map((point, index) => {
+    const root = find(index);
+    let cluster = clusterIndex.get(root);
+    if (cluster === undefined) {
+      cluster = clusters.length;
+      clusterIndex.set(root, cluster);
+      clusters.push({ point: { ...point }, members: [] });
+    }
+    clusters[cluster].members.push(point);
+    return cluster;
+  });
+  let maxSpread = 0;
+  for (const cluster of clusters) {
+    let x = 0;
+    let y = 0;
+    for (const point of cluster.members) {
+      x += point.x;
+      y += point.y;
+    }
+    cluster.point = { x: x / cluster.members.length, y: y / cluster.members.length };
+    for (const point of cluster.members) {
+      maxSpread = Math.max(maxSpread, Math.hypot(point.x - cluster.point.x, point.y - cluster.point.y));
+    }
+  }
+  let minSeparation = Infinity;
+  for (let i = 0; measureSeparation && i < clusters.length; i++) {
+    for (let j = i + 1; j < clusters.length; j++) {
+      minSeparation = Math.min(minSeparation, Math.hypot(
+        clusters[i].point.x - clusters[j].point.x,
+        clusters[i].point.y - clusters[j].point.y,
+      ));
+    }
+  }
+  return { ids, clusters, maxSpread, minSeparation: Number.isFinite(minSeparation) ? minSeparation : Infinity };
+}
+
+function clippedPolygon(vertices: Point[], bounds: Bounds): Point[] {
+  let polygon = vertices;
+  const clip = (inside: (point: Point) => boolean, intersection: (a: Point, b: Point) => Point) => {
+    const result: Point[] = [];
+    for (let i = 0; i < polygon.length; i++) {
+      const a = polygon[i];
+      const b = polygon[(i + 1) % polygon.length];
+      const aInside = inside(a);
+      const bInside = inside(b);
+      if (aInside !== bInside) result.push(intersection(a, b));
+      if (bInside) result.push(b);
+    }
+    polygon = result;
+  };
+  const intersection = (a: Point, b: Point, coordinate: 'x' | 'y', value: number): Point => {
+    const delta = b[coordinate] - a[coordinate];
+    const t = delta === 0 ? 0 : (value - a[coordinate]) / delta;
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  };
+  clip((p) => p.x >= bounds.minX, (a, b) => intersection(a, b, 'x', bounds.minX));
+  clip((p) => p.x <= bounds.maxX, (a, b) => intersection(a, b, 'x', bounds.maxX));
+  clip((p) => p.y >= bounds.minY, (a, b) => intersection(a, b, 'y', bounds.minY));
+  clip((p) => p.y <= bounds.maxY, (a, b) => intersection(a, b, 'y', bounds.maxY));
+  return polygon;
+}
+
+export function analyzeDeterministicGeometry(
+  tiles: Tile[],
+  core: Bounds,
+  tolerance: number,
+): DeterministicGeometryResult {
+  const points = tiles.flatMap((tile) => tile.vertices);
+  const clustered = clusterPoints(points, tolerance);
+  const edges = tiles.flatMap((tile) => tile.vertices.map((start, index) => ({
+    start,
+    end: tile.vertices[(index + 1) % tile.vertices.length],
+    startIndex: 0,
+    endIndex: 0,
+    startId: 0,
+    endId: 0,
+    orientedStartId: 0,
+    orientedEndId: 0,
+  })));
+  let pointOffset = 0;
+  for (const tile of tiles) {
+    for (let index = 0; index < tile.vertices.length; index++) {
+      const edge = edges[pointOffset + index];
+      edge.startIndex = pointOffset + index;
+      edge.endIndex = pointOffset + ((index + 1) % tile.vertices.length);
+      edge.startId = clustered.ids[edge.startIndex];
+      edge.endId = clustered.ids[edge.endIndex];
+      if (signedArea(tile.vertices) >= 0) {
+        edge.orientedStartId = edge.startId;
+        edge.orientedEndId = edge.endId;
+      } else {
+        edge.orientedStartId = edge.endId;
+        edge.orientedEndId = edge.startId;
+      }
+    }
+    pointOffset += tile.vertices.length;
+  }
+  const edgeGroups = new Map<string, { forward: number; reverse: number; edge: typeof edges[number] }>();
+  for (const edge of edges) {
+    if (edge.orientedStartId === edge.orientedEndId) continue;
+    const low = Math.min(edge.orientedStartId, edge.orientedEndId);
+    const high = Math.max(edge.orientedStartId, edge.orientedEndId);
+    const key = `${low}|${high}`;
+    const group = edgeGroups.get(key) ?? { forward: 0, reverse: 0, edge };
+    if (edge.orientedStartId === low) group.forward++;
+    else group.reverse++;
+    edgeGroups.set(key, group);
+  }
+  const orientedEdgeMismatches: string[] = [];
+  const tJunctions = new Set<string>();
+  edgeGroups.forEach((group) => {
+    const midpoint = {
+      x: (group.edge.start.x + group.edge.end.x) / 2,
+      y: (group.edge.start.y + group.edge.end.y) / 2,
+    };
+    const interior = midpoint.x > core.minX && midpoint.x < core.maxX &&
+      midpoint.y > core.minY && midpoint.y < core.maxY;
+    if (interior && (group.forward !== 1 || group.reverse !== 1)) {
+      orientedEdgeMismatches.push(`${group.edge.startId}|${group.edge.endId}: ${group.forward}/${group.reverse}`);
+    }
+  });
+  const typicalEdge = edges.length
+    ? edges.reduce((sum, edge) => sum + Math.hypot(edge.end.x - edge.start.x, edge.end.y - edge.start.y), 0) / edges.length
+    : tolerance;
+  const junctionCellSize = Math.max(tolerance * 4, typicalEdge * 2);
+  const vertexCells = new Map<string, number[]>();
+  const cellOf = (point: Point) => [Math.floor(point.x / junctionCellSize), Math.floor(point.y / junctionCellSize)];
+  const interiorClusters: number[] = [];
+  for (let clusterId = 0; clusterId < clustered.clusters.length; clusterId++) {
+    const point = clustered.clusters[clusterId].point;
+    if (!(point.x > core.minX && point.x < core.maxX && point.y > core.minY && point.y < core.maxY)) continue;
+    interiorClusters.push(clusterId);
+    const [cx, cy] = cellOf(point);
+    const key = `${cx},${cy}`;
+    const bucket = vertexCells.get(key) ?? [];
+    bucket.push(clusterId);
+    vertexCells.set(key, bucket);
+  }
+  edgeGroups.forEach(({ edge }, key) => {
+    const minX = Math.max(core.minX, Math.min(edge.start.x, edge.end.x) - tolerance);
+    const maxX = Math.min(core.maxX, Math.max(edge.start.x, edge.end.x) + tolerance);
+    const minY = Math.max(core.minY, Math.min(edge.start.y, edge.end.y) - tolerance);
+    const maxY = Math.min(core.maxY, Math.max(edge.start.y, edge.end.y) + tolerance);
+    if (minX > maxX || minY > maxY) return;
+    const [cx0, cy0] = cellOf({ x: minX, y: minY });
+    const [cx1, cy1] = cellOf({ x: maxX, y: maxY });
+    let candidates: number[] = [];
+    if ((cx1 - cx0 + 1) * (cy1 - cy0 + 1) > interiorClusters.length) {
+      candidates = interiorClusters;
+    } else {
+      for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+        candidates.push(...(vertexCells.get(`${cx},${cy}`) ?? []));
+      }
+    }
+    candidates.forEach((clusterId) => {
+      const point = clustered.clusters[clusterId].point;
+      if (edge.startId === clusterId || edge.endId === clusterId) return;
+      const distance = distToSegment(point, edge.start, edge.end);
+      const length = Math.hypot(edge.end.x - edge.start.x, edge.end.y - edge.start.y);
+      const projection = length === 0 ? 0 :
+        ((point.x - edge.start.x) * (edge.end.x - edge.start.x) +
+          (point.y - edge.start.y) * (edge.end.y - edge.start.y)) / (length * length);
+      if (distance <= tolerance && projection > tolerance / Math.max(length, tolerance) &&
+          projection < 1 - tolerance / Math.max(length, tolerance)) {
+        tJunctions.add(`${clusterId}|${key}`);
+      }
+    });
+  });
+  const areaExpected = (core.maxX - core.minX) * (core.maxY - core.minY);
+  const clippedFaces = tiles
+    .flatMap((tile) => triangulatePolygon(tile.vertices).map((triangle) => clippedPolygon(triangle, core)))
+    .filter((polygon) => polygon.length >= 3 && Math.abs(signedArea(polygon)) > tolerance * tolerance);
+  const clippedPoints = clippedFaces.flatMap((polygon) => polygon);
+  const areaMeasured = clippedFaces.reduce((sum, polygon) => sum + Math.abs(signedArea(polygon)), 0);
+  const clippedClusters = clusterPoints(clippedPoints, tolerance, false);
+  const clippedCells = new Map<string, number[]>();
+  clippedClusters.clusters.forEach(({ point }, id) => {
+    const [cx, cy] = cellOf(point);
+    const key = `${cx},${cy}`;
+    const bucket = clippedCells.get(key) ?? [];
+    bucket.push(id);
+    clippedCells.set(key, bucket);
+  });
+  const clippedEdgeIds = new Set<string>();
+  const clippedVertexIds = new Set<number>();
+  const parents = clippedClusters.clusters.map((_, id) => id);
+  const root = (id: number): number => {
+    while (parents[id] !== id) {
+      parents[id] = parents[parents[id]];
+      id = parents[id];
+    }
+    return id;
+  };
+  let faceCount = 0;
+  let clippedPointOffset = 0;
+  for (const polygon of clippedFaces) {
+    const ring = clippedClusters.ids.slice(clippedPointOffset, clippedPointOffset + polygon.length)
+      .filter((id, i, ids) => id !== ids[(i + 1) % ids.length]);
+    clippedPointOffset += polygon.length;
+    if (new Set(ring).size < 3) continue;
+    faceCount++;
+    for (let index = 0; index < ring.length; index++) {
+      const startId = ring[index];
+      const endId = ring[(index + 1) % ring.length];
+      const a = clippedClusters.clusters[startId].point;
+      const b = clippedClusters.clusters[endId].point;
+      const [cx0, cy0] = cellOf({ x: Math.min(a.x, b.x) - tolerance, y: Math.min(a.y, b.y) - tolerance });
+      const [cx1, cy1] = cellOf({ x: Math.max(a.x, b.x) + tolerance, y: Math.max(a.y, b.y) + tolerance });
+      const candidates: number[] = [];
+      for (let cx = cx0; cx <= cx1; cx++) for (let cy = cy0; cy <= cy1; cy++) {
+        candidates.push(...(clippedCells.get(`${cx},${cy}`) ?? []));
+      }
+      const dx = b.x - a.x, dy = b.y - a.y;
+      const lengthSq = dx * dx + dy * dy;
+      const split = [{ id: startId, t: 0 }, { id: endId, t: 1 }];
+      for (const id of candidates) {
+        if (id === startId || id === endId) continue;
+        const point = clippedClusters.clusters[id].point;
+        const t = ((point.x - a.x) * dx + (point.y - a.y) * dy) / lengthSq;
+        if (t > 0 && t < 1 && distToSegment(point, a, b) <= tolerance) split.push({ id, t });
+      }
+      // Collinear ear-clipping vertices and rectangle intersections must subdivide both incident faces.
+      split.sort((left, right) => left.t - right.t);
+      for (let i = 1; i < split.length; i++) {
+        const left = split[i - 1].id, right = split[i].id;
+        clippedVertexIds.add(left);
+        clippedVertexIds.add(right);
+        clippedEdgeIds.add(`${Math.min(left, right)}|${Math.max(left, right)}`);
+        parents[root(left)] = root(right);
+      }
+    }
+  }
+  const eulerCharacteristic = clippedVertexIds.size - clippedEdgeIds.size + faceCount;
+  const components = new Set<number>();
+  clippedVertexIds.forEach((id) => components.add(root(id)));
+  const connectedComponents = components.size;
+  const holes = Math.max(0, connectedComponents - eulerCharacteristic);
+  return {
+    vertexClusterCount: clustered.clusters.length,
+    maxClusterSpread: clustered.maxSpread,
+    minClusterSeparation: clustered.minSeparation,
+    vertexClusteringReliable: clustered.maxSpread <= tolerance && clustered.minSeparation > tolerance * 2,
+    orientedEdgeMismatchCount: orientedEdgeMismatches.length,
+    orientedEdgeMismatches: orientedEdgeMismatches.slice(0, 20),
+    tJunctionCount: tJunctions.size,
+    areaExpected,
+    areaMeasured,
+    areaResidual: areaMeasured - areaExpected,
+    eulerCharacteristic,
+    connectedComponents,
+    holes,
+  };
 }
 
 /** Distance from point p to segment a–b. */
@@ -143,6 +476,7 @@ export function checkCoverage(
         box.minY <= core.maxY
     );
   let sampled = 0;
+  let nearEdgeSamples = 0;
   for (let i = 0; i < samples; i++) {
     const p: Point = {
       x: core.minX + rand() * (core.maxX - core.minX),
@@ -153,18 +487,15 @@ export function checkCoverage(
     for (const { t, box } of candidates) {
       if (p.x < box.minX || p.x > box.maxX || p.y < box.minY || p.y > box.maxY)
         continue;
-      if (minEdgeDistance(p, t) < edgeEpsilon) {
-        nearEdge = true;
-        break;
-      }
+      if (minEdgeDistance(p, t) < edgeEpsilon) nearEdge = true;
       if (pointInPolygon(p, t.vertices)) count++;
     }
-    if (nearEdge) continue;
     sampled++;
+    if (nearEdge) nearEdgeSamples++;
     if (count === 0) gaps.push(p);
     if (count > 1) overlaps.push(p);
   }
-  return { sampled, gaps, overlaps };
+  return { sampled, nearEdgeSamples, gaps, overlaps };
 }
 
 /**
@@ -177,15 +508,19 @@ export function checkEdgeToEdge(
   epsilon = 1e-4
 ): EdgeMatchResult {
   const counts = new Map<string, number>();
+  const directions = new Map<string, number>();
   for (const tile of tiles) {
     const v = tile.vertices;
     for (let i = 0; i < v.length; i++) {
       const key = edgeKey(v[i], v[(i + 1) % v.length], epsilon);
       counts.set(key, (counts.get(key) || 0) + 1);
+      const directed = directedEdgeKey(v[i], v[(i + 1) % v.length], epsilon);
+      directions.set(directed, (directions.get(directed) || 0) + 1);
     }
   }
   let interiorEdges = 0;
   const mismatched: string[] = [];
+  const sameDirection: string[] = [];
   for (const tile of tiles) {
     const v = tile.vertices;
     for (let i = 0; i < v.length; i++) {
@@ -202,9 +537,12 @@ export function checkEdgeToEdge(
           `edge (${a.x.toFixed(3)},${a.y.toFixed(3)})-(${b.x.toFixed(3)},${b.y.toFixed(3)}) shared by ${count} tiles`
         );
       }
+      if ((directions.get(directedEdgeKey(b, a, epsilon)) || 0) !== 1) {
+        sameDirection.push(`edge (${a.x.toFixed(3)},${a.y.toFixed(3)})-(${b.x.toFixed(3)},${b.y.toFixed(3)}) has no reverse partner`);
+      }
     }
   }
-  return { interiorEdges, mismatched };
+  return { interiorEdges, mismatched, sameDirection };
 }
 
 function interiorAngle(vertices: Point[], index: number): number {
@@ -392,11 +730,22 @@ export async function inspectTiling(
   });
 
   const coverage = checkCoverage(tiles, core, requestedSamples, tolerance * 10);
+  const deterministic = analyzeDeterministicGeometry(tiles, core, tolerance);
+  const areaTolerance = tolerance * Math.max(
+    1,
+    (core.maxX - core.minX) + (core.maxY - core.minY),
+  ) * 4;
   const hasIssues =
     unmatchedInteriorEdgeCount > 0 ||
     nonManifoldEdgeCount > 0 ||
     degenerateTileCount > 0 ||
     angleSumFailureCount > 0 ||
+    deterministic.orientedEdgeMismatchCount > 0 ||
+    deterministic.tJunctionCount > 0 ||
+    !deterministic.vertexClusteringReliable ||
+    Math.abs(deterministic.areaResidual) > areaTolerance ||
+    deterministic.holes > 0 ||
+    deterministic.connectedComponents !== 1 ||
     coverage.gaps.length > 0 ||
     coverage.overlaps.length > 0;
   const enoughSamples =
@@ -431,11 +780,13 @@ export async function inspectTiling(
         .map(([configuration, count]) => ({ configuration, count }))
         .sort((a, b) => a.configuration.localeCompare(b.configuration)),
       angleSumFailureCount,
+      deterministic,
     },
     coverage: {
       method: 'deterministic-sampling',
       requestedSamples,
       sampled: coverage.sampled,
+      nearEdgeSampleCount: coverage.nearEdgeSamples,
       gapSampleCount: coverage.gaps.length,
       overlapSampleCount: coverage.overlaps.length,
       gapExamples: coverage.gaps.slice(0, 5),
@@ -447,13 +798,15 @@ export async function inspectTiling(
       unmatchedInteriorEdges,
       nonManifoldEdges,
       angleSumFailures,
+      deterministic,
     },
     limitations: [
       'No issues detected is not a proof that the infinite tiling has complete coverage or satisfies matching rules.',
-      'Gap and overlap checks sample a finite patch; narrow or unsampled defects may be missed.',
-      'Coordinates are grouped by rounding to the reported tolerance; inspect near-threshold geometry when diagnosing edge mismatches.',
+      'Gap and overlap checks sample a finite patch; defects below the coordinate tolerance may be missed.',
+      'Vertex clusters are certified only when their spread is below the tolerance and distinct clusters are separated by more than twice the tolerance.',
       'Vertex configurations count polygon sides in cyclic order and do not identify symmetry orbits.',
       'Interior angle sums are a local finite-patch check and do not validate edge-matching rules.',
+      'Area and Euler checks use a triangulated patch clipped to the core rectangle; invalid edge incidence or overlaps prevent interpreting it as a planar tiling.',
     ],
   };
 }

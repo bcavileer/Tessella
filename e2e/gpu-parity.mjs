@@ -14,8 +14,8 @@ const TILINGS = [
   'square', 'hexagonal', 'trihexagonal', 'truncated-trihexagonal', 'snub-square', 'penrose',
 ];
 const RATIOS = [1, 1.8];
-const MAX_MEAN_ERROR = 6;
-const MAX_MISMATCH = 0.12;
+const MAX_MEAN_ERROR = 4.5;
+const MAX_MISMATCH = 0.065;
 
 let server = null;
 let base = process.env.E2E_BASE_URL;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { PatternParameters, TilingType } from '@/types/tiling';
 import { Bounds } from '../geometry';
 import { getTiling } from '../index';
-import { checkCoverage, checkEdgeToEdge } from './helpers';
+import { checkCoverage, checkEdgeToEdge, expectDiskGeometry } from './helpers';
 
 const BOUNDS: Bounds = { minX: -400, minY: -400, maxX: 400, maxY: 400 };
 const CORE: Bounds = { minX: -250, minY: -250, maxX: 250, maxY: 250 };
@@ -11,6 +11,7 @@ const TILE_SIZE = 40;
 async function expectValidTiling(id: TilingType, params: PatternParameters = {}) {
   const tiles = await getTiling(id).generate(BOUNDS, TILE_SIZE, params);
   expect(tiles.length).toBeGreaterThan(10);
+  expectDiskGeometry(tiles, CORE);
 
   const coverage = checkCoverage(tiles, CORE);
   expect(coverage.sampled).toBeGreaterThan(1000);
@@ -34,6 +35,12 @@ describe('periodic tilings are valid tessellations', () => {
   });
 
   it('triangular (all triangle types)', async () => {
+    const symmetry = getTiling('triangular').symmetryGroup;
+    expect(typeof symmetry).toBe('function');
+    if (typeof symmetry !== 'function') throw new Error('Triangle symmetry must follow its parameters.');
+    expect(symmetry({})).toBe('p6m');
+    expect(symmetry({ triangleType: 'isosceles' })).toBe('cmm');
+    expect(symmetry({ triangleType: 'scalene' })).toBe('p2');
     await expectValidTiling('triangular', { triangleType: 'equilateral' });
     await expectValidTiling('triangular', { triangleType: 'isosceles' });
     await expectValidTiling('triangular', { triangleType: 'scalene' });
@@ -55,6 +62,7 @@ describe('periodic tilings are valid tessellations', () => {
   });
 
   it('elongated triangular', async () => {
+    expect(getTiling('elongated-triangular').symmetryGroup).toBe('cmm');
     await expectValidTiling('elongated-triangular');
   });
 

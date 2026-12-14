@@ -17,7 +17,7 @@ import {
 } from '../generator-boundary';
 import { nativeGeneratorBackend } from '../generator-backends';
 import { getTiling } from '../index';
-import { checkCoverage, checkEdgeToEdge } from './helpers';
+import { checkCoverage, checkEdgeToEdge, expectDiskGeometry } from './helpers';
 
 const wasmPath = path.join(process.cwd(), 'generated', 'lean-native', 'tessella-core.wasm');
 const nativeBuilt = existsSync(wasmPath);
@@ -26,6 +26,28 @@ if (!nativeBuilt && process.env.TESSELLA_REQUIRE_NATIVE === '1') {
 }
 
 useNativeNodeHost();
+
+it.skipIf(!nativeBuilt).each([
+  [1000059040, -999980320, 1000059100, -999980260, 10],
+  [1000045120, -999984960, 1000045360, -999984720, 40],
+])('pins the known multigrid refusal at (%s, %s)', async (minX, minY, maxX, maxY, tileSize) => {
+  const core = await initializeNativeCore();
+  expect(() => core.ammannBeenker(minX, minY, maxX, maxY, tileSize)).toThrow(NativeGeneratorLimitError);
+  const bounds = { minX, minY, maxX, maxY };
+  const request: AmmannBeenkerGeneratorRequest = { tiling: 'ammann-beenker', bounds, tileSize };
+  const tiles = decodeGeneratorBuffer(
+    core.ammannBeenkerWindow(minX, minY, maxX, maxY, tileSize, 1801, 2204, 3403, 2602), request,
+  ).map((tile) => ({
+    ...tile,
+    center: { x: tile.center.x - minX, y: tile.center.y - minY },
+    vertices: tile.vertices.map(({ x, y }) => ({ x: x - minX, y: y - minY })),
+  }));
+  expect(tiles.length).toBeGreaterThan(0);
+  expectDiskGeometry(tiles, {
+    minX: tileSize / 2, minY: tileSize / 2,
+    maxX: maxX - minX - tileSize / 2, maxY: maxY - minY - tileSize / 2,
+  }, 1e-5);
+});
 
 const bounds = { minX: -93.25, minY: -67.25, maxX: 104.25, maxY: 72.25 };
 const squareRequest: PeriodicGeneratorRequest = {
@@ -144,6 +166,7 @@ it.skipIf(!nativeBuilt).each(['penrose-p2', 'penrose-p3'] as const)(
         vertices: tile.vertices.map(({ x, y }) => ({ x: x - originX, y: y - originY })),
       }));
     const interior = { minX: 3, minY: 3, maxX: 27, maxY: 27 };
+    expectDiskGeometry(tiles, interior, 1e-4);
     expect(tiles.length).toBeGreaterThan(50);
     const edges = checkEdgeToEdge(tiles, interior, 1e-4);
     expect(edges.interiorEdges).toBeGreaterThan(0);

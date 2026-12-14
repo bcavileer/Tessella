@@ -118,6 +118,8 @@ def generate (minX minY maxX maxY size : Float) (maxCandidates maxTiles : Nat) :
                 let v := x * ejx + y * ejy - offsets[j]!
                 if !safeGridIndex v then return none
                 let nearest := v.floor
+                -- This Float guard can reject distant viewports near pan magnitude 1e9.
+                -- It is not a certified error bound; cut-and-project avoids this selection guard.
                 let margin := max 1.0 (max x.abs y.abs) * 1.0e-12
                 if v - nearest < margin || nearest + 1.0 - v < margin then return none
                 coeffs := coeffs.set! j v.ceil.toInt64.toInt

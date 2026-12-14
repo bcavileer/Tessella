@@ -11,6 +11,8 @@ import type { HexWindow, PeriodicShaderAssets } from './periodic-wgsl';
 import { generalPeriodicWindowForBounds } from './periodic-general-wgsl';
 import type { GeneralPeriodicAssets, GeneralPeriodicWindow } from './periodic-general-wgsl';
 import type { PeriodicTiling } from './tilings/generator-boundary';
+import { signedArea, triangulatePolygon } from './tilings/geometry';
+export { triangulatePolygon } from './tilings/geometry';
 
 const VERTEX_FLOATS = 6;
 const VERTEX_BYTES = VERTEX_FLOATS * 4;
@@ -149,72 +151,6 @@ export interface GpuEnvironment {
   webgpuDescription: string | null;
   webgpuFallbackAdapter: boolean | null;
   webgpuTimestampQuery: boolean;
-}
-
-function signedArea(points: Point[]): number {
-  let area = 0;
-  const origin = points[0];
-  for (let i = 0; i < points.length; i++) {
-    const a = points[i];
-    const b = points[(i + 1) % points.length];
-    area += (a.x - origin.x) * (b.y - origin.y) - (b.x - origin.x) * (a.y - origin.y);
-  }
-  return area / 2;
-}
-
-function cross(a: Point, b: Point, c: Point): number {
-  return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
-}
-
-function pointInTriangle(p: Point, a: Point, b: Point, c: Point, orientation: number): boolean {
-  return orientation * cross(a, b, p) >= 0 &&
-    orientation * cross(b, c, p) >= 0 &&
-    orientation * cross(c, a, p) >= 0;
-}
-
-export function triangulatePolygon(points: Point[]): [Point, Point, Point][] {
-  if (points.length < 3) return [];
-  if (points.length === 3) return [[points[0], points[1], points[2]]];
-
-  const area = signedArea(points);
-  if (Math.abs(area) < 1e-8) return [];
-  const orientation = Math.sign(area);
-  const remaining = points.map((_, index) => index);
-  const triangles: [Point, Point, Point][] = [];
-
-  while (remaining.length > 3) {
-    let clipped = false;
-    for (let i = 0; i < remaining.length; i++) {
-      const previous = remaining[(i + remaining.length - 1) % remaining.length];
-      const current = remaining[i];
-      const next = remaining[(i + 1) % remaining.length];
-      const a = points[previous];
-      const b = points[current];
-      const c = points[next];
-      if (orientation * cross(a, b, c) <= 1e-8) continue;
-      let containsPoint = false;
-      for (const index of remaining) {
-        if (index !== previous && index !== current && index !== next &&
-            pointInTriangle(points[index], a, b, c, orientation)) {
-          containsPoint = true;
-          break;
-        }
-      }
-      if (containsPoint) continue;
-      triangles.push([a, b, c]);
-      remaining.splice(i, 1);
-      clipped = true;
-      break;
-    }
-    if (!clipped) throw new Error('Unable to triangulate a non-convex tile.');
-  }
-
-  triangles.push([
-    points[remaining[0]],
-    points[remaining[1]],
-    points[remaining[2]],
-  ]);
-  return triangles;
 }
 
 function rgbToHsl(color: string): [number, number, number] {

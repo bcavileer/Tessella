@@ -98,7 +98,7 @@ const proofScopes: Record<TilingType, TilingProofScope> = {
       theorem('ammannTile_unit_edges_and_pos_area', 'proofs/TessellaComplex/Zeta8.lean'),
       theorem('native_renders_generated_tiles', 'proofs/TessellaNativeProofs/NativeAmmannBeenker.lean'),
     ],
-    limitations: 'Float grid selection, viewport pruning, and global coverage or non-overlap are not proved.',
+    limitations: 'Float grid selection, viewport pruning, and global coverage or non-overlap are not proved. The conservative ambiguity guard can refuse small viewports near world-coordinate magnitude 1e9; cut-and-project avoids this grid-selection guard.',
   },
 };
 

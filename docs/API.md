@@ -41,5 +41,24 @@ exceeding the geometry budget are rejected. The Worker supplies a strict
 100,000-cell cap to periodic generators; the browser currently supplies a
 500,000-cell cap. These host-specific limits can change independently.
 
-The versioned JSON report describes a bounded patch using coordinate tolerances
-and sampled coverage checks.
+The JSON report describes a bounded patch using coordinate tolerances, sampled
+coverage checks, and deterministic topology checks.
+`coverage.nearEdgeSampleCount` reports how many samples fell
+within the edge tolerance; those samples are still classified as gaps or
+overlaps and are not discarded. `summary.deterministic` and
+`diagnostics.deterministic` contain clustered-vertex separation, oriented-edge
+matching, T-junction, clipped-area residual, Euler characteristic, component,
+and hole measurements. Area and topology use triangle faces clipped to the
+inspection core, so clipping can preserve disconnected parts of concave tiles.
+Component counts include regions connected at a shared vertex.
+
+`diagnostics.status` is `issues-detected` when any invariant or sampled check
+fails, `no-issues-detected` when the requested sample budget and interior
+topology checks are available and all checks pass, and `inconclusive` when the
+finite patch has too few interior vertices to support those checks. A clean
+status remains diagnostic evidence, not a proof of an infinite tiling.
+
+The selectable Ammann-Beenker `multigrid` construction uses a conservative
+Float ambiguity guard. It can refuse small viewports near world-coordinate
+magnitude `1e9` even where the default `cut-and-project` construction succeeds.
+Refusals are explicit generator-limit errors, not automatic backend changes.

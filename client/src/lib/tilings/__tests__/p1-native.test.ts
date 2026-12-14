@@ -6,7 +6,7 @@ import { useNativeNodeHost } from '@/lib/lean-native-node';
 import { Tile } from '@/types/tiling';
 import { Bounds, bbox, boundsIntersect } from '../geometry';
 import { decodeGeneratorBuffer, P1GeneratorRequest } from '../generator-boundary';
-import { anglesMatch, checkCoverage, checkEdgeToEdge, polygonAngles } from './helpers';
+import { anglesMatch, checkCoverage, checkEdgeToEdge, polygonAngles, expectDiskGeometry } from './helpers';
 
 const nativeBuilt = existsSync(
   path.join(process.cwd(), 'generated', 'lean-native', 'tessella-core.wasm'),
@@ -57,6 +57,7 @@ it.skipIf(!nativeBuilt)('has matching edges and sampled coverage across P1 viewp
       }
     }
     const inner = pad(bounds, -10);
+    expectDiskGeometry(tiles, inner);
     const edges = checkEdgeToEdge(tiles, inner, 1e-6);
     expect(edges.interiorEdges).toBeGreaterThan(0);
     expect(edges.mismatched).toEqual([]);

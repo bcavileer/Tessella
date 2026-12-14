@@ -37,7 +37,8 @@ export const TILING_REGISTRY: TilingEntry[] = [
     notation: '3.3.3.3.3.3',
     category: 'Regular',
     periodic: true,
-    symmetryGroup: 'p6m',
+    symmetryGroup: (params) => params.triangleType === 'isosceles' ? 'cmm' :
+      params.triangleType === 'scalene' ? 'p2' : 'p6m',
     description:
       'A regular tiling of triangles. Equilateral is the classic form; any triangle shape tiles the plane when paired with its 180° rotation.',
     controls: [
@@ -113,7 +114,7 @@ export const TILING_REGISTRY: TilingEntry[] = [
     notation: '3.3.3.4.4',
     category: 'Semi-Regular',
     periodic: true,
-    symmetryGroup: 'pmm',
+    symmetryGroup: 'cmm',
     description: 'Offset rows of squares are joined by equilateral triangles. Three triangles and two squares meet at every vertex.',
     controls: [],
   }),

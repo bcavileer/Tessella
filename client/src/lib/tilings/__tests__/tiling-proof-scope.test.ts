@@ -97,6 +97,7 @@ describe('tiling proof scope', () => {
       href: expect.stringMatching(/\/proofs\/TessellaComplex\/AmmannBeenkerPolygon\.lean$/),
     }));
     expect(multigrid.limitations).toContain('Float grid selection');
+    expect(multigrid.limitations).toContain('refuse small viewports');
     expect(multigrid.limitations).toContain('global coverage or non-overlap are not proved');
     expect(multigrid.evidence.map(item => item.label)).not.toContain(
       'Lean theorem: accepted_faces_polygons_tile_plane'

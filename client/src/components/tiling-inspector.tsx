@@ -105,6 +105,10 @@ export function TilingInspector({ tilingState }: { tilingState: TilingState }) {
               <div><dt className="text-muted-foreground">Degenerate faces</dt><dd>{formatNumber(report.summary.degenerateTileCount)}</dd></div>
               <div><dt className="text-muted-foreground">Unmatched interior edges</dt><dd>{formatNumber(report.summary.unmatchedInteriorEdgeCount)}</dd></div>
               <div><dt className="text-muted-foreground">Angle-sum failures</dt><dd>{formatNumber(report.summary.angleSumFailureCount)}</dd></div>
+              <div><dt className="text-muted-foreground">T-junctions</dt><dd>{formatNumber(report.summary.deterministic.tJunctionCount)}</dd></div>
+              <div><dt className="text-muted-foreground">Area residual</dt><dd>{report.summary.deterministic.areaResidual.toExponential(3)}</dd></div>
+              <div><dt className="text-muted-foreground">Euler characteristic</dt><dd>{formatNumber(report.summary.deterministic.eulerCharacteristic)}</dd></div>
+              <div><dt className="text-muted-foreground">Near-edge samples</dt><dd>{formatNumber(report.coverage.nearEdgeSampleCount)}</dd></div>
             </dl>
             <section>
               <h3 className="font-semibold text-foreground">Vertex configurations (polygon sides)</h3>

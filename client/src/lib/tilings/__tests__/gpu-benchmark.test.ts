@@ -1,19 +1,75 @@
 import { describe, expect, it, vi } from 'vitest';
 import { frameStatistics, pixelDifference } from '@/lib/gpu-benchmark';
 import { createWebGpuRenderer, gpuUniforms, packScene, triangulatePolygon, visibleDrawRuns } from '@/lib/gpu-renderer';
-import { generateFlatGeometryAsync, generateGeometryAsync, SceneGeometry, sceneGeometryFromBuffer } from '@/lib/tiling-algorithms';
+import { generateFlatGeometryAsync, generateGeometryAsync, geometryVisibleBounds, SceneGeometry, sceneGeometryFromBuffer } from '@/lib/tiling-algorithms';
 import { polygonArea } from '@/lib/tilings/geometry';
 import { INITIAL_STATE } from '@/lib/permalink';
 import { sampleGpuRender } from '@/lib/gpu-timing';
-import { generatorRequest } from '@/lib/tilings';
+import { generatorRequest, TILING_REGISTRY } from '@/lib/tilings';
+import { EDGE_KEY_LIMIT, EDGE_KEY_SCALE } from '@/lib/gpu-edge-keys';
+import { hexWindow, loadPeriodicShaderAssets } from '@/lib/periodic-wgsl';
+import { generalPeriodicWindowForBounds, loadGeneralPeriodicAssets } from '@/lib/periodic-general-wgsl';
+import type { PatternParameters } from '@/types/tiling';
 import { encodeGeneratorTiles } from '@/lib/tilings/generator-boundary';
 
 vi.mock('@/lib/gpu-timing', () => ({ sampleGpuRender: vi.fn(() => null) }));
 
 describe('GPU benchmark statistics', () => {
+  it('keeps both shared-edge copies outside the edge-key integer range', () => {
+    const origin = EDGE_KEY_LIMIT / EDGE_KEY_SCALE + 100;
+    const scene = [0, 40].map((x) => {
+      const vertices = [
+        { x: origin + x, y: 0 }, { x: origin + x + 40, y: 0 },
+        { x: origin + x + 40, y: 40 }, { x: origin + x, y: 40 },
+      ];
+      return { vertices, tile: { vertices, center: { x: origin + x + 20, y: 20 } } };
+    });
+    const packed = packScene(scene, INITIAL_STATE, true, { x: origin, y: 0 });
+    expect(packed.edgeCount).toBe(8);
+    expect(packed.edges).toEqual(packScene(scene, INITIAL_STATE, false, { x: origin, y: 0 }).edges);
+  });
+
+  it('keeps UI-step generator edges well above the edge-key cell width', async () => {
+    for (const entry of TILING_REGISTRY) {
+      const parameters: PatternParameters[] = [{}];
+      for (const control of entry.controls) {
+        const values = control.kind === 'select'
+          ? control.options.map(({ value }) => value)
+          : [control.min, control.min + control.step, control.max];
+        for (const value of values) parameters.push({ [control.key]: value });
+      }
+      for (const params of parameters) {
+        const tiles = await entry.generate({ minX: -50, minY: -50, maxX: 50, maxY: 50 }, 10, params);
+        expect(tiles.length, `${entry.id}: ${JSON.stringify(params)}`).toBeGreaterThan(0);
+        const minimum = Math.min(...tiles.flatMap(({ vertices }) => vertices.map((a, i) => {
+          const b = vertices[(i + 1) % vertices.length];
+          return Math.hypot(a.x - b.x, a.y - b.y);
+        })));
+        expect(Number.isFinite(minimum)).toBe(true);
+        expect(minimum * EDGE_KEY_SCALE, `${entry.id}: ${JSON.stringify(params)}`).toBeGreaterThan(8);
+      }
+    }
+  });
+
+  it('executes periodic window guards at UI pan and zoom limits', async () => {
+    const hex = await loadPeriodicShaderAssets();
+    for (const pan of [-1e9, 1e9]) for (const zoomLevel of [0.1, 5]) {
+      const options = { ...INITIAL_STATE, panX: pan, panY: -pan, zoomLevel, tileSize: 40 };
+      expect(hexWindow(options, 1920, 1080, hex.metadata)).toBeNull();
+      const noGrid = { ...options, renderStyle: { ...options.renderStyle, gridVisible: false } };
+      expect(hexWindow(noGrid, 1920, 1080, hex.metadata)).not.toBeNull();
+      for (const type of ['square', 'truncated-trihexagonal'] as const) {
+        const assets = await loadGeneralPeriodicAssets(type, options);
+        const bounds = geometryVisibleBounds(type, options, 1920, 1080, 0, 0);
+        expect(generalPeriodicWindowForBounds(type, options, bounds, assets.metadata)).toBeNull();
+        expect(generalPeriodicWindowForBounds(type, noGrid, bounds, assets.metadata)).not.toBeNull();
+      }
+    }
+  });
+
   it.each([
+    ...TILING_REGISTRY.map(({ id }) => [id, {}] as const),
     ['hexagonal', { hexOrientation: 'flat' }],
-    ['square', {}],
     ['penrose', { penroseType: 'P1', iterations: 3 }],
     ['penrose', { penroseType: 'P2', iterations: 3 }],
   ] as const)('packs flat %s geometry identically to object scenes', async (type, params) => {
@@ -39,6 +95,54 @@ describe('GPU benchmark statistics', () => {
       }
     }
   });
+
+  it.each([
+    ...TILING_REGISTRY.map(({ id }) => [id, {}] as const),
+    ['penrose', { penroseType: 'P1', iterations: 3 }],
+    ['penrose', { penroseType: 'P2', iterations: 3 }],
+  ] as const)(
+    'preserves %s fill area, vertex ownership, and unique original edges in packing',
+    async (type, params) => {
+      const options = {
+        ...INITIAL_STATE,
+        renderStyle: { ...INITIAL_STATE.renderStyle, groutWidth: 0.15, gridVisible: true },
+        patternParams: { ...INITIAL_STATE.patternParams, ...params },
+      };
+      const scene = await generateGeometryAsync(type, options, 240, 180);
+      const edgeKey = (ax: number, ay: number, bx: number, by: number) => {
+        const key = (n: number) => Math.round(Math.fround(n) * 1e4) / 1e4;
+        const a = `${key(ax)},${key(ay)}`;
+        const b = `${key(bx)},${key(by)}`;
+        return [a, b].sort().join('|');
+      };
+      const expectedEdges = new Set<string>();
+      for (const geometry of scene) {
+        const packed = packScene([geometry], options, false);
+        const allowed = new Set(geometry.vertices.map(({ x, y }) => `${Math.fround(x)},${Math.fround(y)}`));
+        let area = 0;
+        for (let i = 0; i < packed.vertices.length; i += 18) {
+          const triangle = [0, 6, 12].map((offset) => {
+            const x = packed.vertices[i + offset], y = packed.vertices[i + offset + 1];
+            expect(allowed.has(`${x},${y}`)).toBe(true);
+            return { x, y };
+          });
+          area += polygonArea(triangle);
+        }
+        expect(area).toBeCloseTo(polygonArea(geometry.vertices), 2);
+        geometry.tile.vertices.forEach((a, i, vertices) => {
+          const b = vertices[(i + 1) % vertices.length];
+          expectedEdges.add(edgeKey(a.x, a.y, b.x, b.y));
+        });
+      }
+      const packed = packScene(scene, options, true);
+      const actualEdges = new Set<string>();
+      for (let i = 0; i < packed.edges.length; i += 4) {
+        actualEdges.add(edgeKey(packed.edges[i], packed.edges[i + 1], packed.edges[i + 2], packed.edges[i + 3]));
+      }
+      expect(actualEdges).toEqual(expectedEdges);
+      expect(packed.edgeCount).toBe(expectedEdges.size);
+    },
+  );
 
   it('packs concave P1 polygons identically from flat records with grout', () => {
     const options = {

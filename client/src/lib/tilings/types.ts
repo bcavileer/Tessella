@@ -40,7 +40,7 @@ export interface TilingEntry {
   notation: string;
   category: 'Regular' | 'Semi-Regular' | 'Non-Periodic';
   periodic: boolean;
-  symmetryGroup: string;
+  symmetryGroup: string | ((params: PatternParameters) => string);
   description: string;
   /** Pattern-specific controls rendered by the sidebar. */
   controls: ParamControl[];

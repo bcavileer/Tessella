@@ -197,7 +197,9 @@ proofs of global tiling validity or floating-point accuracy.
 - Correctness of the multigrid Ammann–Beenker Float grid selection, ambiguity
   margin, viewport pruning, emitted Float coordinates, or global coverage and
   non-overlap. The near-integer check is a conservative heuristic, not a
-  certified error bound.
+  certified error bound. Small viewports near world-coordinate magnitude
+  `1e9` can be refused even where cut-and-project succeeds. These refusals
+  surface as generator-limit errors; no automatic fallback is applied.
 - Cut-and-project Float viewport-query completeness is not proved. The
   integer-box theorem does not establish that the Float-computed box contains
   every required face. Float output accuracy is also unproved.

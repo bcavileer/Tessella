@@ -105,8 +105,8 @@ Every pair of certified affine representatives composes to another
 representative followed by an integer lattice translation, with the equality
 proved at every plane point rather than just for linear parts.
 A snub-square glide has no fixed point and squares to a lattice translation.
-The elongated-triangular lattice is centered rectangular, not the proposed
-primitive-rectangular `pmm` model. Geometric chirality of snub hexagonal is
+The elongated-triangular lattice is centered rectangular (`cmm`).
+Geometric chirality of snub hexagonal is
 proved for arbitrary polygon-family isometries, not just searched candidates.
 Exhaustiveness of the generated symmetry groups and full wallpaper
 classification remain separate, unproved claims.

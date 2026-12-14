@@ -1,6 +1,19 @@
 import { Point, Tile } from '@/types/tiling';
-import { polygonArea } from '../geometry';
+import { Bounds, polygonArea } from '../geometry';
+import { expect } from 'vitest';
+import { analyzeDeterministicGeometry } from '../inspection';
 export { checkCoverage, checkEdgeToEdge, mulberry32 } from '../inspection';
+
+export function expectDiskGeometry(tiles: Tile[], core: Bounds, tolerance = 1e-6): void {
+  const result = analyzeDeterministicGeometry(tiles, core, tolerance);
+  expect(result).toMatchObject({
+    connectedComponents: 1, eulerCharacteristic: 1, holes: 0,
+    orientedEdgeMismatchCount: 0, tJunctionCount: 0, vertexClusteringReliable: true,
+  });
+  expect(Math.abs(result.areaResidual)).toBeLessThan(
+    tolerance * ((core.maxX - core.minX) + (core.maxY - core.minY)),
+  );
+}
 
 /** Sum of tile areas clipped roughly to tiles intersecting the core. */
 export function totalArea(tiles: Tile[]): number {

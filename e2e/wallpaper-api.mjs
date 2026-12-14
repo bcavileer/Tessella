@@ -52,6 +52,14 @@ try {
   check(inspection.ok && inspection.headers.get('content-type').includes('application/json') &&
     report.schemaVersion === 1 && report.tiling.id === 'square' &&
     report.summary.tileCount > 0 && report.summary.unmatchedInteriorEdgeCount === 0 &&
+    report.diagnostics.status === 'no-issues-detected' &&
+    report.summary.deterministic.connectedComponents === 1 &&
+    report.summary.deterministic.eulerCharacteristic === 1 &&
+    report.summary.deterministic.holes === 0 &&
+    report.summary.deterministic.tJunctionCount === 0 &&
+    report.summary.deterministic.orientedEdgeMismatchCount === 0 &&
+    report.coverage.sampled === report.coverage.requestedSamples &&
+    Number.isInteger(report.coverage.nearEdgeSampleCount) &&
     report.coverage.gapSampleCount === 0 && report.coverage.overlapSampleCount === 0,
   'inspection endpoint returns structured geometry diagnostics');
   const penroseInspection = await request(
