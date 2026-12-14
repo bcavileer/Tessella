@@ -6,7 +6,7 @@ module
 Mathlib-free executable representation of elements `a + b * √d` for an integer
 radicand `d`. Unlike a half-integer encoding, `QuadraticInt d` is closed under
 multiplication, forming a genuine commutative ring (proved in
-`TessellaComplex.QuadraticInt` for `d = 2, 3`). Callers that use half-integer
+`TessellaProofs.Core.QuadraticInt` for `d = 2, 3`). Callers that use half-integer
 coordinates (such as 3.4.6.4 over `ℤ[√3]`) store doubled coordinates in
 `QuadraticInt 3` and divide by 2 once at the Float boundary.
 -/

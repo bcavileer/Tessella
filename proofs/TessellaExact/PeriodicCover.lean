@@ -6,7 +6,7 @@ public import TessellaExact.PeriodicLattice
 # Exact half-plane certificates for periodic tilings
 
 This module contains executable predicates over `ℤ[√d]`. Their geometric
-soundness is proved in the Mathlib-dependent `TessellaComplex.PeriodicCover`
+soundness is proved in the Mathlib-dependent `TessellaProofs.Periodic.Cover`
 module.
 -/
 

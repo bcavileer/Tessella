@@ -12,7 +12,7 @@ export interface TilingProofScope {
 }
 
 const REPOSITORY = 'https://github.com/bcavileer/Tessella/blob/main';
-const PERIODIC_GEOMETRY = 'proofs/TessellaComplex/PeriodicTilingsGeometry.lean';
+const PERIODIC_GEOMETRY = 'proofs/TessellaProofs/Periodic/TilingsGeometry.lean';
 const PERIODIC_SPECS = 'proofs/TessellaExact/PeriodicTilings.lean';
 
 function source(path: string): string {
@@ -52,16 +52,16 @@ const proofScopes: Record<TilingType, TilingProofScope> = {
     summary: 'For every exact-real cut 0 < c < a/2, Lean proves that the vertex polygons and their lattice translates cover the plane with pairwise-disjoint interiors. The exact renderer model is proved for the full slider interval [0, 1], including ordinary squares at zero cut.',
     evidence: [
       theorem('truncatedSquare_polygons_tile_plane', PERIODIC_GEOMETRY),
-      theorem('tilePolygons_tile_plane', 'proofs/TessellaComplex/TruncatedSquareCover.lean'),
-      theorem('slider_tilePolygons_tile_plane', 'proofs/TessellaComplex/TruncatedSquareCover.lean'),
-      theorem('slider_zero_squarePolygons_tile_plane', 'proofs/TessellaComplex/TruncatedSquareCover.lean'),
-      theorem('closed_slider_tilePolygons_tile_plane', 'proofs/TessellaComplex/TruncatedSquareCover.lean'),
-      theorem('rendererCell_eq', 'proofs/TessellaComplex/TruncatedSquare.lean'),
-      theorem('rendererCell_proper_cut', 'proofs/TessellaComplex/TruncatedSquare.lean'),
-      theorem('strict_turns', 'proofs/TessellaComplex/TruncatedSquare.lean'),
-      theorem('signedArea2_pos', 'proofs/TessellaComplex/TruncatedSquare.lean'),
-      theorem('infinite_edge_partners', 'proofs/TessellaComplex/TruncatedSquare.lean'),
-      theorem('zero_cut_octagon', 'proofs/TessellaComplex/TruncatedSquare.lean'),
+      theorem('tilePolygons_tile_plane', 'proofs/TessellaProofs/Periodic/TruncatedSquareCover.lean'),
+      theorem('slider_tilePolygons_tile_plane', 'proofs/TessellaProofs/Periodic/TruncatedSquareCover.lean'),
+      theorem('slider_zero_squarePolygons_tile_plane', 'proofs/TessellaProofs/Periodic/TruncatedSquareCover.lean'),
+      theorem('closed_slider_tilePolygons_tile_plane', 'proofs/TessellaProofs/Periodic/TruncatedSquareCover.lean'),
+      theorem('rendererCell_eq', 'proofs/TessellaProofs/Periodic/TruncatedSquare.lean'),
+      theorem('rendererCell_proper_cut', 'proofs/TessellaProofs/Periodic/TruncatedSquare.lean'),
+      theorem('strict_turns', 'proofs/TessellaProofs/Periodic/TruncatedSquare.lean'),
+      theorem('signedArea2_pos', 'proofs/TessellaProofs/Periodic/TruncatedSquare.lean'),
+      theorem('infinite_edge_partners', 'proofs/TessellaProofs/Periodic/TruncatedSquare.lean'),
+      theorem('zero_cut_octagon', 'proofs/TessellaProofs/Periodic/TruncatedSquare.lean'),
     ],
     limitations: 'These are exact-real theorems. Equivalence to the runtime Float implementation, including its c < 1e-9 square fallback and Float translations, and the parametric vertex configuration are not proved.',
   },
@@ -87,16 +87,16 @@ const proofScopes: Record<TilingType, TilingProofScope> = {
   penrose: {
     summary: 'Lean proves finite substitution-level coverage and disjointness for the exact P2 and P3 models. These are mathematical-model results, not a proof of all rendered patches.',
     evidence: [
-      theorem('p2_finite_levels_disjoint', 'proofs/TessellaProofs/Coverage.lean'),
-      theorem('p3_finite_levels_disjoint', 'proofs/TessellaProofs/Coverage.lean'),
+      theorem('p2_finite_levels_disjoint', 'proofs/TessellaProofs/Penrose/Coverage.lean'),
+      theorem('p3_finite_levels_disjoint', 'proofs/TessellaProofs/Penrose/Coverage.lean'),
     ],
     limitations: 'The P1 substitution and patch validity, matching-rule enforcement, and infinite aperiodicity are not proved. Float pruning and output equivalence also remain outside these results.',
   },
   'ammann-beenker': {
     summary: 'Lean proves the exact Ammann-Beenker tiles have unit edges and positive area, and that successful native exports contain such tiles.',
     evidence: [
-      theorem('ammannTile_unit_edges_and_pos_area', 'proofs/TessellaComplex/Zeta8.lean'),
-      theorem('native_renders_generated_tiles', 'proofs/TessellaNativeProofs/NativeAmmannBeenker.lean'),
+      theorem('ammannTile_unit_edges_and_pos_area', 'proofs/TessellaProofs/AmmannBeenker/Zeta8.lean'),
+      theorem('native_renders_generated_tiles', 'proofs/TessellaProofs/Runtime/AmmannBeenker.lean'),
     ],
     limitations: 'Float grid selection, viewport pruning, and global coverage or non-overlap are not proved. The conservative ambiguity guard can refuse small viewports near world-coordinate magnitude 1e9; cut-and-project avoids this grid-selection guard.',
   },
@@ -105,8 +105,8 @@ const proofScopes: Record<TilingType, TilingProofScope> = {
 const penroseP1Scope: TilingProofScope = {
   summary: 'Lean proves exact P1 outline edge lengths and checked coordinate bounds for successful exports within stated depth limits.',
   evidence: [
-    theorem('outline_edge_normSq', 'proofs/TessellaComplex/P1.lean'),
-    theorem('p1_export_int64_safe', 'proofs/TessellaNativeProofs/NativeP1.lean'),
+    theorem('outline_edge_normSq', 'proofs/TessellaProofs/Penrose/P1.lean'),
+    theorem('p1_export_int64_safe', 'proofs/TessellaProofs/Runtime/P1.lean'),
   ],
   limitations: 'P1 substitution and patch validity are not proved. Float pruning and arbitrary-precision intermediate computations remain outside the coordinate-bound results.',
 };
@@ -114,16 +114,16 @@ const penroseP1Scope: TilingProofScope = {
 const ammannWindowScope: TilingProofScope = {
   summary: 'For every exact shift, including singular tie-break cases, Lean proves that accepted Ammann-Beenker renderer-vertex polygons cover the plane with pairwise-disjoint interiors. The bounded generator emits exactly the accepted faces in its integer query box; the window and per-tile geometry are also proved.',
   evidence: [
-    theorem('nonnegSqrt2_iff', 'proofs/TessellaComplex/AmmannBeenkerWindow.lean'),
-    theorem('accepted_iff_strict_margins', 'proofs/TessellaComplex/AmmannBeenkerWindow.lean'),
-    theorem('accepted_iff_mem_interior', 'proofs/TessellaComplex/AmmannBeenkerGeometry.lean'),
-    theorem('slider_margins_nonsingular', 'proofs/TessellaComplex/AmmannBeenkerWindow.lean'),
-    theorem('mem_generateBox_iff', 'proofs/TessellaComplex/AmmannBeenkerWindow.lean'),
-    theorem('accepted_faces_interior_unique_all', 'proofs/TessellaComplex/AmmannBeenkerDisjoint.lean'),
-    theorem('accepted_faces_cover_plane', 'proofs/TessellaComplex/AmmannBeenkerCover.lean'),
-    theorem('accepted_faces_polygons_tile_plane', 'proofs/TessellaComplex/AmmannBeenkerPolygon.lean'),
-    theorem('generated_polygons_interiors_disjoint', 'proofs/TessellaComplex/AmmannBeenkerPolygon.lean'),
-    theorem('ammannTile_unit_edges_and_pos_area', 'proofs/TessellaComplex/Zeta8.lean'),
+    theorem('nonnegSqrt2_iff', 'proofs/TessellaProofs/AmmannBeenker/Window.lean'),
+    theorem('accepted_iff_strict_margins', 'proofs/TessellaProofs/AmmannBeenker/Window.lean'),
+    theorem('accepted_iff_mem_interior', 'proofs/TessellaProofs/AmmannBeenker/Geometry.lean'),
+    theorem('slider_margins_nonsingular', 'proofs/TessellaProofs/AmmannBeenker/Window.lean'),
+    theorem('mem_generateBox_iff', 'proofs/TessellaProofs/AmmannBeenker/Window.lean'),
+    theorem('accepted_faces_interior_unique_all', 'proofs/TessellaProofs/AmmannBeenker/Disjoint.lean'),
+    theorem('accepted_faces_cover_plane', 'proofs/TessellaProofs/AmmannBeenker/Cover.lean'),
+    theorem('accepted_faces_polygons_tile_plane', 'proofs/TessellaProofs/AmmannBeenker/Polygon.lean'),
+    theorem('generated_polygons_interiors_disjoint', 'proofs/TessellaProofs/AmmannBeenker/Polygon.lean'),
+    theorem('ammannTile_unit_edges_and_pos_area', 'proofs/TessellaProofs/AmmannBeenker/Zeta8.lean'),
   ],
   limitations: 'Float viewport-query completeness and Float output accuracy are not proved. The plane-tiling result concerns the exact accepted family, not every rendered viewport. Comparisons with multigrid and sampled coverage are tests, not proofs.',
 };

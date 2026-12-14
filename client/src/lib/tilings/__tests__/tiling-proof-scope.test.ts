@@ -18,7 +18,7 @@ describe('tiling proof scope', () => {
     expect(scope.evidence).toContainEqual(
       expect.objectContaining({
         label: `Lean theorem: ${spec}_polygons_tile_plane`,
-        href: expect.stringMatching(/\/proofs\/TessellaComplex\/PeriodicTilingsGeometry\.lean$/),
+        href: expect.stringMatching(/\/proofs\/TessellaProofs\/Periodic\/TilingsGeometry\.lean$/),
       })
     );
     expect(scope.summary).toContain('cover the plane with pairwise-disjoint interiors');
@@ -94,7 +94,7 @@ describe('tiling proof scope', () => {
     expect(window.limitations).toContain('Float viewport-query completeness and Float output accuracy are not proved');
     expect(window.evidence).toContainEqual(expect.objectContaining({
       label: 'Lean theorem: accepted_faces_polygons_tile_plane',
-      href: expect.stringMatching(/\/proofs\/TessellaComplex\/AmmannBeenkerPolygon\.lean$/),
+      href: expect.stringMatching(/\/proofs\/TessellaProofs\/AmmannBeenker\/Polygon\.lean$/),
     }));
     expect(multigrid.limitations).toContain('Float grid selection');
     expect(multigrid.limitations).toContain('refuse small viewports');

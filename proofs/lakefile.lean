@@ -6,11 +6,10 @@ package tessellaProofs
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4" @ "v4.37.0-rc2"
 
+/-- Mathlib proofs about the exact and native generators, grouped by domain. -/
 @[default_target]
-lean_lib TessellaProofs
-
-@[default_target]
-lean_lib TessellaComplex
+lean_lib TessellaProofs where
+  globs := #[.andSubmodules `TessellaProofs]
 
 @[default_target]
 lean_lib TessellaExact where
@@ -37,10 +36,6 @@ lean_lib TessellaNative where
     `TessellaNative.P2,
     `TessellaNative.P3
   ]
-
-/-- Bounds and loop-correspondence proofs for the native exact entry points. -/
-@[default_target]
-lean_lib TessellaNativeProofs
 
 /-- Exact geometry and SVG emitter for the platform mark; see `docs/BRAND.md`. -/
 @[default_target]
