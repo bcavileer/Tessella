@@ -76,6 +76,42 @@ for theorem in units_closed mem_units_iff_norm_one unit_group_card unit_quaterni
   euclidean_shell_radii root_shell_iff root_map_injective; do
   check_axioms "TessellaExact.Icosian.$theorem" TessellaComplex.IcosianUnits
 done
+for theorem in normal_neg_closed conjugate_normals_are_swapped generateBox_sound \
+  generateBoxChecked_ok generateBoxChecked_rejects generateBox_count_le; do
+  check_axioms "TessellaExact.ElserSloane.$theorem" TessellaExact.ElserSloane
+done
+for theorem in isPositive_iff accepted_iff internalQuaternion_mul internalQuaternion_conjugate \
+  window_mul_left window_mul_right window_conjugate accepted_mul_left accepted_mul_right \
+  accepted_conjugate window_zero window_coord_bounds accepted_phi pointSet_mul_left \
+  pointSet_mul_right pointSet_inflation; do
+  check_axioms "TessellaExact.ElserSloane.$theorem" TessellaComplex.ElserSloane
+done
+for theorem in internalPoint_injective no_translation; do
+  check_axioms "TessellaExact.ElserSloane.$theorem" TessellaComplex.ElserSloane
+done
+for theorem in weighted_norm_lower_bound norm_product_lower_bound internal_difference_bound \
+  separation_pos uniform_discreteness; do
+  check_axioms "TessellaExact.ElserSloane.$theorem" TessellaComplex.ElserSloaneDelone
+done
+for theorem in roundIcosian_bounds coverDepth_contracts coveringRadius_pos relative_denseness; do
+  check_axioms "TessellaExact.ElserSloane.$theorem" TessellaComplex.ElserSloaneDensity
+done
+for theorem in inPhysicalBox_iff accepted_box_basis_bound mem_generateBox_iff; do
+  check_axioms "TessellaExact.ElserSloane.$theorem" TessellaComplex.ElserSloaneGenerator
+done
+for theorem in fixed_coxeter_not_phi_linear fixed_coxeter_cube_not_phi_linear; do
+  check_axioms "TessellaExact.Icosian.$theorem" TessellaComplex.E8CoxeterSplit
+done
+for theorem in h4Coxeter_scale h4Coxeter_units h4Coxeter_norm h4Coxeter_order \
+  conjugator_isometry conjugator_roots conjugator_intertwines conjugator_iterate; do
+  check_axioms "TessellaExact.Icosian.$theorem" TessellaComplex.E8H4Coxeter
+done
+for theorem in decagonalUnit_order decagonalUnit_sq h4Coxeter_cube decagonalProjection_eq \
+  decagonalProjection_idem decagonalProjection_orthogonal decagonalProjection_rotate \
+  root_decagonal_projection decagonalSlice_plane decagonalSlice_rotate decagonalSlice_inflation \
+  decagonalSlice_uniform_discreteness; do
+  check_axioms "TessellaExact.ElserSloane.$theorem" TessellaComplex.ElserSloane2D
+done
 
 check_axioms \
   TessellaProofs.p2_kept_half_has_exactly_one_retained_partner \

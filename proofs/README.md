@@ -28,6 +28,31 @@ proofs of global tiling validity or floating-point accuracy.
   Euclidean embedding their radii are `√(1 - 1/√5)` and
   `φ√(1 - 1/√5)`. This is a finite root-shell result, not a proof of an
   Elser–Sloane Delone point set or a polygon tiling.
+- A strict exact acceptance predicate uses Galois-conjugated unit normals; it
+  agrees with the real half-space window, whose conjugated normals are an
+  orthogonal coordinate swap of the unit 600-cell. The window is bounded and
+  contains zero at positive radius. Accepted icosians are preserved by left and
+  right unit multiplication, quaternion conjugation, and `φ`-scaling (the
+  latter is an inclusion, not an equality). At every positive normalized
+  inradius `R`, the projected accepted icosians form a verified non-periodic
+  quasicrystalline Delone point set: separation is at least `1/(4R)` and an
+  explicit covering radius is `12φ^(2(max(0, ceil(8/R)) + 1))`. Every nonzero
+  icosian has weighted E8 squared norm at least `2`; the integral product
+  of physical and internal squared norms sharpens the separation estimate.
+  The finite open-cube query is sound and complete via a derived bound on
+  all eight integer basis coefficients. Its brute-force bound is conservative;
+  the checked entry point rejects an oversized search before allocation.
+  The fixed E8 Coxeter element and its cube do not preserve this icosian
+  splitting. An explicit integral E8 isometry, kernel-checked on all 240
+  roots, conjugates it to the `φ`-linear icosian Coxeter element `x ↦ a x b`
+  of exact order 30. The cube of that element is left multiplication by an
+  order-10 unit `u` with `u² = φu - 1`. The exact orthogonal projection onto
+  the plane through `1` and `u` (coefficients in `ℚ(√5)`) commutes with this
+  rotation. Its image of every root therefore turns by the decagonal rotation
+  under the fixed Coxeter cube. The in-plane slice of the point set is
+  closed under the decagonal rotation and `φ`-inflation, and uniformly discrete.
+  Relative denseness of the slice, any Delone property of the raw 2D
+  projection, and any polygon tiling are not claimed.
 - Penrose P2 and P3 substitution: children cover the parent, stay inside it,
   have disjoint interiors, preserve nondegeneracy and signed area.
 - The initial P2/P3 wheels are nondegenerate, pairwise disjoint and cover the

@@ -282,10 +282,31 @@ The mathematics-only icosian bridge now identifies the integral icosian order
 with E8 using the weighted physical/internal form. It proves that the 240
 roots project to a normalized unit 600-cell and its `φ`-scaled copy, with
 orthogonal Euclidean radii scaled by `√(1 - 1/√5)`, and that the 120 unit
-icosians form a faithfully represented quaternion group. This does not yet
-construct or verify the Elser–Sloane quasicrystalline Delone point set, and
-does not assert a polygon tiling. The 4D acceptance window and the 4D-to-2D
-bridge remain future proof work.
+icosians form a faithfully represented quaternion group. A strict exact
+4D window now uses Galois-conjugated normals and is proved equivalent to its
+real half-space definition; the normals form a coordinate-swapped 600-cell.
+Its accepted icosians are preserved by left and right unit actions,
+conjugation and `φ`-inflation (inclusion). For every positive normalized
+inradius `R`, the accepted physical point set is proved non-periodic and
+Delone, with separation `1/(4R)` and covering radius
+`12φ^(2(max(0, ceil(8/R)) + 1))`. The finite physical-cube query has proved
+soundness/completeness and a pre-allocation resource guard; its brute-force
+basis bound is conservative, not an efficient runtime implementation.
+This is a verified quasicrystalline Delone point set, not a polygon tiling.
+Kernel-checked counterexamples show that the existing fixed E8 Coxeter
+element and its cube do not preserve the chosen icosian physical/internal
+splitting. The 4D-to-2D bridge therefore uses an explicit integral E8
+isometry, certified on all 240 roots, that conjugates the fixed Coxeter
+element to the `φ`-linear icosian Coxeter element `x ↦ a x b` (`a` of order
+5, `b` of order 6; exact order 30). Its cube is left multiplication by an
+order-10 unit `u` with `u² = φu - 1`. An exact orthogonal projection with
+coefficients in `ℚ(√5)` onto the plane spanned by `1` and `u` commutes with
+that rotation, so the fixed Coxeter cube acts on every projected root as the
+physical decagonal rotation. The planar slice of the point set has ten-fold
+symmetry, is preserved by `φ`-inflation, and inherits uniform discreteness;
+its relative denseness, and any Delone property of the raw 2D projection,
+are not claimed. This completes the mathematics-only E8 cut-and-project
+scope; browser and Wasm integration of it are deferred.
 
 The current `/e8` view is a minimal spike rather than a fully integrated UI
 feature. Further work includes integrating it into Tessella's visual shell

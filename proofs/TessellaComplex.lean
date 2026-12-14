@@ -24,3 +24,8 @@ import TessellaComplex.ExactP2
 import TessellaComplex.ExactP3
 import TessellaComplex.E8Lattice
 import TessellaComplex.IcosianUnits
+import TessellaComplex.ElserSloane
+import TessellaComplex.ElserSloaneGenerator
+import TessellaComplex.E8CoxeterSplit
+import TessellaComplex.E8H4Coxeter
+import TessellaComplex.ElserSloane2D
