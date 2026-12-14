@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { frameStatistics, pixelDifference } from '@/lib/gpu/gpu-benchmark';
-import { createWebGpuRenderer, gpuUniforms, packScene, triangulatePolygon, visibleDrawRuns } from '@/lib/gpu/gpu-renderer';
+import { gpuUniforms, packScene, triangulatePolygon, visibleDrawRuns } from '@/lib/gpu/gpu-packing';
+import { createWebGpuRenderer } from '@/lib/gpu/webgpu-renderer';
 import { generateFlatGeometryAsync, generateGeometryAsync, geometryVisibleBounds, SceneGeometry, sceneGeometryFromBuffer } from '@/lib/tilings/tiling-algorithms';
 import { polygonArea } from '@/lib/tilings/geometry';
 import { INITIAL_STATE } from '@/lib/permalink';

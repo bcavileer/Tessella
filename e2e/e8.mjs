@@ -65,7 +65,7 @@ try {
     const { initializeNativeCore } = await import('/Tessella/src/lib/native/lean-native.ts');
     const { decodeE8Graph, e8CoxeterFrame } = await import('/Tessella/src/lib/e8/e8-graph.ts');
     const { E8_SHADER } = await import('/Tessella/src/lib/e8/e8-renderer.ts');
-    const { sharedWebGpuDevice } = await import('/Tessella/src/lib/gpu/gpu-renderer.ts');
+    const { sharedWebGpuDevice } = await import('/Tessella/src/lib/gpu/webgpu-renderer.ts');
     const graph = decodeE8Graph((await initializeNativeCore()).e8Graph());
     const axes = e8CoxeterFrame(graph);
     const { device } = await sharedWebGpuDevice();

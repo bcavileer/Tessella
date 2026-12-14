@@ -1,15 +1,12 @@
+import { createWebGl2Renderer } from './webgl-renderer';
 import {
-  createWebGl2Renderer,
   createWebGpuRenderer,
   createWebGpuPeriodicRenderer,
   createWebGpuGeneralPeriodicRenderer,
-  GpuEnvironment,
-  GpuRenderer,
-  PackedScene,
-  packedSceneBytes,
-  packScene,
   warmWebGpuRenderer,
-} from './gpu-renderer';
+} from './webgpu-renderer';
+import { packedSceneBytes, packScene } from './gpu-packing';
+import type { GpuEnvironment, GpuRenderer, PackedScene } from './gpu-types';
 import { containsGeometryBounds, generateFlatGeometryAsync, geometryDetailBounds, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions, SceneGeometry, withAdaptivePeriodicPadding } from '@/lib/tilings/tiling-algorithms';
 import { TilingType } from '@/types/tiling';
 import { p1SeedSteps } from '@/lib/tilings/penrose-planning';

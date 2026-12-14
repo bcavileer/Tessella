@@ -18,7 +18,8 @@ try {
   const results = await page.evaluate(async () => {
     const { initializeNativeCore, NativeGeneratorLimitError } = await import('/src/lib/native/lean-native.ts');
     const { generateFlatGeometryAsync } = await import('/src/lib/tilings/tiling-algorithms.ts');
-    const { packScene, createWebGpuRenderer, createWebGpuPeriodicRenderer } = await import('/src/lib/gpu/gpu-renderer.ts');
+    const { packScene, createWebGpuRenderer, createWebGpuPeriodicRenderer } =
+      await import('/src/lib/gpu/gpu-renderer.ts');
     const { loadPeriodicShaderAssets, hexWindow } = await import('/src/lib/gpu/periodic-wgsl.ts');
     const { INITIAL_STATE } = await import('/src/lib/permalink.ts');
     const { geometryVisibleBounds } = await import('/src/lib/tilings/tiling-algorithms.ts');
@@ -147,7 +148,8 @@ try {
   const generalResults = await page.evaluate(async () => {
     const { initializeNativeCore } = await import('/src/lib/native/lean-native.ts');
     const { generateFlatGeometryAsync } = await import('/src/lib/tilings/tiling-algorithms.ts');
-    const { packScene, createWebGpuRenderer, createWebGpuGeneralPeriodicRenderer } = await import('/src/lib/gpu/gpu-renderer.ts');
+    const { packScene, createWebGpuRenderer, createWebGpuGeneralPeriodicRenderer } =
+      await import('/src/lib/gpu/gpu-renderer.ts');
     const { generalPeriodicWindow, loadGeneralPeriodicAssets } = await import('/src/lib/gpu/periodic-general-wgsl.ts');
     const { INITIAL_STATE } = await import('/src/lib/permalink.ts');
     await initializeNativeCore();

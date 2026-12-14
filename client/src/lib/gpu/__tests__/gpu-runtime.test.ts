@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { InteractiveGpuRuntime } from '@/lib/gpu/gpu-runtime';
-import { createWebGl2Renderer, packScene } from '@/lib/gpu/gpu-renderer';
+import { createWebGl2Renderer } from '@/lib/gpu/webgl-renderer';
+import { packScene } from '@/lib/gpu/gpu-packing';
 import { generateGeometryAsync, geometryDetailSize, geometryFrameBounds, geometryVisibleBounds, RenderOptions, withAdaptivePeriodicPadding } from '@/lib/tilings/tiling-algorithms';
 import { NativeGeneratorLimitError } from '@/lib/native/lean-native';
 import { bbox, boundsIntersect } from '@/lib/tilings/geometry';
@@ -8,8 +9,8 @@ import { INITIAL_STATE } from '@/lib/permalink';
 import { TilingType } from '@/types/tiling';
 import { encodeGeometry } from '@/lib/gpu/geometry-transfer';
 
-vi.mock('@/lib/gpu/gpu-renderer', async (importOriginal) => {
-  const original = await importOriginal<typeof import('@/lib/gpu/gpu-renderer')>();
+vi.mock('@/lib/gpu/webgl-renderer', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/gpu/webgl-renderer')>();
   return {
     ...original,
     createWebGl2Renderer: vi.fn(() => ({

@@ -1,4 +1,4 @@
-import { packScene } from './gpu-renderer';
+import { packScene } from './gpu-packing';
 import { countVisibleTiles, generateFlatGeometryAsync, RenderOptions, SceneGeometry, withAdaptivePeriodicPadding } from '../tilings/tiling-algorithms';
 import { TilingType } from '@/types/tiling';
 import { encodeGeometry } from './geometry-transfer';

@@ -1,12 +1,9 @@
 import { INITIAL_STATE } from '@/lib/permalink';
 import { generateGeometryAsync, RenderOptions, TilingRenderer } from '@/lib/tilings/tiling-algorithms';
-import {
-  createWebGl2Renderer,
-  createWebGpuRenderer,
-  GpuEnvironment,
-  GpuRenderer,
-  packScene,
-} from './gpu-renderer';
+import { createWebGl2Renderer } from './webgl-renderer';
+import { createWebGpuRenderer } from './webgpu-renderer';
+import { packScene } from './gpu-packing';
+import type { GpuEnvironment, GpuRenderer } from './gpu-types';
 import { TilingType } from '@/types/tiling';
 
 export const PARITY_TILINGS: TilingType[] = ['square', 'hexagonal', 'trihexagonal', 'snub-square'];

@@ -2,13 +2,11 @@ import { INITIAL_STATE } from '@/lib/permalink';
 import { DEFAULT_MOTION } from '@/lib/creative';
 import { SceneGeometry, TilingRenderer, generateFlatGeometryAsync, generateGeometryAsync, geometryGenerationBounds } from '@/lib/tilings/tiling-algorithms';
 import { TilingState } from '@/types/tiling';
-import {
-  createWebGl2Renderer,
-  createWebGpuRenderer,
-  GpuEnvironment,
-  packScene,
-  queryGpuEnvironment,
-} from './gpu-renderer';
+import { createWebGl2Renderer } from './webgl-renderer';
+import { createWebGpuRenderer } from './webgpu-renderer';
+import { packScene } from './gpu-packing';
+import { queryGpuEnvironment } from './gpu-environment';
+import type { GpuEnvironment } from './gpu-types';
 import { runPenroseCompute } from './gpu-penrose-compute';
 import { initializeNativeCore } from '@/lib/native/lean-native';
 import { forEachGeneratorRecord } from '@/lib/tilings/generator-boundary';
