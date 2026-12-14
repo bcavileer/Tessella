@@ -63,6 +63,7 @@ the dev container, contribution guidance and deployment.
 - [Development](docs/DEVELOPMENT.md) — setup, tests, containers and deployment.
 - [Wallpaper and inspection API](docs/API.md) — local Worker usage.
 - [Architecture](docs/ARCHITECTURE.md) — geometry, rendering, state and tests.
+- [Brand direction](docs/BRAND.md) — Tessella platform identity and logo concept.
 - [Performance](docs/PERFORMANCE.md) — captures and benchmarking.
 - [Roadmap](docs/ROADMAP.md) — prioritized next steps and proof boundaries.
 - [Research notes](docs/RESEARCH.md) — unverified ideas, open problems and research leads.
