@@ -65,4 +65,5 @@ the dev container, contribution guidance and deployment.
 - [Architecture](docs/ARCHITECTURE.md) — geometry, rendering, state and tests.
 - [Performance](docs/PERFORMANCE.md) — captures and benchmarking.
 - [Roadmap](docs/ROADMAP.md) — prioritized next steps and proof boundaries.
+- [Research notes](docs/RESEARCH.md) — unverified ideas, open problems and research leads.
 - [Lean proofs and exact generators](proofs/README.md) — proved theorems, limitations, WebAssembly builds and benchmarks.

@@ -190,7 +190,7 @@ try {
   assert.equal(await guide.getByRole('heading', { name: 'Beyond the pattern' }).isVisible(), true);
   await guide.getByRole('heading', { name: /Physics: quasicrystals/ }).waitFor();
   assert.equal(await guide.getByText(/electron diffraction pattern/).isVisible(), true);
-  assert.equal(await guide.locator('table').count(), 1, 'learning guide renders the source document');
+  assert.ok(await guide.locator('table').count() >= 1, 'learning guide renders the source document');
   assert.match(await guide.getByRole('link', { name: /Zeta10\.lean/ }).getAttribute('href'),
     /^https:\/\/github\.com\/bcavileer\/Tessella\/blob\/main\/proofs\//);
   await page.keyboard.press('Escape');

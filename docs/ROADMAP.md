@@ -206,13 +206,14 @@ parameter range or clearly states its limits.
 ### 2.3 Coloring and simulations
 
 Investigate adjacent-distinct coloring, including Penrose three-coloring
-work by Sibley, Wagon, Babilon and McClure; verify
+work by Sibley and Wagon (2000), Babilon (2001) and McClure; verify
 each algorithm and its scope. Start a bounded Game of Life experiment with
 explicitly chosen edge or vertex neighborhoods, boundary behavior and
 reproducible initial state. Explore Penrose Life, fractional and multi-ring
 rules, Brian's Brain, Lenia, flood/wave fields, Gray-Scott reaction-diffusion,
 Langton's Ant and other turmites. Longer-term graph-physics ideas include
-Ising models, percolation and quantum walks.
+Ising models, percolation and quantum walks. Background and leads are in
+[research notes](RESEARCH.md#4-cellular-automata-on-aperiodic-tilings).
 
 **Exit:** coloring checks every represented adjacency; simulation tests specify
 rules, update order, missing neighbors and reproducibility. Claims about
@@ -314,7 +315,9 @@ feature. Further work includes integrating it into Tessella's visual shell
 About/Proof Scope dialog matching the atlas while staying separate from the 2D
 tiling registry), as well as investigating other shell counts, the E4 identity,
 ring and inner-product filters, root inspection and interactive 8D plane
-rotation.
+rotation. Candidate Lean additions include the five distinct pairwise root
+inner products and `Θ_E8 = E₄` shell counts (`240 σ₃(k)`) for small `k`. See
+[research notes](RESEARCH.md#7-sphere-packing-e8-and-cohnelkies).
 
 **Exit:** exact root and edge counts and invariants have independent checks
 and clearly scoped Lean theorems; projection and plane rotation have
@@ -325,7 +328,8 @@ named hardware before making a performance claim.
 
 Prototype finite-patch Fourier/reciprocal-space visualization, with windowing,
 resolution and finite-sample limitations made visible. Explore square and
-hexagonal circle-packing/Voronoi overlays and exact lattice-density proofs.
+hexagonal circle-packing/Voronoi overlays and exact lattice-density proofs
+(`π/4` for `ℤ²`, `π/(2√3)` for `A₂`).
 Potential controls include lattice basis vectors, inscribed circles, kissing
 points, density and kissing-number readouts; investigate multi-radius packings
 for other periodic tilings. Compare periodic, quasiperiodic and random
@@ -350,6 +354,22 @@ assumptions; the extension to arbitrary packings is a further theorem.
 **Exit:** a visualization reports its numerical domain and error evidence;
 sampled signs, sampled LP feasibility and finite sums are never labeled
 certified global inequalities, rigorous upper bounds or proofs.
+
+### 3.6 Local-to-global deduction
+
+Explore what finite patches force in cut-and-project tilings. Ideas include
+interactive Conway **empires** built from intersecting cylinder sets in
+internal space, and minimal patches that force a region or worm. Compare
+repetition radius `R(r)` across slopes with small and large continued-fraction
+partial quotients. Investigate Tribonacci/Rauzy-fractal windows and
+**minimal illegal patches**: patches that are locally valid but whose
+cylinder-set intersection is empty. Details are in
+[research notes](RESEARCH.md#5-local-to-global-deduction).
+
+**Exit:** each visualization states the tiling, window and boundary
+conventions and computes forced regions exactly or with stated error
+bounds. Finite searches for minimal patches report their search bounds and
+do not claim minimality beyond them.
 
 ## Tier 4: performance, motion and making
 
@@ -377,11 +397,13 @@ grid, presentation and peak memory on identified hardware before promotion.
 Prototype a smooth, bounded wandering camera and substitution zoom while
 preserving stable world geometry. Explore independent color waves, including
 the fiber-optic effect, alongside existing rotation and color animation.
-Later investigate square and triangular hinged/auxetic mechanisms; Hankin
+Later investigate square-to-rhombus and hexagon-to-kagome hinged/auxetic
+mechanisms; Hankin
 Islamic star contact-angle sweeps; Escher-like symmetry-coupled Bezier edge
 deformations; Truchet motif rotations; and cursor-responsive 2.5D tile
 extrusion. Investigate overlays for the 17 wallpaper groups and Poincare-disk
-hyperbolic tilings with Mobius drift.
+hyperbolic tilings with Mobius drift. Technique notes are in
+[research notes](RESEARCH.md#3-animating-locked-tilings).
 
 After the uniform catalog, explore 2-, 3-, 4- and 5-uniform tilings, convex
 pentagon and hexagon families, and triangle/quadrilateral families. Published
@@ -419,7 +441,16 @@ experiments for Heesch numbers,
 convex aperiodic monotiles, low-dimensional translational tilings,
 Hadwiger-Nelson coloring, Kobon triangles and constrained square/rectangle
 or polyomino tilings. Check current primary sources and precise definitions
-before describing any problem as open or claiming a bound.
+before describing any problem as open or claiming a bound. See
+[open problems](RESEARCH.md#8-open-problems-in-plane-geometry-and-tiling).
+
+Investigate links between aperiodic order and information. These include
+Penrose and monotile quantum error-correcting codes, quasicrystal stream
+ciphers such as the 2025 Vernam proposal, which could be analyzed for
+local-predictability weaknesses, Penrose visual secret sharing and the
+complexity of tiling problems. Treat any cipher analysis as research, not a
+security claim. See
+[research connections](RESEARCH.md#6-research-connections-information-cryptography-and-complexity).
 
 The `wgpu-hal`/Vulkan/DX12 native tessellation-interop discussion and potential
 WebGPU/Chromium upstream reproductions are research leads if a concrete native
