@@ -1,7 +1,5 @@
 module
 
-public import TessellaExact.FloatOf
-
 /-!
 # Exact eighth-root coefficients `ℤ[ζ₈]` and Ammann–Beenker tiles
 
@@ -101,15 +99,6 @@ theorem rotateStep_eq_mul (x : Zeta8) : rotateStep x = mul zeta x := by
   let ek := pow zeta k
   let el := pow zeta l
   #[base, base + ek, base + ek + el, base + el]
-
-@[noinline] def invSqrtTwo : Float :=
-  floatOfNat 1 / Float.sqrt (floatOfNat 2)
-
-@[inline] def toFloatRe (x : Zeta8) : Float :=
-  floatOfInt x.c0 + (floatOfInt x.c1 - floatOfInt x.c3) * invSqrtTwo
-
-@[inline] def toFloatIm (x : Zeta8) : Float :=
-  floatOfInt x.c2 + (floatOfInt x.c1 + floatOfInt x.c3) * invSqrtTwo
 
 end Zeta8
 

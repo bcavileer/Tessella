@@ -13,12 +13,30 @@ lean_lib TessellaProofs
 lean_lib TessellaComplex
 
 @[default_target]
-lean_lib TessellaExact
+lean_lib TessellaExact where
+  globs := #[.andSubmodules `TessellaExact]
 
 /-- Exported C entry points over the exact generators; see `TessellaNative/Entry.lean`. -/
 @[default_target]
 lean_lib TessellaNative where
-  roots := #[`TessellaNative.Entry]
+  roots := #[
+    `TessellaNative.Entry,
+    `TessellaNative.FloatOf,
+    `TessellaNative.QuadraticInt,
+    `TessellaNative.Q3,
+    `TessellaNative.Zeta8,
+    `TessellaNative.Zeta10,
+    `TessellaNative.E8,
+    `TessellaNative.AmmannBeenker,
+    `TessellaNative.AmmannBeenkerWindow,
+    `TessellaNative.PeriodicLattice,
+    `TessellaNative.Rhombitrihexagonal,
+    `TessellaNative.PeriodicGenerator,
+    `TessellaNative.PeriodicWgslMetadata,
+    `TessellaNative.P1Generator,
+    `TessellaNative.P2,
+    `TessellaNative.P3
+  ]
 
 /-- Bounds and loop-correspondence proofs for the native exact entry points. -/
 @[default_target]

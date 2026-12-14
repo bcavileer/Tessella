@@ -1,6 +1,7 @@
 module
 
 public import TessellaExact.P3
+public import TessellaNative.P3
 public import TessellaNativeProofs.P2Bounds
 import Mathlib.Tactic.IntervalCases
 

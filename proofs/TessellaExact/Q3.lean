@@ -1,7 +1,5 @@
 module
 
-public import TessellaExact.FloatOf
-
 /-!
 Exact numbers of the form `(a + b * sqrt 3) / 2`. The denominator is implicit,
 so arithmetic stays over `Int`.
@@ -45,9 +43,6 @@ instance : BEq Q3 := ⟨Q3.beq⟩
 
 @[expose, inline] def productNumerator (x y : Q3) : Q3 :=
   ⟨x.a * y.a + 3 * x.b * y.b, x.a * y.b + x.b * y.a⟩
-
-@[inline] def toFloat (x : Q3) : Float :=
-  (floatOfInt x.a + Float.sqrt (floatOfNat 3) * floatOfInt x.b) / floatOfNat 2
 
 instance : Add Q3 := ⟨add⟩
 instance : Sub Q3 := ⟨sub⟩

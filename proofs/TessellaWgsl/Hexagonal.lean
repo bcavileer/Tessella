@@ -1,6 +1,7 @@
 module
 
 import TessellaExact.PeriodicWgsl
+import TessellaNative.PeriodicWgslMetadata
 
 open TessellaExact TessellaExact.PeriodicWgsl
 

@@ -257,7 +257,11 @@ inputs.
 ## Headline theorems
 
 CI checks that each depends only on `propext`, `Classical.choice` and
-`Quot.sound` (`bash check-headline-axioms.sh`).
+`Quot.sound` (`bash check-headline-axioms.sh`). The same command builds and
+checks every Exact module, rejecting imports of `TessellaNative` and transitive
+dependencies on `Float`, `Float32`, or `FloatArray`. Run the boundary check
+alone with `bash check-exact-float-boundary.sh` and its fixtures with
+`bash test-exact-float-boundary.sh`.
 
 | Theorem | Module | Says |
 | --- | --- | --- |
@@ -286,7 +290,7 @@ CI checks that each depends only on `propext`, `Classical.choice` and
 | `penroseP3Floats_eq_renderPruned_int64_safe` | `TessellaNativeProofs/NativeP3` | Composes the correspondence with signed-64-bit coefficient and `lineMap` intermediate guarantees, assuming depth at most 16. |
 | `penroseP3Floats_eq_empty_of_limit`, `penroseP3Checked_eq_none_of_limit` | `TessellaNativeProofs/NativeP3` | If a valid request exceeds the size limit, the checked export refuses it and the legacy FloatArray wrapper returns an empty array. |
 | `rejects_nonfinite_inputs`, `fitsInt64_sound`, `pointFitsInt64_sound`, `native_window_count_le` | `TessellaNativeProofs/NativePeriodic` | Non-finite inputs are refused; successful integer checks imply signed-64-bit bounds; a returned lattice window respects the cell cap. |
-| `safeWindowIndex_sound`, `boundsWindowFloat_corners_safe` | `TessellaExact/PeriodicLattice` | When a window is returned, every expanded viewport corner in lattice coordinates passed the finite and magnitude checks applied before conversion. |
+| `safeWindowIndex_sound`, `boundsWindowFloat_corners_safe` | `TessellaNative/PeriodicLattice` | When a window is returned, every expanded viewport corner in lattice coordinates passed the finite and magnitude checks applied before conversion. |
 | `rhombitrihexagonal_infinite_lattice_edge_partners` | `TessellaExact/Rhombitrihexagonal` | Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the infinite 3.4.6.4 lattice has a distinct reversed-edge partner. |
 | `truncatedTrihexagonal_infinite_lattice_edge_partners` | `TessellaExact/PeriodicTilings` | Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the exact 4.6.12 lattice has a distinct reversed-edge partner. |
 | `truncatedTrihexagonal_base_vertex_configuration` | `TessellaExact/PeriodicTilings` | Every base-cell vertex has one square, hexagon and dodecagon corner; coordinate bounds prove the 3×3 incidence window exhaustive. |
@@ -424,11 +428,13 @@ CI checks that each depends only on `propext`, `Classical.choice` and
   arithmetic and is injective into `ℝ`.
 - `TessellaExact/Zeta10.lean`: normal-form elements of `ℤ[ζ₁₀]` as four `Int`
   coefficients with executable arithmetic.
-- `TessellaExact/AmmannBeenker.lean` uses guarded Float multigrid selection to
-  construct exact `ℤ[ζ₈]` tiles. `TessellaNativeProofs/NativeAmmannBeenker.lean`
-  connects those tiles and their individual geometry to the native export.
-- `TessellaExact/AmmannBeenkerWindow.lean` implements the default exact
-  cut-and-project window and bounded generator. The corresponding
+- `TessellaExact/AmmannBeenker.lean` defines exact `ℤ[ζ₈]` tile data.
+  `TessellaNative/AmmannBeenker.lean` owns Float multigrid selection and
+  viewport generation. `TessellaNativeProofs/NativeAmmannBeenker.lean` connects
+  those exact tiles and their individual geometry to the native export.
+- `TessellaExact/AmmannBeenkerWindow.lean` implements the exact cut-and-project
+  window and integer-box enumeration. `TessellaNative/AmmannBeenkerWindow.lean`
+  owns the Float viewport query and runtime wrapper. The corresponding
   `TessellaComplex/AmmannBeenkerWindow.lean`, `AmmannBeenkerTie.lean`,
   `AmmannBeenkerGeometry.lean`, `AmmannBeenkerDisjoint.lean`,
   `AmmannBeenkerPotential.lean`, `AmmannBeenkerCover.lean`,
@@ -438,14 +444,16 @@ CI checks that each depends only on `propext`, `Classical.choice` and
   results listed above; they do not prove Float viewport completeness or Float
   output accuracy.
 - `TessellaExact/P1Generator.lean` implements exact P1 substitutions, exact
-  center/rotation deduplication and exact-arithmetic candidate tests, with
-  Float viewport pruning and explicit resource and conversion checks.
+  center/rotation deduplication and exact-arithmetic candidate tests.
+  `TessellaNative/P1Generator.lean` owns Float viewport pruning, rendering and
+  explicit resource checks.
 - `TessellaComplex/Zeta10.lean`: its `CommRing` structure, a ring homomorphism
   into `ℂ`, and `toComplexHom_injective`.
 - `TessellaComplex/P2.lean`, `P2Bridge.lean`: the P2 model over `ℂ` (wheel
   rotations are powers of `ζ₁₀`) and its agreement with the real-coordinate
   model above.
-- `TessellaExact/P2.lean`: the executable exact P2 generator. The merge uses
+- `TessellaExact/P2.lean`: the exact P2 generator. `TessellaNative/P2.lean`
+  owns Float-box pruning and host output conversion. The merge uses
   an array of buckets indexed by a seam hash that is the same for either direction
   of a seam; `mergeHalves_fast_eq_spec` proves it
   returns exactly what the direct scan returns, and the scan remains as the
@@ -566,7 +574,7 @@ helpers, and 43% in the allocator, not in the generators. Two causes, both from
   where `Q3.toFloat` is inlined into the output loop it was rebuilt for every
   vertex.
 
-`TessellaExact/FloatOf.lean` converts through `Int64` and `UInt64` instead, and
+`TessellaNative/FloatOf.lean` converts through `Int64` and `UInt64` instead, and
 the hot loops write `floatOfNat 3` for `3.0`. Output is bit-identical (the smoke
 test compares checksums) and 3.4.6.4 got about four times faster in WebAssembly.
 

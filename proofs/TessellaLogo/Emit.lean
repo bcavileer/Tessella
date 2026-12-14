@@ -1,7 +1,7 @@
 module
 
 import TessellaLogo.Geometry
-import TessellaExact.FloatOf
+import TessellaNative.FloatOf
 
 /-!
 # SVG emitter for the Tessella platform mark

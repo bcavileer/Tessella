@@ -1,12 +1,13 @@
 module
 
-public import TessellaExact.P2
-public import TessellaExact.P3
-public import TessellaExact.PeriodicGenerator
-public import TessellaExact.AmmannBeenker
-public import TessellaExact.AmmannBeenkerWindow
-public import TessellaExact.P1Generator
-public import TessellaExact.E8
+public import TessellaNative.P2
+public import TessellaNative.P3
+public import TessellaNative.PeriodicGenerator
+public import TessellaNative.AmmannBeenker
+public import TessellaNative.AmmannBeenkerWindow
+public import TessellaNative.P1Generator
+public import TessellaNative.E8
+public import TessellaNative.Zeta10
 
 /-!
 # Native core entry points

@@ -1,6 +1,7 @@
 module
 
 public import TessellaExact.P2
+public import TessellaNative.P2
 import Mathlib.Tactic.IntervalCases
 
 /-!

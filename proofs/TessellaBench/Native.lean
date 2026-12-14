@@ -1,6 +1,6 @@
-import TessellaExact.PeriodicGenerator
-import TessellaExact.P2
-import TessellaExact.P3
+import TessellaNative.PeriodicGenerator
+import TessellaNative.P2
+import TessellaNative.P3
 import TessellaNative.Entry
 
 /-!

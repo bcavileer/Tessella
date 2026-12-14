@@ -1,6 +1,7 @@
 module
 
 public import TessellaNative.Entry
+public import TessellaNative.P3
 public import TessellaNativeProofs.P3Bounds
 public import TessellaNativeProofs.NativeP2
 import Init.Data.Range.Lemmas

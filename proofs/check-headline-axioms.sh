@@ -1,5 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
+cd -- "$(dirname -- "$0")"
+
+bash check-exact-float-boundary.sh
 
 check_axioms() {
   local theorem=$1
@@ -295,10 +298,10 @@ check_axioms \
   TessellaNativeProofs.NativeP1
 check_axioms \
   TessellaExact.PeriodicSpec.safeWindowIndex_sound \
-  TessellaExact.PeriodicLattice
+  TessellaNative.PeriodicLattice
 check_axioms \
   TessellaExact.PeriodicSpec.boundsWindowFloat_corners_safe \
-  TessellaExact.PeriodicLattice
+  TessellaNative.PeriodicLattice
 check_axioms \
   TessellaExact.PeriodicWgsl.hexVertex_eval \
   TessellaComplex.PeriodicWgsl

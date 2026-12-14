@@ -60,7 +60,11 @@ export function compileC(files, outDir, extraArgs = []) {
   mkdirSync(outDir, { recursive: true });
   const leanc = path.join(leanPrefix(), 'bin', 'leanc');
   return files.map((file) => {
-    const object = path.join(outDir, `${path.basename(file, '.c')}.o`);
+    const relative = path.relative(irDir, file);
+    const name = relative.startsWith('..')
+      ? path.basename(file, '.c')
+      : relative.replaceAll(path.sep, '_').replace(/\.c$/, '');
+    const object = path.join(outDir, `${name}.o`);
     run(leanc, ['-c', '-O3', '-DNDEBUG', ...extraArgs, file, '-o', object]);
     return object;
   });

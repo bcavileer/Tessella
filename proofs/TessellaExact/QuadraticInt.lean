@@ -1,7 +1,5 @@
 module
 
-public import TessellaExact.FloatOf
-
 /-!
 # Exact quadratic integers `ℤ[√d]`
 
@@ -75,12 +73,6 @@ instance : Sub (QuadraticInt d) := ⟨sub⟩
 instance : Neg (QuadraticInt d) := ⟨neg⟩
 instance : Mul (QuadraticInt d) := ⟨mul⟩
 instance : Pow (QuadraticInt d) Nat := ⟨pow⟩
-
-@[inline] def toFloat (sqrtD : Float) (x : QuadraticInt d) : Float :=
-  floatOfInt x.a + sqrtD * floatOfInt x.b
-
-@[inline] def toHalfFloat (sqrtD : Float) (x : QuadraticInt d) : Float :=
-  (floatOfInt x.a + sqrtD * floatOfInt x.b) / floatOfNat 2
 
 end QuadraticInt
 

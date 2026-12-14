@@ -114,13 +114,6 @@ structure Tile where
   vertices : Array Zeta10
   deriving DecidableEq, Repr
 
-/-- Axis-aligned host-space box used for the pruning prototype. -/
-structure FloatBox where
-  minX : Float
-  minY : Float
-  maxX : Float
-  maxY : Float
-
 /-- The exact inverse golden ratio in `ℤ[ζ₁₀]`. -/
 @[expose] def inverseGoldenRatio : Zeta10 :=
   Zeta10.zeta + Zeta10.pow Zeta10.zeta 9 - Zeta10.one
@@ -176,30 +169,6 @@ theorem inverseGoldenRatio_coeffs :
 /-- Subdivide a finite P2 patch by an exact natural depth. -/
 @[expose] def generateHalves (radius : Int) (depth : Nat) : List ExactHalf :=
   Half.iterateSubdivide lineMap (initialWheel radius) depth
-
-/-- Test a half's float bounding box against a pruning box. -/
-@[expose, inline] def intersectsBox (half : ExactHalf) (box : FloatBox) : Bool :=
-  let aX := half.a.toFloatRe
-  let aY := half.a.toFloatIm
-  let bX := half.b.toFloatRe
-  let bY := half.b.toFloatIm
-  let cX := half.c.toFloatRe
-  let cY := half.c.toFloatIm
-  !(max (max aX bX) cX < box.minX ||
-    box.maxX < min (min aX bX) cX ||
-    max (max aY bY) cY < box.minY ||
-    box.maxY < min (min aY bY) cY)
-
-/-- Production-shaped P2 subdivision with pruning after every split. -/
-@[expose] def subdividePruned (halves : List ExactHalf) (box : FloatBox) : List ExactHalf :=
-  (subdivide halves).filter (fun half => intersectsBox half box)
-
-/-- Generate a finite P2 half patch against a retained padded box. -/
-@[expose] def generateHalvesPruned
-    (radius : Int) (depth : Nat) (box : FloatBox) : List ExactHalf :=
-  match depth with
-  | 0 => initialWheel radius
-  | n + 1 => subdividePruned (generateHalvesPruned radius n box) box
 
 /-- Exact unordered seam equality, including endpoint reversal. -/
 @[expose] def sameSeam (left right : ExactHalf) : Bool :=
@@ -497,38 +466,6 @@ theorem mergeHalvesBy_contains_pair
 @[expose] def generateTiles (radius : Int) (depth : Nat) : Array Tile :=
   mergeHalves (generateHalves radius depth)
 
-/-- Flatten exact P2 tiles into `[kind, vertexCount, x, y, ...]` Float records.
-`kind` is `0` for a kite and `1` for a dart. Exact coordinates are mapped into
-host space as `scale * rotation * z`; this Float conversion is the only place
-scale and rotation enter. -/
-@[expose] def tilesToFloats (tiles : Array Tile)
-    (scale : Float := 1.0) (rotation : Float := 0.0) : Array Float := Id.run do
-  let cosine := Float.cos rotation
-  let sine := Float.sin rotation
-  let mut result := #[]
-  for tile in tiles do
-    result := result.push (floatOfNat tile.kind.toNat)
-    result := result.push (floatOfNat tile.vertices.size)
-    for vertex in tile.vertices do
-      let re := vertex.toFloatRe
-      let im := vertex.toFloatIm
-      result := result.push (scale * (cosine * re - sine * im))
-      result := result.push (scale * (sine * re + cosine * im))
-  return result
-
-/-- The bounded exact P2 host payload for the first prototype. -/
-@[expose] def generateFloats (radius : Int) (depth : Nat) : Array Float :=
-  tilesToFloats (generateTiles radius depth)
-
-/-- Exact P2 output after production-shaped per-level pruning. The pruning box
-is in exact (unit-radius) coordinates; `scale` and `rotation` map the output to
-host space. -/
-@[expose] def generateFloatsPruned
-    (radius : Int) (depth : Nat) (box : FloatBox)
-    (scale : Float := 1.0) (rotation : Float := 0.0) : Array Float :=
-  tilesToFloats (mergeHalves (generateHalvesPruned radius depth box)) scale rotation
-
-
 /-! ### Rotation
 
 Rotating by `ζ₁₀ ^ k` is exact: it commutes with subdivision and with seam
@@ -577,33 +514,12 @@ theorem generateHalvesRotated_eq_map (k : Nat) (radius : Int) (depth : Nat) :
   (Half.iterateSubdivide_map (Zeta10.rotate k) lineMap lineMap
     (fun a b => (lineMap_rotate k a b).symm) (initialWheel radius) depth).symm
 
-/-- Pruned generation from a rotated wheel. The pruning box is in host space,
-so no rotation is applied to it. -/
-@[expose] def generateHalvesPrunedRotated
-    (k : Nat) (radius : Int) (depth : Nat) (box : FloatBox) : List ExactHalf :=
-  match depth with
-  | 0 => rotatedWheel k radius
-  | n + 1 => subdividePruned (generateHalvesPrunedRotated k radius n box) box
-
 theorem subdivide_mono {left right : List ExactHalf} (h : ∀ x, x ∈ left → x ∈ right) :
     ∀ x, x ∈ subdivide left → x ∈ subdivide right := by
   intro x hx
   simp only [subdivide, List.mem_flatMap] at hx ⊢
   obtain ⟨y, hy, hxy⟩ := hx
   exact ⟨y, h y hy, hxy⟩
-
-/-- Pruning only drops halves: everything retained is a half of the unpruned,
-rotated generation. -/
-theorem generateHalvesPrunedRotated_subset (k : Nat) (radius : Int) (depth : Nat)
-    (box : FloatBox) :
-    ∀ x, x ∈ generateHalvesPrunedRotated k radius depth box →
-      x ∈ generateHalvesRotated k radius depth := by
-  induction depth with
-  | zero => intro x hx; exact hx
-  | succ n ih =>
-      intro x hx
-      simp only [generateHalvesPrunedRotated, subdividePruned, List.mem_filter] at hx
-      exact subdivide_mono ih x hx.1
 
 theorem rotate_beq (k : Nat) (x y : Zeta10) :
     (Zeta10.rotate k x == Zeta10.rotate k y) = (x == y) := by
