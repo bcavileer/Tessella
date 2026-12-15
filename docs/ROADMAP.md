@@ -1,8 +1,8 @@
 # Tessella roadmap
 
-This records open directions, not implementation commitments. Work is organized
-along the same two axes as the [README](../README.md): **Books** are
-mathematical worlds with their own verified core; **Lenses** are shared
+This is an unranked map of open directions, not a delivery queue or a set of
+implementation commitments. **Books** classify mathematical worlds; their
+order does not imply work sequence or priority. **Lenses** are shared
 interaction modes. Scope each initiative independently; research can run in
 parallel, but promotion into the product requires review.
 
@@ -85,14 +85,24 @@ every finite search and do not claim infinite minimality from it. See
 
 ### Book II · Higher Dimensions & Exceptional Symmetry
 
-Integrate the standalone `/e8` view into Tessella's visual shell while keeping
-it separate from the 2D tiling registry. The exact 8D point-set results do not
-establish a polygon tiling or a Delone property for its raw 2D projection.
+The standalone `/e8` view projects the finite graph of the eight-dimensional
+E8 root system onto a Coxeter plane. The subject is the higher-dimensional
+root system and its exceptional symmetry; the plane is a way to view it, not
+a 2D tiling. This differs from Book I cut-and-project models, whose higher-
+dimensional constructions produce tilings of the Euclidean plane.
+
+The root graph view exists outside the tiling registry. Integrating it into
+Tessella's visual shell is a possible follow-up; this roadmap does not
+prioritize it. Exact results also cover an Elser–Sloane 4D point-set model,
+including Delone bounds and an exact decagonal slice. That mathematics-only
+generator is separate from the `/e8` browser view. The E8 results do not
+establish a polygon tiling or a Delone property for the raw 2D projection.
 Bounded explorations include root inspection, plane rotation, shell counts,
 the E4 identity, and exact inner-product filters. Investigate an E8
 Coxeter-plane/6D-window construction as a separate research question, not a
-guaranteed tiling. The 600-cell, 24-cell, 4D rotations and Elser–Sloane
-quasicrystals have no exact core yet.
+guaranteed tiling. A standalone 600-cell or 24-cell explorer and 4D rotation
+view remain separate directions; the 600-cell already appears in the exact
+icosian root-shell correspondence.
 
 Investigate Cohn–Elkies/Viazovska visualizations and sampled linear programs;
 validate formulas, numerical stability, truncation and tail error. Sampled
