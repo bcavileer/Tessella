@@ -1,8 +1,6 @@
 # Agent guidance
 
 - Keep generation separate from drawing.
-- Keep state, transforms and appearance consistent across Canvas, GPU,
-  permalinks, SVG and applicable Worker/export paths.
 - The Lean project is in `proofs/`. From the repository root, use
   `lake -d proofs build`; run other Lake commands from `proofs/` or pass
   `-d proofs`.
