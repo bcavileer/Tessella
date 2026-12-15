@@ -33,19 +33,37 @@ interface TilingCanvasProps {
   tilingState: TilingState;
   onStateChange: (updates: Partial<TilingState>) => void;
   onCanvasStateChange?: (canvasState: CanvasState) => void;
-  onDisplayedPenroseFrame: (frame: DisplayedPenroseFrame | null) => void;
-  isFullscreen: boolean;
-  fullscreenError: string | null;
-  onToggleFullscreen: () => void;
-  fullscreenButtonRef: React.RefObject<HTMLButtonElement>;
+  onDisplayedPenroseFrame?: (frame: DisplayedPenroseFrame | null) => void;
+  isFullscreen?: boolean;
+  fullscreenError?: string | null;
+  onToggleFullscreen?: () => void;
+  fullscreenButtonRef?: React.RefObject<HTMLButtonElement>;
   playing: boolean;
   animationPhaseRef: React.MutableRefObject<AnimationPhases>;
   onAnimationPhase: (phases: AnimationPhases) => void;
   onAnimationError: (message: string) => void;
   rendererSelection: RendererSelection;
+  showOverlayControls?: boolean;
+  className?: string;
 }
 
-export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, onDisplayedPenroseFrame, isFullscreen, fullscreenError, onToggleFullscreen, fullscreenButtonRef, playing, animationPhaseRef, onAnimationPhase, onAnimationError, rendererSelection }: TilingCanvasProps) {
+export function TilingCanvas({
+  tilingState,
+  onStateChange,
+  onCanvasStateChange,
+  onDisplayedPenroseFrame,
+  isFullscreen = false,
+  fullscreenError = null,
+  onToggleFullscreen,
+  fullscreenButtonRef,
+  playing,
+  animationPhaseRef,
+  onAnimationPhase,
+  onAnimationError,
+  rendererSelection,
+  showOverlayControls = true,
+  className,
+}: TilingCanvasProps) {
   const { canvasRef, containerRef, size } = useCanvas();
   const webgpuCanvasRef = useRef<HTMLCanvasElement>(null);
   const webglCanvasRef = useRef<HTMLCanvasElement>(null);
@@ -383,7 +401,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     visible.setTransform(1, 0, 0, 1, 0, 0);
     visible.clearRect(0, 0, canvas.width, canvas.height);
     visible.drawImage(stage, 0, 0);
-    onDisplayedPenroseFrame({ frame: options, scene, width: size.width, height: size.height });
+    onDisplayedPenroseFrame?.({ frame: options, scene, width: size.width, height: size.height });
     compositeVisibleRef.current = true;
     setCompositeVisible(true);
     setActiveRenderer(result.kind, 'penrose-composite');
@@ -412,7 +430,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
     setCompositeVisible(false);
     penroseSceneRef.current = null;
     gpuRuntimeRef.current?.releasePenroseScene();
-    onDisplayedPenroseFrame(null);
+    onDisplayedPenroseFrame?.(null);
   }, [onDisplayedPenroseFrame]);
 
   // Main render function that decides whether to re-render buffer or just blit
@@ -1115,7 +1133,7 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
   return (
     <div
       ref={containerRef}
-      className={`tiling-canvas-component flex-1 relative bg-white min-w-0 min-h-0 ${
+      className={`tiling-canvas-component flex-1 relative bg-white min-w-0 min-h-0 ${className ?? ''} ${
         isFullscreen && !fullscreenControlsVisible && !fullscreenError
           ? 'fullscreen-controls-hidden'
           : ''
@@ -1187,74 +1205,76 @@ export function TilingCanvas({ tilingState, onStateChange, onCanvasStateChange, 
         </div>
       )}
       
-      {/* Overlay Controls */}
-      <div
-        ref={fullscreenControlsRef}
-        className={`absolute top-4 right-4 space-y-2 transition-opacity duration-200 motion-reduce:transition-none ${
-          isFullscreen && !fullscreenControlsVisible && !fullscreenError
-            ? 'opacity-0 pointer-events-none'
-            : 'opacity-100'
-        }`}
-        onFocusCapture={handleControlFocus}
-        onBlurCapture={handleControlBlur}
-        data-fullscreen-overlay="true"
-      >
-        <div role="group" aria-label="View controls" className="flex items-center gap-1.5">
-          <Button
-            variant="outline"
-            size="icon"
-            className={viewControlClassName}
-            onClick={handleZoomOut}
-            title="Zoom Out"
-            aria-label="Zoom Out"
-          >
-            <ZoomOut className="h-4 w-4" />
-          </Button>
-          <span
-            aria-label={`Zoom level ${Math.round(tilingState.zoomLevel * 100)}%`}
-            className="flex h-10 w-14 items-center justify-center rounded-md border border-border bg-card/90 font-mono text-xs text-card-foreground shadow-sm backdrop-blur-sm"
-          >
-            {Math.round(tilingState.zoomLevel * 100)}%
-          </span>
-          <Button
-            variant="outline"
-            size="icon"
-            className={viewControlClassName}
-            onClick={handleZoomIn}
-            title="Zoom In"
-            aria-label="Zoom In"
-          >
-            <ZoomIn className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="icon"
-            className={viewControlClassName}
-            onClick={handleFitToScreen}
-            title="Fit to Screen"
-            aria-label="Fit to Screen"
-          >
-            <Crosshair className="h-4 w-4" />
-          </Button>
-          <Button
-            ref={fullscreenButtonRef}
-            variant="outline"
-            size="icon"
-            className={viewControlClassName}
-            onClick={onToggleFullscreen}
-            title={isFullscreen ? 'Exit Fullscreen' : 'Toggle Fullscreen'}
-            aria-label={isFullscreen ? 'Exit Fullscreen' : 'Toggle Fullscreen'}
-          >
-            {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
-          </Button>
-        </div>
-        {isFullscreen && fullscreenError && (
-          <div role="alert" className="bg-card text-destructive shadow-md rounded-md p-2 text-sm">
-            Unable to change fullscreen: {fullscreenError}
+      {showOverlayControls && (
+        <div
+          ref={fullscreenControlsRef}
+          className={`absolute top-4 right-4 space-y-2 transition-opacity duration-200 motion-reduce:transition-none ${
+            isFullscreen && !fullscreenControlsVisible && !fullscreenError
+              ? 'opacity-0 pointer-events-none'
+              : 'opacity-100'
+          }`}
+          onFocusCapture={handleControlFocus}
+          onBlurCapture={handleControlBlur}
+          data-fullscreen-overlay="true"
+        >
+          <div role="group" aria-label="View controls" className="flex items-center gap-1.5">
+            <Button
+              variant="outline"
+              size="icon"
+              className={viewControlClassName}
+              onClick={handleZoomOut}
+              title="Zoom Out"
+              aria-label="Zoom Out"
+            >
+              <ZoomOut className="h-4 w-4" />
+            </Button>
+            <span
+              aria-label={`Zoom level ${Math.round(tilingState.zoomLevel * 100)}%`}
+              className="flex h-10 w-14 items-center justify-center rounded-md border border-border bg-card/90 font-mono text-xs text-card-foreground shadow-sm backdrop-blur-sm"
+            >
+              {Math.round(tilingState.zoomLevel * 100)}%
+            </span>
+            <Button
+              variant="outline"
+              size="icon"
+              className={viewControlClassName}
+              onClick={handleZoomIn}
+              title="Zoom In"
+              aria-label="Zoom In"
+            >
+              <ZoomIn className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className={viewControlClassName}
+              onClick={handleFitToScreen}
+              title="Fit to Screen"
+              aria-label="Fit to Screen"
+            >
+              <Crosshair className="h-4 w-4" />
+            </Button>
+            {onToggleFullscreen && (
+              <Button
+                ref={fullscreenButtonRef}
+                variant="outline"
+                size="icon"
+                className={viewControlClassName}
+                onClick={onToggleFullscreen}
+                title={isFullscreen ? 'Exit Fullscreen' : 'Toggle Fullscreen'}
+                aria-label={isFullscreen ? 'Exit Fullscreen' : 'Toggle Fullscreen'}
+              >
+                {isFullscreen ? <Minimize className="h-4 w-4" /> : <Maximize className="h-4 w-4" />}
+              </Button>
+            )}
           </div>
-        )}
-      </div>
-
+          {isFullscreen && fullscreenError && (
+            <div role="alert" className="bg-card text-destructive shadow-md rounded-md p-2 text-sm">
+              Unable to change fullscreen: {fullscreenError}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   );
 }

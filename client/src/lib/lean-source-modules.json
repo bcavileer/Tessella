@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "modules": [
+    { "name": "TessellaProofs.Periodic.TilingsGeometry", "path": "TessellaProofs/Periodic/TilingsGeometry.lean" },
+    { "name": "TessellaExact.PeriodicTilings", "path": "TessellaExact/PeriodicTilings.lean" },
+    { "name": "TessellaProofs.Periodic.VertexConfig", "path": "TessellaProofs/Periodic/VertexConfig.lean" },
+    { "name": "TessellaProofs.Periodic.TruncatedSquare", "path": "TessellaProofs/Periodic/TruncatedSquare.lean" },
+    { "name": "TessellaProofs.Periodic.TruncatedSquareCover", "path": "TessellaProofs/Periodic/TruncatedSquareCover.lean" },
+    { "name": "TessellaProofs.Penrose.Coverage", "path": "TessellaProofs/Penrose/Coverage.lean" },
+    { "name": "TessellaProofs.AmmannBeenker.Window", "path": "TessellaProofs/AmmannBeenker/Window.lean" },
+    { "name": "TessellaProofs.Runtime.AmmannBeenkerWindow", "path": "TessellaProofs/Runtime/AmmannBeenkerWindow.lean" },
+    { "name": "TessellaExact.Rhombitrihexagonal", "path": "TessellaExact/Rhombitrihexagonal.lean" },
+    { "name": "TessellaProofs.Penrose.P1", "path": "TessellaProofs/Penrose/P1.lean" },
+    { "name": "TessellaProofs.Runtime.P1", "path": "TessellaProofs/Runtime/P1.lean" },
+    { "name": "TessellaProofs.Runtime.P2", "path": "TessellaProofs/Runtime/P2.lean" },
+    { "name": "TessellaProofs.Runtime.P3", "path": "TessellaProofs/Runtime/P3.lean" },
+    { "name": "TessellaProofs.AmmannBeenker.Zeta8", "path": "TessellaProofs/AmmannBeenker/Zeta8.lean" },
+    { "name": "TessellaProofs.Runtime.AmmannBeenker", "path": "TessellaProofs/Runtime/AmmannBeenker.lean" },
+    { "name": "TessellaProofs.AmmannBeenker.Geometry", "path": "TessellaProofs/AmmannBeenker/Geometry.lean" },
+    { "name": "TessellaProofs.AmmannBeenker.Disjoint", "path": "TessellaProofs/AmmannBeenker/Disjoint.lean" },
+    { "name": "TessellaProofs.AmmannBeenker.Cover", "path": "TessellaProofs/AmmannBeenker/Cover.lean" },
+    { "name": "TessellaProofs.AmmannBeenker.Polygon", "path": "TessellaProofs/AmmannBeenker/Polygon.lean" },
+    { "name": "TessellaProofs.Runtime.Periodic", "path": "TessellaProofs/Runtime/Periodic.lean" }
+  ]
+}

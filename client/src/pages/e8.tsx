@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'wouter';
+import { BookPicker } from '@/components/shell/publication-header';
 import { Button } from '@/components/ui/button';
 import { initializeNativeCore } from '@/lib/native/lean-native';
 import { decodeE8Graph } from '@/lib/e8/e8-graph';
@@ -98,8 +98,8 @@ export default function E8Explorer() {
   return (
     <main className="flex h-screen min-h-[500px] flex-col gap-3 bg-background p-4 text-foreground">
       <header className="flex flex-wrap items-center gap-3">
-        <Button variant="outline" asChild><Link href="/">Back to atlas</Link></Button>
         <h1 className="font-display text-2xl">E8 Coxeter-plane explorer</h1>
+        <div className="ml-auto"><BookPicker book={2} /></div>
       </header>
       <p className="text-sm text-muted-foreground">
         A projection of the finite E8 root shell, not a cut-and-project tiling.

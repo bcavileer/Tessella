@@ -3,6 +3,8 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, Di
 import { getTiling } from '@/lib/tilings';
 import { getTilingEducation } from '@/lib/tilings/tiling-education';
 import { TilingProofScope } from '@/components/tiling-proof-scope';
+import { lensHref } from '@/lib/book/book-1';
+import { BOOK_PATHS } from '@/lib/book/books';
 import { TilingState } from '@/types/tiling';
 
 export function TilingAbout({ tilingState }: { tilingState: TilingState }) {
@@ -23,7 +25,11 @@ export function TilingAbout({ tilingState }: { tilingState: TilingState }) {
         </DialogHeader>
         <div className="space-y-4 text-sm text-foreground">
           <p>{content.detail}</p>
-          <TilingProofScope tiling={tilingState.currentTiling} params={tilingState.patternParams} />
+          <TilingProofScope
+            tiling={tilingState.currentTiling}
+            params={tilingState.patternParams}
+            returnTo={lensHref(BOOK_PATHS.book1.proof, tilingState)}
+          />
           <div>
             <h3 className="font-semibold text-foreground">Try this</h3>
             <p>{content.tryThis}</p>

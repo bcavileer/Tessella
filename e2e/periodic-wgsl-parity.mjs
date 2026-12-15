@@ -14,7 +14,7 @@ try {
   });
   const page = await browser.newPage({ viewport: { width: 360, height: 240 } });
   page.on('console', (message) => { if (message.type() === 'error') console.error(message.text()); });
-  await page.goto(`http://127.0.0.1:${address.port}/`);
+  await page.goto(`http://127.0.0.1:${address.port}/book-1/explore`);
   const results = await page.evaluate(async () => {
     const { initializeNativeCore, NativeGeneratorLimitError } = await import('/src/lib/native/lean-native.ts');
     const { generateFlatGeometryAsync } = await import('/src/lib/tilings/tiling-algorithms.ts');
@@ -435,7 +435,7 @@ try {
         return drawImage.call(this, source, ...args);
       };
     });
-    await exportPage.goto(`http://127.0.0.1:${address.port}/?hexOrientation=flat&rotation=23`);
+    await exportPage.goto(`http://127.0.0.1:${address.port}/book-1/explore?hexOrientation=flat&rotation=23`);
     await exportPage.waitForFunction(() =>
       document.querySelector('canvas[data-active-renderer="true"][aria-hidden="true"]'));
     await exportPage.getByRole('button', { name: 'Export Image' }).click();

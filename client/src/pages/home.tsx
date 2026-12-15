@@ -1,18 +1,23 @@
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { DisplayedPenroseFrame, TilingCanvas } from '@/components/tiling-canvas';
-import { TilingSidebar } from '@/components/tiling-sidebar';
+import { TilingPicker } from '@/components/tiling-picker';
 import { TilingControls } from '@/components/tiling-controls';
 import { PatternControls } from '@/components/pattern-controls';
 import { TilingAbout } from '@/components/tiling-about';
-import { LearningGuide } from '@/components/learning-guide';
 import { TilingInspector } from '@/components/tiling-inspector';
+import {
+  PublicationHeader,
+  subtitleClass,
+  titleBarClass,
+  titleBarInnerClass,
+  titleClass,
+} from '@/components/shell/publication-header';
 import { PWAInstallPrompt } from '@/components/pwa-install-prompt';
 import { TilingState, TilingType, CanvasState, MotionSettings, AnimationPhases, RotationCenter } from '@/types/tiling';
 import { Button } from '@/components/ui/button';
 import * as Dialog from '@radix-ui/react-dialog';
-import { Menu, MoreHorizontal, X } from 'lucide-react';
+import { Menu, MoreHorizontal, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { Link } from 'wouter';
-import { useTheme } from '@/hooks/use-theme';
 import {
   Dialog as DiagnosticsDialog,
   DialogContent,
@@ -23,6 +28,8 @@ import {
 } from '@/components/ui/dialog';
 import { getTiling } from '@/lib/tilings';
 import { readPermalink, writePermalink } from '@/lib/permalink';
+import { figureToTilingState, getChapter } from '@/lib/book/book-1';
+import { BOOK_PATHS } from '@/lib/book/books';
 import { toast } from '@/hooks/use-toast';
 import { randomizeTiling } from '@/lib/randomize';
 import { renderPenroseSvg, renderTilingSvg } from '@/lib/tilings/tiling-svg';
@@ -48,10 +55,12 @@ function warnInvalidLink(invalid: string[]) {
 }
 
 export default function Home() {
-  const { preference, changePreference } = useTheme();
   const benchmarkMode = new URLSearchParams(window.location.search).has('bench');
   const parityMode = new URLSearchParams(window.location.search).has('parity');
   const [initialLink] = useState(() => readPermalink(window.location.search));
+  const requestedFigureId = new URLSearchParams(window.location.search).get('figure') ?? undefined;
+  const requestedChapter = requestedFigureId ? getChapter(requestedFigureId) : undefined;
+  const figureChapter = requestedChapter?.figure ? requestedChapter : undefined;
   const [tilingState, setTilingState] = useState<TilingState>(() => ({
     ...initialLink.state,
     playing: initialLink.state.playing &&
@@ -428,29 +437,8 @@ export default function Home() {
   };
 
   const currentTilingDef = getTiling(tilingState.currentTiling);
-  const themeControl = (
-    <label className="flex items-center gap-2">
-      <span className="sr-only">Appearance</span>
-      <select
-        aria-label="Appearance"
-        value={preference}
-        onChange={(event) => {
-          const value = event.target.value;
-          if (value === 'system' || value === 'light' || value === 'dark') changePreference(value);
-        }}
-        className="h-9 max-w-full min-w-0 rounded-md border border-input bg-background px-2 text-xs text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-      >
-        <option value="system">System theme</option>
-        <option value="light">Light theme</option>
-        <option value="dark">Dark theme</option>
-      </select>
-    </label>
-  );
   const sidebarContent = (
     <>
-      <div className="tessella-tiling-selector">
-        <TilingSidebar currentTiling={tilingState.currentTiling} onTilingSelect={handleTilingSelect} />
-      </div>
       <div className="tessella-pattern-controls">
         <PatternControls tilingState={tilingState} onStateChange={updateTilingState} />
       </div>
@@ -486,72 +474,40 @@ export default function Home() {
       </div>}
       {benchmarkMode && <GpuBenchmark />}
       {parityMode && <GpuParity />}
-      <header className="tessella-header relative z-50 flex-shrink-0 border-b border-border bg-card">
-        <div className="tessella-header-content relative mx-auto flex max-w-full items-center gap-3 px-2 py-2 sm:px-4 lg:px-6">
-          <div className="tessella-logo flex shrink-0 items-center gap-2 sm:gap-3">
-            {isMobile ? (
-              <Button
-                ref={mobileControlsButtonRef}
-                variant="outline"
-                size="sm"
-                onClick={() => setMobileControlsOpen(true)}
-                aria-haspopup="dialog"
-                aria-expanded={mobileControlsOpen}
-                className="header-controls-button"
-              >
-                <Menu className="h-4 w-4" />
-                Controls
-              </Button>
-            ) : (
-              <Button
-                ref={desktopSidebarButtonRef}
-                variant="ghost"
-                size="sm"
-                onClick={toggleSidebar}
-                className="sidebar-toggle-btn text-muted-foreground hover:text-primary p-2"
-                title={sidebarCollapsed ? 'Show Sidebar' : 'Hide Sidebar'}
-                aria-label={sidebarCollapsed ? 'Show Sidebar' : 'Hide Sidebar'}
-                aria-expanded={!sidebarCollapsed}
-              >
-                {sidebarCollapsed ? <Menu className="h-5 w-5" /> : <X className="h-5 w-5" />}
-              </Button>
-            )}
-            <img
-              src={`${import.meta.env.BASE_URL}tessella-mark.svg`}
-              alt=""
-              className="h-8 w-8 shrink-0 object-contain dark:hidden sm:h-9 sm:w-9"
-            />
-            <img
-              src={`${import.meta.env.BASE_URL}tessella-mark-dark.svg`}
-              alt=""
-              className="hidden h-8 w-8 shrink-0 object-contain dark:block sm:h-9 sm:w-9"
-            />
-            <div>
-              <h1 className={isMobile ? 'sr-only' : 'font-display text-xl leading-none text-foreground sm:text-2xl'}>
-                Tessella
-              </h1>
-              <p className={`mt-1 font-mono text-[9px] uppercase tracking-[0.16em] text-muted-foreground ${isMobile ? 'hidden' : ''}`}>
-                A tiling atlas
-              </p>
-            </div>
-          </div>
-
+      <PublicationHeader book={1} lens="Explore" state={tilingState} figureId={figureChapter?.id} />
+      <div role="region" aria-label="Explore tools" className={`tessella-header relative z-20 ${titleBarClass}`}>
+        <div className={`tessella-header-content relative ${titleBarInnerClass}`}>
           <div className="tessella-header-tiling min-w-0 flex-1">
-            <h2 className="font-display text-lg leading-tight text-foreground sm:text-xl">
-              {currentTilingDef?.name || 'Unknown Tiling'}
-            </h2>
-            <p className="text-xs text-muted-foreground sm:text-sm">
+            <h1 className={titleClass}>
+              <TilingPicker currentTiling={tilingState.currentTiling} onTilingSelect={handleTilingSelect} />
+            </h1>
+            <p className={subtitleClass}>
               {currentTilingDef.periodic ? 'Vertex configuration' : 'Pattern family'}:{' '}
               {tilingState.currentTiling === 'truncated-square' && tilingState.patternParams.truncationLevel === 0
                 ? '4.4.4.4'
                 : currentTilingDef.notation}
+              {canvasState.rendererFallback && (
+                <span role="status" className="ml-2 text-xs text-destructive">
+                  {canvasState.renderer.toUpperCase()} fallback
+                </span>
+              )}
             </p>
-            {canvasState.rendererFallback && (
-              <span role="status" className="text-xs text-destructive">
-                {canvasState.renderer.toUpperCase()} fallback
-              </span>
-            )}
           </div>
+
+          {isMobile && (
+            <Button
+              ref={mobileControlsButtonRef}
+              variant="outline"
+              size="sm"
+              onClick={() => setMobileControlsOpen(true)}
+              aria-haspopup="dialog"
+              aria-expanded={mobileControlsOpen}
+              className="header-controls-button"
+            >
+              <Menu className="h-4 w-4" />
+              Controls
+            </Button>
+          )}
 
           <div
             ref={headerActionsRef}
@@ -571,10 +527,7 @@ export default function Home() {
               <MoreHorizontal className="h-5 w-5" />
             </Button>
             <div id="header-actions-menu" className="atlas-actions">
-              <Button variant="outline" size="sm" asChild><Link href="/e8">E8 explorer</Link></Button>
-              {themeControl}
               <TilingAbout tilingState={tilingState} />
-              <LearningGuide />
               <TilingInspector tilingState={tilingState} />
               <DiagnosticsDialog>
                 <DialogTrigger asChild>
@@ -667,7 +620,29 @@ export default function Home() {
             </div>
           </div>
         </div>
-      </header>
+      </div>
+
+      {figureChapter && (
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-card px-4 py-2 text-sm">
+          <p>
+            <span className="font-mono text-muted-foreground">Figure {figureChapter.id}</span>
+            <span className="mx-2 text-muted-foreground">·</span>
+            {figureChapter.title}
+          </p>
+          <div className="flex items-center gap-3">
+            <Link href={BOOK_PATHS.book1.home} className="text-primary underline underline-offset-4">Book I</Link>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                if (figureChapter.figure) setTilingState(figureToTilingState(figureChapter.figure));
+              }}
+            >
+              Reset to figure
+            </Button>
+          </div>
+        </div>
+      )}
 
       <div className="tessella-layout flex flex-1 min-h-0">
         {/* Sidebar */}
@@ -714,7 +689,21 @@ export default function Home() {
         )}
 
         {/* Main Content */}
-        <main className="tessella-main flex-1 flex flex-col min-w-0 min-h-0">
+        <main className="tessella-main relative flex-1 flex flex-col min-w-0 min-h-0">
+          {!isMobile && (
+            <Button
+              ref={desktopSidebarButtonRef}
+              variant="outline"
+              size="icon"
+              onClick={toggleSidebar}
+              className="sidebar-toggle-btn absolute left-[29px] top-[29px] z-10 h-10 w-10 border-border bg-card/90 text-card-foreground shadow-sm backdrop-blur-sm hover:bg-card hover:text-primary"
+              title={sidebarCollapsed ? 'Show Sidebar' : 'Hide Sidebar'}
+              aria-label={sidebarCollapsed ? 'Show Sidebar' : 'Hide Sidebar'}
+              aria-expanded={!sidebarCollapsed}
+            >
+              {sidebarCollapsed ? <PanelLeftOpen className="h-5 w-5" /> : <PanelLeftClose className="h-5 w-5" />}
+            </Button>
+          )}
           <div className="atlas-spread">
             <div className="atlas-plate">
               <div ref={canvasWrapperRef} className="tessella-canvas-wrapper flex-1 flex flex-col min-w-0 min-h-0">

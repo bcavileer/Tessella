@@ -21,9 +21,9 @@
     "test:fast": "vitest run --config vitest.fast.config.ts --bail=1",
     "test:all": "node scripts/test-all.mjs",
     "test:watch": "vitest",
-    "test:e2e": "node e2e/visual-check.mjs",
+    "test:e2e": "playwright test e2e/stories",
+    "test:e2e:runtime": "playwright test e2e/runtime",
     "test:penrose-integration": "node e2e/penrose-integration.mjs",
-    "test:theme": "node e2e/theme.mjs",
     "test:gpu-grid": "node e2e/gpu-grid.mjs",
     "test:gpu-parity": "node e2e/gpu-parity.mjs",
     "test:periodic-wgsl": "node e2e/periodic-wgsl.mjs",
@@ -37,6 +37,7 @@
     "native:audit": "node scripts/audit-native-symbols.mjs",
     "native:leaks": "node scripts/check-native-leaks.mjs",
     "build:wasm": "node scripts/build-lean-wasm.mjs",
+    "build:lean-source": "node scripts/build-lean-source.mjs",
     "build:wgsl": "node scripts/build-lean-wgsl.mjs",
     "build:logo": "lake -d proofs exe emit_tessella_logo docs/brand/tessella-mark.svg && lake -d proofs exe emit_tessella_logo --dark docs/brand/tessella-mark-dark.svg && node scripts/build-logo-icons.mjs",
     "inspect": "node scripts/inspect-tiling.mjs"
@@ -67,6 +68,7 @@
   },
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261203.1",
+    "@playwright/test": "^1.65.2",
     "@types/node": "^24.19.4",
     "@types/react": "^18.3.11",
     "@types/react-dom": "^18.3.1",

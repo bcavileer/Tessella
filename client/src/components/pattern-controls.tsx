@@ -7,12 +7,16 @@ import { getTiling, ParamControl } from '@/lib/tilings';
 interface PatternControlsProps {
   tilingState: TilingState;
   onStateChange: (updates: Partial<TilingState>) => void;
+  allowedKeys?: readonly (keyof PatternParameters)[];
 }
 
-export function PatternControls({ tilingState, onStateChange }: PatternControlsProps) {
+export function PatternControls({ tilingState, onStateChange, allowedKeys }: PatternControlsProps) {
   const { currentTiling, patternParams = {} } = tilingState;
   const entry = getTiling(currentTiling);
-  const controls = entry.controls.filter((control) => control.visibleWhen?.(patternParams) ?? true);
+  const controls = entry.controls.filter((control) =>
+    (!allowedKeys || allowedKeys.includes(control.key)) &&
+    (control.visibleWhen?.(patternParams) ?? true)
+  );
 
   if (controls.length === 0) return null;
 
@@ -78,7 +82,7 @@ export function PatternControls({ tilingState, onStateChange }: PatternControlsP
 
   return (
     <div className="px-3 pb-1">
-      <div className="border-t border-border px-3 py-4">
+      <div className="px-3 py-4">
         <h3 className="font-display text-base text-foreground mb-3">Pattern Options</h3>
         <div className="space-y-4">{controls.map(renderControl)}</div>
       </div>

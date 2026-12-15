@@ -6,6 +6,9 @@ package tessellaProofs
 require mathlib from git
   "https://github.com/leanprover-community/mathlib4" @ "v4.37.0-rc2"
 
+require subverso from git
+  "https://github.com/leanprover/subverso" @ "c0ab2360a335e07b4946d70f641e9c23fbbf3ab0"
+
 /-- Mathlib proofs about the exact and native generators, grouped by domain. -/
 @[default_target]
 lean_lib TessellaProofs where
@@ -45,6 +48,10 @@ lean_lib TessellaLogo where
 /-- Write the Lean-generated platform mark (`--all DIR` writes every exploration candidate). -/
 lean_exe emit_tessella_logo where
   root := `TessellaLogo.Emit
+
+/-- Export SubVerso-highlighted proof modules to Tessella's stable source-view schema. -/
+lean_exe tessella_source_export where
+  root := `TessellaSource.Export
 
 /-- Native (non-interpreted) generator benchmark; see `TessellaBench/Native.lean`. -/
 lean_exe bench_native where

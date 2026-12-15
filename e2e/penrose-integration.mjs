@@ -8,7 +8,7 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logL
 await server.listen();
 const address = server.httpServer.address();
 if (!address || typeof address === 'string') throw new Error('Vite did not provide a TCP port.');
-const base = `http://127.0.0.1:${address.port}/`;
+const base = `http://127.0.0.1:${address.port}/book-1/explore`;
 let browser;
 try {
   browser = await chromium.launch({
@@ -335,8 +335,8 @@ try {
   await page.getByRole('button', { name: 'Cancel', exact: true }).waitFor({ state: 'hidden', timeout: 30000 });
   await page.getByTitle('Zoom Out').click();
   await page.getByRole('button', { name: 'Cancel', exact: true }).waitFor({ timeout: 5000 });
-  await page.getByRole('button', { name: /^Pattern:/ }).click();
-  await page.getByRole('button', { name: /^Square Tiling/i }).first().click();
+  await page.getByRole('combobox', { name: /^Pattern:/ }).click();
+  await page.getByRole('option', { name: /^Square Tiling/i }).click();
   await page.locator('canvas[data-active-renderer="true"]:not([data-composite-renderer])').waitFor({ timeout: 30000 });
   await page.getByRole('button', { name: 'Cancel', exact: true }).waitFor({ state: 'hidden', timeout: 5000 });
   console.log('Cancellation retained the prior frame and the next request recovered.');

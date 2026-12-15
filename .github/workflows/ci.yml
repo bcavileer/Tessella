@@ -29,6 +29,25 @@ jobs:
         run: cd proofs && lake build
       - name: Lean headline axioms
         run: cd proofs && bash check-headline-axioms.sh
+      - name: Cache generated Lean source
+        uses: actions/cache@v5
+        with:
+          path: |
+            client/public/lean-source
+            generated/lean-source.fingerprint
+          key: lean-source-${{ runner.os }}-${{ hashFiles('client/src/lib/lean-source-modules.json', 'proofs/TessellaExact.lean', 'proofs/TessellaExact/**/*.lean', 'proofs/TessellaNative/**/*.lean', 'proofs/TessellaProofs/**/*.lean', 'proofs/TessellaSource/**/*.lean', 'proofs/TessellaWgsl/**/*.lean', 'proofs/lean-toolchain', 'proofs/lakefile.lean', 'proofs/lake-manifest.json', 'scripts/build-lean-source.mjs') }}
+          restore-keys: |
+            lean-source-${{ runner.os }}-
+      - name: Build or restore Lean source
+        run: node scripts/require-lean-artifacts.mjs source || npm run build:lean-source
+      - name: Upload Lean source
+        uses: actions/upload-artifact@v7
+        with:
+          name: lean-source
+          path: |
+            client/public/lean-source/
+            generated/lean-source.fingerprint
+          if-no-files-found: error
       - name: Check the Lean-generated brand mark
         run: |
           npm run build:logo
@@ -70,9 +89,11 @@ jobs:
           npm run test:periodic-wgsl
           npm run test:periodic-wgsl-parity
       - name: Browser UI tests
-        run: |
-          npm run test:e2e
-          npm run test:theme
+        run: npm run test:e2e
+        env:
+          FORCE_COLOR: "1"
+      - name: Browser runtime invariants
+        run: npm run test:e2e:runtime
         env:
           FORCE_COLOR: "1"
       - name: Offline and update tests
@@ -104,6 +125,11 @@ jobs:
         with:
           name: lean-wgsl
           path: generated/lean-wgsl
+      - name: Download Lean source
+        uses: actions/download-artifact@v8
+        with:
+          name: lean-source
+          path: .
       - name: Build for GitHub Pages
         run: npm run build
         env:

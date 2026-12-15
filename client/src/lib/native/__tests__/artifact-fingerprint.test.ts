@@ -51,6 +51,26 @@ it('reports missing, stale and modified WGSL artifacts', async () => {
   expect(fingerprint.checkStamp('wgsl')).toMatch(/differ from the build .*hexagonal\.wgsl/);
 });
 
+it('reports missing, stale and modified Lean source artifacts', async () => {
+  const { fingerprint, write } = await scratchRepository();
+  write('client/src/lib/lean-source-modules.json', '{"schemaVersion":1,"modules":[]}');
+  write('proofs/TessellaProofs/Theorem.lean', '-- theorem\n');
+  write('proofs/TessellaSource/Export.lean', '-- exporter\n');
+  write('scripts/build-lean-source.mjs', '// generator\n');
+  write('client/public/lean-source/TessellaProofs.Theorem.json', '{}');
+
+  expect(fingerprint.checkStamp('source')).toMatch(/no fingerprint .*npm run build:lean-source/);
+  fingerprint.writeStamp('source');
+  expect(fingerprint.checkStamp('source')).toBeNull();
+
+  write('proofs/TessellaProofs/Theorem.lean', '-- edited theorem\n');
+  expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*TessellaProofs\/Theorem\.lean/);
+  fingerprint.writeStamp('source');
+
+  write('client/public/lean-source/TessellaProofs.Theorem.json', '{"edited":true}');
+  expect(fingerprint.checkStamp('source')).toMatch(/differ from the build .*TessellaProofs\.Theorem\.json/);
+});
+
 it.each(['{"kind":', 'null', '{"kind":"wgsl","inputs":[],"outputs":{}}'])(
   'reports a malformed fingerprint rather than throwing (%s)', async (stamp) => {
     const { fingerprint, write } = await scratchRepository();

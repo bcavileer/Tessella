@@ -21,6 +21,23 @@ boundaries at screen-constant width. Canvas, GPU, SVG, permalink and applicable
 Worker paths need consistent geometry, transforms and appearance. P1 polygons
 can be concave.
 
+## Publication and figures
+
+The React application exposes the book index, Book I Chapters/Explore/Proof
+Scope lenses, and the Book II E8 explorer through the routes in
+[`App.tsx`](../client/src/App.tsx). Book I Parts and Chapters are backed by the
+catalog in [`book-1.ts`](../client/src/lib/book/book-1.ts); a Chapter Figure
+pins a reproducible `TilingState`, exposes only its declared controls, and
+serializes the live state plus its figure id when opening Explore or Proof
+Scope. Embedded figures reuse `TilingCanvas` with its overlay controls disabled.
+The canvas component disposes its interactive GPU runtime when it unmounts.
+
+Behavior-focused Playwright user stories live under `e2e/stories/`. The
+separate `e2e/runtime/` suite covers renderer startup/fallback, cell-limit
+refusal and the performance-report endpoint. GPU parity, generated shader,
+Worker and PWA harnesses remain separate from publication UI tests; Vitest
+continues to cover library logic.
+
 ## Exact generators and backend boundary
 
 The [Lean project](../proofs/README.md) contains proofs and executable

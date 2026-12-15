@@ -6,7 +6,16 @@
 // Builds call `snapshotInputs` before they start and `writeStamp` after they finish, so
 // a source edited mid-build leaves the artifact stale rather than falsely fresh.
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  mkdirSync,
+  readdirSync,
+  readFileSync,
+  renameSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -47,6 +56,18 @@ export const artifacts = {
     outputDir: 'generated/lean-wgsl',
     outputs: (names) => names.filter((name) => /\.(wgsl|json)$/.test(name)),
     stamp: 'generated/lean-wgsl/lean-wgsl.fingerprint',
+  },
+  source: {
+    command: 'build:lean-source',
+    inputs: [
+      'client/src/lib/lean-source-modules.json',
+      'proofs/TessellaExact.lean', 'proofs/TessellaExact', 'proofs/TessellaNative',
+      'proofs/TessellaProofs', 'proofs/TessellaSource', 'proofs/TessellaWgsl',
+      'scripts/build-lean-source.mjs', ...shared,
+    ],
+    outputDir: 'client/public/lean-source',
+    outputs: (names) => names.filter((name) => name.endsWith('.json')),
+    stamp: 'generated/lean-source.fingerprint',
   },
 };
 
@@ -98,6 +119,7 @@ export function writeStamp(kind, inputs = snapshotInputs(kind)) {
   const outputs = snapshotOutputs(kind);
   if (Object.keys(outputs).length === 0) throw new Error(`No ${kind} outputs to fingerprint.`);
   const stamp = path.join(root, spec(kind).stamp);
+  mkdirSync(path.dirname(stamp), { recursive: true });
   const temporary = `${stamp}.${randomUUID()}.tmp`;
   try {
     writeFileSync(temporary, `${JSON.stringify({ kind, inputs, outputs }, null, 2)}\n`, { flag: 'wx' });

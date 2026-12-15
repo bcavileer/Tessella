@@ -9,6 +9,7 @@ export default defineConfig({
   },
   test: {
     include: [
+      'client/src/lib/book/__tests__/book-1.test.ts',
       'client/src/lib/tilings/__tests__/build-indicator.test.ts',
       'client/src/lib/gpu/__tests__/geometry-transfer.test.ts',
       'client/src/lib/tilings/__tests__/grid-culling.test.ts',

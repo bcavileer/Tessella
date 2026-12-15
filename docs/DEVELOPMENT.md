@@ -5,6 +5,7 @@ Node.js 24 and Node.js 26 or newer are also supported.
 
 ```bash
 npm install
+npm run build:lean-source # generate the in-site, highlighted Lean sources
 npm run build:wasm   # required by native/Wasm tests when run directly
 npm run build:wgsl   # required by generated periodic WGSL tests when run directly
 npm run build:logo   # regenerate the Lean mark and site icons (see BRAND.md)
@@ -13,16 +14,28 @@ npm run check        # TypeScript
 npm run test:fast    # pure, no-I/O Vitest subset; explicit file list
 npm test -- --bail=1 # complete Vitest suite; normal client/geometry ceiling
 npm test -- --changed --bail=1 # Vitest tests affected by changed files
+npm run test:e2e     # behavior-focused Playwright user stories
+npm run test:e2e:runtime # separate browser runtime invariants
 npm run test:all     # full local verification; reserve for cross-cutting/release changes
 npm run build        # static production build
 ```
 
 `npm run test:all` runs typecheck, Lean proofs and headline-axiom checks,
-WGSL/Wasm generation, native audit and smoke checks, all Vitest and browser /
-Worker / GPU suites, and the production build. It is a local convenience; CI
-keeps these checks as separate steps for clear failure reporting and artifact
-handling. It requires the Lean toolchain and Playwright Chromium and excludes
-the specialized `native:leaks` profile and performance benchmarks.
+WGSL/Wasm generation, native audit and smoke checks, all Vitest and browser
+user-story / runtime / Worker / GPU suites, and the production build. It is a
+local convenience; CI keeps these checks as separate steps for clear failure
+reporting and artifact handling. It requires the Lean toolchain and Playwright
+Chromium and excludes the specialized `native:leaks` profile and performance
+benchmarks.
+
+Lean source pages are generated with SubVerso by `npm run build:lean-source`.
+The published module manifest is
+[`lean-source-modules.json`](../client/src/lib/lean-source-modules.json); only
+listed modules are exported. Generated JSON under `client/public/lean-source/`
+is ignored by Git and fingerprinted with the source inputs. Run the command
+after changing Lean sources or the manifest before starting the dev server or
+building locally. CI caches the verified data and passes it to the Pages build,
+which does not need the Lean toolchain.
 
 The generated Wasm core and WGSL are gitignored, so each build also writes a
 fingerprint (`generated/lean-native/tessella-core.fingerprint`,
@@ -54,7 +67,7 @@ For browser and Worker tests, install Chromium and its dependencies first:
 ```bash
 npx playwright install --with-deps chromium
 npm run test:e2e
-npm run test:theme
+npm run test:e2e:runtime
 npm run test:pwa
 npm run test:worker
 npm run test:gpu-grid
@@ -64,8 +77,11 @@ npm run test:periodic-wgsl-parity
 npm run test:penrose-integration
 ```
 
-To reuse a running Vite server, set
-`E2E_BASE_URL=http://localhost:5000/` for the browser suite.
+The user-story suite runs `e2e/stories/`; focused stories can be selected with
+Playwright's `-g`/`--grep` options. Runtime invariants run separately from
+`e2e/runtime/`. Both use the shared Playwright Vite server configuration and
+reuse `E2E_BASE_URL` when set. Story fixtures keep the Canvas renderer
+deterministic; GPU parity and platform tests remain in their dedicated harnesses.
 
 The [development container](../.devcontainer/devcontainer.json) installs the
 project dependencies, Chromium and the [Lean proof project](../proofs/README.md).

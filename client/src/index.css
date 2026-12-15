@@ -71,22 +71,88 @@
     min-height: 4rem;
   }
 
-  .tessella-header > .tessella-header-content {
-    gap: clamp(4px, 1vw, 12px);
-    padding: clamp(4px, 1vw, 8px) clamp(8px, 2vw, 24px);
-  }
-
-  .tessella-header-content .tessella-logo {
-    gap: clamp(4px, 1vw, 12px);
-  }
-
-  .tessella-header-content .tessella-logo > img {
-    width: clamp(32px, 9vw, 36px);
-    height: clamp(32px, 9vw, 36px);
-  }
-
   .slider-thumb-square::after {
     border-radius: 1px;
+  }
+
+  .lean-source {
+    overflow: auto;
+    border: 1px solid hsl(var(--border));
+    border-radius: var(--radius);
+    background: hsl(var(--card));
+    padding: 0.75rem 0;
+    color: hsl(var(--foreground));
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 0.8125rem;
+    line-height: 1.65;
+  }
+
+  .lean-source-line {
+    display: grid;
+    min-width: max-content;
+    grid-template-columns: 3.5rem minmax(0, 1fr);
+    padding-right: 1.5rem;
+    white-space: pre;
+  }
+
+  .lean-source-line.is-highlighted {
+    background: hsl(var(--accent));
+  }
+
+  .lean-source-line-number {
+    position: sticky;
+    left: 0;
+    padding-right: 1rem;
+    background: hsl(var(--card));
+    color: hsl(var(--muted-foreground));
+    text-align: right;
+    user-select: none;
+  }
+
+  .lean-source-line.is-highlighted .lean-source-line-number {
+    background: hsl(var(--accent));
+  }
+
+  .lean-source-line code {
+    font: inherit;
+  }
+
+  .lean-token-keyword,
+  .lean-token-option {
+    color: hsl(var(--primary));
+  }
+
+  .lean-token-constant,
+  .lean-token-module,
+  .lean-token-type {
+    color: hsl(var(--mosaic-gold));
+  }
+
+  .lean-token-variable,
+  .lean-token-typed {
+    color: hsl(var(--ring));
+  }
+
+  .lean-token-string,
+  .lean-token-number {
+    color: hsl(var(--mosaic-clay));
+  }
+
+  .lean-token-comment {
+    color: hsl(var(--muted-foreground));
+  }
+
+  .lean-token-operator,
+  .lean-token-delimiter,
+  .lean-token-bracket,
+  .lean-token-separator,
+  .lean-token-wildcard {
+    color: hsl(var(--foreground));
+  }
+
+  .lean-token-unknown {
+    text-decoration: underline wavy hsl(var(--destructive));
+    text-underline-offset: 2px;
   }
 
   .slider-thumb-triangle::after {
@@ -197,7 +263,7 @@
     padding: 6px 8px;
   }
 
-  @container tessella-header (min-width: 76rem) {
+  @container tessella-header (min-width: 40rem) {
     .tessella-header-content {
       flex-wrap: nowrap;
     }
@@ -253,10 +319,6 @@
     }
   }
 
-  /* Keep the next pattern's controls stationary when the index closes. */
-  .tessella-tiling-selector [role="region"][data-state] {
-    animation: none;
-  }
 
   .atlas-spread {
     @apply flex flex-1 min-h-0 min-w-0 bg-background;

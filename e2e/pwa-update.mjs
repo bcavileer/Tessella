@@ -108,7 +108,7 @@ try {
         return;
       }
       const relative = url.pathname.slice(base.length) || 'index.html';
-      const resolved = path.resolve(activeDirectory, relative);
+      const resolved = path.resolve(activeDirectory, path.extname(relative) ? relative : 'index.html');
       if (!resolved.startsWith(`${activeDirectory}${path.sep}`)) {
         response.writeHead(403).end();
         return;
@@ -146,9 +146,9 @@ try {
     await page.evaluate(async () => {
       await caches.open('unrelated-cache');
     });
-    await page.goto(`${origin}${base}?tiling=square`);
+    await page.goto(`${origin}${base}book-1/explore?tiling=square`);
     await page.waitForFunction(() => navigator.serviceWorker.controller);
-    await page.getByRole('heading', { name: 'Square Tiling', exact: true }).waitFor();
+    await page.getByRole('combobox', { name: 'Pattern: Square Tiling', exact: true }).waitFor();
     assert.equal(Number(await page.evaluate(() => sessionStorage.getItem('pwa-test-navigations'))), 2,
       'Initial installation must not reload the app');
     const cacheNames = await page.evaluate(() => caches.keys());
@@ -176,28 +176,28 @@ try {
         return response;
       };
     });
-    await startupRace.goto(`${origin}${base}?tiling=square`);
-    await startupRace.getByRole('heading', { name: 'Square Tiling', exact: true }).waitFor();
+    await startupRace.goto(`${origin}${base}book-1/explore?tiling=square`);
+    await startupRace.getByRole('combobox', { name: 'Pattern: Square Tiling', exact: true }).waitFor();
     const startupNavigations = await startupRace.evaluate(() => {
       sessionStorage.setItem('pwa-test-stale-document', '1');
       return Number(sessionStorage.getItem('pwa-test-navigations'));
     });
-    await startupRace.goto(`${origin}${base}?tiling=square`, { waitUntil: 'domcontentloaded' }).catch((error) => {
+    await startupRace.goto(`${origin}${base}book-1/explore?tiling=square`, { waitUntil: 'domcontentloaded' }).catch((error) => {
       if (!error.message.includes('ERR_ABORTED') && !error.message.includes('interrupted by another navigation')) throw error;
     });
     await startupRace.waitForFunction((previous) =>
       Number(sessionStorage.getItem('pwa-test-navigations')) === previous + 2, startupNavigations);
-    await startupRace.getByRole('heading', { name: 'Square Tiling', exact: true }).waitFor();
+    await startupRace.getByRole('combobox', { name: 'Pattern: Square Tiling', exact: true }).waitFor();
     await startupRace.close();
     const secondTab = await context.newPage();
-    await secondTab.goto(`${origin}${base}?tiling=triangular`);
-    await secondTab.getByRole('heading', { name: 'Triangular Tiling', exact: true }).waitFor();
+    await secondTab.goto(`${origin}${base}book-1/explore?tiling=triangular`);
+    await secondTab.getByRole('combobox', { name: 'Pattern: Triangular Tiling', exact: true }).waitFor();
     const navA = Number(await page.evaluate(() => sessionStorage.getItem('pwa-test-navigations')));
     const navB = Number(await secondTab.evaluate(() => sessionStorage.getItem('pwa-test-navigations')));
     await context.setOffline(true);
     const offline = await context.newPage();
-    await offline.goto(`${origin}${base}?tiling=hexagonal&offline=new-link`);
-    await offline.getByRole('heading', { name: 'Hexagonal Tiling', exact: true }).waitFor();
+    await offline.goto(`${origin}${base}book-1/explore?tiling=hexagonal&offline=new-link`);
+    await offline.getByRole('combobox', { name: 'Pattern: Hexagonal Tiling', exact: true }).waitFor();
     await offline.waitForFunction(() => {
       const canvas = document.querySelector('canvas[data-active-renderer="true"]');
       const context = canvas instanceof HTMLCanvasElement && canvas.getContext('2d');
@@ -236,8 +236,8 @@ try {
     await Promise.all([page, secondTab].map((tab) =>
       tab.waitForFunction((previous) => Number(sessionStorage.getItem('pwa-test-navigations')) === previous + 1,
         tab === page ? navA : navB, { timeout: 30000 })));
-    await page.getByRole('heading', { name: 'Square Tiling', exact: true }).waitFor();
-    await secondTab.getByRole('heading', { name: 'Triangular Tiling', exact: true }).waitFor();
+    await page.getByRole('combobox', { name: 'Pattern: Square Tiling', exact: true }).waitFor();
+    await secondTab.getByRole('combobox', { name: 'Pattern: Triangular Tiling', exact: true }).waitFor();
     await page.waitForTimeout(500);
     assert.equal(Number(await page.evaluate(() => sessionStorage.getItem('pwa-test-navigations'))), navA + 1);
     assert.equal(Number(await secondTab.evaluate(() => sessionStorage.getItem('pwa-test-navigations'))), navB + 1);

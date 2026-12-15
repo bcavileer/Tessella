@@ -8,11 +8,14 @@ parallel, but promotion into the product requires review.
 
 ## Current foundation
 
-- Book I is the only book in the product. Its registry includes eleven uniform
-  periodic tilings, Penrose P1/P2/P3 and Ammann–Beenker. The exact fixed
-  periodic models tile the plane; P2/P3 have finite-wheel results; exact
-  Ammann–Beenker and 5D Penrose cut-and-project models have plane-coverage
-  results. See the [proof boundaries](../proofs/README.md).
+- The book index is at `/`, with Book I at `/book-1` and Book II at `/book-2`.
+  Book I covers eleven uniform periodic tilings, Penrose P1/P2/P3 and
+  Ammann–Beenker. The exact fixed periodic models tile the plane; P2/P3 have
+  finite-wheel results; exact Ammann–Beenker and 5D Penrose cut-and-project
+  models have plane-coverage results. See the [proof boundaries](../proofs/README.md).
+- Book I has Part and Chapter routes, with embedded interactive figures for
+  Chapters 2.1, 3.2 and 3.5. Their pinned states carry into Explore and Proof
+  Scope; most chapter entries still need their publication content and figures.
 - Lean generators are compiled through C to WebAssembly and shared by the
   browser, inspection tools and Worker. Supported periodic scenes can use
   Lean-emitted WGSL. See [architecture](ARCHITECTURE.md).
@@ -22,8 +25,7 @@ parallel, but promotion into the product requires review.
 - Exact-model theorems do not establish all Float viewport queries, conversions,
   generator pruning, or GPU behavior. Tests and measurements cover bounded
   cases only. Repository code does not establish deployment state.
-- A standalone `/e8` view exists outside the tiling registry; it is not yet a
-  book.
+- Book II currently contains the E8 explorer at `/book-2/e8`.
 
 ## Books
 
@@ -85,15 +87,14 @@ every finite search and do not claim infinite minimality from it. See
 
 ### Book II · Higher Dimensions & Exceptional Symmetry
 
-The standalone `/e8` view projects the finite graph of the eight-dimensional
+The `/book-2/e8` view projects the finite graph of the eight-dimensional
 E8 root system onto a Coxeter plane. The subject is the higher-dimensional
 root system and its exceptional symmetry; the plane is a way to view it, not
 a 2D tiling. This differs from Book I cut-and-project models, whose higher-
 dimensional constructions produce tilings of the Euclidean plane.
 
-The root graph view exists outside the tiling registry. Integrating it into
-Tessella's visual shell is a possible follow-up; this roadmap does not
-prioritize it. Exact results also cover an Elser–Sloane 4D point-set model,
+The root graph view remains outside the tiling registry. Exact results
+also cover an Elser–Sloane 4D point-set model,
 including Delone bounds and an exact decagonal slice. That mathematics-only
 generator is separate from the `/e8` browser view. The E8 results do not
 establish a polygon tiling or a Delone property for the raw 2D projection.
@@ -148,9 +149,12 @@ and finite-sample limits.
 
 ### Chapters
 
-Not started. Define the Book → Part → Chapter → Figure structure and how a
-figure pins a reproducible generator state (pattern, transform, seed) shared
-with permalinks.
+Book I has `/book-1/part/:partId` and `/book-1/chapter/:chapterId` routes, and
+the current figure catalog pins reproducible tiling states for cross-lens
+navigation. Embedded figures expose declared pattern controls, reset to their
+pinned state, and link to Explore and Proof Scope. The open work is to develop
+the remaining chapter content and figure catalog; keep the shared state and
+proof boundary explicit as those pages grow.
 
 ### Proof Scope
 

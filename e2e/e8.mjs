@@ -57,7 +57,7 @@ try {
       return context;
     };
   });
-  await page.goto(`${base}e8`);
+  await page.goto(`${base}book-2/e8`);
   await page.getByText('240 roots · 6,720 nearest-neighbor edges').waitFor();
   assert.equal(await page.getByRole('alert').count(), 0);
 
@@ -174,16 +174,22 @@ try {
   await page.setViewportSize({ width: 650, height: 500 });
   await page.waitForTimeout(100);
   assert.ok((await checksum()).changed > 100, 'The resized graph should remain visible.');
-  await page.getByRole('link', { name: 'Back to atlas' }).click();
-  await page.getByRole('heading', { name: 'Tessella' }).waitFor();
-  assert.equal(new URL(page.url()).pathname, '/Tessella/');
-  await page.getByRole('button', { name: 'More actions' }).click();
-  assert.equal(await page.getByRole('link', { name: 'E8 explorer' }).count(), 1);
+  const books = page.getByRole('navigation', { name: 'Books' });
+  await books.getByText('Book II', { exact: true }).click();
+  await books.getByRole('link', { name: 'Book I — The Euclidean Plane' }).click();
+  await page.getByRole('heading', { name: 'Book I: The Euclidean Plane' }).waitFor();
+  assert.equal(new URL(page.url()).pathname, '/Tessella/book-1');
+  await books.getByText('Book I', { exact: true }).click();
+  await books.getByRole('link', { name: 'Book II — Higher Dimensions & Exceptional Symmetry' }).click();
+  await page.getByRole('heading', { name: 'Higher Dimensions & Exceptional Symmetry' }).waitFor();
+  await page.getByRole('link', { name: 'Open the E8 explorer' }).click();
+  await page.getByRole('heading', { name: 'E8 Coxeter-plane explorer' }).waitFor();
+  assert.equal(new URL(page.url()).pathname, '/Tessella/book-2/e8');
   await page.close();
 
   const unavailable = await browser.newPage();
   await unavailable.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
-  await unavailable.goto(`${base}e8`);
+  await unavailable.goto(`${base}book-2/e8`);
   await unavailable.getByRole('alert').getByText(/WebGPU is unavailable/).waitFor();
   await unavailable.close();
   console.log(`E8 route, interactions, offscreen WebGPU and projection passed (max error ${result.maxError}).`);
