@@ -93,6 +93,9 @@ The WebGPU parity tests sample those remaining boundaries; they are not proofs.
 See [performance](PERFORMANCE.md) for the software-renderer benchmark and its
 limitations.
 
+`gpu-penrose-compute.ts` is benchmark-only and is imported only by
+`gpu-benchmark.ts`; product use requires patch-equivalence verification.
+
 The production service worker uses Workbox precaching for offline operation,
 including the hashed Wasm and shader chunks. A waiting update is activated
 only after confirmation; all open Tessella tabs then reload. Offline startup

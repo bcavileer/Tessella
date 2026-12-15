@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import {
@@ -9,6 +9,7 @@ import {
   setNativeCoreLoader,
 } from '@/lib/native/lean-native';
 import { useNativeNodeHost } from '@/lib/native/lean-native-node';
+import { nativeCoreBuilt } from '@/lib/native/__tests__/require-native-core';
 import {
   AmmannBeenkerGeneratorRequest,
   decodeGeneratorBuffer,
@@ -20,10 +21,7 @@ import { getTiling } from '../index';
 import { checkCoverage, checkEdgeToEdge, expectDiskGeometry } from './helpers';
 
 const wasmPath = path.join(process.cwd(), 'generated', 'lean-native', 'tessella-core.wasm');
-const nativeBuilt = existsSync(wasmPath);
-if (!nativeBuilt && process.env.TESSELLA_REQUIRE_NATIVE === '1') {
-  throw new Error('generated/lean-native/tessella-core.wasm is missing; run npm run build:wasm.');
-}
+const nativeBuilt = nativeCoreBuilt();
 
 useNativeNodeHost();
 

@@ -53,7 +53,9 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: lean-wasm-core
-          path: generated/lean-native/tessella-core.wasm
+          path: |
+            generated/lean-native/tessella-core.wasm
+            generated/lean-native/tessella-core.fingerprint
           if-no-files-found: error
       - name: Native bridge smoke test
         run: npm run native:smoke

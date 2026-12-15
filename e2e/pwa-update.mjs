@@ -45,6 +45,8 @@ try {
     cp(path.join(root, 'client'), path.join(fixture, 'client'), { recursive: true }),
     cp(path.join(root, 'docs'), path.join(fixture, 'docs'), { recursive: true }),
     cp(path.join(root, 'generated'), path.join(fixture, 'generated'), { recursive: true }),
+    cp(path.join(root, 'scripts', 'artifact-fingerprint.mjs'),
+      path.join(fixture, 'scripts', 'artifact-fingerprint.mjs')),
     cp(path.join(root, 'vite.config.ts'), path.join(fixture, 'vite.config.ts')),
     cp(path.join(root, 'vite-native-assets.ts'), path.join(fixture, 'vite-native-assets.ts')),
     cp(path.join(root, 'package.json'), path.join(fixture, 'package.json')),

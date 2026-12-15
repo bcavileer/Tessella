@@ -7,12 +7,14 @@
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
+    "predev": "node scripts/require-lean-artifacts.mjs --warn",
     "dev": "vite",
+    "predev:worker": "node scripts/require-lean-artifacts.mjs --warn wasm",
     "dev:worker": "wrangler dev --local",
     "deploy:worker": "wrangler deploy",
-    "predeploy:worker": "node scripts/require-lean-wasm.mjs",
+    "predeploy:worker": "node scripts/require-lean-artifacts.mjs wasm",
     "build": "vite build",
-    "prebuild": "node scripts/require-lean-wasm.mjs",
+    "prebuild": "node scripts/require-lean-artifacts.mjs",
     "preview": "vite preview",
     "check": "tsc && tsc -p worker/tsconfig.json",
     "test": "vitest run",
@@ -35,7 +37,7 @@
     "native:audit": "node scripts/audit-native-symbols.mjs",
     "native:leaks": "node scripts/check-native-leaks.mjs",
     "build:wasm": "node scripts/build-lean-wasm.mjs",
-    "build:wgsl": "lake -d proofs exe emit_hex_wgsl generated/lean-wgsl/hexagonal.wgsl",
+    "build:wgsl": "node scripts/build-lean-wgsl.mjs",
     "build:logo": "lake -d proofs exe emit_tessella_logo docs/brand/tessella-mark.svg && lake -d proofs exe emit_tessella_logo --dark docs/brand/tessella-mark-dark.svg && node scripts/build-logo-icons.mjs",
     "inspect": "node scripts/inspect-tiling.mjs"
   },

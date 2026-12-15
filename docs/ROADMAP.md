@@ -160,6 +160,13 @@ and how graph state survives pan, regeneration, zoom and export; the current
 tolerance-based [inspector](../client/src/lib/tilings/inspection.ts) is not a
 persistent graph.
 
+- For the first Dynamics/CA chapter, pilot an authoritative Ammann–Beenker
+  patch format that retains generator-owned tile IDs and exact $\mathbb{Z}^4$
+  preimages, enabling stable tile identity and neighbor queries.
+- When building the first GPU-resident Dynamics or 3D view, represent packed
+  tile records and procedural lattice-generated geometry as distinct source
+  types rather than relying on sentinel values.
+
 Investigate adjacent-distinct coloring and bounded cellular automata with
 explicit neighborhood, boundary and update semantics. Candidate experiments
 include Penrose three-coloring, Game of Life, Lenia, reaction-diffusion,

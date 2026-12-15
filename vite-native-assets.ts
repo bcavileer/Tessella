@@ -1,21 +1,15 @@
 import { access } from 'node:fs/promises';
 import path from 'node:path';
 import type { Plugin } from 'vite';
-
-const periodicNames = [
-  'square', 'triangular', 'hexagonal', 'truncated-square', 'truncated-square-zero',
-  'trihexagonal', 'elongated-triangular', 'snub-hexagonal', 'truncated-hexagonal',
-  'snub-square', 'rhombitrihexagonal',
-];
+import { requiredWgslFiles } from './scripts/artifact-fingerprint.mjs';
 
 export function leanNativeAssetsPlugin(root: string): Plugin {
   const files = [
     { file: 'generated/lean-native/tessella-core.wasm', command: 'build:wasm' },
-    ...['hexagonal', ...periodicNames.map((name) => `periodic-${name}`)].flatMap((name) =>
-      ['wgsl', 'json'].map((extension) => ({
-        file: `generated/lean-wgsl/${name}.${extension}`,
-        command: 'build:wgsl',
-      }))),
+    ...requiredWgslFiles.map((name) => ({
+      file: `generated/lean-wgsl/${name}`,
+      command: 'build:wgsl',
+    })),
   ];
   return {
     name: 'tessella-lean-native-assets',

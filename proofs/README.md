@@ -10,56 +10,72 @@ proofs of global tiling validity or floating-point accuracy.
 
 ## Status
 
-**Proved (exact models and native correspondence)**
+Each result is labelled by assurance tier:
 
-- The exact E8 root shell has 240 roots and 6,720 nearest-neighbor edges.
-  The integral icosian order is isometric to the E8 lattice under the weighted
-  physical/internal form. Its strict exact window yields a non-periodic
-  Delone point set for every positive normalized inradius, with separation
-  at least `1/(4R)` and a proved covering-radius bound. A finite open-cube
-  query is sound and complete but uses a conservative search bound.
-  An exact E8 isometry connects its Coxeter action to the order-30 icosian
-  rotation; the corresponding planar slice is uniformly discrete and
-  decagonally symmetric. Relative denseness of that slice, a Delone property
-  of the raw 2D projection, and any polygon tiling are not claimed.
-- P2/P3 subdivision preserves each parent as nondegenerate, interior-disjoint
-  children. Their initial wheels cover the disk of radius `0.9 × radius`;
-  finite descendants are duplicate-free and edge-to-edge. The unique
-  same-kind seam-partner result is limited to the stated inner region, and P2
-  partner survival is proved for its exact pruning rule.
-- The exact `ℤ[ζ₁₀]` P2 generator corresponds to its complex model; its fast
-  seam merge matches the direct specification, and pairing transports across
-  all 36° rotations.
-- For unit P2/P3 wheels, coefficients are bounded by `7^depth`; through depth
-  16 they and subdivision intermediates fit signed 64 bits.
-- Native P2 loop correspondence holds until the half-count limit. Its
-  signed-64-bit bounds require depth at most 16; the runtime permits depth 48
-  with arbitrary-precision integers and reports limit violations explicitly.
-- All eleven fixed exact periodic polygon families have regular tiles,
-  distinct reversed edge partners, whole-plane coverage, disjoint interiors,
-  and exhaustive vertex configurations. Their half-plane models equal the
-  convex hulls of the emitted vertices. Affine symmetry results include
+- **Exact model:** a theorem about exact, `Float`-free geometry.
+- **Runtime correspondence:** a theorem that a shipped native generator or
+  export, including its `Float` guards, equals a stated computation. It does
+  not say that the computation covers the viewport.
+- **Viewport verified:** a proof that the displayed patch is a complete,
+  gap-free and overlap-free cover of the viewport. No tiling has this tier:
+  the TypeScript planner's depth, rotation and seed choices and the `Float`
+  pruning and viewport queries are outside Lean. Tests sample it; they do not
+  prove it.
+
+**Proved**
+
+- *Exact model.* The exact E8 root shell has 240 roots and 6,720
+  nearest-neighbor edges. The integral icosian order is isometric to the E8
+  lattice under the weighted physical/internal form. Its strict exact window
+  yields a non-periodic Delone point set for every positive normalized inradius,
+  with separation at least `1/(4R)` and a proved covering-radius bound. A finite
+  open-cube query is sound and complete but uses a conservative search bound. An
+  exact E8 isometry connects its Coxeter action to the order-30 icosian
+  rotation; the corresponding planar slice is uniformly discrete and decagonally
+  symmetric. Relative denseness of that slice, a Delone property of the raw 2D
+  projection, and any polygon tiling are not claimed.
+- *Exact model.* P2/P3 subdivision preserves each parent as nondegenerate,
+  interior-disjoint children. Their initial wheels cover the disk of radius
+  `0.9 × radius`; finite descendants are duplicate-free and edge-to-edge. The
+  unique same-kind seam-partner result is limited to the stated inner region,
+  and P2 partner survival is proved for its exact pruning rule.
+- *Exact model.* The exact `ℤ[ζ₁₀]` P2 generator corresponds to its complex
+  model; its fast seam merge matches the direct specification, and pairing
+  transports across all 36° rotations.
+- *Exact model.* For unit P2/P3 wheels, coefficients are bounded by `7^depth`;
+  through depth 16 they and subdivision intermediates fit signed 64 bits.
+- *Runtime correspondence.* When native input validation passes and no
+  subdivision level exceeds the size limit, the checked P2 and P3 exports render
+  the recursive `Float`-box-pruned halves. Native P2 loop correspondence holds
+  until the half-count limit. Its signed-64-bit bounds require depth at most 16;
+  the runtime permits depth 48 with arbitrary-precision integers and reports
+  limit violations explicitly.
+- *Exact model.* All eleven fixed exact periodic polygon families have regular
+  tiles, distinct reversed edge partners, whole-plane coverage, disjoint
+  interiors, and exhaustive vertex configurations. Their half-plane models equal
+  the convex hulls of the emitted vertices. Affine symmetry results include
   vertex transitivity and certified finite point groups; full wallpaper-group
   classification is not claimed. The exact `4.6.12` model has exhaustive
   square/hexagon/dodecagon incidence at each base-cell vertex.
-- The exact-real truncated-square renderer cell is proved across slider values
-  `[0, 1]`; its parameterized polygons tile for `0 < c < a/2`. Its vertex
-  configurations and equivalence to the runtime Float implementation remain
-  open. At zero cut, the exact renderer uses the ordinary square tiling.
-- The periodic generator checks its Float inputs and lattice window, enforces
-  the positive cell limit supplied by its host, and checks exact integer
-  coordinates before fixed-width conversion. The guard proofs establish the
-  cell-count bound relative to that parameter, rejected non-finite inputs,
-  checked lattice-window corners, and the meaning of the integer-range checks.
-- Ammann–Beenker exact cut-and-project acceptance, bounded integer queries,
-  tie-breaking and emitted polygons are connected to the native export; the
-  exact polygons tile the plane for every shift, including singular ties.
-  The multigrid and cut-and-project Float viewport paths are not covered by
-  that theorem. P1 exact outlines have the proved common edge length and
-  signed-64-bit bounds through depth 24; these bounds do not prove substitution
-  or patch validity.
+- *Exact model.* The exact-real truncated-square renderer cell is proved across
+  slider values `[0, 1]`; its parameterized polygons tile for `0 < c < a/2`. Its
+  vertex configurations and equivalence to the runtime Float implementation
+  remain open. At zero cut, the exact renderer uses the ordinary square tiling.
+- *Runtime correspondence.* The periodic generator checks its Float inputs and
+  lattice window, enforces the positive cell limit supplied by its host, and
+  checks exact integer coordinates before fixed-width conversion. The guard
+  proofs establish the cell-count bound relative to that parameter, rejected
+  non-finite inputs, checked lattice-window corners, and the meaning of the
+  integer-range checks.
+- *Exact model and runtime correspondence.* Ammann–Beenker exact cut-and-project
+  acceptance, bounded integer queries, tie-breaking and emitted polygons are
+  connected to the native export; the exact polygons tile the plane for every
+  shift, including singular ties. The multigrid and cut-and-project Float
+  viewport paths are not covered by that theorem. P1 exact outlines have the
+  proved common edge length and signed-64-bit bounds through depth 24; these
+  bounds do not prove substitution or patch validity.
 
-**Not proved**
+**Not proved** (this includes every viewport-verified claim)
 
 - Penrose matching rules, aperiodicity, P1 substitution/patch validity, and
   P2/P3 Float pruning, seed sizing or quantized seam-key equivalence.

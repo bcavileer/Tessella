@@ -40,7 +40,7 @@ Tessella is organized along two axes so it can expand across branches of mathema
 Tessella enforces a strict separation between pure mathematics, executable runtime code, and presentation:
 
 1. **Exact Math & Proofs (`proofs/TessellaExact`, `proofs/TessellaProofs`)**\
-   100% `Float`-free exact algebraic definitions and Lean 4 proofs (verified against standard axioms only, with a CI gate enforcing zero `Float` dependencies in the exact core).
+   Exact algebraic definitions in `TessellaExact`, kept `Float`-free by a CI gate, and Lean 4 proofs in `TessellaProofs`, whose headline theorems are checked to depend only on the standard axioms.
 2. **Native / Wasm Runtime (`proofs/TessellaNative`)**\
    Executable viewport generators and floating-point adapters compiled from Lean to WebAssembly.
 3. **Lifted Graph & Geometry Layer**\
@@ -50,7 +50,13 @@ Tessella enforces a strict separation between pure mathematics, executable runti
 
 ### Pragmatic Proof Scope
 
-Lean is used to verify the invariants that directly power the geometry and lessons—gap-free/overlap-free covers, symmetry generators, group relations, vertex transitivity, chirality, and acceptance-window validity—without stalling on maximality or full classification theorems unless a feature needs them.
+Every proof claim belongs to one of three tiers:
+
+* **Exact model:** a Lean theorem about exact, `Float`-free geometry—for example, that the periodic families and the Penrose and Ammann–Beenker cut-and-project tilings cover the whole plane with disjoint interiors.
+* **Runtime correspondence:** a Lean theorem that a shipped generator's output equals a stated computation—for example, `penroseP2Checked_eq_renderPruned`: when inputs pass validation and every subdivision level stays within the size limit, the native P2 export renders the recursive `Float`-box-pruned halves. It does not say that those halves cover the viewport.
+* **Viewport verified:** a proof that the patch on screen is a complete, gap-free and overlap-free cover of the viewport. No tiling has this yet: the TypeScript planner's depth, rotation and seed choices and the `Float` pruning are outside Lean, and tests only sample it.
+
+Lean is used where it directly powers the geometry and lessons—covers and disjoint interiors of the exact models, symmetry generators, group relations, vertex transitivity, chirality, and acceptance-window validity—without stalling on maximality or full classification theorems unless a feature needs them. The [proof status](proofs/README.md#status) labels each result by tier.
 
 ---
 

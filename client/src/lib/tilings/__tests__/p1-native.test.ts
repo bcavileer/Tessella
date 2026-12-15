@@ -1,19 +1,13 @@
-import { existsSync } from 'node:fs';
-import path from 'node:path';
 import { expect, it } from 'vitest';
 import { initializeNativeCore } from '@/lib/native/lean-native';
 import { useNativeNodeHost } from '@/lib/native/lean-native-node';
+import { nativeCoreBuilt } from '@/lib/native/__tests__/require-native-core';
 import { Tile } from '@/types/tiling';
 import { Bounds, bbox, boundsIntersect } from '../geometry';
 import { decodeGeneratorBuffer, P1GeneratorRequest } from '../generator-boundary';
 import { anglesMatch, checkCoverage, checkEdgeToEdge, polygonAngles, expectDiskGeometry } from './helpers';
 
-const nativeBuilt = existsSync(
-  path.join(process.cwd(), 'generated', 'lean-native', 'tessella-core.wasm'),
-);
-if (!nativeBuilt && process.env.TESSELLA_REQUIRE_NATIVE === '1') {
-  throw new Error('generated/lean-native/tessella-core.wasm is missing; run npm run build:wasm.');
-}
+const nativeBuilt = nativeCoreBuilt();
 
 useNativeNodeHost();
 

@@ -20,17 +20,19 @@
 //   * Lean v4.37.0-rc2 source: the runtime C++ and the pre-generated stdlib C
 //     (stage0/stdlib), downloaded to the cache.
 //   * The core's generated C, from `lake build TessellaNative`.
-// Output: generated/lean-native/tessella-core.wasm (gitignored).
+// Output: generated/lean-native/tessella-core.wasm and its freshness fingerprint
+// (both gitignored; see artifact-fingerprint.mjs).
 import { createHash } from 'node:crypto';
 import { execFileSync, spawn } from 'node:child_process';
 import {
-  createReadStream, createWriteStream, existsSync, mkdirSync, readdirSync, readFileSync,
+  createReadStream, createWriteStream, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync,
   renameSync, rmSync, statSync, writeFileSync,
 } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pipeline } from 'node:stream/promises';
 import { Readable } from 'node:stream';
+import { snapshotInputs, writeStamp } from './artifact-fingerprint.mjs';
 import {
   buildCore, generatedC, leanPrefix, proofs, root,
 } from './native-common.mjs';
@@ -213,6 +215,8 @@ function exec(command, commandArgs) {
 
 const sdk = await ensureWasiSdk();
 const leanSrc = await ensureLeanSource();
+const release = !NATIVE && !PROFILE;
+const inputs = release ? snapshotInputs('wasm') : null;
 buildCore();
 const toolchain = leanPrefix();
 // The native profiling build uses the system compiler (the Lean toolchain ships
@@ -222,9 +226,14 @@ const clangxx = NATIVE ? 'c++' : path.join(sdk, 'bin', 'clang++');
 const target = NATIVE ? (M32 ? ['-m32', '-msse2', '-mfpmath=sse'] : []) : ['--target=wasm32-wasip1'];
 const opt = (level) => (NATIVE ? ['-O1', '-g'] : [level]);
 
+// Stamped releases reuse the pinned toolchain downloads, not the mtime-based
+// object cache shared by profiling builds and potentially other worktrees.
+const workDir = release ? mkdtempSync(path.join(cache, 'release-')) : cache;
+if (release) process.once('exit', () => rmSync(workDir, { recursive: true, force: true }));
+
 // The installed Lean headers enable mimalloc, which a WebAssembly build does not
 // vendor; this overlay config selects Lean's own small allocator instead.
-const overlay = path.join(cache, 'overlay');
+const overlay = path.join(workDir, 'overlay');
 mkdirSync(path.join(overlay, 'lean'), { recursive: true });
 writeFileSync(path.join(overlay, 'lean', 'config.h'),
   '#pragma once\n#include <lean/version.h>\n\n#define LEAN_IS_STAGE0 0\n');
@@ -265,7 +274,7 @@ const jobs = [
   ...stdlibC.map((src) => ({ src, compiler: clang, kind: 'stdlib', flags: [...common, ...opt('-O2'), '-std=c11'] })),
 ];
 
-const objDir = path.join(cache, NATIVE ? (M32 ? 'obj-native32' : 'obj-native') : 'obj');
+const objDir = path.join(workDir, NATIVE ? (M32 ? 'obj-native32' : 'obj-native') : 'obj');
 for (const job of jobs) {
   const relative = path.relative(job.src.startsWith(leanSrc) ? leanSrc : root, job.src);
   const stamp = sha([job.compiler, ...job.flags].join('\0'));
@@ -304,7 +313,7 @@ if (NATIVE) {
 }
 
 mkdirSync(path.dirname(outWasm), { recursive: true });
-const rsp = path.join(cache, 'link.rsp');
+const rsp = path.join(workDir, 'link.rsp');
 writeFileSync(rsp, jobs.map((job) => job.obj).join('\n'));
 console.log('link');
 const linkOutput = await exec(clangxx, [
@@ -322,3 +331,4 @@ if (!PROFILE) {
 }
 const size = statSync(outWasm).size;
 console.log(`wrote ${path.relative(root, outWasm)} (${(size / 1024).toFixed(0)} KiB)`);
+if (release) writeStamp('wasm', inputs);
