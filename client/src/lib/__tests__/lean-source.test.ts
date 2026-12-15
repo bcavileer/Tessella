@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { getTilingProofScope } from './tilings/tiling-proof-scope';
-import { TILING_REGISTRY } from './tilings';
+import { getTilingProofScope } from '../tilings/tiling-proof-scope';
+import { TILING_REGISTRY } from '../tilings';
 import {
   LEAN_SOURCE_MODULES,
   leanSourceHref,
   leanSourceReturnHref,
   splitLeanSourceLines,
-} from './lean-source';
+} from '../lean-source';
 
 describe('Lean source data', () => {
   it('maps published source files to in-site routes and theorem queries', () => {

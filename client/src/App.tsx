@@ -10,7 +10,7 @@ import { PwaUpdate } from "@/components/pwa-update";
 import { lazy, Suspense } from "react";
 
 const BookChapterPage = lazy(() => import("@/pages/book-chapter"));
-const Explore = lazy(() => import("@/pages/home"));
+const Explore = lazy(() => import("@/pages/explore"));
 const ProofScopePage = lazy(() => import("@/pages/proof-scope"));
 const LeanSourcePage = lazy(() => import("@/pages/lean-source"));
 const E8Explorer = lazy(() => import("@/pages/e8"));

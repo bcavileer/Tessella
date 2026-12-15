@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Fails when a Lean-generated artifact is missing or older than its sources.
 //
-//   node scripts/require-lean-artifacts.mjs [--warn] [wasm] [wgsl]
+//   node scripts/require-lean-artifacts.mjs [--warn] [wasm] [wgsl] [source]
 //
-// With no kinds, checks both. `--warn` reports problems without failing (used by dev).
+// With no kinds, checks all three. `--warn` reports problems without failing (used by dev).
 import { artifacts, checkStamp } from './artifact-fingerprint.mjs';
 
 const args = process.argv.slice(2);
