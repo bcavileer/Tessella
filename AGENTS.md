@@ -4,10 +4,8 @@
 - The Lean project is in `proofs/`. From the repository root, use
   `lake -d proofs build`; run other Lake commands from `proofs/` or pass
   `-d proofs`.
-- When asked what is next, check explicit priority decisions and current
-  implementation/proof status. Do not infer priority from roadmap order or
-  prototype maturity; if none is recorded, say so and label recommendations
-  as your own.
+- Treat roadmap entries as unranked; check implementation/proof status and
+  distinguish recorded priorities from recommendations.
 
 See [architecture](docs/ARCHITECTURE.md) and [development](docs/DEVELOPMENT.md).
 
