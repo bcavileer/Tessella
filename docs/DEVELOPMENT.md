@@ -70,9 +70,7 @@ npm run test:e2e
 npm run test:e2e:runtime
 npm run test:pwa
 npm run test:worker
-npm run test:gpu-grid
 npm run test:gpu-parity
-npm run test:periodic-wgsl
 npm run test:periodic-wgsl-parity
 npm run test:penrose-integration
 ```
@@ -82,6 +80,11 @@ Playwright's `-g`/`--grep` options. Runtime invariants run separately from
 `e2e/runtime/`. Both use the shared Playwright Vite server configuration and
 reuse `E2E_BASE_URL` when set. Story fixtures keep the Canvas renderer
 deterministic; GPU parity and platform tests remain in their dedicated harnesses.
+
+The Canvas/WebGL2 parity harness compares tile fills and transforms in Explore,
+and measures grid strokes separately with the same geometry in both renderers.
+The fill comparison checks both whole-frame mean error and flat interior pixels;
+Canvas and WebGL2 need not antialias tile boundaries identically.
 
 The [development container](../.devcontainer/devcontainer.json) installs the
 project dependencies, Chromium and the [Lean proof project](../proofs/README.md).

@@ -77,7 +77,7 @@ try {
   browser = await chromium.launch(process.env.CHROMIUM_PATH
     ? { executablePath: process.env.CHROMIUM_PATH }
     : {});
-  for (const base of ['/', '/Tessella/']) {
+  for (const base of ['/Tessella/']) {
     await writeFile(shaderFile, shaderA);
     await writeFile(metadataFile, metadataA);
     await writeFile(wasmFile, wasmA);

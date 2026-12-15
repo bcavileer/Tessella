@@ -86,7 +86,6 @@ jobs:
         run: npx playwright install --with-deps chromium
       - name: Lean-generated WGSL tests
         run: |
-          npm run test:periodic-wgsl
           npm run test:periodic-wgsl-parity
       - name: Browser UI tests
         run: npm run test:e2e

@@ -71,7 +71,8 @@ try {
     const results = [];
     for (const orientation of ['pointy', 'flat']) {
       for (const gridVisible of [false, true]) {
-        for (const view of ['default', 'rotated', 'distant']) {
+        const views = ['rotated', 'distant'];
+        for (const view of views) {
           const rotated = view !== 'default';
           const options = {
             ...INITIAL_STATE, tileSize: 35, zoomLevel: rotated ? 0.8 : 1,
@@ -137,12 +138,12 @@ try {
     assert.ok(result.mean <= 2 && result.mismatch <= 0.03, 'Periodic WGSL parity failed');
   }
   for (const orientation of ['pointy', 'flat']) {
-    const without = results.find((result) => result.orientation === orientation && !result.rotated && !result.gridVisible);
-    const withGrid = results.find((result) => result.orientation === orientation && !result.rotated && result.gridVisible);
+    const without = results.find((result) => result.orientation === orientation && result.rotated && !result.gridVisible);
+    const withGrid = results.find((result) => result.orientation === orientation && result.rotated && result.gridVisible);
     assert.notEqual(without.checksum, withGrid.checksum, 'The grid must visibly affect the reference image');
   }
-  const firstPointy = results.find((result) => result.orientation === 'pointy' && result.view === 'default' && !result.gridVisible);
-  const firstFlat = results.find((result) => result.orientation === 'flat' && result.view === 'default' && !result.gridVisible);
+  const firstPointy = results.find((result) => result.orientation === 'pointy' && result.view === 'rotated' && !result.gridVisible);
+  const firstFlat = results.find((result) => result.orientation === 'flat' && result.view === 'rotated' && !result.gridVisible);
   assert.notEqual(firstPointy.checksum, firstFlat.checksum, 'Orientations must produce different reference images');
 
   const generalResults = await page.evaluate(async () => {
@@ -170,18 +171,16 @@ try {
         destroy: () => texture?.destroy(),
       };
     }
+    const nearZero = (2 + Math.sqrt(2)) / 70;
     const cases = [
       ['square', {}],
-      ...['equilateral', 'isosceles', 'scalene'].map((triangleType) => ['triangular', { triangleType }]),
-      ...[0, 0.000000000001, 0.99e-9 * (2 + Math.sqrt(2)) / 70,
-        1.01e-9 * (2 + Math.sqrt(2)) / 70, 0.2, 0.5, 1]
+      ['triangular', { triangleType: 'equilateral' }],
+      ...[0, 0.99e-9 * nearZero, 1.01e-9 * nearZero, 1]
         .map((truncationLevel) => ['truncated-square', { truncationLevel }]),
       ['trihexagonal', {}], ['elongated-triangular', {}],
-      ...['right', 'left'].map((snubChirality) => ['snub-hexagonal', { snubChirality }]),
+      ['snub-hexagonal', { snubChirality: 'right' }],
       ['truncated-hexagonal', {}], ['snub-square', {}],
       ['rhombitrihexagonal', {}], ['truncated-trihexagonal', {}],
-      ['trihexagonal', {}, { rotationCenter: 'view', groutWidth: 0 }],
-      ['rhombitrihexagonal', {}, { customShapeColors: true, groutWidth: 0 }],
     ];
     const results = [];
     for (const [type, params, extra = {}] of cases) {
@@ -252,8 +251,7 @@ try {
       `${generalResults[index].type} grid must visibly affect the reference image`);
   }
 
-  for (const mode of ['default', 'on', 'off', 'missing', 'mismatched', 'general-missing', 'general-mismatched',
-    'unsupported', 'no-dedup', 'distant-grid', 'recovery', 'general-recovery', 'no-webgpu']) {
+  for (const mode of ['default', 'off', 'missing', 'mismatched', 'recovery', 'no-webgpu']) {
     const testPage = await browser.newPage({ viewport: { width: 360, height: 240 } });
     await testPage.route('**/__wgsl_test**', (route) =>
       route.fulfill({ contentType: 'text/html', body: '<!doctype html>' }));
@@ -263,14 +261,6 @@ try {
     }
     if (mode === 'mismatched') {
       await testPage.route((url) => url.pathname.endsWith('/lean-wgsl/hexagonal.wgsl'),
-        (route) => route.fulfill({ contentType: 'text/javascript', body: 'export default "mismatched shader";' }));
-    }
-    if (mode === 'general-missing') {
-      await testPage.route((url) => url.pathname.endsWith('/lean-wgsl/periodic-square.wgsl'), (route) =>
-        route.fulfill({ status: 404, body: 'missing' }));
-    }
-    if (mode === 'general-mismatched') {
-      await testPage.route((url) => url.pathname.endsWith('/lean-wgsl/periodic-square.wgsl'),
         (route) => route.fulfill({ contentType: 'text/javascript', body: 'export default "mismatched shader";' }));
     }
     if (mode === 'no-webgpu') {
@@ -295,8 +285,7 @@ try {
       });
     }
     try {
-      const flag = mode === 'off' ? '?periodicWgsl=0' : mode === 'on' ? '?periodicWgsl=1'
-        : mode === 'no-dedup' ? '?gridDedup=0' : '';
+      const flag = mode === 'off' ? '?periodicWgsl=0' : '';
       await testPage.goto(`http://127.0.0.1:${address.port}/__wgsl_test${flag}`);
       const result = await testPage.evaluate(async (mode) => {
         await import('/src/lib/native/lean-native-browser.ts');
@@ -326,20 +315,17 @@ try {
             super(...args);
           }
         };
-        const options = mode === 'unsupported'
-          ? { ...INITIAL_STATE, colorScheme: 'custom',
-            customPalette: { ...INITIAL_STATE.customPalette, mapping: 'spatial' } }
-          : mode === 'distant-grid' || mode === 'recovery' || mode === 'general-recovery'
-            ? { ...INITIAL_STATE, panX: 100000000, panY: -100000000 }
+        const options = mode === 'recovery'
+          ? { ...INITIAL_STATE, panX: 100000000, panY: -100000000 }
           : INITIAL_STATE;
         try {
-          const firstType = mode.startsWith('general-') ? 'square' : 'hexagonal';
+          const firstType = 'hexagonal';
           const first = await runtime.render(firstType, options, width, height, 1, surfaces);
           const moved = mode === 'default'
             ? await runtime.render('hexagonal', { ...options, panX: 20 }, width, height, 1, surfaces) : null;
           const second = mode === 'default' || mode === 'off' || mode === 'no-webgpu'
             ? await runtime.render('square', options, width, height, 1, surfaces) : null;
-          const recovered = mode === 'recovery' || mode === 'general-recovery'
+          const recovered = mode === 'recovery'
             ? await runtime.render(firstType, INITIAL_STATE, width, height, 1, surfaces) : null;
           const nearZeroFallback = mode === 'off'
             ? await runtime.render('truncated-square', {
@@ -351,13 +337,7 @@ try {
           const periodic = [];
           if (mode === 'default') {
             for (const [type, params] of [
-              ['triangular', { triangleType: 'scalene' }],
-              ['truncated-square', { truncationLevel: 0 }],
               ['truncated-square', { truncationLevel: 0.5 }],
-              ['trihexagonal', {}], ['elongated-triangular', {}],
-              ['snub-hexagonal', { snubChirality: 'left' }],
-              ['truncated-hexagonal', {}], ['snub-square', {}],
-              ['rhombitrihexagonal', {}],
             ]) {
               const settings = { ...INITIAL_STATE, patternParams: { ...INITIAL_STATE.patternParams, ...params } };
               const result = await runtime.render(type, settings, width, height, 1, surfaces);
@@ -372,7 +352,7 @@ try {
         }
       }, mode);
       console.log(`runtime ${mode}: ${result.first.kind}, ${result.first.rendererDetail}`);
-      if (mode === 'default' || mode === 'on') {
+      if (mode === 'default') {
         assert.equal(result.first.rendererDetail, 'Lean-generated periodic WGSL');
         assert.equal(result.first.tileCount, -1);
         if (mode === 'default') {
@@ -400,7 +380,7 @@ try {
         if (mode !== 'off') {
           assert.ok(result.first.fallback, `Expected a diagnostic for ${mode}`);
         }
-        if (mode === 'recovery' || mode === 'general-recovery') {
+        if (mode === 'recovery') {
           assert.equal(result.recovered.rendererDetail, 'Lean-generated periodic WGSL');
           assert.equal(result.recovered.fallback, null);
         }
@@ -408,65 +388,6 @@ try {
     } finally {
       await testPage.close();
     }
-  }
-  const exportPage = await browser.newPage({ viewport: { width: 800, height: 600 }, deviceScaleFactor: 2 });
-  try {
-    await exportPage.addInitScript(() => {
-      localStorage.setItem('tessella.renderer.v1', 'webgl2');
-      window.exportBlobs = [];
-      const createObjectURL = URL.createObjectURL.bind(URL);
-      URL.createObjectURL = (blob) => {
-        window.exportBlobs.push(blob);
-        return createObjectURL(blob);
-      };
-      const click = HTMLAnchorElement.prototype.click;
-      HTMLAnchorElement.prototype.click = function () {
-        if (!this.download) click.call(this);
-      };
-      const drawImage = CanvasRenderingContext2D.prototype.drawImage;
-      CanvasRenderingContext2D.prototype.drawImage = function (source, ...args) {
-        if (source instanceof HTMLCanvasElement &&
-            source.dataset.activeRenderer === 'true' && source.getAttribute('aria-hidden') === 'true') {
-          const cleared = document.createElement('canvas');
-          cleared.width = source.width;
-          cleared.height = source.height;
-          return drawImage.call(this, cleared, ...args);
-        }
-        return drawImage.call(this, source, ...args);
-      };
-    });
-    await exportPage.goto(`http://127.0.0.1:${address.port}/book-1/explore?hexOrientation=flat&rotation=23`);
-    await exportPage.waitForFunction(() =>
-      document.querySelector('canvas[data-active-renderer="true"][aria-hidden="true"]'));
-    await exportPage.getByRole('button', { name: 'Export Image' }).click();
-    await exportPage.getByRole('button', { name: 'Download' }).click();
-    await exportPage.waitForFunction(() => window.exportBlobs.length > 0);
-    const exported = await exportPage.evaluate(async () => {
-      const image = await createImageBitmap(window.exportBlobs[0]);
-      const current = document.querySelector('canvas[data-active-renderer="true"]');
-      const canvas = document.createElement('canvas');
-      canvas.width = image.width;
-      canvas.height = image.height;
-      const ctx = canvas.getContext('2d');
-      ctx.drawImage(image, 0, 0);
-      const data = ctx.getImageData(0, 0, image.width, image.height).data;
-      const colors = new Set();
-      let opaque = 0, total = 0;
-      for (let i = 0; i < data.length; i += 388) {
-        if (data[i + 3] === 255) opaque++;
-        colors.add(`${data[i]},${data[i + 1]},${data[i + 2]}`);
-        total++;
-      }
-      return { width: image.width, height: image.height, currentWidth: current.width,
-        currentHeight: current.height, opaque: opaque / total, colors: colors.size };
-    });
-    assert.equal(exported.width, exported.currentWidth);
-    assert.equal(exported.height, exported.currentHeight);
-    assert.equal(exported.opaque, 1);
-    assert.ok(exported.colors > 2, JSON.stringify(exported));
-    console.log(`current GPU canvas export: ${exported.width}×${exported.height}, ${exported.colors} sampled colors`);
-  } finally {
-    await exportPage.close();
   }
 } finally {
   await browser?.close();

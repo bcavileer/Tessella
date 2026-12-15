@@ -1,27 +1,6 @@
 import { test, expect } from './fixtures';
 
 test.describe('Explore a tiling', () => {
-  test('selecting a Penrose variant produces a valid, shareable view', async ({
-    page,
-    explorer,
-  }) => {
-    await test.step('Given the reader opens the Explorer', async () => {
-      await explorer.goto();
-      await expect.poll(() => explorer.canvasCoverage()).toBeGreaterThan(0.5);
-    });
-
-    await test.step('When they select Penrose P2', async () => {
-      await explorer.selectPattern('Penrose Tiling');
-      await explorer.selectPenroseType('P2');
-    });
-
-    await test.step('Then the selected pattern renders and is represented in the permalink', async () => {
-      await expect.poll(() => explorer.canvasCoverage()).toBeGreaterThan(0.5);
-      await expect.poll(() => new URL(page.url()).searchParams.get('tiling')).toBe('penrose');
-      await expect.poll(() => new URL(page.url()).searchParams.get('penroseType')).toBe('P2');
-    });
-  });
-
   for (const variant of ['P2', 'P3'] as const) {
     test(`${variant} zoom keeps the overlapping pattern continuous`, async ({ page, explorer }) => {
       await test.step(`Given a rendered Penrose ${variant} view`, async () => {
@@ -78,6 +57,9 @@ test.describe('Explore a tiling', () => {
       await page.getByRole('button', { name: 'Copy Link', exact: true }).click();
       const copied = await page.evaluate(() => navigator.clipboard.readText());
       const copiedUrl = new URL(copied);
+      expect(copiedUrl.searchParams.get('panX')).toBe('42');
+      expect(copiedUrl.searchParams.get('panY')).toBe('-17');
+      expect(copiedUrl.searchParams.get('colorScheme')).toBe('sunset');
       expect(copiedUrl.searchParams.has('theme')).toBe(false);
       expect(copiedUrl.searchParams.has('renderer')).toBe(false);
       await page.goto(copied);
@@ -91,6 +73,9 @@ test.describe('Explore a tiling', () => {
         'aria-valuenow',
         '1.5',
       );
+      await expect(page).toHaveURL(/[?&]panX=42(?:&|$)/);
+      await expect(page).toHaveURL(/[?&]panY=-17(?:&|$)/);
+      await expect(page).toHaveURL(/[?&]colorScheme=sunset(?:&|$)/);
       await expect.poll(() => explorer.canvasCoverage()).toBeGreaterThan(0.5);
     });
   });

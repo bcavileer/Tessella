@@ -401,9 +401,7 @@ Lean proves correspondence for idealized quadratic expressions and proves
 that the specialized hexagonal intermediates fit `i32` when each relative
 lattice index is within ±1,000,000. It also checks edge ownership for the eleven
 fixed specifications. These results do not verify the WGSL printer,
-GPU compiler or driver, or floating-point rounding. Run
-`npm run test:periodic-wgsl` to compile the emitted functions with headless
-WebGPU and check sample vertices; this is not a rendering-parity test.
+GPU compiler or driver, or floating-point rounding.
 `npm run test:periodic-wgsl-parity` compares WebGPU pixels against the
 Wasm-packed renderer and checks default selection and fallback behavior.
 

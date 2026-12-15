@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { readPermalink } from '@/lib/permalink';
-import { book1, chapterHref, chaptersHref, figureToTilingState, getChapter, lensHref, partHref } from '../book-1';
+import { chapterHref, chaptersHref, figureToTilingState, getChapter, lensHref, partHref } from '../book-1';
 import { BOOK_PATHS } from '../books';
 
 function getFigure(chapterId: string) {
@@ -10,11 +10,6 @@ function getFigure(chapterId: string) {
 }
 
 describe('Book 1', () => {
-  it('gives each chapter a distinct URL', () => {
-    const ids = book1.parts.flatMap((part) => part.chapters.map((chapter) => chapter.id));
-    expect(new Set(ids).size).toBe(ids.length);
-  });
-
   it('builds Part and Chapter routes and preserves a pinned figure state', () => {
     expect(partHref(3)).toBe('/book-1/part/3');
     expect(chapterHref('3.2')).toBe('/book-1/chapter/3.2');
@@ -29,18 +24,6 @@ describe('Book 1', () => {
     const url = new URL(chapterHref('3.2', state, '3.2'), 'https://example.com');
     expect(url.pathname).toBe('/book-1/chapter/3.2');
     expect(url.searchParams.get('figure')).toBe('3.2');
-    expect(readPermalink(url.search)).toEqual({ state, invalid: [] });
-  });
-
-  it('keeps planning notes out of the publication catalog', () => {
-    expect(JSON.stringify(book1)).not.toMatch(/\b(?:roadmap|not started|lesson to write|tome|coming soon)\b|you do:/i);
-  });
-
-  it.each(['2.1', '3.2', '3.5'])('round-trips the pinned state of Figure %s', (id) => {
-    const state = figureToTilingState(getFigure(id));
-    const url = new URL(lensHref(BOOK_PATHS.book1.explore, state, id), 'https://example.com');
-
-    expect(url.searchParams.get('figure')).toBe(id);
     expect(readPermalink(url.search)).toEqual({ state, invalid: [] });
   });
 

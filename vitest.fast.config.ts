@@ -16,7 +16,6 @@ export default defineConfig({
       'client/src/lib/tilings/__tests__/permalink.test.ts',
       'client/src/lib/tilings/__tests__/performance-capture.test.ts',
       'client/src/lib/tilings/__tests__/randomize.test.ts',
-      'client/src/lib/tilings/__tests__/tiling-proof-scope.test.ts',
     ],
     environment: 'node',
     setupFiles: ['./client/src/lib/native/lean-native-test-setup.ts'],

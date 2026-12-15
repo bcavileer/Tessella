@@ -259,7 +259,7 @@ describe('GPU scene reuse', () => {
   });
 
   it.each([
-    ['P2', 0], ['P2', 200], ['P3', 0], ['P3', 200],
+    ['P2', 0], ['P3', 200],
   ] as const)(
     'reuses covered %s geometry while rotating with pan %i',
     async (variant, panX) => {

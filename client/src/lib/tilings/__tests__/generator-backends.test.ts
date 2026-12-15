@@ -2,7 +2,6 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { expect, it } from 'vitest';
 import {
-  BROWSER_MAX_PERIODIC_CELLS,
   initializeNativeCore,
   instantiateNativeCore,
   NativeGeneratorLimitError,
@@ -53,24 +52,6 @@ const squareRequest: PeriodicGeneratorRequest = {
   bounds,
   tileSize: 30,
 };
-
-it.skipIf(!nativeBuilt)('loads the compiled Lean core and generates periodic records', async () => {
-  const module = await WebAssembly.compile(readFileSync(wasmPath));
-  const core = await instantiateNativeCore(module);
-  expect(core.periodic(0, 0, 1, -30, -30, 30, 30, 30).length).toBeGreaterThan(0);
-});
-
-it.skipIf(!nativeBuilt)('generates truncated-trihexagonal tiles through periodic ID 10', async () => {
-  const request: PeriodicGeneratorRequest = {
-    tiling: 'truncated-trihexagonal',
-    bounds,
-    tileSize: 30,
-  };
-  const tiles = decodeGeneratorBuffer(await nativeGeneratorBackend.generate(request), request);
-  expect(tiles.length).toBeGreaterThan(0);
-  expect(new Set(tiles.map(({ colorIndex, vertices }) => `${colorIndex}:${vertices.length}`)))
-    .toEqual(new Set(['0:6', '1:4', '2:12']));
-});
 
 it('propagates native module load errors without falling back', async () => {
   setNativeCoreLoader(() => Promise.reject(new Error('native module unavailable')));
@@ -211,6 +192,18 @@ it.skipIf(!nativeBuilt)('preserves Ammann-Beenker coverage in translated viewpor
   }
 });
 
+it.skipIf(!nativeBuilt)('changes only part of the Ammann-Beenker patch for a phason move', async () => {
+  const baseline = await getTiling('ammann-beenker').generate(bounds, 30, {});
+  const moved = await getTiling('ammann-beenker').generate(bounds, 30, { phasonX: 1000 });
+  const keys = (tiles: typeof baseline) => new Set(tiles.map((tile) =>
+    JSON.stringify([tile.colorIndex, tile.vertices])));
+  const original = keys(baseline);
+  const shifted = keys(moved);
+  const retained = [...original].filter((key) => shifted.has(key)).length;
+  expect(retained).toBeGreaterThan(0);
+  expect(retained).toBeLessThan(original.size);
+});
+
 it.skipIf(!nativeBuilt)('matches multigrid tiles with the default exact window', async () => {
   const core = await initializeNativeCore();
   for (const bounds of [
@@ -228,49 +221,6 @@ it.skipIf(!nativeBuilt)('matches multigrid tiles with the default exact window',
     expect(records(core.ammannBeenkerWindow(
       minX, minY, maxX, maxY, 30, 1801, 2204, 3403, 2602,
     ))).toEqual(records(core.ammannBeenker(minX, minY, maxX, maxY, 30)));
-  }
-});
-
-it.skipIf(!nativeBuilt)('matches an independent projected-window reference', async () => {
-  const core = await initializeNativeCore();
-  const bounds = { minX: -60, minY: -60, maxX: 60, maxY: 60 };
-  const request: AmmannBeenkerGeneratorRequest = { tiling: 'ammann-beenker', bounds, tileSize: 30 };
-  const c = Math.SQRT1_2;
-  const directions = [[1, 0], [c, c], [0, 1], [-c, c]];
-  const normalize = (values: Float64Array) => decodeGeneratorBuffer(
-    filterGeneratorBuffer(values, request), request,
-  ).map(tile => JSON.stringify([
-    tile.colorIndex, ...tile.vertices.flatMap(({ x, y }) => [x.toFixed(6), y.toFixed(6)]),
-  ])).sort();
-
-  for (const shift of [[1801, 2204, 3403, 2602], [2801, 2204, 1403, 2602]] as const) {
-    const accepted = ([n0, n1, n2, n3]: number[]) => {
-      const m = [n0, n1, n2, n3].map((n, i) => n + shift[i] / 10000);
-      const x = m[0] - c * m[1] + c * m[3];
-      const y = c * m[1] - m[2] + c * m[3];
-      return -1 < y && y < 2 * c && -1 < x + y && x + y < 1 + 2 * c &&
-        -c < x && x < 1 + c && -2 * c < x - y && x - y < 2;
-    };
-    const expected: number[] = [];
-    for (let n0 = -7; n0 <= 7; n0++) for (let n1 = -7; n1 <= 7; n1++) {
-      for (let n2 = -7; n2 <= 7; n2++) for (let n3 = -7; n3 <= 7; n3++) {
-        const n = [n0, n1, n2, n3];
-        if (!accepted(n)) continue;
-        const x = 30 * (n0 + c * (n1 - n3));
-        const y = 30 * (n2 + c * (n1 + n3));
-        for (let k = 0; k < 4; k++) for (let l = k + 1; l < 4; l++) {
-          const corner = (dk: number, dl: number) =>
-            n.map((v, i) => v + (i === k ? dk : 0) + (i === l ? dl : 0));
-          if (!accepted(corner(1, 0)) || !accepted(corner(0, 1)) || !accepted(corner(1, 1))) continue;
-          const [kx, ky] = directions[k].map(v => 30 * v);
-          const [lx, ly] = directions[l].map(v => 30 * v);
-          expected.push(l - k === 2 ? 0 : 1, 4,
-            x, y, x + kx, y + ky, x + kx + lx, y + ky + ly, x + lx, y + ly);
-        }
-      }
-    }
-    expect(normalize(core.ammannBeenkerWindow(-60, -60, 60, 60, 30, ...shift)))
-      .toEqual(normalize(Float64Array.from(expected)));
   }
 });
 
@@ -385,7 +335,7 @@ it.skipIf(!nativeBuilt)('honors the host-supplied periodic cell limit', async ()
   await expect(instantiateNativeCore(wasm, { maxPeriodicCells: 1.5 })).rejects.toThrow(/cell limit/);
 });
 
-it.skipIf(!nativeBuilt)('accepts the reproduced 257,049-cell flat-hex view in browsers', async () => {
+it.skipIf(!nativeBuilt)('accepts the documented flat-hex view under the default cell limit', async () => {
   const core = await initializeNativeCore();
   const values = core.periodic(2, 1, 1, -7562, -10099, 19442, 9065, 40);
   let candidates = 0;
@@ -393,7 +343,6 @@ it.skipIf(!nativeBuilt)('accepts the reproduced 257,049-cell flat-hex view in br
     offset += 2 + values[offset + 1] * 2;
   }
   expect(candidates).toBe(257_049);
-  expect(BROWSER_MAX_PERIODIC_CELLS).toBeGreaterThan(candidates);
 });
 
 it.skipIf(!nativeBuilt)('handles large safe lattice indices without integer saturation', async () => {

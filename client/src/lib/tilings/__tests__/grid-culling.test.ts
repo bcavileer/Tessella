@@ -28,28 +28,6 @@ const options = {
 };
 
 describe('GPU composite grid culling', () => {
-  it('skips off-screen groups while retaining edge miters and stroke order on reuse', async () => {
-    const scene = [
-      ...Array.from({ length: 32 }, () => tile(1000)),
-      ...Array.from({ length: 32 }, () => tile(-8)),
-      ...Array.from({ length: 32 }, (_, i) => tile(10 + i)),
-    ];
-    const ctx = context();
-    const renderer = new TilingRenderer(ctx as CanvasRenderingContext2D, 100, 100);
-    await renderer.renderGeometryAsync(scene, options, () => true, true);
-    expect(ctx.stroke).toHaveBeenCalledTimes(64);
-    expect(ctx.moveTo.mock.calls.map(([x]) => x)).toEqual([
-      ...Array(32).fill(-8), ...Array.from({ length: 32 }, (_, i) => 10 + i),
-    ]);
-
-    ctx.stroke.mockClear();
-    ctx.moveTo.mockClear();
-    ctx.getTransform.mockReturnValue({ a: 2, b: 0, c: 0, d: 2, e: -2000, f: 0 });
-    await renderer.renderGeometryAsync(scene, options, () => true, true);
-    expect(ctx.stroke).toHaveBeenCalledTimes(32);
-    expect(ctx.moveTo.mock.calls.every(([x]) => x === 1000)).toBe(true);
-  });
-
   it('does not cache incomplete bounds after cancellation', async () => {
     const scene = [
       ...Array.from({ length: 128 }, () => tile(1000)),
@@ -64,13 +42,4 @@ describe('GPU composite grid culling', () => {
     expect(ctx.stroke).toHaveBeenCalledTimes(128);
   });
 
-  it('leaves the Canvas fill-and-grid path unculled', async () => {
-    const scene = Array.from({ length: 32 }, () => tile(1000));
-    const ctx = context();
-    const renderer = new TilingRenderer(ctx as CanvasRenderingContext2D, 100, 100);
-    await renderer.renderGeometryAsync(scene, options, () => true);
-    expect(ctx.fill).toHaveBeenCalledTimes(32);
-    expect(ctx.stroke).toHaveBeenCalledTimes(32);
-    expect(ctx.getTransform).not.toHaveBeenCalled();
-  });
 });

@@ -1,8 +1,8 @@
 import { Point, Tile } from '@/types/tiling';
-import { Bounds, polygonArea } from '../geometry';
+import { Bounds } from '../geometry';
 import { expect } from 'vitest';
 import { analyzeDeterministicGeometry } from '../inspection';
-export { checkCoverage, checkEdgeToEdge, mulberry32 } from '../inspection';
+export { checkCoverage, checkEdgeToEdge } from '../inspection';
 
 export function expectDiskGeometry(tiles: Tile[], core: Bounds, tolerance = 1e-6): void {
   const result = analyzeDeterministicGeometry(tiles, core, tolerance);
@@ -13,11 +13,6 @@ export function expectDiskGeometry(tiles: Tile[], core: Bounds, tolerance = 1e-6
   expect(Math.abs(result.areaResidual)).toBeLessThan(
     tolerance * ((core.maxX - core.minX) + (core.maxY - core.minY)),
   );
-}
-
-/** Sum of tile areas clipped roughly to tiles intersecting the core. */
-export function totalArea(tiles: Tile[]): number {
-  return tiles.reduce((sum, t) => sum + polygonArea(t.vertices), 0);
 }
 
 /** Interior angles of a polygon in degrees, sorted ascending. */

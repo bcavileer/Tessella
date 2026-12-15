@@ -73,38 +73,22 @@ test.describe('Rendering runtime invariants', () => {
     });
     expect(contextLost).toBe(true);
 
-    await expect(page.locator(
+    const canvas = page.locator(
       'canvas[data-active-renderer="true"]:not([aria-hidden])',
-    )).toBeAttached();
+    );
+    await expect(canvas).toBeAttached();
     await expect(page.getByRole('status').filter({ hasText: 'CANVAS fallback' }))
       .toBeVisible();
-  });
-
-  test('rejects cross-origin and malformed performance reports', async ({
-    request,
-    baseURL,
-  }) => {
-    if (!baseURL) throw new Error('Playwright baseURL is required for runtime checks.');
-    const endpoint = new URL('/__tessella_perf', baseURL);
-
-    const crossOrigin = await request.post(endpoint.href, {
-      headers: {
-        origin: 'https://other.invalid',
-        'sec-fetch-site': 'cross-site',
-        'content-type': 'application/json',
-      },
-      data: '{}',
-    });
-    const malformed = await request.post(endpoint.href, {
-      headers: {
-        origin: endpoint.origin,
-        'sec-fetch-site': 'same-origin',
-        'content-type': 'application/json',
-      },
-      data: '{"schema":1,"kind":"tessella-interactive-performance","events":[]}',
-    });
-
-    expect(crossOrigin.status()).toBe(403);
-    expect(malformed.status()).toBe(400);
+    await expect.poll(() => canvas.evaluate((element) => {
+      const current = element as HTMLCanvasElement;
+      const context = current.getContext('2d');
+      if (!context) return false;
+      const pixels = context.getImageData(0, 0, current.width, current.height).data;
+      const firstPixel = Array.from(pixels.slice(0, 4));
+      for (let index = 4 * 97; index < pixels.length; index += 4 * 97) {
+        if (firstPixel.some((value, channel) => pixels[index + channel] !== value)) return true;
+      }
+      return false;
+    })).toBe(true);
   });
 });

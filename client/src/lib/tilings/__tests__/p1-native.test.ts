@@ -109,31 +109,23 @@ it.skipIf(!nativeBuilt)('covers a central viewport through the maximum P1 depth'
   }
 }, 120_000);
 
-it.skipIf(!nativeBuilt)('preserves P1 geometry at a distant viewport', async () => {
-  const core = await initializeNativeCore();
-  const bounds = {
-    minX: 1e9, minY: -1e9, maxX: 1e9 + 400, maxY: -1e9 + 300,
-  };
-  const request: P1GeneratorRequest = { tiling: 'penrose-p1', bounds, tileSize: 55, detail: 4 };
-  const tiles = decodeGeneratorBuffer(
-    core.penroseP1(55, 19, bounds.minX, bounds.minY, bounds.maxX, bounds.maxY), request,
-  );
-  expect(tiles.length).toBeGreaterThan(0);
-  for (const tile of tiles) {
-    for (let i = 0; i < tile.vertices.length; i++) {
-      const a = tile.vertices[i];
-      const b = tile.vertices[(i + 1) % tile.vertices.length];
-      expect(Math.abs(Math.hypot(a.x - b.x, a.y - b.y) - 55)).toBeLessThan(1e-4);
-    }
-  }
-  const coverage = checkCoverage(tiles, bounds, 1000, 1e-5);
-  expect(coverage.sampled).toBeGreaterThan(950);
-  expect(coverage.gaps).toEqual([]);
-  expect(coverage.overlaps).toEqual([]);
-});
-
 it.skipIf(!nativeBuilt)('preserves fine P1 detail at the permitted pan limit', async () => {
   const core = await initializeNativeCore();
+  const coarseBounds = {
+    minX: 1e9, minY: -1e9, maxX: 1e9 + 400, maxY: -1e9 + 300,
+  };
+  const coarseRequest: P1GeneratorRequest = {
+    tiling: 'penrose-p1', bounds: coarseBounds, tileSize: 55, detail: 4,
+  };
+  const coarseTiles = decodeGeneratorBuffer(
+    core.penroseP1(55, 19, coarseBounds.minX, coarseBounds.minY, coarseBounds.maxX, coarseBounds.maxY),
+    coarseRequest,
+  );
+  expect(coarseTiles.length).toBeGreaterThan(0);
+  const coarseCoverage = checkCoverage(coarseTiles, coarseBounds, 1000, 1e-5);
+  expect(coarseCoverage.gaps).toEqual([]);
+  expect(coarseCoverage.overlaps).toEqual([]);
+
   const edge = 10 / (((1 + Math.sqrt(5)) / 2) ** 3);
   const bounds = { minX: 1e9, minY: -1e9, maxX: 1e9 + 30, maxY: -1e9 + 30 };
   const request: P1GeneratorRequest = { tiling: 'penrose-p1', bounds, tileSize: 10, detail: 7 };

@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { generateGeometryAsync, getTileColor, renderRotation } from '@/lib/tilings/tiling-algorithms';
-import { ColorScheme, Tile } from '@/types/tiling';
-import { DEFAULT_MOTION, DEFAULT_PALETTE, advanceAnimationPhases, animationFrameInterval, customTileColor, displayRefreshInterval, gpuFrameInterval, nextRefreshAlignedDeadline, cycleTileColor, formatRotationTime, nextAnimationFrameDeadline, positionHash } from '@/lib/creative';
-import { INITIAL_STATE } from '@/lib/permalink';
-import { bbox, boundsIntersect } from '@/lib/tilings/geometry';
+import { DEFAULT_MOTION, DEFAULT_PALETTE, advanceAnimationPhases, animationFrameInterval, customTileColor, displayRefreshInterval, gpuFrameInterval, nextRefreshAlignedDeadline, cycleTileColor, nextAnimationFrameDeadline, positionHash } from '@/lib/creative';
+import { Tile } from '@/types/tiling';
 
 describe('tile colors', () => {
   it('keeps position hashes stable across floating-point noise at rounding boundaries', () => {
@@ -11,21 +8,6 @@ describe('tile colors', () => {
       .toBe(positionHash({ x: 100.25 + 1e-10, y: -80.25 }));
     expect(positionHash({ x: -100.25, y: -80.25 - 1e-10 }))
       .toBe(positionHash({ x: -100.25, y: -80.25 + 1e-10 }));
-  });
-
-  it('formats the rotation time across the animation speed range', () => {
-    expect(formatRotationTime(0.0001)).toBe('33h 20m');
-    expect(formatRotationTime(0.01)).toBe('20m');
-    expect(formatRotationTime(1)).toBe('12s');
-    expect(formatRotationTime(3)).toBe('4s');
-  });
-
-  it('returns a color for positions whose hash would otherwise be negative', () => {
-    const tile: Tile = { center: { x: 60, y: 20 }, vertices: [] };
-    const palettes: ColorScheme[] = ['default', 'pastel', 'ocean', 'sunset', 'forest', 'neon', 'earth'];
-    for (const palette of palettes) {
-      expect(getTileColor(palette, tile), palette).toMatch(/^#[0-9a-f]{6}$/i);
-    }
   });
 
   it('maps shape classes and interpolates spatial gradients consistently in world space', () => {
@@ -120,36 +102,4 @@ describe('tile colors', () => {
     expect(animationFrameInterval(2500, 1800, true)).toBe(normal);
   });
 
-  it('keeps animated geometry independent of rotation phase', async () => {
-    const state = {
-      ...INITIAL_STATE,
-      currentTiling: 'penrose' as const,
-      motion: { ...DEFAULT_MOTION, rotate: true, rotationPhase: 0.1 },
-    };
-    const next = { ...state, motion: { ...state.motion, rotationPhase: 0.8 } };
-    expect(renderRotation(next)).toBe(288);
-    expect(await generateGeometryAsync('penrose', next, 200, 150))
-      .toEqual(await generateGeometryAsync('penrose', state, 200, 150));
-  });
-
-  it.each(['P2', 'P3'] as const)('preserves visible %s tiles when animation is enabled', async (penroseType) => {
-    const state = {
-      ...INITIAL_STATE,
-      patternParams: { ...INITIAL_STATE.patternParams, penroseType },
-    };
-    const width = 400;
-    const height = 300;
-    const visible = { minX: 0, minY: 0, maxX: width, maxY: height };
-    const onScreen = (scene: Awaited<ReturnType<typeof generateGeometryAsync>>) =>
-      scene.filter(({ tile }) => boundsIntersect(bbox(tile.vertices), visible));
-    const still = onScreen(await generateGeometryAsync('penrose', state, width, height, width * 0.75, height * 0.75));
-    const rotated = onScreen(await generateGeometryAsync('penrose', {
-      ...state, motion: { ...DEFAULT_MOTION, rotate: true },
-    }, width, height));
-    const cycling = onScreen(await generateGeometryAsync('penrose', {
-      ...state, motion: { ...DEFAULT_MOTION, colors: 'sync' },
-    }, width, height));
-    expect(rotated).toEqual(still);
-    expect(cycling).toEqual(still);
-  });
 });

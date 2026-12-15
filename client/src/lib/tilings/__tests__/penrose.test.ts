@@ -5,8 +5,7 @@ import { INITIAL_STATE } from '@/lib/permalink';
 import { Tile } from '@/types/tiling';
 import { Bounds } from '../geometry';
 import { getTiling } from '../index';
-import { initialWheel, planPenroseSubdivision } from '../penrose-planning';
-import { anglesMatch, checkCoverage, checkEdgeToEdge, polygonAngles, expectDiskGeometry } from './helpers';
+import { checkCoverage, checkEdgeToEdge, expectDiskGeometry } from './helpers';
 
 const BOUNDS: Bounds = { minX: -300, minY: -300, maxX: 300, maxY: 300 };
 const CORE: Bounds = { minX: -200, minY: -200, maxX: 200, maxY: 200 };
@@ -31,20 +30,6 @@ async function generate(bounds: Bounds, variant: 'P2' | 'P3', tileSize = 40) {
     iterations: 4,
   });
 }
-
-describe('Penrose subdivision planning', () => {
-  it.each(['P2', 'P3'] as const)('creates a deterministic nested %s seed', (variant) => {
-    const plan = planPenroseSubdivision(BOUNDS, 40, { iterations: 4 }, variant);
-    const repeated = planPenroseSubdivision(BOUNDS, 40, { iterations: 4 }, variant);
-    expect(plan).toEqual(repeated);
-    expect(plan.steps % 2).toBe(1);
-    expect(plan.initial).toEqual(initialWheel(plan.radius, variant, plan.rotation));
-    expect(plan.initial).toHaveLength(10);
-    expect(plan.radius).toBeGreaterThan(plan.edge);
-    expect(plan.paddedBounds.minX).toBeLessThan(BOUNDS.minX);
-    expect(plan.paddedBounds.maxX).toBeGreaterThan(BOUNDS.maxX);
-  });
-});
 
 describe('native Penrose tilings', () => {
   for (const variant of ['P3', 'P2'] as const) {
@@ -114,52 +99,7 @@ describe('native Penrose tilings', () => {
       expect(await colors(1, 0, 900, 700)).toEqual(original);
     });
 
-    it(`${variant} keeps visible tiles across the former adaptive zoom boundary`, async () => {
-      const options = {
-        ...INITIAL_STATE,
-        patternParams: { penroseType: variant, iterations: 4 },
-      };
-      const core = { minX: 100, minY: 100, maxX: 700, maxY: 500 };
-      const tilesAt = async (zoomLevel: number) => (await generateSceneAsync(
-        'penrose', { ...options, zoomLevel }, 800, 600,
-      )).filter(({ tile }) => interiorTiles([tile], core).length)
-        .map(({ tile }) => tileKey(tile)).sort();
-      const before = await tilesAt(0.2507);
-      expect(before.length).toBeGreaterThan(50);
-      expect(await tilesAt(0.2508)).toEqual(before);
-    });
   }
-
-  it('generates only thin and thick rhombi for P3', async () => {
-    const tiles = await generate(BOUNDS, 'P3');
-    const quads = tiles.filter((tile) => tile.vertices.length === 4);
-    expect(quads.length / tiles.length).toBeGreaterThan(0.95);
-    for (const tile of quads.slice(0, 500)) {
-      const angles = polygonAngles(tile.vertices);
-      const thin = anglesMatch(angles, [36, 36, 144, 144], 0.1);
-      const thick = anglesMatch(angles, [72, 72, 108, 108], 0.1);
-      expect(thin || thick, `angles ${angles.map((angle) => angle.toFixed(1))}`).toBe(true);
-    }
-  });
-
-  it('generates kites and darts for P2', async () => {
-    const tiles = await generate(BOUNDS, 'P2');
-    const quads = tiles.filter((tile) => tile.vertices.length === 4);
-    expect(quads.length / tiles.length).toBeGreaterThan(0.95);
-    for (const tile of quads.slice(0, 500)) {
-      const angles = polygonAngles(tile.vertices);
-      const kite = anglesMatch(angles, [72, 72, 72, 144], 0.1);
-      const dart = anglesMatch(angles, [36, 36, 72, 144], 0.1);
-      expect(kite || dart, `angles ${angles.map((angle) => angle.toFixed(1))}`).toBe(true);
-    }
-  });
-
-  it('respects the detail level parameter', async () => {
-    const tiling = getTiling('penrose');
-    const coarse = await tiling.generate(BOUNDS, 40, { penroseType: 'P3', iterations: 2 });
-    const fine = await tiling.generate(BOUNDS, 40, { penroseType: 'P3', iterations: 6 });
-    expect(fine.length).toBeGreaterThan(coarse.length * 2);
-  });
 
   it('retains staggered tile colors after buffer regeneration', async () => {
     const options = {

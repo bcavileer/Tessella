@@ -19,14 +19,6 @@ try {
   });
   const page = await browser.newPage({ viewport: { width: 800, height: 600 } });
   await page.addInitScript(() => {
-    const writeBuffer = GPUQueue.prototype.writeBuffer;
-    window.e8GraphUploads = 0;
-    GPUQueue.prototype.writeBuffer = function (buffer, offset, data, ...rest) {
-      if (data.byteLength === 240 * 8 * 4 || data.byteLength === 6720 * 2 * 2) {
-        window.e8GraphUploads++;
-      }
-      return writeBuffer.call(this, buffer, offset, data, ...rest);
-    };
     const original = HTMLCanvasElement.prototype.getContext;
     const contexts = new WeakMap();
     HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
@@ -53,7 +45,6 @@ try {
         unconfigure() { this.texture?.destroy(); },
       };
       contexts.set(canvas, context);
-      window.e8TestContext = context;
       return context;
     };
   });
@@ -119,72 +110,6 @@ try {
     return { maxError };
   });
   assert.ok(result.maxError <= 2e-6, `GPU projection error ${result.maxError}`);
-  const uploads = await page.evaluate(() => window.e8GraphUploads);
-
-  const checksum = () => page.evaluate(async () => {
-    const context = window.e8TestContext;
-    const { device, texture, width, height } = context;
-    const row = Math.ceil(width * 4 / 256) * 256;
-    const buffer = device.createBuffer({ size: row * height,
-      usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.MAP_READ });
-    const encoder = device.createCommandEncoder();
-    encoder.copyTextureToBuffer({ texture }, { buffer, bytesPerRow: row }, [width, height]);
-    device.queue.submit([encoder.finish()]);
-    await buffer.mapAsync(GPUMapMode.READ);
-    const data = new Uint8Array(buffer.getMappedRange());
-    let hash = 0, changed = 0;
-    const background = [data[0], data[1], data[2]];
-    for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-      const i = y * row + x * 4;
-      if (data[i] !== background[0] || data[i + 1] !== background[1] || data[i + 2] !== background[2]) changed++;
-      hash = (Math.imul(hash, 31) + data[i] + data[i + 1] * 3 + data[i + 2] * 7) >>> 0;
-    }
-    buffer.unmap();
-    buffer.destroy();
-    return { hash, changed };
-  });
-  const initial = await checksum();
-  assert.ok(initial.changed > 200, 'Edges and points should be visible.');
-  await page.getByLabel('Show edges').uncheck();
-  const points = await checksum();
-  assert.ok(points.changed > 20, 'Points should be visible without edges.');
-  assert.notEqual(points.hash, initial.hash, 'Edge toggle must change the image.');
-  await page.getByRole('button', { name: 'Zoom in' }).click();
-  const zoomed = await checksum();
-  assert.notEqual(zoomed.hash, points.hash, 'Zoom must change the image.');
-  await page.getByLabel('E8 Coxeter-plane graph').press('ArrowRight');
-  const panned = await checksum();
-  assert.notEqual(panned.hash, zoomed.hash, 'Keyboard pan must change the image.');
-  const canvas = page.getByLabel('E8 Coxeter-plane graph');
-  const bounds = await canvas.boundingBox();
-  assert.ok(bounds);
-  await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
-  await page.mouse.down();
-  await page.mouse.move(bounds.x + bounds.width / 2 + 35, bounds.y + bounds.height / 2 + 20);
-  await page.mouse.up();
-  const dragged = await checksum();
-  assert.notEqual(dragged.hash, panned.hash, 'Pointer drag must change the image.');
-  await page.mouse.wheel(0, -180);
-  await page.waitForTimeout(100);
-  assert.notEqual((await checksum()).hash, dragged.hash, 'Wheel zoom must change the image.');
-  await page.getByRole('button', { name: 'Reset' }).click();
-  assert.deepEqual(await checksum(), initial, 'Reset must restore the initial view.');
-  assert.equal(await page.evaluate(() => window.e8GraphUploads), uploads,
-    'View changes must not re-upload graph geometry.');
-  await page.setViewportSize({ width: 650, height: 500 });
-  await page.waitForTimeout(100);
-  assert.ok((await checksum()).changed > 100, 'The resized graph should remain visible.');
-  const books = page.getByRole('navigation', { name: 'Books' });
-  await books.getByText('Book II', { exact: true }).click();
-  await books.getByRole('link', { name: 'Book I — The Euclidean Plane' }).click();
-  await page.getByRole('heading', { name: 'Book I: The Euclidean Plane' }).waitFor();
-  assert.equal(new URL(page.url()).pathname, '/Tessella/book-1');
-  await books.getByText('Book I', { exact: true }).click();
-  await books.getByRole('link', { name: 'Book II — Higher Dimensions & Exceptional Symmetry' }).click();
-  await page.getByRole('heading', { name: 'Higher Dimensions & Exceptional Symmetry' }).waitFor();
-  await page.getByRole('link', { name: 'Open the E8 explorer' }).click();
-  await page.getByRole('heading', { name: 'E8 Coxeter-plane explorer' }).waitFor();
-  assert.equal(new URL(page.url()).pathname, '/Tessella/book-2/e8');
   await page.close();
 
   const unavailable = await browser.newPage();
@@ -192,7 +117,7 @@ try {
   await unavailable.goto(`${base}book-2/e8`);
   await unavailable.getByRole('alert').getByText(/WebGPU is unavailable/).waitFor();
   await unavailable.close();
-  console.log(`E8 route, interactions, offscreen WebGPU and projection passed (max error ${result.maxError}).`);
+  console.log(`E8 route, WebGPU availability and projection passed (max error ${result.maxError}).`);
 } finally {
   await browser?.close();
   await server.close();

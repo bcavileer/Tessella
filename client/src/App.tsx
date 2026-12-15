@@ -4,15 +4,15 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import BooksIndex from "@/pages/books-index";
 import BookHome from "@/pages/book-home";
 import BookPartPage from "@/pages/book-part";
-import BookChapterPage from "@/pages/book-chapter";
 import Book2Home from "@/pages/book-2-home";
-import Explore from "@/pages/home";
-import ProofScopePage from "@/pages/proof-scope";
-import LeanSourcePage from "@/pages/lean-source";
 import NotFound from "@/pages/not-found";
 import { PwaUpdate } from "@/components/pwa-update";
 import { lazy, Suspense } from "react";
 
+const BookChapterPage = lazy(() => import("@/pages/book-chapter"));
+const Explore = lazy(() => import("@/pages/home"));
+const ProofScopePage = lazy(() => import("@/pages/proof-scope"));
+const LeanSourcePage = lazy(() => import("@/pages/lean-source"));
 const E8Explorer = lazy(() => import("@/pages/e8"));
 
 // Support sub-path deploys (e.g. GitHub Pages at /Tessella/).
@@ -28,11 +28,27 @@ function AppRouter() {
           {(params) => <BookPartPage key={params.partId} partId={params.partId} />}
         </Route>
         <Route path="/book-1/chapter/:chapterId">
-          {(params) => <BookChapterPage key={params.chapterId} chapterId={params.chapterId} />}
+          {(params) => (
+            <Suspense fallback={<p role="status">Loading chapter...</p>}>
+              <BookChapterPage key={params.chapterId} chapterId={params.chapterId} />
+            </Suspense>
+          )}
         </Route>
-        <Route path="/book-1/explore" component={Explore} />
-        <Route path="/book-1/proof" component={ProofScopePage} />
-        <Route path="/source/:module" component={LeanSourcePage} />
+        <Route path="/book-1/explore">
+          <Suspense fallback={<p role="status">Loading Explore...</p>}>
+            <Explore />
+          </Suspense>
+        </Route>
+        <Route path="/book-1/proof">
+          <Suspense fallback={<p role="status">Loading Proof Scope...</p>}>
+            <ProofScopePage />
+          </Suspense>
+        </Route>
+        <Route path="/source/:module">
+          <Suspense fallback={<p role="status">Loading Lean source...</p>}>
+            <LeanSourcePage />
+          </Suspense>
+        </Route>
         <Route path="/book-2" component={Book2Home} />
         <Route path="/book-2/e8">
           <Suspense fallback={<p role="status">Loading E8 explorer...</p>}>

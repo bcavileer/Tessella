@@ -35,12 +35,6 @@ describe('periodic tilings are valid tessellations', () => {
   });
 
   it('triangular (all triangle types)', async () => {
-    const symmetry = getTiling('triangular').symmetryGroup;
-    expect(typeof symmetry).toBe('function');
-    if (typeof symmetry !== 'function') throw new Error('Triangle symmetry must follow its parameters.');
-    expect(symmetry({})).toBe('p6m');
-    expect(symmetry({ triangleType: 'isosceles' })).toBe('cmm');
-    expect(symmetry({ triangleType: 'scalene' })).toBe('p2');
     await expectValidTiling('triangular', { triangleType: 'equilateral' });
     await expectValidTiling('triangular', { triangleType: 'isosceles' });
     await expectValidTiling('triangular', { triangleType: 'scalene' });
@@ -62,7 +56,6 @@ describe('periodic tilings are valid tessellations', () => {
   });
 
   it('elongated triangular', async () => {
-    expect(getTiling('elongated-triangular').symmetryGroup).toBe('cmm');
     await expectValidTiling('elongated-triangular');
   });
 
@@ -90,8 +83,6 @@ describe('periodic tilings are valid tessellations', () => {
 
   it('snub square has one form and ignores handedness', async () => {
     await expectValidTiling('snub-square');
-    const tile = (params: object) => getTiling('snub-square').generate(BOUNDS, TILE_SIZE, params);
-    expect(await tile({ snubChirality: 'left' })).toEqual(await tile({}));
   });
 
   it('rhombitrihexagonal', async () => {

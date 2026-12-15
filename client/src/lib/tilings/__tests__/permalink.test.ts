@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { INITIAL_STATE, isRenderStyle, readPermalink, writePermalink } from '@/lib/permalink';
+import { INITIAL_STATE, readPermalink, writePermalink } from '@/lib/permalink';
 
 describe('permalinks', () => {
   it('round-trips the current view while preserving unrelated URL parts', () => {
     const state = {
       ...INITIAL_STATE,
+      playing: true,
       currentTiling: 'penrose' as const,
+      rotationCenter: 'view' as const,
       zoomLevel: 4.2,
       panX: -123.456,
       panY: 87.5,
@@ -112,17 +114,17 @@ describe('permalinks', () => {
     expect(url.hash).toBe('#top');
   });
 
-  it('shares handedness for snub-hexagonal', () => {
-    const state = { ...INITIAL_STATE, currentTiling: 'snub-hexagonal' as const, patternParams: { ...INITIAL_STATE.patternParams, snubChirality: 'left' as const } };
-    const url = writePermalink(new URL('https://example.com/'), state);
-    expect(readPermalink(url.search).state.patternParams.snubChirality).toBe('left');
-  });
-
   it('canonicalizes settings the selected tiling does not use', () => {
     const result = readPermalink('?tiling=snub-square&snubChirality=left&triangleType=scalene');
     expect(result.invalid).toEqual([]);
     expect(result.state.patternParams).toEqual(INITIAL_STATE.patternParams);
     expect(writePermalink(new URL('https://example.com/'), result.state).search).toBe('?tiling=snub-square');
+
+    const snub = { ...INITIAL_STATE, currentTiling: 'snub-hexagonal' as const,
+      patternParams: { ...INITIAL_STATE.patternParams, snubChirality: 'left' as const } };
+    const snubUrl = writePermalink(new URL('https://example.com/'), snub);
+    expect(snubUrl.searchParams.get('snubChirality')).toBe('left');
+    expect(readPermalink(snubUrl.search).state.patternParams.snubChirality).toBe('left');
   });
 
   it('round-trips Ammann-Beenker construction and window shifts', () => {
@@ -157,21 +159,10 @@ describe('permalinks', () => {
     expect(readPermalink(unknownVersion.toString()).invalid).toEqual(['motion']);
   });
 
-  it('round-trips playback and reports invalid playback values', () => {
-    const playing = { ...INITIAL_STATE, playing: true };
-    const url = writePermalink(new URL('https://example.com/'), playing);
-    expect(url.searchParams.get('playing')).toBe('true');
-    expect(readPermalink(url.search)).toEqual({ state: playing, invalid: [] });
+  it('reports invalid playback values without losing valid settings', () => {
     const invalid = readPermalink('?playing=yes&zoom=2');
     expect(invalid.state.playing).toBe(false);
+    expect(invalid.state.zoomLevel).toBe(2);
     expect(invalid.invalid).toEqual(['playing']);
-  });
-
-  it('validates bounded render style settings', () => {
-    expect(isRenderStyle(INITIAL_STATE.renderStyle)).toBe(true);
-    expect(isRenderStyle({ ...INITIAL_STATE.renderStyle, groutColor: 'red' })).toBe(false);
-    expect(isRenderStyle({ ...INITIAL_STATE.renderStyle, groutWidth: 0.41 })).toBe(false);
-    expect(isRenderStyle({ ...INITIAL_STATE.renderStyle, gridWidth: 0 })).toBe(false);
-    expect(isRenderStyle({ ...INITIAL_STATE.renderStyle, extra: true })).toBe(false);
   });
 });

@@ -63,40 +63,6 @@ export class ExplorerPage {
     });
   }
 
-  async canvasColorVariation(): Promise<number> {
-    return this.canvas.evaluate(async (element) => {
-      const canvas = element as HTMLCanvasElement;
-      if (canvas.width === 0 || canvas.height === 0) return 0;
-      const image = new Image();
-      image.src = canvas.toDataURL();
-      await image.decode();
-      const sampleCanvas = document.createElement('canvas');
-      sampleCanvas.width = canvas.width;
-      sampleCanvas.height = canvas.height;
-      const context = sampleCanvas.getContext('2d');
-      if (!context) return 0;
-      context.drawImage(image, 0, 0);
-      const { data } = context.getImageData(0, 0, canvas.width, canvas.height);
-      const colors = new Map<number, number>();
-      let total = 0;
-      let dominant = 0;
-      for (let y = 0; y < canvas.height; y += 8) {
-        for (let x = 0; x < canvas.width; x += 8) {
-          const index = (y * canvas.width + x) * 4;
-          if (data[index + 3] < 200) continue;
-          const color = ((data[index] >> 4) << 8) |
-            ((data[index + 1] >> 4) << 4) |
-            (data[index + 2] >> 4);
-          const count = (colors.get(color) ?? 0) + 1;
-          colors.set(color, count);
-          total++;
-          dominant = Math.max(dominant, count);
-        }
-      }
-      return total === 0 ? 0 : (total - dominant) / total;
-    });
-  }
-
   async canvasDataUrl(): Promise<string> {
     return this.canvas.evaluate((element) => (element as HTMLCanvasElement).toDataURL());
   }

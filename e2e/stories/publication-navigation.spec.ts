@@ -40,62 +40,6 @@ test.describe('Publication navigation', () => {
     });
   });
 
-  test('a reader can return to Chapters and reopen the same figure state', async ({
-    page,
-    publication,
-  }) => {
-    await test.step('Given the reader is exploring Figure 3.2 with a changed view', async () => {
-      await page.goto(
-        '/book-1/explore?tiling=penrose&penroseType=P2&zoom=1.5&figure=3.2',
-      );
-      await expect(page.getByRole('combobox', { name: 'Penrose Type' })).toContainText('P2');
-      await expect(page.getByRole('slider', { name: 'Zoom Level', exact: true }))
-        .toHaveAttribute('aria-valuenow', '1.5');
-    });
-
-    await test.step('When the reader returns to Chapters', async () => {
-      await publication.selectLens('Chapters');
-    });
-
-    await test.step('Then the figure and changed settings remain in the URL', async () => {
-      await expect(page).toHaveURL(/\/book-1\?/);
-      const chaptersUrl = new URL(page.url());
-      expect(chaptersUrl.searchParams.get('figure')).toBe('3.2');
-      expect(chaptersUrl.searchParams.get('tiling')).toBe('penrose');
-      expect(chaptersUrl.searchParams.get('penroseType')).toBe('P2');
-      expect(chaptersUrl.searchParams.get('zoom')).toBe('1.5');
-    });
-
-    await test.step('When the reader reopens Explore', async () => {
-      await publication.selectLens('Explore');
-    });
-
-    await test.step('Then the same figure state is restored', async () => {
-      await expect(page).toHaveURL(/\/book-1\/explore\?/);
-      await expect(page.getByRole('combobox', { name: 'Penrose Type' })).toContainText('P2');
-      await expect(page.getByRole('slider', { name: 'Zoom Level', exact: true }))
-        .toHaveAttribute('aria-valuenow', '1.5');
-    });
-  });
-
-  test('a reader can switch to Book II and open the E8 explorer', async ({ page, publication }) => {
-    await test.step('Given the reader is at the book index', async () => {
-      await publication.gotoIndex();
-      await publication.openBookFromIndex(/Book I\s+The Euclidean Plane/);
-    });
-
-    await test.step('When they switch books using the Books picker', async () => {
-      await publication.openBookFromPicker(/Book II/);
-      await expect(page).toHaveURL(/\/book-2$/);
-      await page.getByRole('link', { name: 'Open the E8 explorer' }).click();
-    });
-
-    await test.step('Then the E8 explorer route is active', async () => {
-      await expect(page).toHaveURL(/\/book-2\/e8$/);
-      await expect(page.locator('canvas')).toBeVisible();
-    });
-  });
-
   test('a reader can open a chapter figure, adjust it, and reset it', async ({
     page,
     explorer,

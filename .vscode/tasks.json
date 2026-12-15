@@ -67,14 +67,19 @@
       "command": "npm run test:e2e"
     },
     {
+      "label": "Test: Runtime Invariants",
+      "type": "shell",
+      "command": "npm run test:e2e:runtime"
+    },
+    {
+      "label": "Test: PWA",
+      "type": "shell",
+      "command": "npm run test:pwa"
+    },
+    {
       "label": "Test: Worker",
       "type": "shell",
       "command": "npm run test:worker"
-    },
-    {
-      "label": "Test: GPU Grid",
-      "type": "shell",
-      "command": "npm run test:gpu-grid"
     },
     {
       "label": "Test: GPU Parity",
@@ -85,7 +90,6 @@
       "label": "Verify: Rendering",
       "dependsOrder": "sequence",
       "dependsOn": [
-        "Test: GPU Grid",
         "Test: GPU Parity"
       ],
       "problemMatcher": []
@@ -95,6 +99,8 @@
       "dependsOrder": "sequence",
       "dependsOn": [
         "Test: Visual",
+        "Test: Runtime Invariants",
+        "Test: PWA",
         "Test: Worker",
         "Verify: Rendering"
       ],
@@ -135,6 +141,16 @@
       "command": "npm run build:wasm"
     },
     {
+      "label": "Lean: Build WGSL",
+      "type": "shell",
+      "command": "npm run build:wgsl"
+    },
+    {
+      "label": "Lean: Build Source",
+      "type": "shell",
+      "command": "npm run build:lean-source"
+    },
+    {
       "label": "Build: Production",
       "type": "shell",
       "command": "npm run build"
@@ -146,6 +162,8 @@
         "Verify: Core",
         "Lean: Build",
         "Lean: Build WASM Core",
+        "Lean: Build WGSL",
+        "Lean: Build Source",
         "Build: Production"
       ],
       "problemMatcher": []

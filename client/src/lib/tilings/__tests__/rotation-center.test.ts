@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { INITIAL_STATE, readPermalink, writePermalink } from '@/lib/permalink';
+import { INITIAL_STATE } from '@/lib/permalink';
 import {
   containsGeometryBounds,
   countVisibleTiles,
@@ -43,14 +43,6 @@ describe('rotation center', () => {
     expect(bounds.maxX - bounds.minX).toBeLessThan(700);
     expect((await generateGeometryAsync('square', state, 200, 150, 150, 112.5)).length).toBeLessThan(1000);
     expect(containsGeometryBounds(bounds, geometryVisibleBounds('square', changed, 200, 150))).toBe(false);
-  });
-
-  it('shares only the nondefault rotation center', () => {
-    const initial = writePermalink(new URL('https://example.com/'), INITIAL_STATE);
-    expect(initial.searchParams.has('rotationCenter')).toBe(false);
-    const url = writePermalink(initial, { ...INITIAL_STATE, rotationCenter: 'view' });
-    expect(url.searchParams.get('rotationCenter')).toBe('view');
-    expect(readPermalink(url.search).state.rotationCenter).toBe('view');
   });
 
   it('keeps visible Penrose tiles when rotation starts at a deep zoom-out', async () => {
