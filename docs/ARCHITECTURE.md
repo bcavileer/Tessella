@@ -32,6 +32,14 @@ serializes the live state plus its figure id when opening Explore or Proof
 Scope. Embedded figures reuse `TilingCanvas` with its overlay controls disabled.
 The canvas component disposes its interactive GPU runtime when it unmounts.
 
+The router's [scroll manager](../client/src/lib/navigation-scroll.ts) keeps a
+position per history entry. `history.state` holds only the entry key; the
+positions are kept in `sessionStorage` (at most 100), so reloads and
+Back/Forward restore them. It waits for lazy route content before restoring
+or landing at an anchor; changing permalink settings in place doesn't reset
+scroll. Lean citations use Back when the preceding entry matches the return
+destination and otherwise link to an anchored chapter or Proof Scope section.
+
 Behavior-focused Playwright user stories live under `e2e/stories/`. The
 separate `e2e/runtime/` suite covers renderer startup/fallback, cell-limit
 refusal and the performance-report endpoint. GPU parity, generated shader,

@@ -1,13 +1,15 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft } from 'lucide-react';
-import { Link, useParams, useSearch } from 'wouter';
+import { Link, useParams, useRouter } from 'wouter';
 import { PageTitleBar, PublicationHeader } from '@/components/shell/publication-header';
 import {
   leanSourceReturnHref,
+  leanSourceReturnLabel,
   loadLeanSource,
   splitLeanSourceLines,
   type LeanSourceDocument,
 } from '@/lib/lean-source';
+import { canReturnByHistory } from '@/lib/navigation-scroll';
 
 type SourceState =
   | { status: 'loading' }
@@ -16,11 +18,12 @@ type SourceState =
 
 export default function LeanSourcePage() {
   const { module = '' } = useParams<{ module: string }>();
-  const search = new URLSearchParams(useSearch());
+  const router = useRouter();
+  // The return URL is nested in the query, so it must not be decoded before URLSearchParams.
+  const search = new URLSearchParams(router.searchHook(router));
   const theorem = search.get('theorem') ?? undefined;
   const returnTo = leanSourceReturnHref(search.get('returnTo'));
   const [state, setState] = useState<SourceState>({ status: 'loading' });
-  const declarationRef = useRef<HTMLLIElement>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -56,10 +59,6 @@ export default function LeanSourcePage() {
   const title = theorem ?? module.split('.').at(-1) ?? 'Lean source';
   const path = state.status === 'loaded' ? state.document.path : module.replaceAll('.', '/') + '.lean';
 
-  useEffect(() => {
-    declarationRef.current?.scrollIntoView({ block: 'center' });
-  }, [declaration]);
-
   return (
     <div className="min-h-screen bg-background text-foreground">
       <PublicationHeader book={1} />
@@ -67,12 +66,17 @@ export default function LeanSourcePage() {
       <main className="mx-auto max-w-6xl px-5 pb-20 pt-6 sm:px-8">
         <Link
           href={returnTo}
+          onClick={(event) => {
+            if (!canReturnByHistory(event.currentTarget.href)) return;
+            event.preventDefault();
+            window.history.back();
+          }}
           className="fixed bottom-4 left-5 z-40 inline-flex min-h-11 items-center gap-2 rounded-md border border-border bg-card px-3 text-sm font-medium text-primary shadow-md hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring sm:left-8"
         >
           <ArrowLeft aria-hidden="true" className="h-4 w-4" />
-          Back to Proof Scope
+          {leanSourceReturnLabel(returnTo)}
         </Link>
-        {state.status === 'loading' && <p role="status" className="text-sm text-muted-foreground">Loading Lean source…</p>}
+        {state.status === 'loading' && <p role="status" data-scroll-pending className="text-sm text-muted-foreground">Loading Lean source…</p>}
         {state.status === 'error' && <p role="alert" className="text-sm text-destructive">{state.message}</p>}
         {state.status === 'loaded' && theorem && matchingDeclarations.length === 0 && (
           <p role="status" className="mb-3 text-sm text-muted-foreground">
@@ -94,7 +98,7 @@ export default function LeanSourcePage() {
               return (
                 <li
                   key={line}
-                  ref={declaration?.startLine === line ? declarationRef : undefined}
+                  data-scroll-landing={declaration?.startLine === line ? '' : undefined}
                   className={`lean-source-line ${highlighted ? 'is-highlighted' : ''}`}
                 >
                   <span aria-hidden="true" className="lean-source-line-number">{line}</span>

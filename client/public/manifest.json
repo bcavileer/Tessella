@@ -1,7 +1,7 @@
 {
-  "name": "Tessella - Mathematical Tiling Explorer",
+  "name": "Tessella - Interactive Mathematical Publication",
   "short_name": "Tessella",
-  "description": "Explore beautiful mathematical tilings and tessellations",
+  "description": "An interactive mathematical publication about tilings, symmetry, and higher-dimensional geometry.",
   "start_url": "./",
   "display": "standalone",
   "background_color": "#f5f0e5",

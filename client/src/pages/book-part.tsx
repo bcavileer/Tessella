@@ -1,6 +1,6 @@
 import { Link } from 'wouter';
 import { PageTitleBar, PublicationHeader } from '@/components/shell/publication-header';
-import { book1, chapterHref, figureToTilingState, getPart } from '@/lib/book/book-1';
+import { chapterHref, figureToTilingState, getPart } from '@/lib/book/book-1';
 import { BOOK_PATHS } from '@/lib/book/books';
 import { readPermalink } from '@/lib/permalink';
 import NotFound from '@/pages/not-found';
@@ -15,7 +15,7 @@ export default function BookPartPage({ partId }: { partId: string }) {
       <PublicationHeader book={1} lens="Chapters" state={state} />
       <PageTitleBar
         title={`Part ${part.number}: ${part.title}`}
-        subtitle={book1.description}
+        subtitle={part.intro}
       />
       <main className="mx-auto max-w-4xl px-5 py-8 sm:px-8">
         <nav aria-label="Book location" className="mb-6 text-sm">
@@ -45,8 +45,10 @@ export default function BookPartPage({ partId }: { partId: string }) {
                   >
                     <span className="font-mono text-xs text-muted-foreground">{chapter.id}</span>
                     <span>{chapter.title}</span>
-                    {chapter.figure && (
-                      <span className="ml-auto text-xs text-primary">Explore figure</span>
+                    {chapter.upcomingNote ? (
+                      <span className="ml-auto shrink-0 whitespace-nowrap text-xs text-muted-foreground">Upcoming</span>
+                    ) : chapter.figure && (
+                      <span className="ml-auto shrink-0 whitespace-nowrap text-xs text-primary">Interactive figure</span>
                     )}
                   </Link>
                 </li>

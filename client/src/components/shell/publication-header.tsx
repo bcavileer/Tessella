@@ -86,13 +86,13 @@ export function PublicationLensSwitcher({
   ];
 
   return (
-    <nav aria-label="Lenses" className="flex items-center gap-1 overflow-x-auto">
+    <nav aria-label="Lenses" className="grid grid-cols-3 gap-1 sm:flex sm:items-center">
       {links.map(({ label, href }) => (
         <Link
           key={label}
           href={href}
           aria-current={lens === label ? 'page' : undefined}
-          className={`inline-flex h-9 items-center whitespace-nowrap rounded-md px-3 text-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${
+          className={`inline-flex h-9 items-center justify-center whitespace-nowrap rounded-md px-1 text-sm sm:px-3 transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring ${
             lens === label
               ? 'bg-primary text-primary-foreground'
               : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground'
@@ -186,7 +186,7 @@ export function PageTitleBar({ title, subtitle }: { title: string; subtitle?: st
       <div className={titleBarInnerClass}>
         <div className="min-w-0 flex-1">
           <h1 className={titleClass}>{title}</h1>
-          {subtitle && <p className={`truncate ${subtitleClass}`}>{subtitle}</p>}
+          {subtitle && <p className={`max-w-prose ${subtitleClass}`}>{subtitle}</p>}
         </div>
       </div>
     </div>

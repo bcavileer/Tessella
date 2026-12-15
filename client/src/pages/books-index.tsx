@@ -8,6 +8,15 @@ export default function BooksIndex() {
     <div className="min-h-screen bg-background text-foreground">
       <PublicationHeader />
       <main className="mx-auto max-w-6xl px-5 pt-5 pb-12 sm:px-8 sm:pb-16">
+        <section aria-labelledby="tessella-intro" className="mb-6 max-w-3xl">
+          <h1 id="tessella-intro" className="font-display text-3xl leading-tight sm:text-4xl">
+            Tessella
+          </h1>
+          <p className="mt-3 text-base leading-relaxed text-muted-foreground">
+            Tessella is an interactive mathematical publication. Read about mathematical ideas
+            and explore them through live figures.
+          </p>
+        </section>
         <section aria-label="Available books" className="grid gap-5 md:grid-cols-2">
           {BOOKS.map((book) => (
             <article key={book.number}>

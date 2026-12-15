@@ -5,6 +5,7 @@ import { getTilingEducation } from '@/lib/tilings/tiling-education';
 import { TilingProofScope } from '@/components/tiling-proof-scope';
 import { lensHref } from '@/lib/book/book-1';
 import { BOOK_PATHS } from '@/lib/book/books';
+import { PROOF_SCOPE_ANCHOR } from '@/lib/lean-source';
 import { TilingState } from '@/types/tiling';
 
 export function TilingAbout({ tilingState }: { tilingState: TilingState }) {
@@ -28,7 +29,7 @@ export function TilingAbout({ tilingState }: { tilingState: TilingState }) {
           <TilingProofScope
             tiling={tilingState.currentTiling}
             params={tilingState.patternParams}
-            returnTo={lensHref(BOOK_PATHS.book1.proof, tilingState)}
+            returnTo={`${lensHref(BOOK_PATHS.book1.proof, tilingState)}#${PROOF_SCOPE_ANCHOR}`}
           />
           <div>
             <h3 className="font-semibold text-foreground">Try this</h3>

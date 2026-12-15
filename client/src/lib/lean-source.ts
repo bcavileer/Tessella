@@ -1,3 +1,5 @@
+import { getChapter } from './book/book-1';
+import { BOOK_PATHS } from './book/books';
 import sourceManifest from './lean-source-modules.json';
 
 export interface LeanSourceSegment {
@@ -20,6 +22,8 @@ export interface LeanSourceDocument {
 }
 
 export const LEAN_SOURCE_MODULES = sourceManifest.modules;
+export const CHAPTER_PROOF_ANCHOR = 'proof-boundary';
+export const PROOF_SCOPE_ANCHOR = 'proof-evidence';
 
 const TOKEN_CLASSES = new Set([
   'keyword',
@@ -88,17 +92,38 @@ export function leanSourceHref(path: string, theorem?: string, returnTo?: string
   return `/source/${encodeURIComponent(source.name)}${suffix}`;
 }
 
+const PROOF_SCOPE_RETURN = BOOK_PATHS.book1.proof;
+const CHAPTER_RETURN_PREFIX = `${BOOK_PATHS.book1.chapter}/`;
+
+function isChapterReturnPath(pathname: string): boolean {
+  if (!pathname.startsWith(CHAPTER_RETURN_PREFIX)) return false;
+  const segment = pathname.slice(CHAPTER_RETURN_PREFIX.length);
+  if (segment.includes('/')) return false;
+  try {
+    return getChapter(decodeURIComponent(segment)) !== undefined;
+  } catch {
+    return false;
+  }
+}
+
 export function leanSourceReturnHref(returnTo: string | null): string {
-  if (!returnTo) return '/book-1/proof';
+  if (!returnTo) return PROOF_SCOPE_RETURN;
   try {
     const url = new URL(returnTo, 'https://tessella.invalid');
-    if (url.origin !== 'https://tessella.invalid' || url.pathname !== '/book-1/proof') {
-      return '/book-1/proof';
+    if (
+      url.origin !== 'https://tessella.invalid'
+      || (url.pathname !== PROOF_SCOPE_RETURN && !isChapterReturnPath(url.pathname))
+    ) {
+      return PROOF_SCOPE_RETURN;
     }
     return `${url.pathname}${url.search}${url.hash}`;
   } catch {
-    return '/book-1/proof';
+    return PROOF_SCOPE_RETURN;
   }
+}
+
+export function leanSourceReturnLabel(href: string): string {
+  return href.startsWith(CHAPTER_RETURN_PREFIX) ? 'Back to chapter' : 'Back to Proof Scope';
 }
 
 export async function loadLeanSource(module: string): Promise<LeanSourceDocument> {

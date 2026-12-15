@@ -25,7 +25,7 @@ export const BOOKS = [
     number: 2,
     label: 'Book II',
     title: 'Higher Dimensions & Exceptional Symmetry',
-    description: 'Explore higher-dimensional symmetry through the E8 root system.',
+    description: 'What does symmetry in eight dimensions look like?',
     href: BOOK_PATHS.book2.home,
   },
 ] as const;

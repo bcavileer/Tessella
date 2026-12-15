@@ -20,6 +20,9 @@
     { "name": "TessellaProofs.AmmannBeenker.Disjoint", "path": "TessellaProofs/AmmannBeenker/Disjoint.lean" },
     { "name": "TessellaProofs.AmmannBeenker.Cover", "path": "TessellaProofs/AmmannBeenker/Cover.lean" },
     { "name": "TessellaProofs.AmmannBeenker.Polygon", "path": "TessellaProofs/AmmannBeenker/Polygon.lean" },
-    { "name": "TessellaProofs.Runtime.Periodic", "path": "TessellaProofs/Runtime/Periodic.lean" }
+    { "name": "TessellaProofs.Runtime.Periodic", "path": "TessellaProofs/Runtime/Periodic.lean" },
+    { "name": "TessellaProofs.Periodic.Symmetry", "path": "TessellaProofs/Periodic/Symmetry.lean" },
+    { "name": "TessellaProofs.Periodic.PointGroup", "path": "TessellaProofs/Periodic/PointGroup.lean" },
+    { "name": "TessellaProofs.Periodic.Chirality", "path": "TessellaProofs/Periodic/Chirality.lean" }
   ]
 }

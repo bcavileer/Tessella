@@ -11,6 +11,7 @@ import {
 import { TilingProofScope } from '@/components/tiling-proof-scope';
 import { lensHref } from '@/lib/book/book-1';
 import { BOOK_PATHS } from '@/lib/book/books';
+import { PROOF_SCOPE_ANCHOR } from '@/lib/lean-source';
 import { inspectTiling, TilingInspection } from '@/lib/tilings/inspection';
 import { TilingState } from '@/types/tiling';
 
@@ -86,7 +87,7 @@ export function TilingInspector({ tilingState }: { tilingState: TilingState }) {
         <TilingProofScope
           tiling={tilingState.currentTiling}
           params={tilingState.patternParams}
-          returnTo={lensHref(BOOK_PATHS.book1.proof, tilingState)}
+          returnTo={`${lensHref(BOOK_PATHS.book1.proof, tilingState)}#${PROOF_SCOPE_ANCHOR}`}
         />
         {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
         {!report && !error && <p role="status" className="text-sm text-muted-foreground">Inspecting geometry…</p>}

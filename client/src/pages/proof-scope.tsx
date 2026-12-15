@@ -6,7 +6,7 @@ import { getChapter, lensHref } from '@/lib/book/book-1';
 import { BOOK_PATHS } from '@/lib/book/books';
 import { getTiling, TILING_REGISTRY } from '@/lib/tilings';
 import { getTilingProofScope } from '@/lib/tilings/tiling-proof-scope';
-import { leanSourceHref } from '@/lib/lean-source';
+import { leanSourceHref, PROOF_SCOPE_ANCHOR } from '@/lib/lean-source';
 import { readPermalink, writePermalink } from '@/lib/permalink';
 import type { TilingState, TilingType } from '@/types/tiling';
 
@@ -61,7 +61,7 @@ export default function ProofScopePage() {
           )}
         </div>
 
-        <section className="mt-6 rounded-lg border border-border bg-card p-5 shadow-sm sm:p-7">
+        <section id={PROOF_SCOPE_ANCHOR} className="mt-6 scroll-mt-32 rounded-lg border border-border bg-card p-5 shadow-sm sm:p-7">
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">{entry.category}</p>
           <h2 className="mt-1 font-display text-3xl">{entry.name}</h2>
           <div className="mt-6 space-y-4">
@@ -81,7 +81,7 @@ export default function ProofScopePage() {
                           href={leanSourceHref(
                             item.path,
                             item.theorem,
-                            lensHref(BOOK_PATHS.book1.proof, tilingState, figureId),
+                            `${BOOK_PATHS.book1.proof}${window.location.search}#${PROOF_SCOPE_ANCHOR}`,
                           )}
                         >
                           {item.label}

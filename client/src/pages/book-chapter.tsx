@@ -7,22 +7,26 @@ import {
   chapterHref,
   figureToTilingState,
   getChapter,
+  lensHref,
+  nextAuthoredChapter,
   partHref,
 } from '@/lib/book/book-1';
 import { BOOK_PATHS } from '@/lib/book/books';
+import { CHAPTER_PROOF_ANCHOR, leanSourceHref } from '@/lib/lean-source';
 import { readPermalink } from '@/lib/permalink';
 import type { TilingState } from '@/types/tiling';
 import NotFound from '@/pages/not-found';
 
 export default function BookChapterPage({ chapterId }: { chapterId: string }) {
   const chapter = getChapter(chapterId);
-  const [tilingState, setTilingState] = useState<TilingState>(() =>
+  const [initialState] = useState<TilingState>(() =>
     new URLSearchParams(window.location.search).has('tiling')
       ? readPermalink(window.location.search).state
       : chapter?.figure
         ? figureToTilingState(chapter.figure)
         : readPermalink(window.location.search).state,
   );
+  const [tilingState, setTilingState] = useState(initialState);
   if (!chapter) return <NotFound />;
   const part = book1.parts.find((candidate) =>
     candidate.chapters.some(({ id }) => id === chapterId),
@@ -33,6 +37,13 @@ export default function BookChapterPage({ chapterId }: { chapterId: string }) {
   const currentIndex = chapterPosition.findIndex(({ chapter: item }) => item.id === chapterId);
   const previous = chapterPosition[currentIndex - 1];
   const next = chapterPosition[currentIndex + 1];
+  const chapterPath = chapterHref(chapter.id);
+  const figureHref = chapter.figure && chapterHref(chapter.id, tilingState, chapter.id);
+  const returnHref = figureHref && figureHref !== chapterHref(chapter.id, initialState, chapter.id)
+    ? figureHref
+    : `${chapterPath}${window.location.search}`;
+  const [leadParagraph, ...remainingParagraphs] = chapter.body ?? [];
+  const upcomingNext = chapter.upcomingNote ? nextAuthoredChapter(chapter.id) : undefined;
 
   return (
     <div className="min-h-screen bg-background text-foreground">
@@ -67,10 +78,38 @@ export default function BookChapterPage({ chapterId }: { chapterId: string }) {
           {chapter.idea && (
             <p className="max-w-prose font-display text-xl leading-relaxed">{chapter.idea}</p>
           )}
-          {chapter.fieldNote && (
-            <aside className="max-w-prose border-l-2 border-primary/50 pl-4 text-sm text-muted-foreground">
-              {chapter.fieldNote}
-            </aside>
+          {chapter.upcomingNote && (
+            <section
+              aria-labelledby="upcoming-status"
+              className="max-w-prose space-y-3 rounded-md border border-border bg-muted/40 px-4 py-3 text-sm"
+            >
+              <h2 id="upcoming-status" className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                Upcoming chapter
+              </h2>
+              <p role="note" className="text-muted-foreground">{chapter.upcomingNote}</p>
+              {upcomingNext ? (
+                <p>
+                  <Link
+                    href={chapterHref(upcomingNext.id)}
+                    className="text-primary underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    Continue reading: {upcomingNext.id} {upcomingNext.title}
+                  </Link>
+                </p>
+              ) : part && (
+                <p>
+                  <Link
+                    href={partHref(part.number)}
+                    className="text-primary underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    Back to Part {part.number}: {part.title}
+                  </Link>
+                </p>
+              )}
+            </section>
+          )}
+          {leadParagraph && (
+            <p className="max-w-prose leading-relaxed">{leadParagraph}</p>
           )}
           {chapter.figure && (
             <ChapterFigure
@@ -80,6 +119,70 @@ export default function BookChapterPage({ chapterId }: { chapterId: string }) {
               tilingState={tilingState}
               onTilingStateChange={setTilingState}
             />
+          )}
+          {remainingParagraphs.length > 0 && (
+            <div className="max-w-prose space-y-4 leading-relaxed">
+              {remainingParagraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+            </div>
+          )}
+          {chapter.fieldNote && (
+            <aside aria-label="Field note" className="max-w-prose border-l-2 border-primary/50 pl-4 text-sm text-muted-foreground">
+              {chapter.fieldNote}
+            </aside>
+          )}
+          {chapter.proofBoundary && (
+            <section aria-labelledby={CHAPTER_PROOF_ANCHOR} className="max-w-prose space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
+              <h2 id={CHAPTER_PROOF_ANCHOR} className="scroll-mt-32 font-display text-lg">Proof boundary</h2>
+              <details className="rounded-md bg-muted/40 px-3 py-2">
+                <summary className="cursor-pointer font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring">
+                  How to read this
+                </summary>
+                <dl className="mt-2 space-y-2 text-muted-foreground">
+                  <div>
+                    <dt className="font-medium text-foreground">Exact model</dt>
+                    <dd>A theorem about the ideal mathematical tiling, with exact numbers, checked by Lean.</dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-foreground">Runtime correspondence</dt>
+                    <dd>A proof about the tile data returned under stated conditions. It does not by itself prove that the rendered frame is a complete tiling.</dd>
+                  </div>
+                  <div>
+                    <dt className="font-medium text-foreground">Viewport verified</dt>
+                    <dd>A proof that the visible frame is covered exactly once, with no gaps or overlaps.</dd>
+                  </div>
+                </dl>
+              </details>
+              <div>
+                <h3 className="font-medium">Proved</h3>
+                <p className="text-muted-foreground">{chapter.proofBoundary.proved}</p>
+              </div>
+              <div>
+                <h3 className="font-medium">Open</h3>
+                <p className="text-muted-foreground">{chapter.proofBoundary.open}</p>
+              </div>
+              <ul aria-label="Lean sources" className="flex flex-wrap gap-x-4 gap-y-2">
+                {chapter.proofBoundary.leanLinks?.map((leanLink) => (
+                  <li key={`${leanLink.path}#${leanLink.theorem ?? ''}`}>
+                    <Link
+                      href={leanSourceHref(leanLink.path, leanLink.theorem, `${returnHref}#${CHAPTER_PROOF_ANCHOR}`)}
+                      className="text-primary underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      {leanLink.label}
+                    </Link>
+                  </li>
+                ))}
+                <li>
+                  <Link
+                    href={chapter.figure
+                      ? lensHref(BOOK_PATHS.book1.proof, tilingState, chapter.id)
+                      : BOOK_PATHS.book1.proof}
+                    className="text-primary underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                  >
+                    {chapter.figure ? 'Proof Scope' : 'General Proof Scope'}
+                  </Link>
+                </li>
+              </ul>
+            </section>
           )}
         </article>
         <nav aria-label="Chapter navigation" className="mt-8 flex justify-between gap-4 border-t border-border pt-4 text-sm">
