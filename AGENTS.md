@@ -4,8 +4,6 @@
 - The Lean project is in `proofs/`. From the repository root, use
   `lake -d proofs build`; run other Lake commands from `proofs/` or pass
   `-d proofs`.
-- Treat roadmap entries as unranked; check implementation/proof status and
-  distinguish recorded priorities from recommendations.
 
 See [architecture](docs/ARCHITECTURE.md) and [development](docs/DEVELOPMENT.md).
 

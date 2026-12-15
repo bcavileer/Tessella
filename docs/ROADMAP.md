@@ -1,11 +1,5 @@
 # Tessella roadmap
 
-This is an unranked map of open directions, not a delivery queue or a set of
-implementation commitments. **Books** classify mathematical worlds; their
-order does not imply work sequence or priority. **Lenses** are shared
-interaction modes. Scope each initiative independently; research can run in
-parallel, but promotion into the product requires review.
-
 ## Current foundation
 
 - The book index is at `/`, with Book I at `/book-1` and Book II at `/book-2`.
@@ -207,12 +201,8 @@ actual workspace or deployment has the expected state.
 
 ## Guardrails
 
-- Preserve valid geometry and avoid abrupt wholesale P2/P3 changes during
-  navigation. Keep generation separate from drawing.
 - Keep transforms and appearance consistent across Canvas, GPU, permalinks,
   SVG and applicable Worker/export paths. Grout reveals background; grid
   follows original edges at screen-constant width. P1 polygons can be concave.
-- Tie proof claims to exact statements and assumptions. Axiom checks, finite
-  tests and hardware measurements answer different questions.
 - Review changes incrementally. Do not commit, push, deploy or alter DNS without
   explicit authorization; do not infer production status from local code.
