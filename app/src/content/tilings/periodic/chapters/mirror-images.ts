@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { GAL_PASTEUR_2011 } from '../../references';
+import { GAL_PASTEUR_2011 } from '@/content/references';
 
 export const mirrorImages: Chapter = {
   title: 'Mirror images',

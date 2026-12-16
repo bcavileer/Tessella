@@ -1,3 +1,5 @@
+import { snapAngle, snapScalar } from '@/instrument-kit/snap';
+
 export const GRID_UNIT = 100;
 export const MOTION_LIMIT = 150;
 
@@ -101,38 +103,33 @@ export function squareGridMotion(move: GridMove): SquareGridMotionResult {
   };
 }
 
-function snap(value: number, interval: number, capture: number) {
-  const target = Math.round(value / interval) * interval;
-  return Math.abs(value - target) <= capture ? target : value;
-}
-
 export function clampCoord(value: number) {
   return Math.max(-MOTION_LIMIT, Math.min(MOTION_LIMIT, Math.round(value)));
 }
 
 export function snapGridPosition(move: GridMove): GridMove {
   if (move.kind === 'slide') {
-    const x = snap(move.x, GRID_UNIT, 9);
-    const y = snap(move.y, GRID_UNIT, 9);
+    const x = snapScalar(move.x, GRID_UNIT, 9).value;
+    const y = snapScalar(move.y, GRID_UNIT, 9).value;
     return mod(x, GRID_UNIT) === 0 && mod(y, GRID_UNIT) === 0 ? { ...move, x, y } : move;
   }
   if (move.kind === 'turn') {
     return {
       ...move,
-      x: clampCoord(snap(move.x, GRID_UNIT / 2, 9)),
-      y: clampCoord(snap(move.y, GRID_UNIT / 2, 9)),
+      x: clampCoord(snapScalar(move.x, GRID_UNIT / 2, 9).value),
+      y: clampCoord(snapScalar(move.y, GRID_UNIT / 2, 9).value),
     };
   }
   const norm = mod(move.angle, 180);
   if (norm === 0) {
-    return { ...move, y: clampCoord(snap(move.y, GRID_UNIT / 2, 9)) };
+    return { ...move, y: clampCoord(snapScalar(move.y, GRID_UNIT / 2, 9).value) };
   }
   if (norm === 90) {
-    return { ...move, x: clampCoord(snap(move.x, GRID_UNIT / 2, 9)) };
+    return { ...move, x: clampCoord(snapScalar(move.x, GRID_UNIT / 2, 9).value) };
   }
   if (norm === 45) {
     const k = move.y - move.x;
-    const targetK = snap(k, GRID_UNIT, 12);
+    const targetK = snapScalar(k, GRID_UNIT, 12).value;
     if (targetK === k) return move;
     const dk = targetK - k;
     const dx = Math.trunc(dk / 2);
@@ -141,7 +138,7 @@ export function snapGridPosition(move: GridMove): GridMove {
   }
   if (norm === 135) {
     const s = move.x + move.y;
-    const targetS = snap(s, GRID_UNIT, 12);
+    const targetS = snapScalar(s, GRID_UNIT, 12).value;
     if (targetS === s) return move;
     const ds = targetS - s;
     const dx = Math.trunc(ds / 2);
@@ -152,7 +149,7 @@ export function snapGridPosition(move: GridMove): GridMove {
 }
 
 export function snapGridAngle(angle: number, step = 90, capture = 4) {
-  return snap(angle, step, capture);
+  return snapAngle(angle, step, capture).value;
 }
 
 function formatTiles(hundredths: number) {

@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { GARDNER_PENROSE_1977 } from '../../references';
+import { GARDNER_PENROSE_1977 } from '@/content/references';
 
 export const growingBySubdivision: Chapter = {
   title: 'Growing by subdivision',

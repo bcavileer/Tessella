@@ -35,6 +35,18 @@ test.describe('Book I navigation', { tag: ['@book'] }, () => {
     ).toBeVisible();
   });
 
+  test('cross-series chapter links lead to the shared proof book and render its math and citation', async ({
+    page,
+    chapter,
+  }) => {
+    await chapter.goto('aperiodic', 'slicing-a-higher-dimensional-grid');
+    await page.getByRole('link', { name: 'the exact-number model' }).click();
+    await expect(page).toHaveURL(/\/books\/proof-and-verification\/chapters\/exact-numbers$/);
+    await expect(page.locator('.katex-html').first()).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Source 1' }))
+      .toHaveAttribute('href', '#source-BEENKER_1982');
+  });
+
   test('chapter proof boundaries link to the theorem ledger', async ({ page, chapter }) => {
     await chapter.goto('aperiodic', 'still-unsolved');
     const link = chapter.proofBoundary.getByRole('link', { name: 'All proofs', exact: true });
@@ -54,8 +66,8 @@ test.describe('Book I navigation', { tag: ['@book'] }, () => {
     await expect(page.getByRole('heading', { name: 'Proof boundary' })).toHaveCount(0);
 
     const status = page.getByRole('region', { name: 'Upcoming chapter' });
-    await status.getByRole('link', { name: 'Continue reading: 3.1 What a proof checker does' }).click();
-    await expect(page).toHaveURL(/\/books\/periodic\/chapters\/what-a-proof-checker-does$/);
+    await status.getByRole('link', { name: 'Back to Part 2: Building tilings' }).click();
+    await expect(page).toHaveURL(/\/books\/periodic\/parts\/building-tilings$/);
   });
 
   test('index groups books by Series and filters non-exclusively by MSC2020 subject', async ({
@@ -67,6 +79,7 @@ test.describe('Book I navigation', { tag: ['@book'] }, () => {
     await expect(
       page.getByRole('heading', { name: 'Lattices & Higher-Dimensional Projections' }),
     ).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Foundations & Verification' })).toBeVisible();
 
     const periodic = page.getByRole('link', { name: /Book I\s+Periodic Tilings & Symmetry/ });
     const aperiodic = page.getByRole('link', { name: /Book II\s+Aperiodic Order/ });

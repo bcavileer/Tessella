@@ -6,6 +6,7 @@ import { readFileSync } from "node:fs";
 import { randomUUID } from "node:crypto";
 import { leanNativeAssetsPlugin } from "./vite-native-assets.ts";
 import { VitePWA } from "vite-plugin-pwa";
+import { katexProsePlugin } from "./vite-katex-prose.ts";
 
 function benchmarkRecorder() {
   return {
@@ -175,7 +176,7 @@ function performanceRecorder() {
 
 export default defineConfig({
   plugins: [
-    react(), benchmarkRecorder(), performanceRecorder(), leanNativeAssetsPlugin(import.meta.dirname),
+    react(), katexProsePlugin(import.meta.dirname), benchmarkRecorder(), performanceRecorder(), leanNativeAssetsPlugin(import.meta.dirname),
     VitePWA({
       registerType: "prompt",
       injectRegister: false,

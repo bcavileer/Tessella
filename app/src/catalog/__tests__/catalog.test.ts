@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import katex from 'katex';
+import { REFERENCES } from '@/content/references';
+import { parseProse, prosePlainText } from '@/content/prose-syntax';
 import { LEAN_SOURCE_MODULES } from '@/proof/lean-source';
 import { getTiling } from '@/tilings/generate/registry';
 import { readPermalink } from '@/tilings/scene/permalink';
@@ -18,6 +21,7 @@ import {
   getChapter,
   getPart,
   getRelatedActiveMscCodes,
+  instrumentFromPath,
   isAuthored,
   nextAuthoredChapter,
   parseMscSelection,
@@ -68,11 +72,19 @@ describe('catalog structure', () => {
       ['periodic', 'Book I'],
       ['aperiodic', 'Book II'],
       ['e8', 'Book I'],
+      ['proof-and-verification', 'Book I'],
     ]);
     const periodic = getBook('periodic')!.book;
-    expect(bookParts(periodic).map((part) => part.number)).toEqual([1, 2, 3]);
+    expect(bookParts(periodic).map((part) => part.number)).toEqual([1, 2]);
     expect(bookChapters(periodic)[0].number).toBe('1.1');
     expect(bookChapters(periodic)[0].name).toBe(Object.keys(Object.values(periodic.parts)[0].chapters)[0]);
+    expect(bookChapters(getBook('proof-and-verification')!.book).map(({ name }) => name)).toEqual([
+      'what-a-proof-checker-does',
+      'exact-numbers',
+      'exact-models-and-runtime-correspondence',
+      'machine-proofs-in-history',
+    ]);
+    expect(bookChapters(getBook('aperiodic')!.book).at(-1)?.name).toBe('still-unsolved');
   });
 
   it('keeps every series populated and book slugs unique', () => {
@@ -124,6 +136,22 @@ describe('routes and pinned figures', () => {
     expect(url.pathname).toBe(`/books/${slug}/instruments/workbench`);
     expect(readPermalink(url.search)).toEqual({ state, invalid: [] });
     expect(resolveFigureRef(url.search, slug).chapter?.name).toBe(entry.name);
+  });
+
+  it('keeps moved proof-book figures available in the Workbench', () => {
+    const bookSlug = 'proof-and-verification';
+    const proofBook = getBook(bookSlug)!;
+    const figures = bookChapters(proofBook.book).filter(({ chapter }) => chapter.figure);
+
+    for (const { name, chapter } of figures) {
+      const state = figureToTilingState(chapter.figure!);
+      const url = new URL(
+        instrumentHref(bookSlug, 'workbench', state, name),
+        'https://example.com',
+      );
+      expect(instrumentFromPath(url.pathname)?.book.slug).toBe(bookSlug);
+      expect(resolveFigureRef(url.search, bookSlug).chapter?.name).toBe(name);
+    }
   });
 
   it('ignores figure references that name no pinned figure', () => {
@@ -206,6 +234,36 @@ describe('searchBooks', () => {
 });
 
 describe('chapter quality floor', () => {
+  it('resolves every inline math, citation, and chapter-link token', () => {
+    for (const { entry } of chapters) {
+      for (const text of readerText(entry)) {
+        for (const token of parseProse(text)) {
+          if (token.kind === 'math') {
+            expect(() => katex.renderToString(token.tex, {
+              output: 'htmlAndMathml',
+              strict: 'error',
+              throwOnError: true,
+            })).not.toThrow();
+          } else if (token.kind === 'cite') {
+            expect(Object.hasOwn(REFERENCES, token.id), token.id).toBe(true);
+            expect(entry.chapter.sources?.some((source) => source.id === token.id), token.id).toBe(true);
+          } else if (token.kind === 'chapter') {
+            expect(getChapter(token.book, token.chapter), `${token.book}/${token.chapter}`).toBeDefined();
+          }
+        }
+      }
+    }
+  });
+
+  it('keeps reference IDs unique and aligned with the shared registry', () => {
+    const ids = Object.values(REFERENCES).map((source) => source.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const [id, source] of Object.entries(REFERENCES)) expect(source.id).toBe(id);
+    for (const { entry } of chapters) {
+      for (const source of entry.chapter.sources ?? []) expect(REFERENCES[source.id]).toBe(source);
+    }
+  });
+
   it('cites sources for dated claims', () => {
     const datedYear = /\b(?:1[5-9]\d{2}|20\d{2})\b/;
     for (const { entry } of authored) {
@@ -250,7 +308,7 @@ describe('chapter quality floor', () => {
       expect(chapter.body?.length ?? 0).toBeGreaterThanOrEqual(2);
       expect(chapter.body?.length ?? 0).toBeLessThanOrEqual(4);
       for (const paragraph of chapter.body ?? []) {
-        expect(paragraph.length, paragraph.slice(0, 40)).toBeGreaterThanOrEqual(120);
+        expect(prosePlainText(paragraph).length, paragraph.slice(0, 40)).toBeGreaterThanOrEqual(120);
       }
       expect(chapter.fieldNote?.length ?? 0).toBeGreaterThanOrEqual(60);
       expect(chapter.upcomingNote).toBeUndefined();

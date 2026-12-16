@@ -4,7 +4,7 @@ import {
   MACKAY_PENROSE_1982,
   NOBEL_SHECHTMAN_2011,
   SHECHTMAN_1984,
-} from '../../references';
+} from '@/content/references';
 
 export const quasicrystals: Chapter = {
   title: 'Quasicrystals',

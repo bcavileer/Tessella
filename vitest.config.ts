@@ -1,16 +1,18 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { katexProsePlugin } from './vite-katex-prose.ts';
 
 const alias = {
   '@': path.resolve(import.meta.dirname, 'app', 'src'),
 };
+const plugins = () => [react(), katexProsePlugin(import.meta.dirname)];
 
 export default defineConfig({
   test: {
     projects: [
       {
-        plugins: [react()],
+        plugins: plugins(),
         resolve: { alias },
         test: {
           name: 'unit',
@@ -20,7 +22,7 @@ export default defineConfig({
         },
       },
       {
-        plugins: [react()],
+        plugins: plugins(),
         resolve: { alias },
         test: {
           name: 'component',
@@ -30,7 +32,7 @@ export default defineConfig({
         },
       },
       {
-        plugins: [react()],
+        plugins: plugins(),
         resolve: { alias },
         test: {
           name: 'native',

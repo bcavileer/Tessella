@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { GRUNBAUM_SHEPHARD_BOOK_1987, RAO_PENTAGONS_2017 } from '../../references';
+import { GRUNBAUM_SHEPHARD_BOOK_1987, RAO_PENTAGONS_2017 } from '@/content/references';
 
 export const shapesThatTileOnTheirOwn: Chapter = {
   title: 'Shapes that tile on their own',

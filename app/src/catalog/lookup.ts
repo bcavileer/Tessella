@@ -1,3 +1,4 @@
+import { foundations } from '@/content/foundations/series';
 import { higherDimensions } from '@/content/higher-dimensions/series';
 import {
   MSC_AREAS,
@@ -15,7 +16,7 @@ import { tilings } from '@/content/tilings/series';
 import type { Book, Chapter, Figure, MscClassification, Part, Series } from '@/content/types';
 import { INITIAL_STATE, type TilingState } from '@/tilings/scene/state';
 
-export const SERIES: readonly Series[] = [tilings, higherDimensions];
+export const SERIES: readonly Series[] = [tilings, higherDimensions, foundations];
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 

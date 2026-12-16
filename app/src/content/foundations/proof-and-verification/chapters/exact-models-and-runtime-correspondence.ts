@@ -1,6 +1,6 @@
 import type { Chapter } from '../../../types';
 
-export const whatTessellaHasProved: Chapter = {
+export const exactModelsAndRuntimeCorrespondence: Chapter = {
   title: 'Exact models and runtime correspondence',
   idea: 'Formal results about tilings concern either an exact model or a correspondence with program output.',
   body: [

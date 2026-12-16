@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { BEENKER_1982 } from '../../references';
+import { BEENKER_1982 } from '@/content/references';
 
 export const theSilverRatio: Chapter = {
   title: 'The silver ratio',

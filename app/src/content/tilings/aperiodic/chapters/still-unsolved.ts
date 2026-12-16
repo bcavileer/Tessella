@@ -5,7 +5,7 @@ import {
   BERGER_1966,
   SMITH_HAT_2023,
   SMITH_SPECTRE_2023,
-} from '../../references';
+} from '@/content/references';
 
 export const stillUnsolved: Chapter = {
   title: 'Still unsolved',

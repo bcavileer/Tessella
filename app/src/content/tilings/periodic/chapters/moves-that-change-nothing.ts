@@ -1,6 +1,10 @@
+import { lazy } from 'react';
 import type { Chapter } from '../../../types';
-import { WEYL_SYMMETRY_1952 } from '../../references';
-import { SquareGridSymmetry } from '../instruments/square-grid-symmetry/instrument';
+import { WEYL_SYMMETRY_1952 } from '@/content/references';
+
+const SquareGridSymmetry = lazy(() =>
+  import('../instruments/square-grid-symmetry/instrument').then((module) => ({ default: module.SquareGridSymmetry })),
+);
 
 export const movesThatChangeNothing: Chapter = {
   title: 'Moves that change nothing',

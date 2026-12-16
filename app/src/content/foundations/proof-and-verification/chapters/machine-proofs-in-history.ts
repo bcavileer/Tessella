@@ -6,7 +6,7 @@ import {
   HALES_2005,
   LIQUID_TENSOR_EXPERIMENT_2023,
   RAO_PENTAGONS_2017,
-} from '../../references';
+} from '@/content/references';
 
 export const machineProofsInHistory: Chapter = {
   title: 'Machine proofs in history',

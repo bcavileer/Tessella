@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { CUNDY_ROLLETT_1951 } from '../../references';
+import { CUNDY_ROLLETT_1951 } from '@/content/references';
 
 export const readingVertexCodes: Chapter = {
   title: 'Reading vertex codes',

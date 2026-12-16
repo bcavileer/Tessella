@@ -52,6 +52,19 @@ describe('SquareGridSymmetry', () => {
     expect(screen.getByText('✗ Slanted')).toBeInTheDocument();
   });
 
+  it('snaps values near the upper turn-slider endpoint without wrapping to zero', async () => {
+    const user = userEvent.setup();
+    render(<SquareGridSymmetry caption="Turn endpoint test" />);
+
+    await user.click(screen.getByRole('radio', { name: 'Turn' }));
+    const angleSlider = screen.getByRole('slider', { name: 'Turn angle' });
+    fireEvent.change(angleSlider, { target: { value: '356' } });
+    fireEvent.pointerUp(angleSlider);
+
+    expect(angleSlider).toHaveValue('360');
+    expect(screen.getByRole('status')).toHaveTextContent('Symmetry');
+  });
+
   it('supports horizontal and diagonal mirror reflections in Mirror mode', async () => {
     const user = userEvent.setup();
     render(<SquareGridSymmetry caption="Mirror test" />);

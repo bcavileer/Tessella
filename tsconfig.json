@@ -1,5 +1,5 @@
 {
-  "include": ["app/src/**/*", "e2e/**/*.ts", "playwright.config.ts"],
+  "include": ["app/src/**/*", "e2e/**/*.ts", "playwright.config.ts", "vite-katex-prose.ts"],
   "exclude": ["node_modules", "build", "dist", "**/*.test.ts"],
   "compilerOptions": {
     "incremental": true,

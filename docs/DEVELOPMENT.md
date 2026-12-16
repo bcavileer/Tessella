@@ -20,7 +20,7 @@ npm run test:e2e     # feature-organized Playwright UI tests (e2e/specs/)
 npm run test:e2e:runtime # browser renderer fallback & cell-limit tests (e2e/runtime/)
 npm run test:e2e:gpu # Playwright WebGPU/WebGL2 parity, E8, Penrose, and WGSL specs (e2e/gpu/)
 npm run test:all     # full local verification; reserve for cross-cutting/release changes
-npm run build        # static production build
+npm run build        # static build + 180 KiB gzip initial-JavaScript budget
 ```
 
 `npm run test:all` runs typecheck, Lean proofs and headline-axiom checks,

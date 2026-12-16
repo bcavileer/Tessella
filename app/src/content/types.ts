@@ -1,4 +1,4 @@
-import type { ComponentType } from 'react';
+import type { ComponentType, LazyExoticComponent } from 'react';
 import type { PatternParameters, TilingType } from '@/tilings/generate/types';
 import type { ColorScheme } from '@/tilings/scene/state';
 import type { MscCode } from './msc';
@@ -21,10 +21,11 @@ export interface Figure {
 
 export interface Instrument {
   caption: string;
-  Component: ComponentType<{ caption: string }>;
+  Component: ComponentType<{ caption: string }> | LazyExoticComponent<ComponentType<{ caption: string }>>;
 }
 
 export interface ChapterSource {
+  id: string;
   citation: string;
   url: string;
 }

@@ -1,6 +1,55 @@
 import { expect, test } from '../../fixtures';
 
 test.describe('Chapter 1.1 square-grid symmetry instrument', { tag: ['@book'] }, () => {
+  test('Escape cancels an active tracing-sheet drag', async ({ page, chapter }) => {
+    await chapter.goto('periodic', 'moves-that-change-nothing');
+    const grid = chapter.figure.getByRole('img', { name: /Fixed solid square grid/ });
+    const toPx = (x: number, y: number) =>
+      grid.evaluate(
+        (el, pt) => {
+          const svg = el as unknown as SVGSVGElement;
+          const matrix = svg.getScreenCTM();
+          if (!matrix) throw new Error('SVG CTM unavailable');
+          const point = new DOMPoint(pt.x, pt.y).matrixTransform(matrix);
+          return { x: point.x, y: point.y };
+        },
+        { x, y },
+      );
+    const start = await toPx(0, 0);
+    const moved = await toPx(0.3, 0.02);
+
+    await page.mouse.move(start.x, start.y);
+    await page.mouse.down();
+    await page.mouse.move(moved.x, moved.y, { steps: 5 });
+    await page.keyboard.press('Escape');
+
+    await expect(chapter.figure).toContainText('0.50 tiles right');
+    await page.mouse.move(moved.x + 10, moved.y + 10);
+    await expect(chapter.figure).toContainText('0.50 tiles right');
+    await page.mouse.up();
+  });
+
+  test('keeps the 360° turn endpoint after pointer release and keyboard nudging', async ({
+    page,
+    chapter,
+  }) => {
+    await chapter.goto('periodic', 'moves-that-change-nothing');
+    await chapter.figure.getByText('Turn', { exact: true }).click();
+
+    const angle = page.getByRole('slider', { name: 'Turn angle' });
+    await angle.focus();
+    await angle.press('End');
+    await expect(angle).toHaveAttribute('aria-valuetext', '360°');
+
+    const bounds = await angle.boundingBox();
+    if (!bounds) throw new Error('Turn angle slider has no bounding box');
+    await page.mouse.click(bounds.x + bounds.width - 1, bounds.y + bounds.height / 2);
+
+    await expect(angle).toHaveAttribute('aria-valuetext', '360°');
+    await angle.press('ArrowLeft');
+    await expect(angle).toHaveAttribute('aria-valuetext', '359°');
+  });
+
   test('supports direct slide, turn pin/angle, and mirror manipulation with release snapping', async ({
     page,
     chapter,

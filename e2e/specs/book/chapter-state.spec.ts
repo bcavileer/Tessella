@@ -1,6 +1,20 @@
 import { expect, test } from '../../fixtures';
 
 test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, () => {
+  test('a moved proof-book figure opens its Workbench with the figure selected', async ({
+    page,
+    chapter,
+    workbench,
+  }) => {
+    await chapter.goto('proof-and-verification', 'exact-numbers');
+    await chapter.openInWorkbenchLink.click();
+
+    await expect(page).toHaveURL(/\/books\/proof-and-verification\/instruments\/workbench/);
+    expect(new URL(page.url()).searchParams.get('figure')).toBe('exact-numbers');
+    await expect(page.getByRole('link', { name: /Book I: Proof & Verification/ })).toBeVisible();
+    await expect.poll(() => workbench.canvasCoverage()).toBeGreaterThan(0.5);
+  });
+
   test('adjusting a pinned chapter figure updates its links and resets cleanly', async ({
     page,
     publication,

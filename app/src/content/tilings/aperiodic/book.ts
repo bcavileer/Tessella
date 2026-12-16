@@ -7,7 +7,6 @@ import { oneTileIsEnough } from './chapters/one-tile-is-enough';
 import { slicingAHigherDimensionalGrid } from './chapters/slicing-a-higher-dimensional-grid';
 import { phasons } from './chapters/phasons';
 import { theSilverRatio } from './chapters/the-silver-ratio';
-import { exactNumbers } from './chapters/exact-numbers';
 import { hearingAPattern } from './chapters/hearing-a-pattern';
 import { quasicrystals } from './chapters/quasicrystals';
 import { tilesThatCompute } from './chapters/tiles-that-compute';
@@ -37,7 +36,6 @@ export const aperiodic: Book = {
         'slicing-a-higher-dimensional-grid': slicingAHigherDimensionalGrid,
         'phasons': phasons,
         'the-silver-ratio': theSilverRatio,
-        'exact-numbers': exactNumbers,
         'hearing-a-pattern': hearingAPattern,
         'quasicrystals': quasicrystals,
       },

@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { GRUNBAUM_SHEPHARD_BOOK_1987, POLYA_1924 } from '../../references';
+import { GRUNBAUM_SHEPHARD_BOOK_1987, POLYA_1924 } from '@/content/references';
 
 export const the17WallpaperGroups: Chapter = {
   title: 'The 17 wallpaper groups',

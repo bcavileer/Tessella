@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { KEPLER_DE_NIVE_1611 } from '../../references';
+import { KEPLER_DE_NIVE_1611 } from '@/content/references';
 
 export const clockTurns: Chapter = {
   title: 'Clock turns',

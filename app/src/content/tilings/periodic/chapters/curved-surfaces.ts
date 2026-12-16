@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { COXETER_ESCHER_1979 } from '../../references';
+import { COXETER_ESCHER_1979 } from '@/content/references';
 
 export const curvedSurfaces: Chapter = {
   title: 'Curved surfaces',

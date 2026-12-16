@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { KEPLER_HARMONICES_MUNDI } from '../../references';
+import { KEPLER_HARMONICES_MUNDI } from '@/content/references';
 
 export const pentagonsDontFit: Chapter = {
   title: "Pentagons don't fit",

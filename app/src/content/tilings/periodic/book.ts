@@ -15,9 +15,6 @@ import { mixingCornerTypes } from './chapters/mixing-corner-types';
 import { shapesThatTileOnTheirOwn } from './chapters/shapes-that-tile-on-their-own';
 import { curvedSurfaces } from './chapters/curved-surfaces';
 import { tilesYouCanHold } from './chapters/tiles-you-can-hold';
-import { whatAProofCheckerDoes } from './chapters/what-a-proof-checker-does';
-import { whatTessellaHasProved } from './chapters/what-tessella-has-proved';
-import { machineProofsInHistory } from './chapters/machine-proofs-in-history';
 
 export const periodic: Book = {
   title: 'Periodic Tilings & Symmetry',
@@ -51,15 +48,6 @@ export const periodic: Book = {
         'shapes-that-tile-on-their-own': shapesThatTileOnTheirOwn,
         'curved-surfaces': curvedSurfaces,
         'tiles-you-can-hold': tilesYouCanHold,
-      },
-    },
-    'proof-and-verification': {
-      title: 'Proof and verification',
-      intro: 'How do we know a tiling claim is true? This part explains what a proof checker guarantees, separates what is proved from what is only drawn, and looks at machine-checked proofs in the history of geometry.',
-      chapters: {
-        'what-a-proof-checker-does': whatAProofCheckerDoes,
-        'what-tessella-has-proved': whatTessellaHasProved,
-        'machine-proofs-in-history': machineProofsInHistory,
       },
     },
   },

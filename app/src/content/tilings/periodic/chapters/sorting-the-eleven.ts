@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { GRUNBAUM_SHEPHARD_BOOK_1987 } from '../../references';
+import { GRUNBAUM_SHEPHARD_BOOK_1987 } from '@/content/references';
 
 export const sortingTheEleven: Chapter = {
   title: 'Sorting the eleven',

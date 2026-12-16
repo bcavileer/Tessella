@@ -1,15 +1,15 @@
 import { Switch, Route, Router } from "wouter";
 import { Toaster } from "@/ui/toaster";
 import { TooltipProvider } from "@/ui/tooltip";
-import BookPage from "@/reader/book-page";
 import IndexPage from "@/reader/index-page";
-import PartPage from "@/reader/part-page";
 import NotFound from "@/site/not-found";
 import { PwaUpdate } from "@/site/pwa-update";
 import { lazy, Suspense, useLayoutEffect } from "react";
 import { installNavigationScroll } from "@/site/scroll";
 
 const ChapterPage = lazy(() => import("@/reader/chapter-page"));
+const BookPage = lazy(() => import("@/reader/book-page"));
+const PartPage = lazy(() => import("@/reader/part-page"));
 const InstrumentPage = lazy(() => import("@/reader/instrument-page"));
 const ProofBrowserPage = lazy(() => import("@/proof/proof-browser-page"));
 const LeanSourcePage = lazy(() => import("@/proof/lean-source-page"));
@@ -45,7 +45,11 @@ function AppRouter() {
           )}
         </Route>
         <Route path="/books/:bookSlug">
-          {(params) => <BookPage key={params.bookSlug} bookSlug={params.bookSlug} />}
+          {(params) => (
+            <Suspense fallback={<RouteLoading page="book" />}>
+              <BookPage key={params.bookSlug} bookSlug={params.bookSlug} />
+            </Suspense>
+          )}
         </Route>
         <Route path="/books/:bookSlug/instruments/:instrument">
           {(params) => (
@@ -60,7 +64,9 @@ function AppRouter() {
         </Route>
         <Route path="/books/:bookSlug/parts/:partKey">
           {(params) => (
-            <PartPage key={`${params.bookSlug}/${params.partKey}`} bookSlug={params.bookSlug} partKey={params.partKey} />
+            <Suspense fallback={<RouteLoading page="part" />}>
+              <PartPage key={`${params.bookSlug}/${params.partKey}`} bookSlug={params.bookSlug} partKey={params.partKey} />
+            </Suspense>
           )}
         </Route>
         <Route path="/books/:bookSlug/chapters/:chapterName">

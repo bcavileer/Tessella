@@ -53,14 +53,22 @@ jump between books; the index remains the place to browse them all. A chapter
 figure pins a reproducible `TilingState`, exposes only its declared controls,
 and serializes the live state plus `?figure=<chapter>` when opening the
 Workbench from that book's path; figures reuse `TilingCanvas` with overlay
-controls disabled. `/proofs` is a standalone, searchable ledger of headline
-theorems generated from `Tessella/Proofs/Ledger.lean`; its content does not
-depend on chapter citations. The source viewer publishes the union of modules
-needed by the ledger and chapter proof links. Teaching instruments live beside
-their book (for example
+controls disabled. Book, part, chapter, instrument and proof pages load behind
+route-level dynamic imports. Individual chapter instruments are dynamic imports
+too; their reusable stage, snapping and accessibility primitives live in
+[`instrument-kit/`](../app/src/instrument-kit/). The proof route alone loads its
+headline-theorem ledger JSON. Teaching instruments live beside their book (for
+example
 [`periodic/instruments/`](../app/src/content/tilings/periodic/instruments/)),
-built on shared parts in [`instrument-kit/`](../app/src/instrument-kit/), and
 keep their experiment state separate from the Workbench.
+
+Chapter prose uses `$...$` for inline mathematics, `[@REFERENCE_ID]` for
+citations, and `[[book/chapter|optional label]]` for chapter links. Citation
+IDs come from the shared bibliography in
+[`content/references.ts`](../app/src/content/references.ts) and must appear in
+the chapter's `sources`; links resolve against the catalog's book and chapter
+keys. KaTeX renders mathematics at build time as HTML plus MathML, with no
+KaTeX runtime JavaScript.
 
 ## Source layout
 
@@ -80,6 +88,11 @@ enforces it.
 
 The Worker and scripts may import only `lean/`, `tilings/generate`,
 `tilings/scene` and `tilings/draw/svg`.
+
+The shared `Foundations & Verification` series holds chapters that apply across
+mathematical subjects; its book slug is `proof-and-verification`. New subject
+series can link to these chapters without making proof material part of
+tilings-specific navigation.
 
 The router's [scroll manager](../app/src/site/scroll.ts) keeps a
 position per history entry. `history.state` holds only the entry key; the

@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { GRUNBAUM_SHEPHARD_1977 } from '../../references';
+import { GRUNBAUM_SHEPHARD_1977 } from '@/content/references';
 
 export const mixingCornerTypes: Chapter = {
   title: 'Mixing corner types',

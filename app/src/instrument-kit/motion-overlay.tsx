@@ -1,5 +1,6 @@
 import { useId, useRef } from 'react';
 import type { KeyboardEvent, PointerEvent, ReactNode } from 'react';
+import { useDraftingStagePointerCapture } from './drafting-stage';
 
 export interface SheetDragEvent {
   phase: 'start' | 'move' | 'end';
@@ -37,6 +38,7 @@ export function MotionOverlay({
 }) {
   const descriptionId = useId();
   const sheetGrab = useRef<{ id: number; startX: number; startY: number } | null>(null);
+  const { capturePointer, releasePointer } = useDraftingStagePointerCapture();
 
   function moveSheet(event: PointerEvent<SVGSVGElement>, phase: 'move' | 'end') {
     if (!onSheetDrag || sheetGrab.current?.id !== event.pointerId) return;
@@ -52,7 +54,10 @@ export function MotionOverlay({
         dy: point.y - sheetGrab.current.startY,
       });
     }
-    if (phase === 'end') sheetGrab.current = null;
+    if (phase === 'end') {
+      sheetGrab.current = null;
+      releasePointer(event.pointerId);
+    }
   }
 
   return (
@@ -61,13 +66,14 @@ export function MotionOverlay({
       preserveAspectRatio="xMidYMid meet"
       aria-labelledby={descriptionId}
       role="img"
-      className={`block h-[18rem] w-full select-none overflow-hidden bg-background sm:h-[23rem] ${onSheetDrag ? `touch-none ${sheetCursor}` : ''}`}
+      tabIndex={onSheetDrag ? -1 : undefined}
+      className={`block h-full w-full select-none overflow-hidden ${onSheetDrag ? `touch-none ${sheetCursor}` : ''}`}
       onPointerDown={(event) => {
         if (!onSheetDrag || event.button !== 0 || sheetGrab.current) return;
         const point = svgPoint(event.currentTarget, event.clientX, event.clientY);
         if (!point) return;
         sheetGrab.current = { id: event.pointerId, startX: point.x, startY: point.y };
-        event.currentTarget.setPointerCapture(event.pointerId);
+        capturePointer(event.currentTarget, event.pointerId);
         onSheetDrag({
           phase: 'start',
           startX: point.x,
@@ -82,6 +88,7 @@ export function MotionOverlay({
       onPointerUp={(event) => moveSheet(event, 'end')}
       onLostPointerCapture={(event) => {
         if (sheetGrab.current?.id === event.pointerId) sheetGrab.current = null;
+        releasePointer(event.pointerId);
       }}
     >
       <title id={descriptionId}>{description}</title>
@@ -103,6 +110,8 @@ export function DragHandle({
   onMove,
   onKeyNudge,
   onKeySnap,
+  step = 5,
+  fineStep = 1,
   children,
 }: {
   label: string;
@@ -113,15 +122,21 @@ export function DragHandle({
   onMove: (x: number, y: number, released: boolean) => void;
   onKeyNudge?: (dx: number, dy: number, fine: boolean) => void;
   onKeySnap?: () => void;
+  step?: number;
+  fineStep?: number;
   children: ReactNode;
 }) {
   const grab = useRef<{ id: number; dx: number; dy: number } | null>(null);
+  const { capturePointer, releasePointer } = useDraftingStagePointerCapture();
 
   function move(event: PointerEvent<SVGGElement>, released: boolean) {
     if (grab.current?.id !== event.pointerId) return;
     const point = svgPoint(event.currentTarget.ownerSVGElement, event.clientX, event.clientY);
     if (point) onMove(point.x + grab.current.dx, point.y + grab.current.dy, released);
-    if (released) grab.current = null;
+    if (released) {
+      grab.current = null;
+      releasePointer(event.pointerId);
+    }
   }
 
   function handleKeyDown(event: KeyboardEvent<SVGGElement>) {
@@ -133,11 +148,11 @@ export function DragHandle({
       return;
     }
     if (!onKeyNudge) return;
-    const step = event.shiftKey ? 1 : 5;
-    if (event.key === 'ArrowRight') { event.preventDefault(); onKeyNudge(step, 0, event.shiftKey); }
-    else if (event.key === 'ArrowLeft') { event.preventDefault(); onKeyNudge(-step, 0, event.shiftKey); }
-    else if (event.key === 'ArrowDown') { event.preventDefault(); onKeyNudge(0, step, event.shiftKey); }
-    else if (event.key === 'ArrowUp') { event.preventDefault(); onKeyNudge(0, -step, event.shiftKey); }
+    const distance = event.shiftKey ? fineStep : step;
+    if (event.key === 'ArrowRight') { event.preventDefault(); onKeyNudge(distance, 0, event.shiftKey); }
+    else if (event.key === 'ArrowLeft') { event.preventDefault(); onKeyNudge(-distance, 0, event.shiftKey); }
+    else if (event.key === 'ArrowDown') { event.preventDefault(); onKeyNudge(0, distance, event.shiftKey); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); onKeyNudge(0, -distance, event.shiftKey); }
   }
 
   return (
@@ -146,6 +161,7 @@ export function DragHandle({
       tabIndex={0}
       role="button"
       aria-label={valueText ? `${label}: ${valueText}` : label}
+      aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown Shift+ArrowLeft Shift+ArrowRight Shift+ArrowUp Shift+ArrowDown Enter Space"
       className="touch-none cursor-grab active:cursor-grabbing outline-none focus-visible:opacity-100 [&:focus-visible_.drag-focus-ring]:opacity-100"
       onPointerDown={(event) => {
         if (event.button !== 0 || grab.current) return;
@@ -153,7 +169,7 @@ export function DragHandle({
         const point = svgPoint(event.currentTarget.ownerSVGElement, event.clientX, event.clientY);
         if (!point) return;
         grab.current = { id: event.pointerId, dx: x - point.x, dy: y - point.y };
-        event.currentTarget.setPointerCapture(event.pointerId);
+        capturePointer(event.currentTarget, event.pointerId);
       }}
       onPointerMove={(event) => {
         event.stopPropagation();
@@ -165,6 +181,7 @@ export function DragHandle({
       }}
       onLostPointerCapture={(event) => {
         if (grab.current?.id === event.pointerId) grab.current = null;
+        releasePointer(event.pointerId);
       }}
       onKeyDown={handleKeyDown}
     >

@@ -7,18 +7,21 @@ import ChapterPage from '../chapter-page';
 
 describe('ChapterPage sources', () => {
   it('renders cited sources as external links', () => {
-    const sources = getChapter('periodic', 'machine-proofs-in-history')?.chapter.sources ?? [];
+    const bookSlug = 'proof-and-verification';
+    const chapterName = 'machine-proofs-in-history';
+    const sources = getChapter(bookSlug, chapterName)?.chapter.sources ?? [];
     render(
-      <Router hook={memoryLocation({ path: '/books/periodic/chapters/machine-proofs-in-history' }).hook}>
-        <ChapterPage bookSlug="periodic" chapterName="machine-proofs-in-history" />
+      <Router hook={memoryLocation({ path: `/books/${bookSlug}/chapters/${chapterName}` }).hook}>
+        <ChapterPage bookSlug={bookSlug} chapterName={chapterName} />
       </Router>,
     );
 
     expect(screen.getByRole('region', { name: 'Sources' })).toBeInTheDocument();
-    for (const source of sources) {
-      expect(screen.getByRole('link', { name: source.citation })).toHaveAttribute('href', source.url);
-      expect(screen.getByRole('link', { name: source.citation })).toHaveAttribute('target', '_blank');
-      expect(screen.getByRole('link', { name: source.citation })).toHaveAttribute('rel', 'noopener noreferrer');
-    }
+    sources.forEach((source, index) => {
+      const link = screen.getByRole('link', { name: `[${index + 1}] ${source.citation}` });
+      expect(link).toHaveAttribute('href', source.url);
+      expect(link).toHaveAttribute('target', '_blank');
+      expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    });
   });
 });

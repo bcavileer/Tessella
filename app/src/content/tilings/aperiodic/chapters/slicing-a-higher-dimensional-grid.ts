@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { DE_BRUIJN_PENROSE_I, DE_BRUIJN_PENROSE_II } from '../../references';
+import { DE_BRUIJN_PENROSE_I, DE_BRUIJN_PENROSE_II } from '@/content/references';
 
 export const slicingAHigherDimensionalGrid: Chapter = {
   title: 'Slicing a higher-dimensional grid',
@@ -7,7 +7,7 @@ export const slicingAHigherDimensionalGrid: Chapter = {
   body: [
     'Start with the four-dimensional integer grid: every point (n₀, n₁, n₂, n₃) with whole-number coordinates. Map each point to the plane by n₀ + n₁ζ + n₂ζ² + n₃ζ³, where ζ is the unit step at 45°. That map alone would smear the grid densely across the page, so it is paired with a second, hidden map that uses ζ³ in place of ζ.',
     'Keep only the points whose hidden image lands inside a fixed regular octagon, the window. Their page images are the vertices of the Ammann–Beenker tiling, and joining neighbours gives squares and 45° rhombi with unit edges. Nothing about the four-dimensional grid is irregular; the aperiodicity comes entirely from slicing it at an irrational angle.',
-    'The figure uses that cut-and-project construction. The construction control switches to the multigrid method, which draws four families of parallel lines and places a tile at each crossing. Both methods build tilings of the same squares and rhombi; coverage and runtime results for the two constructions are separate.',
+    'The figure uses that cut-and-project construction. The construction control switches to the multigrid method, which draws four families of parallel lines and places a tile at each crossing. Both methods build tilings of the same squares and rhombi; coverage and runtime results for the two constructions are separate. The exact arithmetic behind the construction is developed in [[proof-and-verification/exact-numbers|the exact-number model]].',
   ],
   figure: {
     caption: 'Ammann–Beenker by cut and project. Switch construction to multigrid: same squares and rhombi, a different recipe.',

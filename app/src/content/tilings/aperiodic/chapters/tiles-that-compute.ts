@@ -7,7 +7,7 @@ import {
   OWENS_STEPNEY_2010,
   ROBINSON_1971,
   WANG_1961,
-} from '../../references';
+} from '@/content/references';
 
 export const tilesThatCompute: Chapter = {
   title: 'Tiles that compute',

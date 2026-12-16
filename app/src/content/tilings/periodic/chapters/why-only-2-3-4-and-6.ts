@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { NOBEL_SHECHTMAN_2011, SHECHTMAN_1984 } from '../../references';
+import { NOBEL_SHECHTMAN_2011, SHECHTMAN_1984 } from '@/content/references';
 
 export const whyOnly234And6: Chapter = {
   title: 'Why only 2, 3, 4 and 6',

@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { LEAN_DESCRIPTION_2015, MATHLIB_2020 } from '../../references';
+import { LEAN_DESCRIPTION_2015, MATHLIB_2020 } from '@/content/references';
 
 export const whatAProofCheckerDoes: Chapter = {
   title: 'What a proof checker does',

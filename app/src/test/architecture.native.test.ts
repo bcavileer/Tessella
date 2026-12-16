@@ -25,7 +25,7 @@ const MAY_IMPORT: Record<string, readonly string[]> = {
   site: ['catalog', 'tilings', 'ui'],
   proof: ['catalog', 'tilings', 'site', 'ui', 'lean'],
   workbench: ['catalog', 'tilings', 'site', 'ui', 'proof', 'lean', 'gpu'],
-  reader: ['catalog', 'content', 'tilings', 'site', 'ui', 'proof', 'instrument-kit', 'workbench'],
+  reader: ['catalog', 'content', 'tilings', 'site', 'ui', 'proof', 'instrument-kit'],
 };
 
 function walk(dir: string): string[] {
@@ -46,6 +46,12 @@ function groupOf(rel: string): string {
 function importsOf(file: string): string[] {
   const text = readFileSync(file, 'utf8');
   return [...text.matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)].map((match) => match[1]);
+}
+
+function staticImportsOf(file: string): string[] {
+  const text = readFileSync(file, 'utf8');
+  return [...text.matchAll(/\bimport\s+(?!\()\s*(?:[^'"]*?\s+from\s*)?['"]([^'"]+)['"]/g)]
+    .map((match) => match[1]);
 }
 
 function resolveGroup(file: string, specifier: string): string | undefined {
@@ -70,7 +76,7 @@ describe('source layout', () => {
       const own = groupOf(rel);
       const allowed = MAY_IMPORT[own];
       if (!allowed) continue;
-      for (const specifier of importsOf(file)) {
+      for (const specifier of staticImportsOf(file)) {
         const target = resolveGroup(file, specifier);
         if (!target || target === own) continue;
         const ok = allowed.some((entry) => target === entry || target.startsWith(`${entry}/`));
@@ -85,6 +91,35 @@ describe('source layout', () => {
       .filter((file) => /^(lean|gpu|tilings\/(generate|scene))\//.test(path.relative(src, file).split(path.sep).join('/')))
       .filter((file) => importsOf(file).some((specifier) => specifier === 'react' || specifier.startsWith('react/')));
     expect(offenders).toEqual([]);
+  });
+
+  it('keeps workbench and proof-ledger code behind route-level dynamic imports', () => {
+    const app = readFileSync(path.join(src, 'App.tsx'), 'utf8');
+    expect(app).toContain('lazy(() => import("@/proof/proof-browser-page"))');
+    expect(app).toContain('lazy(() => import("@/proof/lean-source-page"))');
+    expect(staticImportsOf(path.join(src, 'App.tsx')).some((specifier) =>
+      specifier.startsWith('@/reader/book-page') || specifier.startsWith('@/reader/part-page'))).toBe(false);
+
+    const instrumentPage = readFileSync(path.join(src, 'reader/instrument-page.tsx'), 'utf8');
+    expect(instrumentPage).toContain("lazy(() => import('@/workbench/workbench-page'))");
+    expect(instrumentPage).toContain("lazy(() => import('@/content/higher-dimensions/e8/explorer/page'))");
+
+    const readerFiles = walk(path.join(src, 'reader')).filter((file) => /\.tsx?$/.test(file) && !isTest(file));
+    const eagerWorkbenchImports = readerFiles.flatMap((file) => staticImportsOf(file)
+      .filter((specifier) => specifier.startsWith('@/workbench/'))
+      .map((specifier) => `${path.relative(src, file)} -> ${specifier}`));
+    expect(eagerWorkbenchImports).toEqual([]);
+
+    const figure = path.join(src, 'reader/chapter-figure.tsx');
+    expect(staticImportsOf(figure).some((specifier) => specifier.startsWith('@/workbench/'))).toBe(false);
+    const chapterPage = readFileSync(path.join(src, 'reader/chapter-page.tsx'), 'utf8');
+    expect(chapterPage).toContain("import('./chapter-figure')");
+    const moveChapter = path.join(src, 'content/tilings/periodic/chapters/moves-that-change-nothing.ts');
+    expect(staticImportsOf(moveChapter).some((specifier) => specifier.includes('square-grid-symmetry/instrument'))).toBe(false);
+    expect(importsOf(moveChapter).some((specifier) => specifier.includes('square-grid-symmetry/instrument'))).toBe(true);
+    const ledgerConsumers = sources.filter((file) =>
+      staticImportsOf(file).some((specifier) => specifier.includes('lean-headline-theorems.json')));
+    expect(ledgerConsumers.map((file) => path.relative(src, file))).toEqual(['proof/proof-ledger.ts']);
   });
 
   it('limits the worker and scripts to the engine core', () => {

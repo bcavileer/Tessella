@@ -1,5 +1,5 @@
 import type { Chapter } from '../../../types';
-import { GRUNBAUM_SHEPHARD_BOOK_1987, KEPLER_HARMONICES_MUNDI } from '../../references';
+import { GRUNBAUM_SHEPHARD_BOOK_1987, KEPLER_HARMONICES_MUNDI } from '@/content/references';
 
 export const the360Rule: Chapter = {
   title: 'The 360° rule',

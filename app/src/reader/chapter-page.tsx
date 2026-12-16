@@ -1,13 +1,17 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { Link } from 'wouter';
-import { ChapterFigure } from './chapter-figure';
 import { PageTitleBar, PublicationHeader } from '@/site/header';
 import NotFound from '@/site/not-found';
 import { bookChapters, figureToTilingState, getBook, getChapter, nextAuthoredChapter } from '@/catalog/lookup';
 import { SHARED_PATHS, bookHref, chapterHref, partHref } from '@/catalog/routes';
+import { ChapterProse } from './chapter-prose';
 import { CHAPTER_PROOF_ANCHOR, leanSourceHref } from '@/proof/lean-source';
 import { readPermalink } from '@/tilings/scene/permalink';
 import type { TilingState } from '@/tilings/scene/state';
+
+const ChapterFigure = lazy(() =>
+  import('./chapter-figure').then((module) => ({ default: module.ChapterFigure })),
+);
 
 export default function ChapterPage({ bookSlug, chapterName }: { bookSlug: string; chapterName: string }) {
   const book = getBook(bookSlug);
@@ -56,7 +60,9 @@ export default function ChapterPage({ bookSlug, chapterName }: { bookSlug: strin
         </nav>
         <article className="space-y-6">
           {chapter.idea && (
-            <p className="max-w-prose font-display text-xl leading-relaxed">{chapter.idea}</p>
+            <p className="max-w-prose font-display text-xl leading-relaxed">
+              <ChapterProse text={chapter.idea} sources={chapter.sources} />
+            </p>
           )}
           {chapter.upcomingNote && (
             <section
@@ -66,7 +72,9 @@ export default function ChapterPage({ bookSlug, chapterName }: { bookSlug: strin
               <h2 id="upcoming-status" className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
                 Upcoming chapter
               </h2>
-              <p role="note" className="text-muted-foreground">{chapter.upcomingNote}</p>
+              <p role="note" className="text-muted-foreground">
+                <ChapterProse text={chapter.upcomingNote} sources={chapter.sources} />
+              </p>
               {upcomingNext ? (
                 <p>
                   <Link
@@ -89,29 +97,35 @@ export default function ChapterPage({ bookSlug, chapterName }: { bookSlug: strin
             </section>
           )}
           {leadParagraph && (
-            <p className="max-w-prose leading-relaxed">{leadParagraph}</p>
+            <p className="max-w-prose leading-relaxed">
+              <ChapterProse text={leadParagraph} sources={chapter.sources} />
+            </p>
           )}
           {chapter.instrument ? (
             <chapter.instrument.Component caption={chapter.instrument.caption} />
           ) : chapter.figure && (
-            <ChapterFigure
-              bookSlug={book.slug}
-              chapterName={chapterName}
-              number={entry.number}
-              title={chapter.title}
-              figure={chapter.figure}
-              tilingState={tilingState}
-              onTilingStateChange={setTilingState}
-            />
+            <Suspense fallback={<p role="status" className="max-w-prose text-sm text-muted-foreground">Loading figure...</p>}>
+              <ChapterFigure
+                bookSlug={book.slug}
+                chapterName={chapterName}
+                number={entry.number}
+                title={chapter.title}
+                figure={chapter.figure}
+                tilingState={tilingState}
+                onTilingStateChange={setTilingState}
+              />
+            </Suspense>
           )}
           {remainingParagraphs.length > 0 && (
             <div className="max-w-prose space-y-4 leading-relaxed">
-              {remainingParagraphs.map((paragraph) => <p key={paragraph}>{paragraph}</p>)}
+              {remainingParagraphs.map((paragraph) => (
+                <p key={paragraph}><ChapterProse text={paragraph} sources={chapter.sources} /></p>
+              ))}
             </div>
           )}
           {chapter.fieldNote && (
             <aside aria-label="Field note" className="max-w-prose border-l-2 border-primary/50 pl-4 text-sm text-muted-foreground">
-              {chapter.fieldNote}
+              <ChapterProse text={chapter.fieldNote} sources={chapter.sources} />
             </aside>
           )}
           {chapter.sources && chapter.sources.length > 0 && (
@@ -120,15 +134,15 @@ export default function ChapterPage({ bookSlug, chapterName }: { bookSlug: strin
                 Sources
               </h2>
               <ul className="space-y-1.5 text-sm">
-                {chapter.sources.map(({ citation, url }) => (
-                  <li key={url}>
+                {chapter.sources.map(({ citation, id, url }, index) => (
+                  <li key={id} id={`source-${id}`}>
                     <a
                       href={url}
                       target="_blank"
                       rel="noopener noreferrer"
                       className="text-primary underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
                     >
-                      {citation}
+                      [{index + 1}] {citation}
                     </a>
                   </li>
                 ))}
@@ -156,11 +170,15 @@ export default function ChapterPage({ bookSlug, chapterName }: { bookSlug: strin
               <dl className="space-y-2.5">
                 <div>
                   <dt className="font-medium">Proved</dt>
-                  <dd className="text-muted-foreground">{chapter.proofBoundary.proved}</dd>
+                  <dd className="text-muted-foreground">
+                    <ChapterProse text={chapter.proofBoundary.proved} sources={chapter.sources} />
+                  </dd>
                 </div>
                 <div>
                   <dt className="font-medium">Open</dt>
-                  <dd className="text-muted-foreground">{chapter.proofBoundary.open}</dd>
+                  <dd className="text-muted-foreground">
+                    <ChapterProse text={chapter.proofBoundary.open} sources={chapter.sources} />
+                  </dd>
                 </div>
               </dl>
               <ul aria-label="Lean sources" className="flex flex-wrap gap-x-4 gap-y-2 border-t border-border pt-3">

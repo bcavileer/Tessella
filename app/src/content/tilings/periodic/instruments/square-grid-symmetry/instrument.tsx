@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   GRID_UNIT,
   clampCoord,
@@ -12,6 +12,15 @@ import {
 import type { GridMove } from './motion';
 import { DragHandle, MotionOverlay } from '@/instrument-kit/motion-overlay';
 import type { SheetDragEvent } from '@/instrument-kit/motion-overlay';
+import { ArrowHead, DraftingStage, SvgTag } from '@/instrument-kit/drafting-stage';
+import {
+  InstrumentFrame,
+  InstrumentHint,
+  InstrumentLegend,
+  InstrumentReadout,
+  InstrumentScrubber,
+  InstrumentToolbar,
+} from '@/instrument-kit/instrument-chrome';
 
 const VIEW_BOX = '-2.6 -1.45 6.2 3.9';
 const TRACKED_CENTER = { x: 1.5, y: 0.5 };
@@ -116,70 +125,6 @@ function toHundredths(tileUnits: number) {
   return clampCoord(tileUnits * GRID_UNIT);
 }
 
-function SvgTag({
-  x,
-  y,
-  text,
-  width,
-  accent = false,
-}: {
-  x: number;
-  y: number;
-  text: string;
-  width: number;
-  accent?: boolean;
-}) {
-  return (
-    <g transform={`translate(${x} ${y})`} className="pointer-events-none select-none">
-      <rect
-        x={-width / 2}
-        y={-0.115}
-        width={width}
-        height={0.23}
-        rx={0.04}
-        className={accent ? 'fill-card stroke-primary' : 'fill-card stroke-border'}
-        strokeWidth="1.25"
-        vectorEffect="non-scaling-stroke"
-      />
-      <text
-        y={0.045}
-        textAnchor="middle"
-        fontSize="0.135"
-        className="fill-foreground font-mono"
-        stroke="none"
-      >
-        {text}
-      </text>
-    </g>
-  );
-}
-
-function ArrowHead({ x1, y1, x2, y2, colorClass }: {
-  x1: number;
-  y1: number;
-  x2: number;
-  y2: number;
-  colorClass: string;
-}) {
-  const dx = x2 - x1;
-  const dy = y2 - y1;
-  const length = Math.hypot(dx, dy);
-  if (length < 0.16) return null;
-  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
-  return (
-    <path
-      d="M-0.15 -0.075 L0 0 L-0.15 0.075"
-      transform={`translate(${x2} ${y2}) rotate(${angle})`}
-      fill="none"
-      className={colorClass}
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      vectorEffect="non-scaling-stroke"
-    />
-  );
-}
-
 function turnArcPath(cx: number, cy: number, radius: number, angleDeg: number) {
   const norm = ((angleDeg % 360) + 360) % 360;
   if (norm === 0) return '';
@@ -191,7 +136,6 @@ function turnArcPath(cx: number, cy: number, radius: number, angleDeg: number) {
 }
 
 export function SquareGridSymmetry({ caption }: { caption: string }) {
-  const radioName = useId();
   const [move, setMove] = useState<GridMove>(startingMoves.slide);
   const sheetStartRef = useRef<GridMove>(startingMoves.slide);
 
@@ -601,50 +545,19 @@ export function SquareGridSymmetry({ caption }: { caption: string }) {
   }
 
   return (
-    <figure className="overflow-hidden rounded-lg border border-border bg-card">
-      <figcaption className="border-b border-border px-4 py-3 font-display text-lg">
-        {caption}
-      </figcaption>
+    <InstrumentFrame
+      caption={caption}
+      onReset={() => setMove((current) => startingMoves[current.kind])}
+    >
+      <InstrumentToolbar
+        label="Rigid motion"
+        modes={moveKinds.map((kind) => ({ key: kind, label: moveLabels[kind] }))}
+        value={move.kind}
+        onChange={(kind) => setMove(startingMoves[kind])}
+        onReset={() => setMove(startingMoves[move.kind])}
+      />
 
-      {/* Compact top instrument bar (fixed controls only so dragging never shifts the canvas) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-2.5 text-sm">
-        <fieldset className="flex items-center gap-1" aria-label="Rigid motion">
-          <legend className="sr-only">Rigid motion</legend>
-          {moveKinds.map((kind) => {
-            const active = move.kind === kind;
-            return (
-              <label
-                key={kind}
-                className={`cursor-pointer rounded border px-3 py-1 font-mono text-xs uppercase tracking-wider transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-ring ${
-                  active
-                    ? 'border-primary bg-primary text-primary-foreground'
-                    : 'border-border bg-background text-foreground hover:border-primary/60'
-                }`}
-              >
-                <input
-                  type="radio"
-                  name={radioName}
-                  checked={active}
-                  onChange={() => setMove(startingMoves[kind])}
-                  className="sr-only"
-                />
-                {moveLabels[kind]}
-              </label>
-            );
-          })}
-        </fieldset>
-
-        <button
-          type="button"
-          onClick={() => setMove(startingMoves[move.kind])}
-          className="rounded border border-border bg-background px-2.5 py-1 font-mono text-xs text-foreground hover:border-primary/60 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
-        >
-          Reset
-        </button>
-      </div>
-
-      {/* Full-width direct-manipulation drafting canvas */}
-      <div className="min-w-0 bg-background">
+      <DraftingStage onKeyReset={() => setMove((current) => startingMoves[current.kind])}>
         <MotionOverlay
           viewBox={VIEW_BOX}
           transform={motion.matrix}
@@ -654,11 +567,10 @@ export function SquareGridSymmetry({ caption }: { caption: string }) {
           onSheetDrag={handleSheetDrag}
           annotations={annotations}
         />
-      </div>
+      </DraftingStage>
 
-      {/* Legend + optional single fine-angle scrubber for Turn / Mirror */}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border px-4 py-2.5 text-xs">
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-muted-foreground">
+        <InstrumentLegend>
           <span className="flex items-center gap-1.5">
             <span className="w-4 border-t border-foreground/50" />
             Reference
@@ -671,99 +583,65 @@ export function SquareGridSymmetry({ caption }: { caption: string }) {
             <span className="h-3 w-3 border border-primary bg-primary/20" />
             Tracked square
           </span>
-        </div>
+        </InstrumentLegend>
 
         {move.kind === 'turn' && (
-          <label className="flex min-w-[12rem] flex-1 items-center gap-3 sm:max-w-xs">
-            <span className="shrink-0 font-mono text-foreground">Angle</span>
-            <input
-              type="range"
-              min={0}
-              max={360}
-              step={1}
-              value={move.angle}
-              aria-label="Turn angle"
-              aria-valuetext={`${move.angle}°`}
-              onChange={(event) =>
-                setMove({ ...move, angle: event.currentTarget.valueAsNumber })
-              }
-              onPointerUp={() =>
-                setMove((current) =>
-                  current.kind === 'turn'
-                    ? { ...current, angle: snapGridAngle(current.angle, 90, 4) }
-                    : current,
-                )
-              }
-              className="h-7 w-full cursor-ew-resize accent-primary"
-            />
-            <span className="w-10 shrink-0 text-right font-mono tabular-nums text-foreground">
-              {move.angle}°
-            </span>
-          </label>
+          <InstrumentScrubber
+            label="Turn angle"
+            value={move.angle}
+            min={0}
+            max={360}
+            format={(angle) => `${angle}°`}
+            onChange={(angle) => setMove((current) =>
+              current.kind === 'turn' ? { ...current, angle } : current)}
+            onRelease={() => setMove((current) => {
+              if (current.kind !== 'turn') return current;
+              const snappedAngle = snapGridAngle(current.angle, 90, 4);
+              const angle =
+                snappedAngle === 0 && current.angle > 180
+                  ? 360
+                  : normalizeTurnAngle(snappedAngle);
+              return { ...current, angle };
+            })}
+          />
         )}
 
         {move.kind === 'mirror' && (
-          <label className="flex min-w-[12rem] flex-1 items-center gap-3 sm:max-w-xs">
-            <span className="shrink-0 font-mono text-foreground">Tilt</span>
-            <input
-              type="range"
-              min={0}
-              max={180}
-              step={1}
-              value={move.angle}
-              aria-label="Mirror tilt"
-              aria-valuetext={`${normalizeMirrorAngle(move.angle)}°`}
-              onChange={(event) =>
-                setMove({ ...move, angle: event.currentTarget.valueAsNumber })
-              }
-              onPointerUp={() =>
-                setMove((current) => {
-                  if (current.kind !== 'mirror') return current;
-                  const snappedAngle = snapGridAngle(current.angle, 45, 5);
-                  return snapGridPosition({ ...current, angle: snappedAngle });
-                })
-              }
-              className="h-7 w-full cursor-ew-resize accent-primary"
-            />
-            <span className="w-10 shrink-0 text-right font-mono tabular-nums text-foreground">
-              {normalizeMirrorAngle(move.angle)}°
-            </span>
-          </label>
+          <InstrumentScrubber
+            label="Mirror tilt"
+            value={move.angle}
+            min={0}
+            max={180}
+            format={(angle) => `${normalizeMirrorAngle(angle)}°`}
+            onChange={(angle) => setMove((current) =>
+              current.kind === 'mirror' ? { ...current, angle } : current)}
+            onRelease={() => setMove((current) => {
+              if (current.kind !== 'mirror') return current;
+              const snappedAngle = snapGridAngle(current.angle, 45, 5);
+              return snapGridPosition({ ...current, angle: snappedAngle });
+            })}
+          />
         )}
 
-        {move.kind === 'slide' && (
-          <span className="text-muted-foreground">{modeHints.slide}</span>
-        )}
+        {move.kind === 'slide' && <p className="text-muted-foreground">{modeHints.slide}</p>}
       </div>
 
-      {move.kind !== 'slide' && (
-        <p className="border-t border-border/60 bg-muted/25 px-4 py-1.5 text-xs text-muted-foreground">
-          {modeHints[move.kind]}
-        </p>
-      )}
+      {move.kind !== 'slide' && <InstrumentHint>{modeHints[move.kind]}</InstrumentHint>}
 
-      {/* Two-condition diagnostic readout */}
-      <div className="space-y-2 border-t border-border px-4 py-3 text-sm">
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-1 font-mono text-xs">
-          <span className="text-foreground tabular-nums">{summary}</span>
-          <span className="flex items-center gap-1.5">
-            <span className="text-muted-foreground">Edges:</span>
-            <span className={motion.aligned ? 'font-medium text-primary' : 'font-medium text-destructive'}>
-              {motion.aligned ? '✓ Aligned' : '✗ Slanted'}
-            </span>
+      <InstrumentReadout summary={summary} verdict={verdict} explanation={explanation}>
+        <span className="flex items-center gap-1.5">
+          <span className="text-muted-foreground">Edges:</span>
+          <span className={motion.aligned ? 'font-medium text-primary' : 'font-medium text-destructive'}>
+            {motion.aligned ? '✓ Aligned' : '✗ Slanted'}
           </span>
-          <span className="flex items-center gap-1.5">
-            <span className="text-muted-foreground">Corners:</span>
-            <span className={motion.cornersMatch ? 'font-medium text-primary' : 'font-medium text-destructive'}>
-              {motion.cornersMatch ? '✓ Coincide' : '✗ Displaced'}
-            </span>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="text-muted-foreground">Corners:</span>
+          <span className={motion.cornersMatch ? 'font-medium text-primary' : 'font-medium text-destructive'}>
+            {motion.cornersMatch ? '✓ Coincide' : '✗ Displaced'}
           </span>
-        </div>
-        <p role="status" className="text-sm">
-          <strong className="font-mono">{verdict}</strong>
-          <span className="text-muted-foreground"> — {explanation}</span>
-        </p>
-      </div>
-    </figure>
+        </span>
+      </InstrumentReadout>
+    </InstrumentFrame>
   );
 }

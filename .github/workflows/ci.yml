@@ -82,6 +82,8 @@ jobs:
           if-no-files-found: error
       - name: Native bridge smoke test
         run: npm run native:smoke
+      - name: Build and check initial bundle budget
+        run: npm run build
       - name: Unit, component, and native geometry tests
         run: npm test -- --bail=1
         env:
