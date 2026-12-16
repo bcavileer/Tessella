@@ -7,25 +7,39 @@
   top (anchored by [`docs/MSC_2020.csv`](MSC_2020.csv)). Only books with real
   authored content or a live interactive explorer are published in the UI;
   unauthored series remain here rather than shipping as empty stub pages.
-- Routes use a Series-independent REST structure: `/` (with shareable
+- Series are permanent macro-level branches, not names for current book
+  collections. The full target map is Foundations, Logic & Verification
+  (`foundations`: 03, 68V); Algebra (`algebra`: 06, 08, 12–22); Number Theory
+  (`number-theory`: 11); Discrete Mathematics & Combinatorics (`discrete`: 05);
+  Geometry (`geometry`: 51, 52, 53); Topology (`topology`: 54–58); Analysis
+  (`analysis`: 26–33, 40–47); Differential Equations & Dynamics (`dynamics`:
+  34, 35, 37, 49); Probability & Statistics (`probability`: 60, 62);
+  Computation & Numerical Analysis (`computation`: 65, 68); and Mathematical
+  Physics & Applied Math (`applied`: 70–94). Only Series with published books
+  are instantiated. There is no Misc Series: general/history material belongs
+  in Field Notes or Foundations, while bridge fields have one primary Series
+  plus secondary MSC2020 codes. MSC 14 or 90–94 are possible future seams, not
+  additional active branches.
+- Reader routes are Series-independent and Book-rooted: `/` (with shareable
   `/?msc=<code|area>` filtering by MSC2020 subject, grouped by area and
   searchable), `/books/:book`, `/books/:book/parts/:part`,
-  `/books/:book/chapters/:chapter`, `/books/:book/instruments/:instrument`,
-  `/proofs`, and `/source/:module`.
+  `/books/:book/chapters/:chapter`, `/instruments/:slug`, `/proofs`, and
+  `/source/:module`.
 - Live books today:
-  - *Tilings & Discrete Geometry* — **Book I · Periodic Tilings & Symmetry**
+  - *Geometry* — **Book I · Periodic Tilings & Symmetry**
     (`/books/periodic`) and **Book II · Aperiodic Order**
-    (`/books/aperiodic`).
-  - *Lattices & Higher-Dimensional Projections* — **Book I · $E_8$ &
-    Exceptional Symmetry** (`/books/e8`, live explorer at
-    `/books/e8/instruments/explorer`).
+    (`/books/aperiodic`), and **Book III · $E_8$ & Exceptional Symmetry**
+    (`/books/e8`).
+  - *Foundations, Logic & Verification* — **Book I · Proof & Verification**
+    (`/books/proof-and-verification`).
 - Planar tilings cover eleven uniform periodic tilings, Penrose P1/P2/P3 and
   Ammann–Beenker. The exact fixed periodic models tile the plane; P2/P3 have
   finite-wheel results; exact Ammann–Beenker and 5D Penrose cut-and-project
   models have plane-coverage results. See the [proof boundaries](../proofs/README.md).
 - Chapter 1.1 of *Periodic Tilings & Symmetry* has a custom drafting
   instrument; pinned chapter figures carry `?figure=<id>` into the Workbench
-  at `/books/:book/instruments/workbench`.
+  at `/instruments/tiling-workbench?book=<book>&figure=<id>`.
+  Instruments have stable top-level slugs and optional book/figure context.
 - Lean generators are compiled through C to WebAssembly and shared by the
   browser, inspection tools and Worker. Supported periodic scenes can use
   Lean-emitted WGSL. See [architecture](ARCHITECTURE.md).
@@ -43,16 +57,18 @@ and every new book grows inside-out from existing Lean 4 modules in `proofs/`:
 
 | Lean 4 foundation (`proofs/`) | Already proved | Next adjacent mathematics | Target series & MSC2020 |
 | --- | --- | --- | --- |
-| `Periodic/*`, `Core/Transformations` | 11 fixed uniform plane tilings, convex hulls, vertex fans, `D2`/`D4`/`D6`/`C6` point groups, chirality, parametric truncated square | Full 17 wallpaper groups, crystallographic restriction, graph-derived Laves duals; later curved-space reflection groups | **Tilings & Discrete Geometry** → future **Curved Space** (`52C20`, `20H15`, `05C10`, `51M10`) |
-| `Algebra/{Zeta8,Zeta10,QuadraticInt}`, `Penrose/*`, `AmmannBeenker/*` | Exact cyclotomic/quadratic rings, whole-plane 4D/5D cut-and-project covers (including singular tie-breaks), P2/P3 seams & `Int64` bounds | Galois duality, Conway empires via internal-space cylinder intersections, Hat/Spectre monotiles reusing `QuadraticInt 3` | **Tilings & Discrete Geometry** (Book II: *Aperiodic Order*) (`52C23`, `11R18`, `37B52`) |
-| `E8/Lattice`, `Icosians`, `IcosianUnits`, `H4Coxeter`, `CoxeterSplit`, `ElserSloane*` | $E_8$ even/unimodular/self-dual lattice, 240 roots & 6,720 edges, order-30 Coxeter orbits, icosian isometry & 600-cell shells, Elser–Sloane 4D Delone set | 600-cell / 24-cell / 120-cell 4D projections, Cohn–Elkies / Viazovska $E_8$ sphere packing, general $A_n/D_n/E_6/E_7/E_8$ Coxeter projections | **Lattices, Root Systems & Higher-Dimensional Projections** (`52C07`, `52C17`, `17B22`, `20F55`, `11R52`, `11H31`, `52B11`) |
-| `Periodic/VertexConfig`, `AmmannBeenker/Window`, `Penrose/Window`, `app/src/tilings/draw/gpu/` | Exhaustive vertex incidence, exact $\mathbb{Z}^4$/$\mathbb{Z}^5$ face preimages, portable WGSL/WebGPU pipeline | Generator-owned exact `TilingGraph`, formal CA local rules & blocking words, WebGPU dual-instance criticality, damage-spreading, and Directed Percolation engines | **Dynamical Systems on Discrete Spaces** (`37B15`, `37B52`, `68Q80`, `05C63`, `82C26`, `03D35`) |
+| `Periodic/*`, `Core/Transformations` | 11 fixed uniform plane tilings, convex hulls, vertex fans, `D2`/`D4`/`D6`/`C6` point groups, chirality, parametric truncated square | Full 17 wallpaper groups, crystallographic restriction, graph-derived Laves duals; later curved-space reflection groups | **Geometry** (`52C20`, `20H15`, `05C10`, `51M10`) |
+| `Algebra/{Zeta8,Zeta10,QuadraticInt}`, `Penrose/*`, `AmmannBeenker/*` | Exact cyclotomic/quadratic rings, whole-plane 4D/5D cut-and-project covers (including singular tie-breaks), P2/P3 seams & `Int64` bounds | Galois duality, Conway empires via internal-space cylinder intersections, Hat/Spectre monotiles reusing `QuadraticInt 3` | **Geometry**, Book II: *Aperiodic Order* (`52C23`, `11R18`, `37B52`) |
+| `E8/Lattice`, `Icosians`, `IcosianUnits`, `H4Coxeter`, `CoxeterSplit`, `ElserSloane*` | $E_8$ even/unimodular/self-dual lattice, 240 roots & 6,720 edges, order-30 Coxeter orbits, icosian isometry & 600-cell shells, Elser–Sloane 4D Delone set | 600-cell / 24-cell / 120-cell 4D projections, Cohn–Elkies / Viazovska $E_8$ sphere packing, general $A_n/D_n/E_6/E_7/E_8$ Coxeter projections | **Geometry**, Book III (`52C07`, `52C17`, `17B22`, `20F55`, `11R52`, `11H31`, `52B11`) |
+| `Periodic/VertexConfig`, `AmmannBeenker/Window`, `Penrose/Window`, `app/src/tilings/draw/gpu/` | Exhaustive vertex incidence, exact $\mathbb{Z}^4$/$\mathbb{Z}^5$ face preimages, portable WGSL/WebGPU pipeline | Generator-owned exact `TilingGraph`, formal CA local rules & blocking words, WebGPU dual-instance criticality, damage-spreading, and Directed Percolation engines | **Differential Equations & Dynamics** (`37B15`, `37B52`, `68Q80`, `05C63`, `82C26`, `03D35`) |
 | `Runtime/*`, `Periodic/Wgsl`, `Tools/CheckFloatBoundary.lean` | Float-free exact boundary gate, signed-64-bit bounds, checked native correspondence | Certified exact-to-Float error envelopes, generalized Lean→WGSL codegen proofs | Cross-cutting **proofs** page (`03B35`, `68V20`) |
 
-### Series · Tilings & Discrete Geometry (`52C20`, `52C23`, `20H15`, `11R18`, `68V20`)
+### Series · Geometry (`51`, `52`, `53`)
 
 Published as **Book I · Periodic Tilings & Symmetry** (`/books/periodic`)
-and **Book II · Aperiodic Order** (`/books/aperiodic`).
+**Book II · Aperiodic Order** (`/books/aperiodic`), and **Book III · $E_8$
+& Exceptional Symmetry** (`/books/e8`). The following work focuses on the
+tiling books; E₈ directions are covered separately below.
 
 #### Periodic models and GPU
 
@@ -108,20 +124,20 @@ repetition-radius behavior across slopes and minimal illegal patches. Bound
 every finite search and do not claim infinite minimality from it. See
 [research notes](RESEARCH.md#5-local-to-global-deduction).
 
-### Series · Lattices & Higher-Dimensional Projections (`52C07`, `52C17`, `17B22`, `20F55`, `11R52`, `11H31`, `52B11`, `68V20`)
+### Geometry · E₈ and exceptional symmetry (`52C07`, `52C17`, `17B22`, `20F55`, `11R52`, `11H31`, `52B11`)
 
-Published as **Book I · $E_8$ & Exceptional Symmetry** (`/books/e8`,
-with the live E8 explorer at `/books/e8/instruments/explorer`), projecting the finite
+Published as **Book III · $E_8$ & Exceptional Symmetry** (`/books/e8`,
+with the live E₈ explorer at `/instruments/e8-explorer?book=e8`), projecting the finite
 graph of the eight-dimensional E8 root system onto a Coxeter plane. The subject
 is the higher-dimensional root system and its exceptional symmetry; the plane is
 a way to view it, not a 2D tiling. This differs from cut-and-project tilings in
-*Tilings & Discrete Geometry*, whose higher-dimensional constructions produce
+the other Geometry books, whose higher-dimensional constructions produce
 tilings of the Euclidean plane.
 
 The root graph view remains outside the tiling registry. Exact results
 also cover an Elser–Sloane 4D point-set model,
-including Delone bounds and an exact decagonal slice. That mathematics-only
-generator is separate from the `/books/e8/instruments/explorer` browser view. The E8 results do not
+including Delone bounds and an exact decagonal slice. that mathematics-only
+generator is separate from the `/instruments/e8-explorer` browser view. The E8 results do not
 establish a polygon tiling or a Delone property for the raw 2D projection.
 Bounded explorations include root inspection, plane rotation, shell counts,
 the E4 identity, and exact inner-product filters. Investigate an E8
@@ -135,7 +151,7 @@ validate formulas, numerical stability, truncation and tail error. Sampled
 signs or feasibility are not certified global inequalities or packing bounds.
 See [research notes](RESEARCH.md#7-sphere-packing-e8-and-cohnelkies).
 
-### Series · Dynamical Systems on Discrete Spaces (`37B15`, `37B52`, `68Q80`, `05C63`, `82C26`, `03D35`, `52C23`)
+### Series · Differential Equations & Dynamics (`37B15`, `37B52`, `68Q80`, `05C63`, `82C26`, `03D35`, `52C23`)
 
 Not yet published in the UI (no empty stub pages). Planned first volume:
 **Cellular Automata on Tilings**, activated only once an exact generator-owned
@@ -172,7 +188,7 @@ exist. Structured around five mathematical pillars:
    (cross-linked via `03D35` / `52C23` to the Wang-tile chapter in *Tilings &
    Discrete Geometry*).
 
-### Future Series · Curved Space & Modular Geometry (`51M10`, `20F55`)
+### Future Geometry · Curved Space & Modular Geometry (`51M10`, `20F55`)
 
 Not started. Hyperbolic tessellations, Coxeter reflection groups, Apollonian
 gaskets, Ford circles and quadratic-integer lattices each need an exact

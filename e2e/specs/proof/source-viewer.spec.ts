@@ -25,13 +25,13 @@ test.describe('Lean source viewer and proof browser', { tag: ['@proof'] }, () =>
   test('returns from a Lean theorem opened in the workbench to the workbench with its settings', async ({
     page,
   }) => {
-    await page.goto('/books/aperiodic/instruments/workbench?tiling=penrose&penroseType=P2');
+    await page.goto('/instruments/tiling-workbench?book=aperiodic&tiling=penrose&penroseType=P2');
     await page.getByRole('button', { name: 'About this tiling' }).click();
     await page.getByRole('link', { name: 'Lean theorem: p2_finite_levels_cover' }).click();
     await expect(page.locator('.lean-source-line.is-highlighted').first()).toBeVisible();
 
     await page.getByRole('link', { name: 'Back to instrument' }).click();
-    await expect(page).toHaveURL(/\/books\/aperiodic\/instruments\/workbench/);
+    await expect(page).toHaveURL(/\/instruments\/tiling-workbench/);
     expect(new URL(page.url()).searchParams.get('penroseType')).toBe('P2');
   });
 

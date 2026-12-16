@@ -4,6 +4,7 @@ import NotFound from '@/site/not-found';
 import { bookParts, figureToTilingState, getBook, partChapters, resolveFigureRef } from '@/catalog/lookup';
 import { chapterHref, instrumentHref, partHref } from '@/catalog/routes';
 import { readPermalink } from '@/tilings/scene/permalink';
+import { INSTRUMENTS } from '@/content/instruments';
 
 export default function BookPage({ bookSlug }: { bookSlug: string }) {
   const entry = getBook(bookSlug);
@@ -11,7 +12,7 @@ export default function BookPage({ bookSlug }: { bookSlug: string }) {
 
   const { book, series, label, slug } = entry;
   const parts = bookParts(book);
-  const instruments = Object.entries(book.instruments ?? {});
+  const instruments = (book.instruments ?? []).map((instrument) => [instrument, INSTRUMENTS[instrument]] as const);
   const state = readPermalink(window.location.search).state;
   const figure = resolveFigureRef(window.location.search, slug);
   const figureName = figure.book?.slug === slug ? figure.chapter?.name : undefined;
@@ -30,11 +31,11 @@ export default function BookPage({ bookSlug }: { bookSlug: string }) {
           </Link>
         </nav>
 
-        {instruments.map(([key, instrument]) => (
-          <section key={key} className="mb-6 max-w-3xl rounded-lg border border-border bg-card p-6 shadow-sm">
+        {instruments.map(([instrumentSlug, instrument]) => (
+          <section key={instrumentSlug} className="mb-6 max-w-3xl rounded-lg border border-border bg-card p-6 shadow-sm">
             <p className="max-w-2xl leading-relaxed">{instrument.description}</p>
             <Link
-              href={instrumentHref(slug, key)}
+              href={instrumentHref(instrumentSlug, undefined, { book: slug })}
               className="mt-5 inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:bg-primary/90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
             >
               {instrument.title}

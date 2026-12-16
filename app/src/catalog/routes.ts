@@ -1,4 +1,5 @@
 import { writePermalink } from '@/tilings/scene/permalink';
+import type { InstrumentSlug } from '@/content/types';
 import type { TilingState } from '@/tilings/scene/state';
 
 export const SHARED_PATHS = {
@@ -37,11 +38,14 @@ export function chapterHref(book: string, chapter: string, state?: TilingState, 
 }
 
 export function instrumentHref(
-  book: string,
-  instrument: string,
+  instrument: InstrumentSlug,
   state?: TilingState,
-  figure?: string,
+  options: Pick<LinkOptions, 'book' | 'figure'> = {},
 ): string {
-  const path = `${bookPath(book)}/instruments/${encodeURIComponent(instrument)}`;
-  return state ? stateHref(path, state, { figure }) : path;
+  const path = `/instruments/${encodeURIComponent(instrument)}`;
+  if (state) return stateHref(path, state, options);
+  const query = new URLSearchParams();
+  if (options.book !== undefined) query.set('book', options.book);
+  if (options.figure !== undefined) query.set('figure', options.figure);
+  return query.size > 0 ? `${path}?${query}` : path;
 }

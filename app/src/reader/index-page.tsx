@@ -14,7 +14,7 @@ export default function BooksIndex() {
   const select = (next: MscSelection | null) =>
     navigate(next ? `/?msc=${encodeURIComponent(next)}` : '/', { replace: true });
 
-  const visibleSeries = SERIES.map((series) => ({
+  const visibleSeries = Object.values(SERIES).map((series) => ({
     series,
     books: BOOKS.filter((entry) => entry.series === series && selected.has(entry.slug)),
   })).filter(({ books }) => books.length > 0);

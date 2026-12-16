@@ -56,8 +56,8 @@ it('reports missing, stale and modified Lean source artifacts', async () => {
   write('app/src/proof/lean-source-modules.json', '{"schemaVersion":1,"modules":[]}');
   write('app/src/proof/lean-headline-theorems.json', '{"schemaVersion":1,"theorems":[]}');
   write('app/src/proof/tiling-proof-tiers.ts', '// tiers\n');
-  write('app/src/content/tilings/periodic/chapters/sample.ts', '// chapter\n');
-  write('app/src/content/tilings/periodic/book.ts', '// book metadata\n');
+  write('app/src/content/geometry/periodic/chapters/sample.ts', '// chapter\n');
+  write('app/src/content/geometry/periodic/book.ts', '// book metadata\n');
   write('proofs/Tessella/Proofs/Theorem.lean', '-- theorem\n');
   write('proofs/Tools/ExportSource.lean', '-- exporter\n');
   write('proofs/Tools/EmitHeadlineTheorems.lean', '-- headline exporter\n');
@@ -72,7 +72,7 @@ it('reports missing, stale and modified Lean source artifacts', async () => {
   expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*Tessella\/Proofs\/Theorem\.lean/);
   fingerprint.writeStamp('source');
 
-  write('app/src/content/tilings/periodic/chapters/sample.ts', '// updated citation\n');
+  write('app/src/content/geometry/periodic/chapters/sample.ts', '// updated citation\n');
   expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*chapters\/sample\.ts/);
   fingerprint.writeStamp('source');
 
@@ -88,7 +88,7 @@ it('reports missing, stale and modified Lean source artifacts', async () => {
   expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*EmitHeadlineTheorems\.lean/);
   fingerprint.writeStamp('source');
 
-  write('app/src/content/tilings/periodic/book.ts', '// unrelated book edit\n');
+  write('app/src/content/geometry/periodic/book.ts', '// unrelated book edit\n');
   expect(fingerprint.checkStamp('source')).toBeNull();
 
   write('app/public/lean-source/Tessella.Proofs.Theorem.json', '{"edited":true}');

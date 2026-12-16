@@ -180,7 +180,7 @@ describe('installed navigation scroll manager', () => {
     browser.history.replaceState(browser.history.state, '', '/books/periodic/chapters/clock-turns?rotation=40');
     expect(browser.win.scrollY).toBe(900);
 
-    browser.history.pushState(null, '', '/books/periodic/instruments/workbench');
+    browser.history.pushState(null, '', '/instruments/tiling-workbench?book=periodic');
     browser.flush();
     browser.history.go(-1);
     browser.flush();
@@ -319,7 +319,7 @@ describe('installed navigation scroll manager', () => {
     browser.flush();
     browser.win.scrollY = 800;
     browser.win.dispatchEvent(new Event('pagehide'));
-    browser.history.pushState(null, '', '/books/periodic/instruments/workbench');
+    browser.history.pushState(null, '', '/instruments/tiling-workbench?book=periodic');
     browser.flush();
     browser.history.go(-1);
     browser.flush();

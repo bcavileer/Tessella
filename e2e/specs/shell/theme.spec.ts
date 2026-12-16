@@ -9,7 +9,7 @@ test.describe('Theme preference', { tag: ['@shell'] }, () => {
   }) => {
     await workbench.goto();
     const secondTab = await context.newPage();
-    await secondTab.goto('/books/periodic/instruments/workbench');
+    await secondTab.goto('/instruments/tiling-workbench?book=periodic');
     const secondTheme = secondTab.getByRole('combobox', { name: 'Theme', exact: true });
     await expect(secondTheme).toBeVisible();
 

@@ -146,7 +146,7 @@ try {
     await page.evaluate(async () => {
       await caches.open('unrelated-cache');
     });
-    await page.goto(`${origin}${base}books/periodic/instruments/workbench?tiling=square`);
+    await page.goto(`${origin}${base}instruments/tiling-workbench?book=periodic&tiling=square`);
     await page.waitForFunction(() => navigator.serviceWorker.controller);
     await page.getByRole('combobox', { name: 'Pattern: Square Tiling', exact: true }).waitFor();
     assert.equal(Number(await page.evaluate(() => sessionStorage.getItem('pwa-test-navigations'))), 2,
@@ -176,13 +176,13 @@ try {
         return response;
       };
     });
-    await startupRace.goto(`${origin}${base}books/periodic/instruments/workbench?tiling=square`);
+    await startupRace.goto(`${origin}${base}instruments/tiling-workbench?book=periodic&tiling=square`);
     await startupRace.getByRole('combobox', { name: 'Pattern: Square Tiling', exact: true }).waitFor();
     const startupNavigations = await startupRace.evaluate(() => {
       sessionStorage.setItem('pwa-test-stale-document', '1');
       return Number(sessionStorage.getItem('pwa-test-navigations'));
     });
-    await startupRace.goto(`${origin}${base}books/periodic/instruments/workbench?tiling=square`, { waitUntil: 'domcontentloaded' }).catch((error) => {
+    await startupRace.goto(`${origin}${base}instruments/tiling-workbench?book=periodic&tiling=square`, { waitUntil: 'domcontentloaded' }).catch((error) => {
       if (!error.message.includes('ERR_ABORTED') && !error.message.includes('interrupted by another navigation')) throw error;
     });
     await startupRace.waitForFunction((previous) =>
@@ -190,13 +190,13 @@ try {
     await startupRace.getByRole('combobox', { name: 'Pattern: Square Tiling', exact: true }).waitFor();
     await startupRace.close();
     const secondTab = await context.newPage();
-    await secondTab.goto(`${origin}${base}books/periodic/instruments/workbench?tiling=triangular`);
+    await secondTab.goto(`${origin}${base}instruments/tiling-workbench?book=periodic&tiling=triangular`);
     await secondTab.getByRole('combobox', { name: 'Pattern: Triangular Tiling', exact: true }).waitFor();
     const navA = Number(await page.evaluate(() => sessionStorage.getItem('pwa-test-navigations')));
     const navB = Number(await secondTab.evaluate(() => sessionStorage.getItem('pwa-test-navigations')));
     await context.setOffline(true);
     const offline = await context.newPage();
-    await offline.goto(`${origin}${base}books/periodic/instruments/workbench?tiling=hexagonal&offline=new-link`);
+    await offline.goto(`${origin}${base}instruments/tiling-workbench?book=periodic&tiling=hexagonal&offline=new-link`);
     await offline.getByRole('combobox', { name: 'Pattern: Hexagonal Tiling', exact: true }).waitFor();
     await offline.waitForFunction(() => {
       const canvas = document.querySelector('canvas[data-active-renderer="true"]');

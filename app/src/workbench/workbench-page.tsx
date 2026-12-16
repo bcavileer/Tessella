@@ -56,11 +56,11 @@ function warnInvalidLink(invalid: string[]) {
   }
 }
 
-export default function WorkbenchPage({ bookSlug }: { bookSlug: string }) {
+export default function WorkbenchPage() {
   const benchmarkMode = new URLSearchParams(window.location.search).has('bench');
   const parityMode = new URLSearchParams(window.location.search).has('parity');
   const [initialLink] = useState(() => readPermalink(window.location.search));
-  const { book: activeBook, chapter: figureChapter } = resolveFigureRef(window.location.search, bookSlug);
+  const { book: activeBook, chapter: figureChapter } = resolveFigureRef(window.location.search);
   const [tilingState, setTilingState] = useState<TilingState>(() => ({
     ...initialLink.state,
     playing: initialLink.state.playing &&

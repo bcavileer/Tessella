@@ -175,7 +175,7 @@ export function ChapterFigure({
         </Button>
         <nav aria-label={`Figure ${number} links`} className="flex flex-wrap gap-3 text-sm">
           <Link
-            href={instrumentHref(bookSlug, 'workbench', tilingState, chapterName)}
+            href={instrumentHref('tiling-workbench', tilingState, { book: bookSlug, figure: chapterName })}
             className="text-primary underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
           >
             Open in Workbench

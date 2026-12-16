@@ -12,26 +12,26 @@ The goal is a single, extensible system where exact algebraic mathematics—mach
 
 Tessella uses a four-layer editorial hierarchy (**Series → Book → Part → Chapter**) overlaid with a non-exclusive **MSC2020** subject graph (anchored by [docs/MSC_2020.csv](docs/MSC_2020.csv)). Books can carry **instruments**, interactive pages built from shared components:
 
-* **Series & Books** group cohesive mathematical worlds, each growing inside-out from verified Lean 4 modules—never shipping empty stub volumes.
+* **Series & Books** group cohesive mathematical works inside permanent, MSC2020-based branches; only branches with published books appear in the catalog.
 * **MSC2020 tags** connect cross-disciplinary topics (such as cyclotomic fields, quasicrystals, undecidability, and formalized proofs) across Series without forcing a rigid 5th folder layer.
-* **Instruments** are named for what they are and live inside the books that use them.
+* **Instruments** have stable top-level routes and may be linked from multiple books.
 
 ### Series
 
-* **Tilings & Discrete Geometry**
+* **Geometry**
   * **Book I · Periodic Tilings & Symmetry** (`/books/periodic`) — Lattices, regular and semiregular tilings, vertex configurations, chirality, wallpaper groups, and proof foundations.
   * **Book II · Aperiodic Order** (`/books/aperiodic`) — Penrose P1–P3 ($\mathbb{Z}^5 \to \mathbb{R}^2$), Ammann–Beenker ($\mathbb{Z}^4 \to \mathbb{R}^2$), cut-and-project windows, phason flips, quasicrystals, Wang tiles, and future aperiodic monotiles (Hat / Spectre).
-* **Lattices & Higher-Dimensional Projections**
-  * **Book I · $E_8$ & Exceptional Symmetry** (`/books/e8`, explorer at `/books/e8/instruments/explorer`) — The $E_8$ root lattice, icosian quaternion order, 600-cell ($H_4$), Coxeter plane projections, and Elser–Sloane 4D model sets.
-* **Dynamical Systems on Discrete Spaces** *(Planned — see [Roadmap](docs/ROADMAP.md))*\
+  * **Book III · $E_8$ & Exceptional Symmetry** (`/books/e8`) — The $E_8$ root lattice, icosian quaternion order, 600-cell ($H_4$), Coxeter plane projections, and Elser–Sloane 4D model sets.
+* **Foundations, Logic & Verification**
+  * **Book I · Proof & Verification** (`/books/proof-and-verification`) — Proof checkers, exact mathematical models, program correspondence, and machine-checked proof in mathematics.
+* **Differential Equations & Dynamics** *(Planned — see [Roadmap](docs/ROADMAP.md))*\
   Cellular automata on periodic and aperiodic tiling graphs: groupoid CAs on tiling hulls, Derrida–Pomeau criticality on heterogeneous degrees, Kůrka topological dynamics & blocking words, absorbing-state phase transitions (Harris–Luck), and Garden of Eden / Kari undecidability.
-* **Curved Space & Open Frontiers** *(Future leads — see [Roadmap](docs/ROADMAP.md))*\
-  Hyperbolic tessellations, Coxeter reflection groups, Apollonian gaskets, Rauzy fractals, and rigid origami—activated only once backed by exact models.
+Further branches and the full macro-Series map are documented in the [roadmap](docs/ROADMAP.md).
 
 ### Instruments
 
-* **Tiling Workbench** (`/books/periodic/instruments/workbench`, `/books/aperiodic/instruments/workbench`): real-time rendering of every tiling in the library with continuous parameter controls, such as sliding the orthogonal acceptance window $E_\perp$ to drive phason flips. Chapter figures open in it with their settings.
-* **$E_8$ explorer** (`/books/e8/instruments/explorer`): the 240 root vectors projected onto the Coxeter plane.
+* **Tiling Workbench** (`/instruments/tiling-workbench`): real-time rendering of every tiling in the library with continuous parameter controls, such as sliding the orthogonal acceptance window $E_\perp$ to drive phason flips. Chapter figures open in it with their settings.
+* **$E_8$ explorer** (`/instruments/e8-explorer`): the 240 root vectors projected onto the Coxeter plane.
 * **Proofs** (`/proofs`): searchable ledger of headline theorems, grouped by module and linked to the highlighted declarations.
 
 Planned, not yet built: cellular automata and physics on periodic and aperiodic graphs ($\mathbb{Z}^5$-lifted Penrose gliders, Ammann-bar channels, 240-neighbor $E_8$ density rules, reaction–diffusion, Laplacian eigenmodes), aperiodic walks and vertex-star harmonies routed to WebAudio and MIDI, and export of verified geometry to SVG, CAD and STL with kerf compensation and edge-matching keys.

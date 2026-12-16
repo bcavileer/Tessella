@@ -5,7 +5,7 @@ test.describe('Lean-generated periodic WGSL parity and runtime selection', { tag
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 240 });
-    await page.goto('/books/periodic/instruments/workbench');
+    await page.goto('/instruments/tiling-workbench?book=periodic');
 
     const results = await page.evaluate(async () => {
       const load = (specifier: string) => import(/* @vite-ignore */ specifier);
@@ -167,7 +167,7 @@ test.describe('Lean-generated periodic WGSL parity and runtime selection', { tag
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 240 });
-    await page.goto('/books/periodic/instruments/workbench');
+    await page.goto('/instruments/tiling-workbench?book=periodic');
 
     const generalResults = await page.evaluate(async () => {
       const load = (specifier: string) => import(/* @vite-ignore */ specifier);

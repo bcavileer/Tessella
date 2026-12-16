@@ -1,5 +1,4 @@
 import type { Book } from '../../types';
-import { tilingWorkbench } from '../../tilings/instruments';
 import { exactNumbers } from './chapters/exact-numbers';
 import { whatAProofCheckerDoes } from './chapters/what-a-proof-checker-does';
 import { exactModelsAndRuntimeCorrespondence } from './chapters/exact-models-and-runtime-correspondence';
@@ -15,7 +14,7 @@ export const proofAndVerification: Book = {
     'Tessella/Proofs/Tilings/Penrose/*',
     'Tessella/Proofs/Tilings/AmmannBeenker/*',
   ],
-  instruments: { workbench: tilingWorkbench },
+  instruments: ['tiling-workbench'],
   parts: {
     'proof-and-verification': {
       title: 'Proof and verification',

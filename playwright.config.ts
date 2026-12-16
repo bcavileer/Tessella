@@ -61,7 +61,7 @@ export default defineConfig({
     ? undefined
     : {
         command: 'npm run dev -- --host 127.0.0.1 --port 52123 --strictPort --bypass-lock',
-        url: new URL('books/periodic/instruments/workbench', baseURL).href,
+        url: new URL('instruments/tiling-workbench?book=periodic', baseURL).href,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
       },

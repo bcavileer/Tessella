@@ -32,10 +32,10 @@ describe('Lean source data', () => {
     expect(sourceUrl.searchParams.get('returnTo')).toBe(returnTo);
     expect(leanSourceReturnHref(sourceUrl.searchParams.get('returnTo'))).toBe(returnTo);
     expect(leanSourceReturnHref('https://outside.example/proofs')).toBe('/proofs');
-    expect(leanSourceReturnHref('/books/periodic/instruments/nonexistent')).toBe('/proofs');
+    expect(leanSourceReturnHref('/instruments/nonexistent')).toBe('/proofs');
     expect(leanSourceReturnLabel(leanSourceReturnHref(returnTo))).toBe('Back to proofs');
 
-    const workbench = '/books/periodic/instruments/workbench?tiling=penrose&penroseType=P2';
+    const workbench = '/instruments/tiling-workbench?book=aperiodic&tiling=penrose&penroseType=P2';
     expect(leanSourceReturnHref(workbench)).toBe(workbench);
     expect(leanSourceReturnLabel(workbench)).toBe('Back to instrument');
   });

@@ -70,18 +70,21 @@ export interface BookInstrument {
   description: string;
 }
 
+export type InstrumentSlug = 'tiling-workbench' | 'e8-explorer';
+
 export interface Book {
   title: string;
   description: string;
   msc: MscClassification;
   leanRoots: readonly string[];
   parts: Record<string, Part>;
-  /** Interactive pages, keyed by the name that selects their component. */
-  instruments?: Record<string, BookInstrument>;
+  /** Shared instrument pages linked from this book. */
+  instruments?: readonly InstrumentSlug[];
 }
 
 export interface Series {
   title: string;
   description: string;
+  mscPrefixes: readonly string[];
   books: Record<string, Book>;
 }

@@ -22,15 +22,15 @@ test.describe('E8 explorer WebGPU route and projection', { tag: ['@gpu'] }, () =
     await page.setViewportSize({ width: 800, height: 600 });
     await installWebGpuStandInContext(page);
 
-    await page.goto(`${subpathBase}books/e8/instruments/explorer`);
+    await page.goto(`${subpathBase}instruments/e8-explorer?book=e8`);
     await expect(page.getByText('240 roots · 6,720 nearest-neighbor edges')).toBeVisible();
     await expect(page.getByRole('alert')).toHaveCount(0);
 
     const { maxError } = await page.evaluate(async () => {
       const load = (specifier: string) => import(/* @vite-ignore */ specifier);
       const { initializeNativeCore } = await load('/Tessella/src/lean/core.ts');
-      const { decodeE8Graph, e8CoxeterFrame } = await load('/Tessella/src/content/higher-dimensions/e8/explorer/graph.ts');
-      const { E8_SHADER } = await load('/Tessella/src/content/higher-dimensions/e8/explorer/renderer.ts');
+      const { decodeE8Graph, e8CoxeterFrame } = await load('/Tessella/src/content/geometry/e8/explorer/graph.ts');
+      const { E8_SHADER } = await load('/Tessella/src/content/geometry/e8/explorer/renderer.ts');
       const { sharedWebGpuDevice } = await load('/Tessella/src/gpu/device.ts');
 
       const graph = decodeE8Graph((await initializeNativeCore()).e8Graph());
@@ -121,7 +121,7 @@ test.describe('E8 explorer WebGPU route and projection', { tag: ['@gpu'] }, () =
     await page.addInitScript(() => {
       Object.defineProperty(navigator, 'gpu', { value: undefined });
     });
-    await page.goto(`${subpathBase}books/e8/instruments/explorer`);
+    await page.goto(`${subpathBase}instruments/e8-explorer?book=e8`);
     await expect(page.getByRole('alert')).toContainText(/WebGPU is unavailable/);
   });
 });

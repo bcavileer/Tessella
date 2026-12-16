@@ -1,31 +1,36 @@
 import { lazy, Suspense, type ComponentType, type LazyExoticComponent } from 'react';
+import { useSearch } from 'wouter';
+import { getBook } from '@/catalog/lookup';
+import { INSTRUMENTS } from '@/content/instruments';
+import type { InstrumentSlug } from '@/content/types';
 import { PublicationHeader } from '@/site/header';
 import NotFound from '@/site/not-found';
-import { getBook } from '@/catalog/lookup';
 
-// A book names an instrument by key; the component that implements it lives here,
-// so books that share an instrument (the tiling workbench) share one component.
-const INSTRUMENT_PAGES: Record<string, LazyExoticComponent<ComponentType<{ bookSlug: string }>>> = {
-  workbench: lazy(() => import('@/workbench/workbench-page')),
-  explorer: lazy(() => import('@/content/higher-dimensions/e8/explorer/page')),
+const INSTRUMENT_PAGES: Record<InstrumentSlug, LazyExoticComponent<ComponentType>> = {
+  'tiling-workbench': lazy(() => import('@/workbench/workbench-page')),
+  'e8-explorer': lazy(() => import('@/content/geometry/e8/explorer/page')),
 };
 
-export function hasInstrumentPage(key: string): boolean {
-  return key in INSTRUMENT_PAGES;
+export function hasInstrumentPage(key: string): key is InstrumentSlug {
+  return Object.hasOwn(INSTRUMENT_PAGES, key);
 }
 
-/** Hosts a book's interactive instrument under the shared header. */
-export default function InstrumentPage({ bookSlug, instrument }: { bookSlug: string; instrument: string }) {
-  const entry = getBook(bookSlug);
-  const declared = entry?.book.instruments?.[instrument];
-  const Page = declared && hasInstrumentPage(instrument) ? INSTRUMENT_PAGES[instrument] : undefined;
-  if (!entry || !declared || !Page) return <NotFound />;
+/** Hosts a standalone instrument under the shared header. */
+export default function InstrumentPage({ instrument }: { instrument: string }) {
+  const search = useSearch();
+  const params = new URLSearchParams(search);
+  if (!hasInstrumentPage(instrument)) return <NotFound />;
+
+  const metadata = INSTRUMENTS[instrument];
+  const Page = INSTRUMENT_PAGES[instrument];
+  const requestedBook = getBook(params.get('book') ?? '');
+  const entry = requestedBook?.book.instruments?.includes(instrument) ? requestedBook : undefined;
 
   return (
     <div className="flex h-screen min-h-[500px] flex-col bg-background text-foreground">
-      <PublicationHeader book={entry.slug} />
-      <Suspense fallback={<p role="status">Loading {declared.title}...</p>}>
-        <Page bookSlug={entry.slug} />
+      <PublicationHeader book={entry?.slug} />
+      <Suspense fallback={<p role="status">Loading {metadata.title}...</p>}>
+        <Page />
       </Suspense>
     </div>
   );

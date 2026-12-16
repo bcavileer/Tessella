@@ -33,9 +33,10 @@ export function BookSwitcher({ book }: { book?: string }) {
 
   const matches = new Set(searchBooks(query).map(({ slug }) => slug));
   const searching = query.trim() !== '';
-  const defaultOpen = (title: string) => (current ? current.series.title === title : SERIES[0].title === title);
+  const defaultOpen = (title: string) =>
+    (current ? current.series.title === title : Object.values(SERIES)[0].title === title);
   const isOpen = (title: string) => searching || defaultOpen(title) !== toggled.has(title);
-  const groups = SERIES.map((series) => ({
+  const groups = Object.values(SERIES).map((series) => ({
     series,
     books: BOOKS.filter((entry) => entry.series === series && matches.has(entry.slug)),
   })).filter(({ books }) => books.length > 0);

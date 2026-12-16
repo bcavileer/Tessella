@@ -17,7 +17,9 @@ export class WorkbenchPage {
   }
 
   async goto(search = ''): Promise<void> {
-    await this.page.goto(`/books/periodic/instruments/workbench${search}`);
+    const params = new URLSearchParams(search.replace(/^\?/, ''));
+    params.set('book', 'periodic');
+    await this.page.goto(`/instruments/tiling-workbench?${params}`);
     await expect(this.canvas).toBeVisible();
   }
 

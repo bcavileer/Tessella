@@ -23,12 +23,12 @@ describe('BookSwitcher', () => {
     expect(screen.getByText('Book II · Aperiodic Order', { selector: 'summary span' })).toBeInTheDocument();
     await user.click(screen.getByText('Book II · Aperiodic Order', { selector: 'summary span' }));
 
-    expect(screen.getByRole('button', { name: /Tilings & Discrete Geometry/ })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getByRole('button', { name: /Lattices & Higher-Dimensional/ })).toHaveAttribute('aria-expanded', 'false');
-    expect(screen.queryByRole('link', { name: /E8/ })).not.toBeInTheDocument();
-
-    await user.click(screen.getByRole('button', { name: /Lattices & Higher-Dimensional/ }));
+    expect(screen.getByRole('button', { name: /^Geometry$/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /Foundations, Logic & Verification/ })).toHaveAttribute('aria-expanded', 'false');
     expect(screen.getByRole('link', { name: /E8/ })).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Foundations, Logic & Verification/ }));
+    expect(screen.getByRole('link', { name: /Proof & Verification/ })).toBeInTheDocument();
   });
 
   it('filters across collapsed series and opens the first match on Enter', async () => {
@@ -50,7 +50,7 @@ describe('BookSwitcher', () => {
     await user.click(screen.getByText(/Book I · /, { selector: 'summary span' }));
     await user.click(screen.getByRole('searchbox', { name: 'Search books' }));
     await user.keyboard('{ArrowDown}');
-    expect(screen.getByRole('button', { name: /Tilings & Discrete Geometry/ })).toHaveFocus();
+    expect(screen.getByRole('button', { name: /^Geometry$/ })).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('link', { name: /Periodic Tilings/ })).toHaveFocus();
     await user.keyboard('{ArrowUp}{ArrowUp}');

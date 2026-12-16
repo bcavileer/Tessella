@@ -71,7 +71,7 @@ describe('catalog structure', () => {
     expect(BOOKS.map(({ slug, label }) => [slug, label])).toEqual([
       ['periodic', 'Book I'],
       ['aperiodic', 'Book II'],
-      ['e8', 'Book I'],
+      ['e8', 'Book III'],
       ['proof-and-verification', 'Book I'],
     ]);
     const periodic = getBook('periodic')!.book;
@@ -88,13 +88,25 @@ describe('catalog structure', () => {
   });
 
   it('keeps every series populated and book slugs unique', () => {
-    for (const series of SERIES) expect(Object.keys(series.books).length, series.title).toBeGreaterThan(0);
+    for (const [slug, series] of Object.entries(SERIES)) {
+      expect(Object.keys(series.books).length, series.title).toBeGreaterThan(0);
+      for (const { book } of BOOKS.filter((entry) => entry.series === series)) {
+        const matches = Object.entries(SERIES)
+          .flatMap(([candidateSlug, candidate]) =>
+            candidate.mscPrefixes
+              .filter((prefix) => book.msc.primary.startsWith(prefix))
+              .map((prefix) => ({ candidateSlug, prefix })),
+          )
+          .sort((left, right) => right.prefix.length - left.prefix.length);
+        expect(matches[0]?.candidateSlug, `${book.title} (${book.msc.primary})`).toBe(slug);
+      }
+    }
     expect(new Set(BOOKS.map(({ slug }) => slug)).size).toBe(BOOKS.length);
   });
 
   it('gives each book parts or an instrument', () => {
     for (const { slug, book } of BOOKS) {
-      expect(bookParts(book).length > 0 || Object.keys(book.instruments ?? {}).length > 0, slug).toBe(true);
+      expect(bookParts(book).length > 0 || (book.instruments?.length ?? 0) > 0, slug).toBe(true);
     }
   });
 
@@ -132,10 +144,14 @@ describe('routes and pinned figures', () => {
     expect(chapterUrl.searchParams.get('figure')).toBe(entry.name);
     expect(readPermalink(chapterUrl.search)).toEqual({ state, invalid: [] });
 
-    const url = new URL(instrumentHref(slug, 'workbench', state, entry.name), 'https://example.com');
-    expect(url.pathname).toBe(`/books/${slug}/instruments/workbench`);
+    const url = new URL(
+      instrumentHref('tiling-workbench', state, { book: slug, figure: entry.name }),
+      'https://example.com',
+    );
+    expect(url.pathname).toBe('/instruments/tiling-workbench');
+    expect(url.searchParams.get('book')).toBe(slug);
     expect(readPermalink(url.search)).toEqual({ state, invalid: [] });
-    expect(resolveFigureRef(url.search, slug).chapter?.name).toBe(entry.name);
+    expect(resolveFigureRef(url.search).chapter?.name).toBe(entry.name);
   });
 
   it('keeps moved proof-book figures available in the Workbench', () => {
@@ -146,12 +162,20 @@ describe('routes and pinned figures', () => {
     for (const { name, chapter } of figures) {
       const state = figureToTilingState(chapter.figure!);
       const url = new URL(
-        instrumentHref(bookSlug, 'workbench', state, name),
+        instrumentHref('tiling-workbench', state, { book: bookSlug, figure: name }),
         'https://example.com',
       );
-      expect(instrumentFromPath(url.pathname)?.book.slug).toBe(bookSlug);
-      expect(resolveFigureRef(url.search, bookSlug).chapter?.name).toBe(name);
+      expect(instrumentFromPath(url.pathname)).toBe('tiling-workbench');
+      expect(resolveFigureRef(url.search).chapter?.name).toBe(name);
     }
+  });
+
+  it('builds standalone instrument routes with optional book context', () => {
+    const href = instrumentHref('e8-explorer', undefined, { book: 'e8' });
+    expect(href).toBe('/instruments/e8-explorer?book=e8');
+    expect(instrumentFromPath('/instruments/e8-explorer')).toBe('e8-explorer');
+    expect(instrumentFromPath('/instruments/not-an-instrument')).toBeUndefined();
+    expect(instrumentFromPath('/books/e8/instruments/explorer')).toBeUndefined();
   });
 
   it('ignores figure references that name no pinned figure', () => {
@@ -171,7 +195,7 @@ describe('routes and pinned figures', () => {
 });
 
 describe('MSC2020 subject graph', () => {
-  it('filters non-exclusively across series and publishes no unused codes', () => {
+  it('filters non-exclusively and publishes no unused codes', () => {
     for (const code of getActiveMscCodes()) expect(getBooksByMsc(code).length, code).toBeGreaterThan(0);
     expect(getBooksByMsc('52C23').map(({ slug }) => slug)).toEqual(['aperiodic', 'e8']);
     expect(getBooksByMsc('17B22').map(({ slug }) => slug)).toEqual(['e8']);
@@ -227,7 +251,7 @@ describe('searchBooks', () => {
 
   it('matches title, series and MSC code words together, ignoring case', () => {
     expect(searchBooks('aperiodic').map(({ slug }) => slug)).toContain('aperiodic');
-    expect(searchBooks('LATTICES higher').map(({ slug }) => slug)).toEqual(['e8']);
+    expect(searchBooks('GEOMETRY e8').map(({ slug }) => slug)).toEqual(['e8']);
     expect(searchBooks('52C23').map(({ slug }) => slug)).toContain('aperiodic');
     expect(searchBooks('aperiodic nonsense')).toEqual([]);
   });

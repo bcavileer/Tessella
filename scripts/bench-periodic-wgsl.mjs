@@ -7,7 +7,7 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logL
 await server.listen();
 const address = server.httpServer.address();
 if (!address || typeof address === 'string') throw new Error('Vite did not provide a TCP port.');
-const url = `http://127.0.0.1:${address.port}/books/periodic/instruments/workbench`;
+const url = `http://127.0.0.1:${address.port}/instruments/tiling-workbench?book=periodic`;
 try {
   for (const mode of ['wasm-webgl2', 'lean-wgsl-webgpu']) {
     for (const gridVisible of [false, true]) {

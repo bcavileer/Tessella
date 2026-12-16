@@ -75,19 +75,16 @@ test.describe('Book I navigation', { tag: ['@book'] }, () => {
     publication,
   }) => {
     await publication.gotoIndex();
-    await expect(page.getByRole('heading', { name: 'Tilings & Discrete Geometry' })).toBeVisible();
-    await expect(
-      page.getByRole('heading', { name: 'Lattices & Higher-Dimensional Projections' }),
-    ).toBeVisible();
-    await expect(page.getByRole('heading', { name: 'Foundations & Verification' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Geometry' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Foundations, Logic & Verification' })).toBeVisible();
 
     const periodic = page.getByRole('link', { name: /Book I\s+Periodic Tilings & Symmetry/ });
     const aperiodic = page.getByRole('link', { name: /Book II\s+Aperiodic Order/ });
-    const e8 = page.getByRole('link', { name: /Book I\s+E8 & Exceptional Symmetry/ });
+    const e8 = page.getByRole('link', { name: /Book III\s+E8 & Exceptional Symmetry/ });
     const filter = page.getByRole('region', { name: 'Filter by MSC2020 subject' });
     const open = () => filter.locator('summary').click();
 
-    // 52C23 is shared across series: it keeps Aperiodic Order and E8, and drops Periodic Tilings.
+    // 52C23 keeps Aperiodic Order and E8, and drops Periodic Tilings.
     await open();
     await filter.getByRole('button', { name: /^52C23/ }).click();
     await expect(aperiodic).toBeVisible();
@@ -115,7 +112,7 @@ test.describe('Book I navigation', { tag: ['@book'] }, () => {
     publication,
   }) => {
     const periodic = page.getByRole('link', { name: /Book I\s+Periodic Tilings & Symmetry/ });
-    const e8 = page.getByRole('link', { name: /Book I\s+E8 & Exceptional Symmetry/ });
+    const e8 = page.getByRole('link', { name: /Book III\s+E8 & Exceptional Symmetry/ });
 
     await page.goto('/?msc=17B22');
     await expect(e8).toBeVisible();

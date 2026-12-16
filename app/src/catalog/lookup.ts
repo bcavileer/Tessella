@@ -1,5 +1,6 @@
 import { foundations } from '@/content/foundations/series';
-import { higherDimensions } from '@/content/higher-dimensions/series';
+import { geometry } from '@/content/geometry/series';
+import { INSTRUMENTS } from '@/content/instruments';
 import {
   MSC_AREAS,
   formatMscText,
@@ -12,11 +13,10 @@ import {
   type MscCode,
   type MscSelection,
 } from '@/content/msc';
-import { tilings } from '@/content/tilings/series';
-import type { Book, Chapter, Figure, MscClassification, Part, Series } from '@/content/types';
+import type { Book, Chapter, Figure, InstrumentSlug, MscClassification, Part, Series } from '@/content/types';
 import { INITIAL_STATE, type TilingState } from '@/tilings/scene/state';
 
-export const SERIES: readonly Series[] = [tilings, higherDimensions, foundations];
+export const SERIES = { geometry, foundations } satisfies Record<string, Series>;
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
@@ -42,7 +42,7 @@ export interface ChapterEntry {
   chapter: Chapter;
 }
 
-export const BOOKS: readonly BookEntry[] = SERIES.flatMap((series) =>
+export const BOOKS: readonly BookEntry[] = Object.values(SERIES).flatMap((series) =>
   Object.entries(series.books).map(([slug, book], index) => ({
     slug,
     label: `Book ${ROMAN[index]}`,
@@ -106,16 +106,19 @@ export function chapterFromPath(pathname: string): { book: BookEntry; chapter: C
   }
 }
 
-export function instrumentFromPath(pathname: string): { book: BookEntry; key: string } | undefined {
-  const match = /^\/books\/([^/]+)\/instruments\/([^/]+)$/.exec(pathname);
+export function instrumentFromPath(pathname: string): InstrumentSlug | undefined {
+  const match = /^\/instruments\/([^/]+)$/.exec(pathname);
   if (!match) return undefined;
   try {
-    const book = getBook(decodeURIComponent(match[1]));
-    const key = decodeURIComponent(match[2]);
-    return book?.book.instruments?.[key] ? { book, key } : undefined;
+    const slug = decodeURIComponent(match[1]);
+    return isInstrumentSlug(slug) ? slug : undefined;
   } catch {
     return undefined;
   }
+}
+
+function isInstrumentSlug(value: string): value is InstrumentSlug {
+  return Object.hasOwn(INSTRUMENTS, value);
 }
 
 /**

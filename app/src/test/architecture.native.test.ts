@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { SERIES } from '../catalog/lookup';
 
 const root = path.resolve(import.meta.dirname, '../../..');
 const src = path.join(root, 'app/src');
@@ -64,6 +65,14 @@ function resolveGroup(file: string, specifier: string): string | undefined {
 }
 
 describe('source layout', () => {
+  it('keeps catalog Series keys aligned with the active content folders', () => {
+    const folders = readdirSync(path.join(src, 'content'), { withFileTypes: true })
+      .filter((entry) => entry.isDirectory() && entry.name !== '__tests__')
+      .map((entry) => entry.name)
+      .sort();
+    expect(Object.keys(SERIES).sort()).toEqual(folders);
+  });
+
   it('has only the documented top-level folders', () => {
     const entries = readdirSync(src).filter((name) => statSync(path.join(src, name)).isDirectory());
     expect(entries.sort()).toEqual([...TOP_LEVEL].sort());
@@ -102,7 +111,7 @@ describe('source layout', () => {
 
     const instrumentPage = readFileSync(path.join(src, 'reader/instrument-page.tsx'), 'utf8');
     expect(instrumentPage).toContain("lazy(() => import('@/workbench/workbench-page'))");
-    expect(instrumentPage).toContain("lazy(() => import('@/content/higher-dimensions/e8/explorer/page'))");
+    expect(instrumentPage).toContain("lazy(() => import('@/content/geometry/e8/explorer/page'))");
 
     const readerFiles = walk(path.join(src, 'reader')).filter((file) => /\.tsx?$/.test(file) && !isTest(file));
     const eagerWorkbenchImports = readerFiles.flatMap((file) => staticImportsOf(file)
@@ -114,7 +123,7 @@ describe('source layout', () => {
     expect(staticImportsOf(figure).some((specifier) => specifier.startsWith('@/workbench/'))).toBe(false);
     const chapterPage = readFileSync(path.join(src, 'reader/chapter-page.tsx'), 'utf8');
     expect(chapterPage).toContain("import('./chapter-figure')");
-    const moveChapter = path.join(src, 'content/tilings/periodic/chapters/moves-that-change-nothing.ts');
+    const moveChapter = path.join(src, 'content/geometry/periodic/chapters/moves-that-change-nothing.ts');
     expect(staticImportsOf(moveChapter).some((specifier) => specifier.includes('square-grid-symmetry/instrument'))).toBe(false);
     expect(importsOf(moveChapter).some((specifier) => specifier.includes('square-grid-symmetry/instrument'))).toBe(true);
     const ledgerConsumers = sources.filter((file) =>

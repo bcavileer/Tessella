@@ -1,5 +1,4 @@
 import type { Book } from '../../types';
-import { tilingWorkbench } from '../instruments';
 import { movesThatChangeNothing } from './chapters/moves-that-change-nothing';
 import { clockTurns } from './chapters/clock-turns';
 import { borderPatterns } from './chapters/border-patterns';
@@ -21,7 +20,7 @@ export const periodic: Book = {
   description: 'Lattices, regular and semiregular tilings, vertex configurations, chirality, and the wallpaper groups.',
   msc: { primary: '52C20', secondary: ['20H15', '68V20', '03B35'] },
   leanRoots: ['Tessella/Exact/Tilings/Periodic/*', 'Tessella/Proofs/Tilings/Periodic/*'],
-  instruments: { workbench: tilingWorkbench },
+  instruments: ['tiling-workbench'],
   parts: {
     'symmetry': {
       title: 'Symmetry',

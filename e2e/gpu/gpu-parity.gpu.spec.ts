@@ -28,7 +28,7 @@ async function captureFrame(
   page.on('pageerror', (error) => errors.push(error.message));
 
   try {
-    const target = new URL('books/periodic/instruments/workbench', baseURL);
+    const target = new URL('instruments/tiling-workbench?book=periodic', baseURL);
     const params: Record<string, string> = {
       tiling,
       tileSize: '40',

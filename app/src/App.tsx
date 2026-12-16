@@ -44,21 +44,17 @@ function AppRouter() {
             </Suspense>
           )}
         </Route>
+        <Route path="/instruments/:instrument">
+          {(params) => (
+            <Suspense fallback={<RouteLoading page="instrument" />}>
+              <InstrumentPage key={params.instrument} instrument={params.instrument} />
+            </Suspense>
+          )}
+        </Route>
         <Route path="/books/:bookSlug">
           {(params) => (
             <Suspense fallback={<RouteLoading page="book" />}>
               <BookPage key={params.bookSlug} bookSlug={params.bookSlug} />
-            </Suspense>
-          )}
-        </Route>
-        <Route path="/books/:bookSlug/instruments/:instrument">
-          {(params) => (
-            <Suspense fallback={<RouteLoading page="instrument" />}>
-              <InstrumentPage
-                key={`${params.bookSlug}/${params.instrument}`}
-                bookSlug={params.bookSlug}
-                instrument={params.instrument}
-              />
             </Suspense>
           )}
         </Route>

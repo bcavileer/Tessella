@@ -36,13 +36,39 @@ turns that data into lookups and URLs. Only books with authored content or a
 live explorer appear in the catalog; planned series stay in
 [`ROADMAP.md`](ROADMAP.md).
 
+Series are permanent macro-level branches of mathematics, keyed by their
+MSC2020 primary-class prefixes. The current target map is:
+
+| Series | Slug | MSC2020 classes |
+| --- | --- | --- |
+| Foundations, Logic & Verification | `foundations` | `03`, `68V` |
+| Algebra | `algebra` | `06`, `08`, `12`–`22` |
+| Number Theory | `number-theory` | `11` |
+| Discrete Mathematics & Combinatorics | `discrete` | `05` |
+| Geometry | `geometry` | `51`–`53` |
+| Topology | `topology` | `54`–`58` |
+| Analysis | `analysis` | `26`–`33`, `40`–`47` |
+| Differential Equations & Dynamics | `dynamics` | `34`, `35`, `37`, `49` |
+| Probability & Statistics | `probability` | `60`, `62` |
+| Computation & Numerical Analysis | `computation` | `65`, `68` |
+| Mathematical Physics & Applied Math | `applied` | `70`–`94` |
+
+Only series with published books are instantiated; the remaining branches are
+not empty catalog entries or stub folders. No `Misc` series is planned:
+general and historical material belongs in Field Notes or Foundations, while
+bridge fields have one primary Series and secondary MSC2020 codes. Algebraic
+Geometry (`14`) or optimization/operations research (`90`–`94`) are possible
+future seams, not additional active series.
+
 Routes in [`App.tsx`](../app/src/App.tsx): `/` for the Series-grouped index,
 `/books/:book`, `/books/:book/parts/:part`,
-`/books/:book/chapters/:chapter` and `/books/:book/instruments/:instrument`
-(the Tiling Workbench for tilings books, the explorer for E8), plus `/proofs`
-and `/source/:module`. A book declares its instruments by key
-(`Book.instruments`); [`instrument-page.tsx`](../app/src/reader/instrument-page.tsx)
-maps each key to its component, so books share one implementation. The index
+`/books/:book/chapters/:chapter`, `/instruments/:slug`, `/proofs` and
+`/source/:module`. Chapter URLs and `[[book/chapter]]` links are Book-rooted,
+so moving a book between Series does not change its permalinks. Instruments
+have stable top-level slugs; books list the shared instrument slugs in
+`Book.instruments`, and `?book=<slug>&figure=<chapter>` supplies optional
+context and a pinned figure. [`instrument-page.tsx`](../app/src/reader/instrument-page.tsx)
+maps each slug to its component, so books share one implementation. The index
 filters by MSC2020 subject through
 [`subject-filter.tsx`](../app/src/reader/subject-filter.tsx): a searchable list
 grouped by area that offers only areas and codes with published books. The
@@ -52,14 +78,14 @@ Back and the logo all agree with what is on screen. The header's Books switcher
 jump between books; the index remains the place to browse them all. A chapter
 figure pins a reproducible `TilingState`, exposes only its declared controls,
 and serializes the live state plus `?figure=<chapter>` when opening the
-Workbench from that book's path; figures reuse `TilingCanvas` with overlay
+Workbench with that book's slug; figures reuse `TilingCanvas` with overlay
 controls disabled. Book, part, chapter, instrument and proof pages load behind
 route-level dynamic imports. Individual chapter instruments are dynamic imports
 too; their reusable stage, snapping and accessibility primitives live in
 [`instrument-kit/`](../app/src/instrument-kit/). The proof route alone loads its
 headline-theorem ledger JSON. Teaching instruments live beside their book (for
 example
-[`periodic/instruments/`](../app/src/content/tilings/periodic/instruments/)),
+[`periodic/instruments/`](../app/src/content/geometry/periodic/instruments/)),
 keep their experiment state separate from the Workbench.
 
 Chapter prose uses `$...$` for inline mathematics, `[@REFERENCE_ID]` for
@@ -89,7 +115,7 @@ enforces it.
 The Worker and scripts may import only `lean/`, `tilings/generate`,
 `tilings/scene` and `tilings/draw/svg`.
 
-The shared `Foundations & Verification` series holds chapters that apply across
+The shared `Foundations, Logic & Verification` series holds chapters that apply across
 mathematical subjects; its book slug is `proof-and-verification`. New subject
 series can link to these chapters without making proof material part of
 tilings-specific navigation.

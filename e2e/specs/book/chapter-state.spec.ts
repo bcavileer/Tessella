@@ -9,7 +9,7 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
     await chapter.goto('proof-and-verification', 'exact-numbers');
     await chapter.openInWorkbenchLink.click();
 
-    await expect(page).toHaveURL(/\/books\/proof-and-verification\/instruments\/workbench/);
+    await expect(page).toHaveURL(/\/instruments\/tiling-workbench\?[^#]*book=proof-and-verification/);
     expect(new URL(page.url()).searchParams.get('figure')).toBe('exact-numbers');
     await expect(page.getByRole('link', { name: /Book I: Proof & Verification/ })).toBeVisible();
     await expect.poll(() => workbench.canvasCoverage()).toBeGreaterThan(0.5);
@@ -46,7 +46,7 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
     }
     expect(
       new URL((await chapter.openInWorkbenchLink.getAttribute('href')) ?? '', page.url()).pathname,
-    ).toBe('/books/aperiodic/instruments/workbench');
+    ).toBe('/instruments/tiling-workbench');
 
     await expect(
       chapter.proofBoundary.getByRole('link', { name: 'All proofs', exact: true }),
@@ -56,7 +56,7 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
     await expect(penroseType).toContainText('P3');
 
     await chapter.openInWorkbenchLink.click();
-    await expect(page).toHaveURL(/\/books\/aperiodic\/instruments\/workbench/);
+    await expect(page).toHaveURL(/\/instruments\/tiling-workbench\?[^#]*book=aperiodic/);
     expect(new URL(page.url()).searchParams.get('figure')).toBe('growing-by-subdivision');
     await expect.poll(() => workbench.canvasCoverage()).toBeGreaterThan(0.5);
   });
@@ -67,7 +67,7 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
   }) => {
     await chapter.goto('aperiodic', 'growing-by-subdivision');
     await chapter.openInWorkbenchLink.click();
-    await expect(page).toHaveURL(/\/books\/aperiodic\/instruments\/workbench/);
+    await expect(page).toHaveURL(/\/instruments\/tiling-workbench\?[^#]*book=aperiodic/);
     expect(new URL(page.url()).searchParams.get('figure')).toBe('growing-by-subdivision');
     await expect(page.getByRole('link', { name: /Book II: Aperiodic Order/ })).toBeVisible();
   });
