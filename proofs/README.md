@@ -402,7 +402,7 @@ that the specialized hexagonal intermediates fit `i32` when each relative
 lattice index is within ±1,000,000. It also checks edge ownership for the eleven
 fixed specifications. These results do not verify the WGSL printer,
 GPU compiler or driver, or floating-point rounding.
-`npm run test:periodic-wgsl-parity` compares WebGPU pixels against the
+`npm run test:e2e:wgsl` compares WebGPU pixels against the
 Wasm-packed renderer and checks default selection and fallback behavior.
 
 ### Benchmarks and memory checks

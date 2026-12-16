@@ -11,22 +11,25 @@ npm run build:wgsl   # required by generated periodic WGSL tests when run direct
 npm run build:logo   # regenerate the Lean mark and site icons (see BRAND.md)
 npm run dev          # Vite on :5000
 npm run check        # TypeScript
-npm run test:fast    # pure, no-I/O Vitest subset; explicit file list
-npm test -- --bail=1 # complete Vitest suite; normal client/geometry ceiling
+npm run test:unit    # pure, no-I/O *.test.ts Vitest project
+npm run test:component # *.test.tsx React component tests (happy-dom + Testing Library)
+npm run test:native  # *.native.test.ts Lean Wasm & filesystem Vitest project
+npm test -- --bail=1 # complete Vitest suite (unit + component + native)
 npm test -- --changed --bail=1 # Vitest tests affected by changed files
-npm run test:e2e     # behavior-focused Playwright user stories
-npm run test:e2e:runtime # separate browser runtime invariants
+npm run test:e2e     # feature-organized Playwright UI tests (e2e/specs/)
+npm run test:e2e:runtime # browser renderer fallback & cell-limit tests (e2e/runtime/)
+npm run test:e2e:gpu # Playwright WebGPU/WebGL2 parity, E8, Penrose, and WGSL specs (e2e/gpu/)
 npm run test:all     # full local verification; reserve for cross-cutting/release changes
 npm run build        # static production build
 ```
 
 `npm run test:all` runs typecheck, Lean proofs and headline-axiom checks,
-WGSL/Wasm generation, native audit and smoke checks, all Vitest and browser
-user-story / runtime / Worker / GPU suites, and the production build. It is a
-local convenience; CI keeps these checks as separate steps for clear failure
-reporting and artifact handling. It requires the Lean toolchain and Playwright
-Chromium and excludes the specialized `native:leaks` profile and performance
-benchmarks.
+WGSL/Wasm generation, native audit and smoke checks, all Vitest projects,
+Playwright `ui` / `runtime` / `gpu` projects, PWA and Worker harnesses, and the
+production build. It is a local convenience; CI keeps these checks as separate
+steps for clear failure reporting and artifact handling. It requires the Lean
+toolchain and Playwright Chromium and excludes the specialized `native:leaks`
+profile and performance benchmarks.
 
 Lean source pages are generated with SubVerso by `npm run build:lean-source`.
 The published module manifest is
@@ -53,8 +56,8 @@ and for Wasm the bridge, shims and pinned Binaryen identity; for WGSL also
 Vitest supports path and case targeting, for example:
 
 ```bash
-npm test -- --bail=1 client/src/lib/tilings/__tests__/permalink.test.ts
-npm test -- --bail=1 client/src/lib/tilings/__tests__/permalink.test.ts -t "round-trips"
+npm test -- --bail=1 client/src/lib/__tests__/permalink.test.ts
+npm test -- --bail=1 client/src/lib/__tests__/permalink.test.ts -t "round-trips"
 npm test -- --lastFailed --bail=1
 ```
 
@@ -68,18 +71,19 @@ For browser and Worker tests, install Chromium and its dependencies first:
 npx playwright install --with-deps chromium
 npm run test:e2e
 npm run test:e2e:runtime
+npm run test:e2e:gpu
+npm run test:e2e:wgsl
 npm run test:pwa
 npm run test:worker
-npm run test:gpu-parity
-npm run test:periodic-wgsl-parity
-npm run test:penrose-integration
 ```
 
-The user-story suite runs `e2e/stories/`; focused stories can be selected with
-Playwright's `-g`/`--grep` options. Runtime invariants run separately from
-`e2e/runtime/`. Both use the shared Playwright Vite server configuration and
-reuse `E2E_BASE_URL` when set. Story fixtures keep the Canvas renderer
-deterministic; GPU parity and platform tests remain in their dedicated harnesses.
+Playwright defines three named projects in `playwright.config.ts`: `ui`
+(`e2e/specs/`), `runtime` (`e2e/runtime/`), and `gpu` (`e2e/gpu/`). Filter
+individual specs or tags with `-g`/`--grep` (for example `--grep @smoke` or
+`--grep @book`). All three projects share the Playwright Vite server
+configuration and reuse `E2E_BASE_URL` when set. Multi-build PWA offline/update
+checks and local Wrangler Worker API checks stay in dedicated Node harnesses
+under `e2e/harnesses/`.
 
 The Canvas/WebGL2 parity harness compares tile fills and transforms in Explore,
 and measures grid strokes separately with the same geometry in both renderers.

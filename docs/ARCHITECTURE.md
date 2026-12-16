@@ -29,8 +29,11 @@ Scope lenses, and the Book II E8 explorer through the routes in
 catalog in [`book-1.ts`](../client/src/lib/book/book-1.ts); a Chapter Figure
 pins a reproducible `TilingState`, exposes only its declared controls, and
 serializes the live state plus its figure id when opening Explore or Proof
-Scope. Embedded figures reuse `TilingCanvas` with its overlay controls disabled.
-The canvas component disposes its interactive GPU runtime when it unmounts.
+Scope. Embedded tiling figures reuse `TilingCanvas` with its overlay controls
+disabled; the canvas component disposes its interactive GPU runtime when it
+unmounts. Chapter teaching instruments instead live in
+[`components/book/interactives/`](../client/src/components/book/interactives/)
+and keep their experiment state separate from Explore and Proof Scope.
 
 The router's [scroll manager](../client/src/lib/navigation-scroll.ts) keeps a
 position per history entry. `history.state` holds only the entry key; the
@@ -40,11 +43,13 @@ or landing at an anchor; changing permalink settings in place doesn't reset
 scroll. Lean citations use Back when the preceding entry matches the return
 destination and otherwise link to an anchored chapter or Proof Scope section.
 
-Behavior-focused Playwright user stories live under `e2e/stories/`. The
-separate `e2e/runtime/` suite covers renderer startup/fallback, cell-limit
-refusal and the performance-report endpoint. GPU parity, generated shader,
-Worker and PWA harnesses remain separate from publication UI tests; Vitest
-continues to cover library logic.
+Feature-organized Playwright browser tests live under `e2e/specs/` (`ui`
+project), renderer fallback and limit checks live under `e2e/runtime/`
+(`runtime` project), and WebGPU/WebGL2 parity, Penrose composite, E8, and
+generated WGSL specs live under `e2e/gpu/` (`gpu` project). Multi-build PWA
+offline/update checks and local Wrangler Worker API checks stay in dedicated
+harnesses under `e2e/harnesses/`. Vitest covers pure unit (`*.test.ts`), React
+component (`*.test.tsx`), and native/Wasm (`*.native.test.ts`) suites.
 
 ## Exact generators and backend boundary
 

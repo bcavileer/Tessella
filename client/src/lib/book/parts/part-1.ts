@@ -14,26 +14,21 @@ export const part1: BookPart = {
       title: 'Moves that change nothing',
       idea: 'A symmetry of a tiling is a rigid motion that carries every tile exactly onto another tile.',
       body: [
-        'Pick up an infinite square grid, slide it one tile to the right, and set it down. Every square now sits exactly where a square sat before, so nobody returning to the room could tell that anything moved. That slide is a symmetry. So is a slide of one tile upward, and so is any combination of the two: three right and five down is still a move that changes nothing.',
-        'Slides are not the only such moves. Turn the grid a quarter turn, 90°, about the centre of any square and the rows become columns while the picture stays the same. Reflect it across a line through the middles of a row of squares and again nothing changes. A turn of 45° fails: the edges that ran across the page now run diagonally, and no square lands on a square.',
-        'The figure is a square grid with a rotation control. At 0°, 90°, 180° and 270° the pattern you see is the same grid, perhaps slid sideways because the turn happens about the middle of the picture rather than the middle of a square. Every other angle shows a grid whose edges cross the frame at a slant, which is how you can tell that angle is not a symmetry.',
-        'Symmetries combine: do one, then another, and the result is again a symmetry. Each can be undone by another symmetry. Those two facts make the symmetries of a tiling a group, and the rest of this part reads tilings through their groups.',
+        'The dashed tracing sheet begins half a tile to the right, its corners hanging between the solid reference lines. Drag the sheet to a full tile and every line coincides again, even though the tracked square has moved into the next cell. Both slides preserve the shape of every tile, yet only whole-tile slides preserve the tiling.',
+        'Switch to Turn. A quarter turn about the centre of a square interchanges rows and columns and lands the sheet back on itself. Leave the angle at 90° and drag the Pin up to the marked edge midpoint: the dashed edges still run horizontally and vertically, yet every moved corner now lands at a tile centre. Turn the arc handle to 45° and even the edge directions disagree. A symmetry needs both aligned directions and matching corners.',
+        'Switch to Mirror and drag the mirror line across the rows. It produces a symmetry on a grid line—exchanging rows across the crease—and again halfway between grid lines, where each row folds onto itself while the corner mark on the tracked square flips over. Tilt the mirror to 45° or 135° and a diagonal crease through the corners also leaves the grid unchanged; between those axes or off those lines, the reflection misses.',
       ],
-      figure: {
-        caption: 'Turn the square grid. At multiples of 90° it lands on a copy of itself; at 45° the edges run diagonally.',
-        tiling: 'square',
-        rotation: 0,
-        colorScheme: 'monochrome',
-        zoomLevel: 1.5,
-        controls: ['rotation'],
+      instrument: {
+        kind: 'square-grid-symmetry',
+        caption: 'When does the moved grid land on itself?',
       },
       fieldNote:
-        'Hermann Weyl’s 1952 lectures, published as the book Symmetry, define symmetry in exactly this way: an operation that leaves a configuration unchanged.',
+        'Hermann Weyl’s Symmetry, published by Princeton University Press in 1952, treats symmetry in art and geometry. Here the object that stays unchanged is the whole grid, not the position of any one square.',
       proofBoundary: {
         proved:
-          'Exact model: in plain terms, Lean checks that every repeating slide of the eleven periodic tilings, and each of the square tiling’s eight turns and flips, paired with a slide where needed, carries the tiling exactly onto itself. Precisely, Lean proves that every lattice translation of each of the eleven periodic specifications is a tiling symmetry, and that the square specification has a faithful linear representation of the eight-element dihedral group D4 in which every element is the linear part of a checked tiling symmetry.',
+          'Exact model: Lean proves that every lattice translation preserves the tiling. For the square grid it also certifies that each of the eight linear parts in D₄ (four turns, including the identity, and four reflections) is realized by a tiling symmetry, with a translation term where needed. This does not make an arbitrary pivot or mirror line a symmetry.',
         open:
-          'Lean does not prove that D4 and the lattice translations are all of the square grid’s symmetries. Runtime correspondence: the drawn grid comes from the same exact specification through a floating-point transform, and the proof does not cover that rounding. Viewport verified: no; nobody has proved that the pixels in this frame show every tile without gaps.',
+          'The linked theorems do not classify all square-grid symmetries. Runtime correspondence: Lean does not check the instrument’s match test or SVG drawing. Viewport verified: no; the overlay illustrates the ideal grid, not a proof about what appears in the frame.',
         leanLinks: [
           { label: 'Lattice translations are symmetries', path: SYMMETRY, theorem: 'latticeTranslation_isTilingSymmetry' },
           { label: 'Square point group D4', path: POINT_GROUP, theorem: 'square_point_group_action' },

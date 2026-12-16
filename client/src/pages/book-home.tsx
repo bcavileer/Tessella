@@ -50,7 +50,7 @@ export default function BookHome() {
                           <span>{chapter.title}</span>
                           {chapter.upcomingNote ? (
                             <span className="ml-auto shrink-0 whitespace-nowrap text-xs text-muted-foreground">Upcoming</span>
-                          ) : chapter.figure && (
+                          ) : (chapter.figure || chapter.instrument) && (
                             <span className="ml-auto shrink-0 whitespace-nowrap text-xs text-primary">Interactive figure</span>
                           )}
                         </Link>

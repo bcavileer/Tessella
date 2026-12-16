@@ -50,6 +50,7 @@ function readerText(chapter: BookChapter): string[] {
     chapter.idea,
     ...(chapter.body ?? []),
     chapter.figure?.caption,
+    chapter.instrument?.caption,
     chapter.fieldNote,
     chapter.proofBoundary?.proved,
     chapter.proofBoundary?.open,
@@ -190,6 +191,12 @@ describe('Book 1 chapter quality floor', () => {
     it.each(ready.length > 0 ? ready : ['none'])('%s pins a figure that round-trips through the permalink', (id) => {
       if (id === 'none') return;
       const chapter = requireChapter(id);
+      if (id === '1.1') {
+        expect(chapter.instrument?.kind).toBe('square-grid-symmetry');
+        expect(chapter.figure).toBeUndefined();
+        return;
+      }
+      expect(chapter.instrument).toBeUndefined();
       if (PROSE_ONLY_CHAPTERS.has(id)) {
         expect(chapter.figure, `${id} is prose-only`).toBeUndefined();
         return;
@@ -215,6 +222,7 @@ describe('Book 1 chapter quality floor', () => {
       expect(chapter.upcomingNote, `${id} upcoming note`).toMatch(/^[^.!?]+[.!?]$/);
       expect(chapter.body, `${id} body`).toBeUndefined();
       expect(chapter.figure, `${id} figure`).toBeUndefined();
+      expect(chapter.instrument, `${id} instrument`).toBeUndefined();
       expect(chapter.proofBoundary, `${id} proof boundary`).toBeUndefined();
       expect(bannedPhrasesIn(chapter.upcomingNote ?? ''), id).toEqual([]);
     });

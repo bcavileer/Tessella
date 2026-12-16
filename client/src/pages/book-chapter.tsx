@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'wouter';
 import { ChapterFigure } from '@/components/book/chapter-figure';
+import { SquareGridSymmetry } from '@/components/book/interactives/square-grid-symmetry';
 import { PageTitleBar, PublicationHeader } from '@/components/shell/publication-header';
 import {
   book1,
@@ -111,7 +112,9 @@ export default function BookChapterPage({ chapterId }: { chapterId: string }) {
           {leadParagraph && (
             <p className="max-w-prose leading-relaxed">{leadParagraph}</p>
           )}
-          {chapter.figure && (
+          {chapter.instrument?.kind === 'square-grid-symmetry' ? (
+            <SquareGridSymmetry caption={chapter.instrument.caption} />
+          ) : chapter.figure && (
             <ChapterFigure
               chapterId={chapter.id}
               title={chapter.title}

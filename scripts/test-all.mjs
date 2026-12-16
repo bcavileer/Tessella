@@ -40,14 +40,11 @@ const checks = [
     ...process.env,
     TESSELLA_REQUIRE_NATIVE: '1',
   }),
-  npmRun('test:periodic-wgsl-parity'),
-  npmRun('test:e8'),
   npmRun('test:e2e'),
   npmRun('test:e2e:runtime'),
+  npmRun('test:e2e:gpu'),
   npmRun('test:pwa'),
   npmRun('test:worker'),
-  npmRun('test:gpu-parity'),
-  npmRun('test:penrose-integration'),
   npmRun('build'),
 ];
 

@@ -46,14 +46,26 @@
     {
       "label": "Test: Unit",
       "type": "shell",
-      "command": "npm test"
+      "command": "npm run test:unit"
+    },
+    {
+      "label": "Test: Component",
+      "type": "shell",
+      "command": "npm run test:component"
+    },
+    {
+      "label": "Test: Native",
+      "type": "shell",
+      "command": "npm run test:native"
     },
     {
       "label": "Verify: Core",
       "dependsOrder": "sequence",
       "dependsOn": [
         "Check: TypeScript",
-        "Test: Unit"
+        "Test: Unit",
+        "Test: Component",
+        "Test: Native"
       ],
       "group": {
         "kind": "build",
@@ -62,14 +74,19 @@
       "problemMatcher": []
     },
     {
-      "label": "Test: Visual",
+      "label": "Test: E2E UI",
       "type": "shell",
       "command": "npm run test:e2e"
     },
     {
-      "label": "Test: Runtime Invariants",
+      "label": "Test: E2E Runtime",
       "type": "shell",
       "command": "npm run test:e2e:runtime"
+    },
+    {
+      "label": "Test: E2E GPU",
+      "type": "shell",
+      "command": "npm run test:e2e:gpu"
     },
     {
       "label": "Test: PWA",
@@ -82,27 +99,14 @@
       "command": "npm run test:worker"
     },
     {
-      "label": "Test: GPU Parity",
-      "type": "shell",
-      "command": "npm run test:gpu-parity"
-    },
-    {
-      "label": "Verify: Rendering",
-      "dependsOrder": "sequence",
-      "dependsOn": [
-        "Test: GPU Parity"
-      ],
-      "problemMatcher": []
-    },
-    {
       "label": "Verify: Browser",
       "dependsOrder": "sequence",
       "dependsOn": [
-        "Test: Visual",
-        "Test: Runtime Invariants",
+        "Test: E2E UI",
+        "Test: E2E Runtime",
+        "Test: E2E GPU",
         "Test: PWA",
-        "Test: Worker",
-        "Verify: Rendering"
+        "Test: Worker"
       ],
       "problemMatcher": []
     },

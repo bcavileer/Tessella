@@ -19,17 +19,22 @@ Keep the feedback loop targeted and fail fast:
    - `npm test -- --lastFailed --bail=1`
 3. Whenever running more than one test file, pass `--bail=1`.
 4. For ordinary client/geometry changes, use `npm test -- --bail=1` as the
-   normal local verification ceiling. `npm run test:fast` runs the explicit
-   pure-logic subset. The optional Vitest changed-dependency filter is
-   `npm test -- --changed --bail=1`; it does not select independent E2E or
-   Lean checks, so run the matching E2E command directly when needed. Run
-   `npm run check` once at the end when TypeScript changes require it.
+   normal local verification ceiling, or target a Vitest project directly:
+   - `npm run test:unit` — pure, zero-I/O `*.test.ts` logic tests
+   - `npm run test:component` — `*.test.tsx` React component tests (`happy-dom` + Testing Library)
+   - `npm run test:native` — `*.native.test.ts` Lean Wasm and filesystem-backed tests
+   The optional Vitest changed-dependency filter is `npm test -- --changed --bail=1`;
+   it does not select independent Playwright E2E or Lean checks, so run the
+   matching E2E command directly (`npm run test:e2e`, `npm run test:e2e:runtime`,
+   `npm run test:e2e:gpu`) when needed. Run `npm run check` once at the end
+   when TypeScript changes require it.
 5. Reserve `npm run test:all` for shared-core, cross-cutting infrastructure,
    or release-level changes, and run it only once at the end. It performs the
    full local verification pipeline and requires the Lean and Playwright
    toolchains. CI intentionally keeps its verification steps separate.
 
-The `test:fast` file list is explicit. Add a new pure test file to
-`vitest.fast.config.ts` deliberately; native/Wasm or filesystem-backed tests
-belong in the full Vitest suite, not the fast tier. `test:all` excludes the
-specialized `npm run native:leaks` check and non-asserting benchmarks.
+Vitest discovers projects by filename convention in `vitest.config.ts`:
+pure logic files end in `.test.ts`, React component tests end in `.test.tsx`,
+and native/Wasm or filesystem-backed tests end in `.native.test.ts`.
+`test:all` excludes the specialized `npm run native:leaks` check and
+non-asserting benchmarks.

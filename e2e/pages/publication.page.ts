@@ -11,8 +11,20 @@ export class PublicationPage {
     return this.page.getByRole('navigation', { name: 'Lenses' });
   }
 
+  get themeSelect(): Locator {
+    return this.page.getByRole('combobox', { name: 'Theme', exact: true });
+  }
+
   async gotoIndex(): Promise<void> {
     await this.page.goto('/');
+  }
+
+  async gotoBook1(): Promise<void> {
+    await this.page.goto('/book-1');
+  }
+
+  async gotoPart(partNumber: number): Promise<void> {
+    await this.page.goto(`/book-1/part/${partNumber}`);
   }
 
   async openBookFromIndex(name: RegExp): Promise<void> {

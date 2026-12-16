@@ -78,15 +78,16 @@ jobs:
           if-no-files-found: error
       - name: Native bridge smoke test
         run: npm run native:smoke
-      - name: Geometry unit tests
-        run: npm test
+      - name: Unit, component, and native geometry tests
+        run: npm test -- --bail=1
         env:
           TESSELLA_REQUIRE_NATIVE: "1"
       - name: Install Playwright Chromium
         run: npx playwright install --with-deps chromium
       - name: Lean-generated WGSL tests
-        run: |
-          npm run test:periodic-wgsl-parity
+        run: npm run test:e2e:wgsl
+        env:
+          FORCE_COLOR: "1"
       - name: Browser UI tests
         run: npm run test:e2e
         env:
@@ -95,6 +96,13 @@ jobs:
         run: npm run test:e2e:runtime
         env:
           FORCE_COLOR: "1"
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore
       - name: Offline and update tests
         run: npm run test:pwa
       - name: Wallpaper API tests

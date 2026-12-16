@@ -31,6 +31,7 @@ export interface BookChapter {
   idea?: string;
   body?: readonly string[];
   figure?: BookFigure;
+  instrument?: { kind: 'square-grid-symmetry'; caption: string };
   fieldNote?: string;
   proofBoundary?: ProofBoundary;
   upcomingNote?: string;
