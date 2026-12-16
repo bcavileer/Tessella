@@ -16,8 +16,8 @@
 			"type": "stdio",
 			"command": "npx",
 			"args": [
-				"-y",
-				"@playwright/mcp@0.0.87",
+				"--no-install",
+				"playwright-mcp",
 				"--browser",
 				"chromium",
 				"--headless"

@@ -91,6 +91,9 @@ npm run test:pwa
 npm run test:worker
 ```
 
+The Playwright test runner and MCP server share the same locked Playwright
+revision, so the Chromium installation above serves both.
+
 Playwright defines three named projects in `playwright.config.ts`: `ui`
 (`e2e/specs/`), `runtime` (`e2e/runtime/`), and `gpu` (`e2e/gpu/`). Filter
 individual specs or tags with `-g`/`--grep` (for example `--grep @smoke` or
