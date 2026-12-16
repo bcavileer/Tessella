@@ -2,8 +2,12 @@
   "name": "Tessella",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:26-bookworm",
   "remoteUser": "node",
+  "containerEnv": {
+    "ELAN_HOME": "/home/node/.elan"
+  },
   "remoteEnv": {
-    "PATH": "${containerEnv:PATH}:/home/node/.local/bin:/home/node/.elan/bin"
+    "ELAN_HOME": "${containerEnv:ELAN_HOME}",
+    "PATH": "${containerEnv:PATH}:${containerEnv:ELAN_HOME}/bin:/home/node/.local/bin"
   },
   "mounts": [
     "source=${devcontainerId}-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume"
@@ -12,7 +16,7 @@
     "app": "bash .devcontainer/setup-app.sh",
     "lean": "bash .devcontainer/setup-lean.sh"
   },
-  "postStartCommand": "bash .devcontainer/warm-lean.sh",
+  "postStartCommand": "bash .devcontainer/warm-lean.sh && npm run ensure:lean-artifacts -- --source",
   "waitFor": "postStartCommand",
   "forwardPorts": [5000, 8787],
   "portsAttributes": {

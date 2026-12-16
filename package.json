@@ -7,9 +7,11 @@
     "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
   },
   "scripts": {
-    "predev": "node scripts/require-lean-artifacts.mjs --warn",
+    "predev": "node scripts/ensure-lean-artifacts.mjs",
     "dev": "vite",
-    "predev:worker": "node scripts/require-lean-artifacts.mjs --warn wasm",
+    "dev:replit": "bash scripts/replit-dev.sh",
+    "ensure:lean-artifacts": "node scripts/ensure-lean-artifacts.mjs",
+    "predev:worker": "node scripts/ensure-lean-artifacts.mjs --wasm",
     "dev:worker": "wrangler dev --local",
     "deploy:worker": "wrangler deploy",
     "predeploy:worker": "node scripts/require-lean-artifacts.mjs wasm",

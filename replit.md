@@ -1,26 +1,25 @@
 # Running Tessella on Replit
 
-The Replit preview runs the React/Vite site from the repository root with:
+The Replit preview runs the React/Vite site from the repository root. The
+**Project** workflow runs `npm run dev:replit`, which prepares Lean only when
+needed, ensures the required Wasm/WGSL assets are current, and then starts Vite.
+Vite listens on `0.0.0.0:5000`.
+
+The pinned Lean toolchain is stored under `.cache/lean-home/.elan` on the
+workspace volume, avoiding the smaller container home. Replit skips the full
+proof build; the `build:wasm` and `build:wgsl` scripts build only what the
+preview requires.
+
+Generated proof-source pages require the full Mathlib setup. In the devcontainer,
+they are ensured after the full Lean build. To generate them manually in Replit,
+export the Replit Lean home and add its binaries to `PATH`, then run:
 
 ```bash
-npm run dev
+export ELAN_HOME="$PWD/.cache/lean-home/.elan"
+export PATH="$ELAN_HOME/bin:$PATH"
+LEAN_SETUP_MODE=full CI=1 bash .devcontainer/setup-lean.sh
+npm run ensure:lean-artifacts -- --source
 ```
 
-Vite listens on `0.0.0.0:5000`, which is the port used by the Replit web preview.
-The configured **Start application** workflow runs this command automatically.
-
-This repository does not commit its generated Lean/Wasm and WGSL assets. The
-first setup needs the pinned Lean toolchain and these generated runtime assets.
-Keep the toolchain in the workspace cache, not the smaller container home:
-
-```bash
-mkdir -p .cache/lean-home
-HOME="$PWD/.cache/lean-home" CI=1 bash .devcontainer/setup-lean.sh
-HOME="$PWD/.cache/lean-home" PATH="$PWD/.cache/lean-home/.elan/bin:$PATH" npm run build:wasm
-HOME="$PWD/.cache/lean-home" PATH="$PWD/.cache/lean-home/.elan/bin:$PATH" npm run build:wgsl
-```
-
-Then restart **Start application**. To generate the searchable Lean source pages
-as well, run `npm run build:lean-source` with the same `HOME` and `PATH`
-prefixes. The separate Cloudflare Worker is optional for the site preview and
-can be started with `npm run dev:worker`.
+The separate Cloudflare Worker is optional for the site preview and can be
+started with `npm run dev:worker`.
