@@ -9,7 +9,9 @@ npm run build:lean-source # generate the in-site, highlighted Lean sources
 npm run build:wasm   # required by native/Wasm tests when run directly
 npm run build:wgsl   # required by generated periodic WGSL tests when run directly
 npm run build:logo   # regenerate the Lean mark and site icons (see BRAND.md)
-npm run dev          # Vite on :5000
+npm run dev          # Ensures current Wasm/WGSL assets, then starts Vite on :5000
+npm run ensure:lean-artifacts # Build missing/stale browser runtime artifacts
+npm run ensure:lean-artifacts -- --source # Also build searchable proof sources
 npm run check        # TypeScript
 npm run test:unit    # pure, no-I/O *.test.ts Vitest project
 npm run test:component # *.test.tsx React component tests (happy-dom + Testing Library)
@@ -52,9 +54,18 @@ was changed after its build, or is older than its inputs (`proofs/Tessella/Exact
 `proofs/Tessella/Native`, the Lake toolchain files, the respective build scripts,
 and for Wasm the bridge, shims and pinned Binaryen identity; for WGSL also
 `proofs/Tools/EmitWgsl.lean`). The native Vitest suites fail on a stale core, and
-`npm run dev` only warns. Rebuild with
-`npm run build:wasm` or `npm run build:wgsl`; the inputs are listed in
+`npm run dev` checks the Wasm and WGSL fingerprints and rebuilds only missing or
+stale assets. The searchable proof sources are optional for development and can
+be included with `npm run ensure:lean-artifacts -- --source`. The build commands
+remain available directly; their inputs are listed in
 [`artifact-fingerprint.mjs`](../scripts/artifact-fingerprint.mjs).
+
+The devcontainer performs the full pinned Lean/Mathlib build, warms Lean on
+startup, and then ensures the browser assets and searchable proof sources.
+Replit uses `npm run dev:replit`: it installs only the pinned Lean toolchain if
+missing, skips the full proof build, and lets the dev lifecycle ensure the
+required Wasm/WGSL files. `LEAN_SETUP_MODE=toolchain` selects this lightweight
+provisioning mode; the default `full` mode remains for contributors.
 
 Vitest supports path and case targeting, for example:
 
