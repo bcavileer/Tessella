@@ -5,15 +5,16 @@ test.describe('Lean-generated periodic WGSL parity and runtime selection', { tag
     page,
   }) => {
     await page.setViewportSize({ width: 360, height: 240 });
-    await page.goto('/book-1/explore');
+    await page.goto('/books/periodic/instruments/workbench');
 
     const results = await page.evaluate(async () => {
       const load = (specifier: string) => import(/* @vite-ignore */ specifier);
-      const { initializeNativeCore, NativeGeneratorLimitError } = await load('/src/lib/native/lean-native.ts');
-      const { generateFlatGeometryAsync, geometryVisibleBounds } = await load('/src/lib/tilings/tiling-algorithms.ts');
-      const { packScene, createWebGpuRenderer, createWebGpuPeriodicRenderer } = await load('/src/lib/gpu/gpu-renderer.ts');
-      const { loadPeriodicShaderAssets, hexWindow, hexWindowForBounds } = await load('/src/lib/gpu/periodic-wgsl.ts');
-      const { INITIAL_STATE } = await load('/src/lib/permalink.ts');
+      const { initializeNativeCore, NativeGeneratorLimitError } = await load('/src/lean/core.ts');
+      const { generateFlatGeometryAsync, geometryVisibleBounds } = await load('/src/tilings/scene/visible-geometry.ts');
+      const { packScene } = await load('/src/tilings/draw/gpu/packing.ts');
+      const { createWebGpuRenderer, createWebGpuPeriodicRenderer } = await load('/src/tilings/draw/gpu/webgpu.ts');
+      const { loadPeriodicShaderAssets, hexWindow, hexWindowForBounds } = await load('/src/tilings/draw/gpu/periodic/wgsl.ts');
+      const { INITIAL_STATE } = await load('/src/tilings/scene/state.ts');
 
       await initializeNativeCore();
       const assets = await loadPeriodicShaderAssets();
@@ -166,15 +167,16 @@ test.describe('Lean-generated periodic WGSL parity and runtime selection', { tag
     page,
   }) => {
     await page.setViewportSize({ width: 320, height: 240 });
-    await page.goto('/book-1/explore');
+    await page.goto('/books/periodic/instruments/workbench');
 
     const generalResults = await page.evaluate(async () => {
       const load = (specifier: string) => import(/* @vite-ignore */ specifier);
-      const { initializeNativeCore } = await load('/src/lib/native/lean-native.ts');
-      const { generateFlatGeometryAsync } = await load('/src/lib/tilings/tiling-algorithms.ts');
-      const { packScene, createWebGpuRenderer, createWebGpuGeneralPeriodicRenderer } = await load('/src/lib/gpu/gpu-renderer.ts');
-      const { generalPeriodicWindow, loadGeneralPeriodicAssets } = await load('/src/lib/gpu/periodic-general-wgsl.ts');
-      const { INITIAL_STATE } = await load('/src/lib/permalink.ts');
+      const { initializeNativeCore } = await load('/src/lean/core.ts');
+      const { generateFlatGeometryAsync } = await load('/src/tilings/scene/visible-geometry.ts');
+      const { packScene } = await load('/src/tilings/draw/gpu/packing.ts');
+      const { createWebGpuRenderer, createWebGpuGeneralPeriodicRenderer } = await load('/src/tilings/draw/gpu/webgpu.ts');
+      const { generalPeriodicWindow, loadGeneralPeriodicAssets } = await load('/src/tilings/draw/gpu/periodic/general-wgsl.ts');
+      const { INITIAL_STATE } = await load('/src/tilings/scene/state.ts');
 
       await initializeNativeCore();
       const width = 320;
@@ -339,9 +341,9 @@ test.describe('Lean-generated periodic WGSL parity and runtime selection', { tag
 
       const result = await page.evaluate(async (currentMode) => {
         const load = (specifier: string) => import(/* @vite-ignore */ specifier);
-        await load('/src/lib/native/lean-native-browser.ts');
-        const { InteractiveGpuRuntime } = await load('/src/lib/gpu/gpu-runtime.ts');
-        const { INITIAL_STATE } = await load('/src/lib/permalink.ts');
+        await load('/src/lean/browser.ts');
+        const { InteractiveGpuRuntime } = await load('/src/tilings/draw/gpu/runtime.ts');
+        const { INITIAL_STATE } = await load('/src/tilings/scene/state.ts');
         const width = 360;
         const height = 240;
         let texture: GPUTexture | undefined;

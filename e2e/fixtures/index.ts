@@ -1,6 +1,6 @@
 import { expect, test as base } from '@playwright/test';
 import { ChapterPage } from '../pages/chapter.page';
-import { ExplorerPage } from '../pages/explorer.page';
+import { WorkbenchPage } from '../pages/workbench.page';
 import { PublicationPage } from '../pages/publication.page';
 
 type RendererPreference = 'canvas' | 'webgl2' | 'auto' | null;
@@ -13,7 +13,7 @@ type TestOptions = {
 type AppFixtures = {
   publication: PublicationPage;
   chapter: ChapterPage;
-  explorer: ExplorerPage;
+  workbench: WorkbenchPage;
   rendererSetup: void;
   errorGuard: void;
 };
@@ -59,8 +59,8 @@ export const test = base.extend<AppFixtures & TestOptions>({
   chapter: async ({ page }, use) => {
     await use(new ChapterPage(page));
   },
-  explorer: async ({ page }, use) => {
-    await use(new ExplorerPage(page));
+  workbench: async ({ page }, use) => {
+    await use(new WorkbenchPage(page));
   },
 });
 

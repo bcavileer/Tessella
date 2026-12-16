@@ -14,7 +14,7 @@ test.describe('Rendering runtime invariants', { tag: ['@runtime'] }, () => {
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await page.setViewportSize({ width: 2000, height: 1200 });
 
-    await page.goto('/book-1/explore?tiling=hexagonal&zoom=0.1&tileSize=10&hexOrientation=flat');
+    await page.goto('/books/periodic/instruments/workbench?tiling=hexagonal&zoom=0.1&tileSize=10&hexOrientation=flat');
 
     await expect(page.getByRole('alert')).toContainText(
       'periodic request is invalid or exceeds resource limits',
@@ -36,7 +36,7 @@ test.describe('Rendering runtime invariants', { tag: ['@runtime'] }, () => {
       });
     });
 
-    await page.goto('/book-1/explore?tiling=square', { waitUntil: 'domcontentloaded' });
+    await page.goto('/books/periodic/instruments/workbench?tiling=square', { waitUntil: 'domcontentloaded' });
 
     const canvas = page.locator('canvas[data-active-renderer="true"]:not([aria-hidden])');
     await expect.poll(() => sampleCanvasOpaqueCoverage(canvas)).toBeGreaterThan(0.5);
@@ -53,7 +53,7 @@ test.describe('Rendering runtime invariants', { tag: ['@runtime'] }, () => {
       });
     });
 
-    await page.goto('/book-1/explore?tiling=square', { waitUntil: 'domcontentloaded' });
+    await page.goto('/books/periodic/instruments/workbench?tiling=square', { waitUntil: 'domcontentloaded' });
     const webglCanvas = page.locator('canvas[aria-hidden="true"][data-active-renderer="true"]');
     await expect(webglCanvas).toBeAttached({ timeout: 10_000 });
 

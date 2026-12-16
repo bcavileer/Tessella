@@ -7,7 +7,7 @@ import { snapshotInputs, writeStamp } from './artifact-fingerprint.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const proofRoot = path.join(root, 'proofs');
-const manifestPath = path.join(root, 'client/src/lib/lean-source-modules.json');
+const manifestPath = path.join(root, 'app/src/proof/lean-source-modules.json');
 const manifest = JSON.parse(await readFile(manifestPath, 'utf8'));
 const inputs = snapshotInputs('source');
 
@@ -40,7 +40,7 @@ function runLake(args) {
 const targets = manifest.modules.map(({ name }) => `+${name}:highlighted`);
 runLake(['build', ...targets]);
 
-const outputDir = path.join(root, 'client/public/lean-source');
+const outputDir = path.join(root, 'app/public/lean-source');
 await mkdir(outputDir, { recursive: true });
 const oldOutputs = await readdir(outputDir, { withFileTypes: true });
 await Promise.all(oldOutputs

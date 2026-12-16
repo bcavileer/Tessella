@@ -7,10 +7,6 @@ export class PublicationPage {
     this.page = page;
   }
 
-  get lenses(): Locator {
-    return this.page.getByRole('navigation', { name: 'Lenses' });
-  }
-
   get themeSelect(): Locator {
     return this.page.getByRole('combobox', { name: 'Theme', exact: true });
   }
@@ -19,12 +15,12 @@ export class PublicationPage {
     await this.page.goto('/');
   }
 
-  async gotoBook1(): Promise<void> {
-    await this.page.goto('/book-1');
+  async gotoBook(book: string): Promise<void> {
+    await this.page.goto(`/books/${book}`);
   }
 
-  async gotoPart(partNumber: number): Promise<void> {
-    await this.page.goto(`/book-1/part/${partNumber}`);
+  async gotoPart(book: string, part: string): Promise<void> {
+    await this.page.goto(`/books/${book}/parts/${part}`);
   }
 
   async openBookFromIndex(name: RegExp): Promise<void> {
@@ -35,9 +31,5 @@ export class PublicationPage {
     const picker = this.page.getByRole('navigation', { name: 'Books' });
     await picker.locator('summary').click();
     await picker.getByRole('link', { name }).click();
-  }
-
-  async selectLens(name: 'Chapters' | 'Explore' | 'Proof Scope'): Promise<void> {
-    await this.lenses.getByRole('link', { name, exact: true }).click();
   }
 }

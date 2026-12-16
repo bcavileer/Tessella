@@ -4,7 +4,7 @@ Tessella is a static React/TypeScript application built with Vite. A separate
 Cloudflare Worker provides wallpaper generation and geometry inspection; the
 site, Worker and CLI share geometry and inspection logic.
 
-The [tiling registry](../client/src/lib/tilings/index.ts) connects pattern
+The [tiling registry](../app/src/tilings/generate/registry.ts) connects pattern
 metadata and controls to the shared Lean/WebAssembly generator. Rendering
 consumes generated tiles independently of their construction.
 
@@ -23,25 +23,69 @@ can be concave.
 
 ## Publication and figures
 
-The React application exposes the book index, Book I Chapters/Explore/Proof
-Scope lenses, and the Book II E8 explorer through the routes in
-[`App.tsx`](../client/src/App.tsx). Book I Parts and Chapters are backed by the
-catalog in [`book-1.ts`](../client/src/lib/book/book-1.ts); a Chapter Figure
-pins a reproducible `TilingState`, exposes only its declared controls, and
-serializes the live state plus its figure id when opening Explore or Proof
-Scope. Embedded tiling figures reuse `TilingCanvas` with its overlay controls
-disabled; the canvas component disposes its interactive GPU runtime when it
-unmounts. Chapter teaching instruments instead live in
-[`components/book/interactives/`](../client/src/components/book/interactives/)
-and keep their experiment state separate from Explore and Proof Scope.
+Tessella's editorial hierarchy is **Series → Book → Part → Chapter**, overlaid
+with a non-exclusive, many-to-many **MSC2020** subject graph (verified against
+[`docs/MSC_2020.csv`](MSC_2020.csv)). The hierarchy is the folder tree under
+[`app/src/content/`](../app/src/content/): a series folder holds book folders,
+a book folder holds a `book.ts` declaring its parts, and each chapter is one
+file in the book's `chapters/` folder. A name is written once, as the key
+under its parent (the book slug under its series, the part key under its book,
+the chapter name under its part); order is insertion order and numbers
+("Book I", "1.1") are computed from position. [`catalog/`](../app/src/catalog/)
+turns that data into lookups and URLs. Only books with authored content or a
+live explorer appear in the catalog; planned series stay in
+[`ROADMAP.md`](ROADMAP.md).
 
-The router's [scroll manager](../client/src/lib/navigation-scroll.ts) keeps a
+Routes in [`App.tsx`](../app/src/App.tsx): `/` for the Series-grouped index,
+`/books/:book`, `/books/:book/parts/:part`,
+`/books/:book/chapters/:chapter` and `/books/:book/instruments/:instrument`
+(the Tiling Workbench for tilings books, the explorer for E8), plus `/proofs`
+and `/source/:module`. A book declares its instruments by key
+(`Book.instruments`); [`instrument-page.tsx`](../app/src/reader/instrument-page.tsx)
+maps each key to its component, so books share one implementation. The index
+filters by MSC2020 subject through
+[`subject-filter.tsx`](../app/src/reader/subject-filter.tsx): a searchable list
+grouped by area that offers only areas and codes with published books. The
+filter lives in the URL as `?msc=<code|area>` (`52C23` or `52-XX`), so links,
+Back and the logo all agree with what is on screen. The header's Books switcher
+([`book-switcher.tsx`](../app/src/site/book-switcher.tsx)) is a search-first
+jump between books; the index remains the place to browse them all. A chapter
+figure pins a reproducible `TilingState`, exposes only its declared controls,
+and serializes the live state plus `?figure=<chapter>` when opening the
+Workbench from that book's path; figures reuse `TilingCanvas` with overlay
+controls disabled. `/proofs` is a standalone, namespace-grouped directory of
+published Lean modules driven solely by `lean-source-modules.json`. Teaching
+instruments live beside their book (for example
+[`periodic/instruments/`](../app/src/content/tilings/periodic/instruments/)),
+built on shared parts in [`instrument-kit/`](../app/src/instrument-kit/), and
+keep their experiment state separate from the Workbench.
+
+## Source layout
+
+Everything lives under `app/src/`. Dependencies point downward only;
+[`architecture.native.test.ts`](../app/src/test/architecture.native.test.ts)
+enforces it.
+
+| Folder | Role |
+| --- | --- |
+| `gpu/`, `lean/`, `ui/` | Bottom layers: shared WebGPU device, Lean/Wasm bridge, design-system components. |
+| `tilings/generate → scene → draw → viewer` | Generators and registry; scene state, colour, motion and permalinks; Canvas, SVG, WebGL2 and WebGPU drawing; the interactive canvas. |
+| `instrument-kit/` | Shared parts for teaching instruments. |
+| `content/` | The Series → Book → Part → Chapter data and MSC taxonomy. |
+| `catalog/` | Lookups, numbering and URL builders over `content/`. |
+| `site/` | Header, theme, scroll and PWA shell. |
+| `reader/`, `workbench/`, `proof/` | Pages: reading books and hosting instruments, the Tiling Workbench, the proof browser and Lean source. |
+
+The Worker and scripts may import only `lean/`, `tilings/generate`,
+`tilings/scene` and `tilings/draw/svg`.
+
+The router's [scroll manager](../app/src/site/scroll.ts) keeps a
 position per history entry. `history.state` holds only the entry key; the
 positions are kept in `sessionStorage` (at most 100), so reloads and
 Back/Forward restore them. It waits for lazy route content before restoring
 or landing at an anchor; changing permalink settings in place doesn't reset
 scroll. Lean citations use Back when the preceding entry matches the return
-destination and otherwise link to an anchored chapter or Proof Scope section.
+destination and otherwise link to an anchored chapter or proofs entry.
 
 Feature-organized Playwright browser tests live under `e2e/specs/` (`ui`
 project), renderer fallback and limit checks live under `e2e/runtime/`
@@ -86,10 +130,10 @@ Ammann–Beenker and all eleven periodic tilings through a [C bridge](../native/
 [WebAssembly build](../scripts/build-lean-wasm.mjs) compiles Lean-generated C,
 the required runtime and the bridge into `generated/lean-native/tessella-core.wasm`.
 Vite emits a hashed Wasm asset for browser loading; the Cloudflare Worker
-imports the original generated module. The [loader](../client/src/lib/native/lean-native.ts)
+imports the original generated module. The [loader](../app/src/lean/core.ts)
 initializes the runtime and copies each result out of WebAssembly memory.
 
-The [generator boundary](../client/src/lib/tilings/generator-boundary.ts)
+The [generator boundary](../app/src/tilings/generate/boundary.ts)
 defines requests and flat `Float64` records for P1, P2, P3, Ammann–Beenker and
 periodic tilings. The registry calls the compiled Lean/WebAssembly core directly;
 there is no TypeScript generator or automatic generation fallback. Invalid

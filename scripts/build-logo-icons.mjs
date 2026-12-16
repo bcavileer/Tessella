@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { initWasm, Resvg } from '@resvg/resvg-wasm';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const publicDir = path.join(root, 'client/public');
+const publicDir = path.join(root, 'app/public');
 const svg = await readFile(path.join(root, 'docs/brand/tessella-mark.svg'));
 const darkSvg = await readFile(path.join(root, 'docs/brand/tessella-mark-dark.svg'));
 const require = createRequire(import.meta.url);

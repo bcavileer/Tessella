@@ -1,18 +1,18 @@
 import { expect, test } from '../../fixtures';
 
 test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, () => {
-  test('adjusting a pinned chapter figure updates lens links and resets cleanly', async ({
+  test('adjusting a pinned chapter figure updates its links and resets cleanly', async ({
     page,
     publication,
     chapter,
-    explorer,
+    workbench,
   }) => {
-    await publication.gotoBook1();
-    await page.getByRole('link', { name: 'Order without repetition', exact: true }).click();
-    await expect(page).toHaveURL(/\/book-1\/part\/3$/);
-    await page.getByRole('link', { name: /3\.2 Growing by subdivision/ }).click();
-    await expect(page).toHaveURL(/\/book-1\/chapter\/3\.2/);
-    await expect(page.getByRole('heading', { name: '3.2 Growing by subdivision' })).toBeVisible();
+    await publication.gotoBook('aperiodic');
+    await page.getByRole('link', { name: 'Subdivision and matching rules', exact: true }).click();
+    await expect(page).toHaveURL(/\/books\/aperiodic\/parts\/subdivision-and-matching-rules$/);
+    await page.getByRole('link', { name: /1\.2 Growing by subdivision/ }).click();
+    await expect(page).toHaveURL(/\/books\/aperiodic\/chapters\/growing-by-subdivision/);
+    await expect(page.getByRole('heading', { name: '1.2 Growing by subdivision' })).toBeVisible();
 
     await expect(
       page.getByText(
@@ -23,40 +23,46 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
     await penroseType.click();
     await page.getByRole('option', { name: /^P2/ }).click();
     await expect(penroseType).toContainText('P2');
-    await expect.poll(() => explorer.canvasCoverage()).toBeGreaterThan(0.5);
+    await expect.poll(() => workbench.canvasCoverage()).toBeGreaterThan(0.5);
 
-    for (const link of [chapter.openInExploreLink, chapter.inspectProofScopeLink]) {
+    for (const link of [chapter.openInWorkbenchLink]) {
       const url = new URL((await link.getAttribute('href')) ?? '', page.url());
-      expect(url.searchParams.get('figure')).toBe('3.2');
+      expect(url.searchParams.get('figure')).toBe('growing-by-subdivision');
       expect(url.searchParams.get('penroseType')).toBe('P2');
     }
+    expect(
+      new URL((await chapter.openInWorkbenchLink.getAttribute('href')) ?? '', page.url()).pathname,
+    ).toBe('/books/aperiodic/instruments/workbench');
 
-    const proofBoundaryScope = chapter.proofBoundary.getByRole('link', {
-      name: 'Proof Scope',
-      exact: true,
-    });
-    const proofBoundaryUrl = new URL(
-      (await proofBoundaryScope.getAttribute('href')) ?? '',
-      page.url(),
-    );
-    expect(proofBoundaryUrl.pathname).toBe('/book-1/proof');
-    expect(proofBoundaryUrl.searchParams.get('figure')).toBe('3.2');
-    expect(proofBoundaryUrl.searchParams.get('penroseType')).toBe('P2');
+    await expect(
+      chapter.proofBoundary.getByRole('link', { name: 'All proofs', exact: true }),
+    ).toHaveAttribute('href', '/proofs');
 
     await chapter.resetButton.click();
     await expect(penroseType).toContainText('P3');
 
-    await chapter.openInExploreLink.click();
-    await expect(page).toHaveURL(/\/book-1\/explore/);
-    expect(new URL(page.url()).searchParams.get('figure')).toBe('3.2');
-    await expect.poll(() => explorer.canvasCoverage()).toBeGreaterThan(0.5);
+    await chapter.openInWorkbenchLink.click();
+    await expect(page).toHaveURL(/\/books\/aperiodic\/instruments\/workbench/);
+    expect(new URL(page.url()).searchParams.get('figure')).toBe('growing-by-subdivision');
+    await expect.poll(() => workbench.canvasCoverage()).toBeGreaterThan(0.5);
+  });
+
+  test('the workbench opened from a figure links back to that figure and its book', async ({
+    page,
+    chapter,
+  }) => {
+    await chapter.goto('aperiodic', 'growing-by-subdivision');
+    await chapter.openInWorkbenchLink.click();
+    await expect(page).toHaveURL(/\/books\/aperiodic\/instruments\/workbench/);
+    expect(new URL(page.url()).searchParams.get('figure')).toBe('growing-by-subdivision');
+    await expect(page.getByRole('link', { name: /Book II: Aperiodic Order/ })).toBeVisible();
   });
 
   test('inline view changes survive visiting a cited Lean theorem and returning', async ({
     page,
     chapter,
   }) => {
-    await chapter.goto('1.7');
+    await chapter.goto('periodic', 'symmetry-in-colour');
     await expect(page.getByRole('heading', { name: '1.7 Symmetry in colour' })).toBeVisible();
     await expect(page.getByText('Angle: 0°')).toBeVisible();
 
@@ -70,13 +76,13 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
     await page.getByRole('option', { name: 'Ocean Blues' }).click();
     await expect(scheme).toContainText('Ocean Blues');
 
-    const exploreUrl = new URL(
-      (await chapter.openInExploreLink.getAttribute('href')) ?? '',
+    const workbenchUrl = new URL(
+      (await chapter.openInWorkbenchLink.getAttribute('href')) ?? '',
       page.url(),
     );
-    expect(exploreUrl.searchParams.get('figure')).toBe('1.7');
-    expect(exploreUrl.searchParams.get('rotation')).toBe('3');
-    expect(exploreUrl.searchParams.get('colorScheme')).toBe('ocean');
+    expect(workbenchUrl.searchParams.get('figure')).toBe('symmetry-in-colour');
+    expect(workbenchUrl.searchParams.get('rotation')).toBe('3');
+    expect(workbenchUrl.searchParams.get('colorScheme')).toBe('ocean');
 
     await chapter.openFirstLeanSource();
     await expect(page).toHaveURL(/\/source\//);
@@ -88,7 +94,7 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
     await expect(declaration).toHaveClass(/is-highlighted/);
 
     await page.getByRole('link', { name: 'Back to chapter' }).click();
-    await expect(page).toHaveURL(/\/book-1\/chapter\/1\.7\?.*#proof-boundary$/);
+    await expect(page).toHaveURL(/\/books\/periodic\/chapters\/symmetry-in-colour\?.*#proof-boundary$/);
     await expect(page.getByRole('heading', { name: 'Proof boundary' })).toBeInViewport();
     await expect(page.getByText('Angle: 3°')).toBeVisible();
     await expect(scheme).toContainText('Ocean Blues');
@@ -98,7 +104,7 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
     page,
     chapter,
   }) => {
-    await chapter.goto('1.2');
+    await chapter.goto('periodic', 'clock-turns');
     await expect(page.getByText('Angle: 30°')).toBeVisible();
 
     const rotation = page.getByRole('slider', { name: 'Rotation' });
@@ -119,7 +125,7 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
     await expect(returnLink).toHaveAttribute('href', /rotation=33/);
     await returnLink.click();
 
-    await expect(page).toHaveURL(/\/book-1\/chapter\/1\.2\?/);
+    await expect(page).toHaveURL(/\/books\/periodic\/chapters\/clock-turns\?/);
     await expect(page.getByText('Angle: 33°')).toBeVisible();
 
     await chapter.resetButton.click();
@@ -130,7 +136,7 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
     page,
     chapter,
   }) => {
-    await chapter.goto('1.2');
+    await chapter.goto('periodic', 'clock-turns');
     const citation = page.getByRole('link', { name: 'Hexagonal point group D6' });
     await citation.scrollIntoViewIfNeeded();
     await expect(citation).toBeInViewport();
@@ -143,7 +149,7 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
     const sourcePosition = await chapter.scrollY();
 
     await page.getByRole('link', { name: 'Back to chapter' }).click();
-    await expect(page).toHaveURL(/\/book-1\/chapter\/1\.2$/);
+    await expect(page).toHaveURL(/\/books\/periodic\/chapters\/clock-turns$/);
     await expect(citation).toBeInViewport();
     await expect.poll(() => chapter.scrollY()).toBeCloseTo(before, 0);
 
@@ -156,7 +162,7 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
     page,
     chapter,
   }) => {
-    await chapter.goto('1.2');
+    await chapter.goto('periodic', 'clock-turns');
     const citation = page.getByRole('link', { name: 'Hexagonal point group D6' });
     await citation.scrollIntoViewIfNeeded();
     const before = await chapter.scrollY();

@@ -33,8 +33,8 @@ profile and performance benchmarks.
 
 Lean source pages are generated with SubVerso by `npm run build:lean-source`.
 The published module manifest is
-[`lean-source-modules.json`](../client/src/lib/lean-source-modules.json); only
-listed modules are exported. Generated JSON under `client/public/lean-source/`
+[`lean-source-modules.json`](../app/src/proof/lean-source-modules.json); only
+listed modules are exported. Generated JSON under `app/public/lean-source/`
 is ignored by Git and fingerprinted with the source inputs. Run the command
 after changing Lean sources or the manifest before starting the dev server or
 building locally. CI caches the verified data and passes it to the Pages build,
@@ -56,8 +56,8 @@ and for Wasm the bridge, shims and pinned Binaryen identity; for WGSL also
 Vitest supports path and case targeting, for example:
 
 ```bash
-npm test -- --bail=1 client/src/lib/__tests__/permalink.test.ts
-npm test -- --bail=1 client/src/lib/__tests__/permalink.test.ts -t "round-trips"
+npm test -- --bail=1 app/src/tilings/scene/__tests__/permalink.test.ts
+npm test -- --bail=1 app/src/tilings/scene/__tests__/permalink.test.ts -t "round-trips"
 npm test -- --lastFailed --bail=1
 ```
 
@@ -85,7 +85,7 @@ configuration and reuse `E2E_BASE_URL` when set. Multi-build PWA offline/update
 checks and local Wrangler Worker API checks stay in dedicated Node harnesses
 under `e2e/harnesses/`.
 
-The Canvas/WebGL2 parity harness compares tile fills and transforms in Explore,
+The Canvas/WebGL2 parity harness compares tile fills and transforms in the Workbench,
 and measures grid strokes separately with the same geometry in both renderers.
 The fill comparison checks both whole-frame mean error and flat interior pixels;
 Canvas and WebGL2 need not antialias tile boundaries identically.
@@ -120,7 +120,7 @@ verification.
 
 Add the generator to the Lean exact/native API and its flat-record boundary,
 then add pattern metadata and controls to
-[`client/src/lib/tilings/index.ts`](../client/src/lib/tilings/index.ts).
+[`app/src/tilings/generate/registry.ts`](../app/src/tilings/generate/registry.ts).
 Add native-output geometry tests and check controls, rendering and export paths.
 
 ## Deployment

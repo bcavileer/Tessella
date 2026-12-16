@@ -5,13 +5,13 @@ test.describe('Penrose P2/P3 rendering, cancellation, and rotation integration',
   test('culled async grid rendering matches unculled reference and skips off-screen strokes', async ({
     page,
   }) => {
-    await page.goto('/book-1/explore');
+    await page.goto('/books/aperiodic/instruments/workbench');
     const comparisons = await page.evaluate(async () => {
       const load = (specifier: string) => import(/* @vite-ignore */ specifier);
-      const { INITIAL_STATE } = await load('/src/lib/permalink.ts');
-      const { effectivePan, generateGeometryAsync, renderRotation, TilingRenderer } = await load(
-        '/src/lib/tilings/tiling-algorithms.ts',
-      );
+      const { INITIAL_STATE } = await load('/src/tilings/scene/state.ts');
+      const { effectivePan, renderRotation } = await load('/src/tilings/scene/view-transform.ts');
+      const { generateGeometryAsync } = await load('/src/tilings/scene/visible-geometry.ts');
+      const { TilingRenderer } = await load('/src/tilings/draw/canvas/renderer.ts');
       const results = [];
       for (const [variant, ratio, rotation, pan, gridWidth] of [
         ['P2', 1, 37, 250, 0.75],
@@ -158,7 +158,7 @@ test.describe('Penrose P2/P3 rendering, cancellation, and rotation integration',
           });
         }
 
-        const url = new URL('book-1/explore', baseURL);
+        const url = new URL('books/aperiodic/instruments/workbench', baseURL);
         url.search = new URLSearchParams({
           tiling: 'penrose',
           penroseType: variant,
@@ -245,7 +245,7 @@ test.describe('Penrose P2/P3 rendering, cancellation, and rotation integration',
     });
 
     try {
-      await page.goto(new URL('book-1/explore?tiling=penrose&penroseType=P3&iterations=4&zoom=0.4', baseURL).href);
+      await page.goto(new URL('books/aperiodic/instruments/workbench?tiling=penrose&penroseType=P3&iterations=4&zoom=0.4', baseURL).href);
       const canvas = page.locator('canvas[data-composite-renderer="canvas"]');
       await canvas.waitFor({ timeout: 30_000 });
       const previous = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
@@ -299,7 +299,7 @@ test.describe('Penrose P2/P3 rendering, cancellation, and rotation integration',
     });
 
     try {
-      await page.goto(new URL('book-1/explore?tiling=penrose&penroseType=P2&iterations=4&zoom=0.4', baseURL).href);
+      await page.goto(new URL('books/aperiodic/instruments/workbench?tiling=penrose&penroseType=P2&iterations=4&zoom=0.4', baseURL).href);
       const canvas = page.locator('canvas[data-composite-renderer="canvas"]');
       await canvas.waitFor({ timeout: 30_000 });
       const before = await canvas.evaluate((el) => (el as HTMLCanvasElement).toDataURL());
@@ -343,7 +343,7 @@ test.describe('Penrose P2/P3 rendering, cancellation, and rotation integration',
       }, renderer);
 
       try {
-        const url = new URL('book-1/explore', baseURL);
+        const url = new URL('books/aperiodic/instruments/workbench', baseURL);
         url.search = new URLSearchParams({
           tiling: 'penrose',
           penroseType: 'P3',

@@ -34,7 +34,7 @@ export const requiredWgslFiles = ['hexagonal', ...periodicNames.map((name) => `p
 
 // Directories contribute their `.lean` files, recursively.
 // Stamps use the `.fingerprint` extension so the `*.wgsl` and `*.json` globs in
-// client/src/lib/gpu/periodic-assets.ts never bundle them.
+// app/src/tilings/draw/gpu/periodic/assets.ts never bundle them.
 export const artifacts = {
   wasm: {
     command: 'build:wasm',
@@ -60,12 +60,12 @@ export const artifacts = {
   source: {
     command: 'build:lean-source',
     inputs: [
-      'client/src/lib/lean-source-modules.json',
+      'app/src/proof/lean-source-modules.json',
       'proofs/TessellaExact.lean', 'proofs/TessellaExact', 'proofs/TessellaNative',
       'proofs/TessellaProofs', 'proofs/TessellaSource', 'proofs/TessellaWgsl',
       'scripts/build-lean-source.mjs', ...shared,
     ],
-    outputDir: 'client/public/lean-source',
+    outputDir: 'app/public/lean-source',
     outputs: (names) => names.filter((name) => name.endsWith('.json')),
     stamp: 'generated/lean-source.fingerprint',
   },

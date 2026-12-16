@@ -23,16 +23,12 @@ export class ChapterPage {
     return this.page.getByRole('button', { name: 'Reset to figure' });
   }
 
-  get openInExploreLink(): Locator {
-    return this.page.getByRole('link', { name: 'Open in Explore' });
+  get openInWorkbenchLink(): Locator {
+    return this.page.getByRole('link', { name: 'Open in Workbench' });
   }
 
-  get inspectProofScopeLink(): Locator {
-    return this.page.getByRole('link', { name: 'Inspect Proof Scope' });
-  }
-
-  async goto(chapterId: string, search = ''): Promise<void> {
-    await this.page.goto(`/book-1/chapter/${chapterId}${search}`);
+  async goto(book: string, chapter: string, search = ''): Promise<void> {
+    await this.page.goto(`/books/${book}/chapters/${chapter}${search}`);
   }
 
   async openFirstLeanSource(): Promise<void> {

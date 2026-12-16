@@ -17,7 +17,7 @@ try {
     platform: 'node',
     format: 'esm',
     outfile,
-    alias: { '@': path.join(root, 'client', 'src') },
+    alias: { '@': path.join(root, 'app', 'src') },
     logLevel: 'error',
   });
   process.env.TESSELLA_ROOT = root;

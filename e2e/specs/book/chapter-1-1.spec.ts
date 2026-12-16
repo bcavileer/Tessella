@@ -5,7 +5,7 @@ test.describe('Chapter 1.1 square-grid symmetry instrument', { tag: ['@book'] },
     page,
     chapter,
   }) => {
-    await chapter.goto('1.1');
+    await chapter.goto('periodic', 'moves-that-change-nothing');
     const figure = chapter.figure;
     const grid = figure.getByRole('img', { name: /Fixed solid square grid/ });
     const status = figure.getByRole('status');

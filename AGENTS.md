@@ -1,6 +1,20 @@
 # Agent guidance
 
 - Keep generation separate from drawing.
+- Tessella covers many areas of mathematics; tilings are only the first. Names,
+  routes and site-level navigation must make sense for every subject, so
+  anything specific to patterns or tilings belongs inside its series, not in the
+  site chrome. The site header carries only the brand, the Books switcher and
+  the theme. Name a site-level page for the noun it shows (book, chapter,
+  instrument, proofs), not for a verb or metaphor.
+- Don't advertise Lean or formal verification in general UI copy (intros,
+  headings, series/book blurbs). Keep Lean references in the proofs page, proof
+  boundaries, and chapters explicitly about proof.
+- Source lives in `app/src/` (see the Source layout section of
+  `docs/ARCHITECTURE.md`). Content is the folder tree
+  `content/<series>/<book>/chapters/<chapter>.ts`: write each name once as a
+  record key, derive numbers from position, and cross files only by import.
+  Never reference chapters by number in prose or URLs.
 - The Lean project is in `proofs/`. From the repository root, use
   `lake -d proofs build`; run other Lake commands from `proofs/` or pass
   `-d proofs`.

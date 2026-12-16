@@ -2,14 +2,30 @@
 
 ## Current foundation
 
-- The book index is at `/`, with Book I at `/book-1` and Book II at `/book-2`.
-  Book I covers eleven uniform periodic tilings, Penrose P1/P2/P3 and
+- Tessella uses a four-layer editorial hierarchy (**Series → Book → Part →
+  Chapter**) with a non-exclusive, many-to-many **MSC2020** subject graph on
+  top (anchored by [`docs/MSC_2020.csv`](MSC_2020.csv)). Only books with real
+  authored content or a live interactive explorer are published in the UI;
+  unauthored series remain here rather than shipping as empty stub pages.
+- Routes use a Series-independent REST structure: `/` (with shareable
+  `/?msc=<code|area>` filtering by MSC2020 subject, grouped by area and
+  searchable), `/books/:book`, `/books/:book/parts/:part`,
+  `/books/:book/chapters/:chapter`, `/books/:book/instruments/:instrument`,
+  `/proofs`, and `/source/:module`.
+- Live books today:
+  - *Tilings & Discrete Geometry* — **Book I · Periodic Tilings & Symmetry**
+    (`/books/periodic`) and **Book II · Aperiodic Order**
+    (`/books/aperiodic`).
+  - *Lattices & Higher-Dimensional Projections* — **Book I · $E_8$ &
+    Exceptional Symmetry** (`/books/e8`, live explorer at
+    `/books/e8/instruments/explorer`).
+- Planar tilings cover eleven uniform periodic tilings, Penrose P1/P2/P3 and
   Ammann–Beenker. The exact fixed periodic models tile the plane; P2/P3 have
   finite-wheel results; exact Ammann–Beenker and 5D Penrose cut-and-project
   models have plane-coverage results. See the [proof boundaries](../proofs/README.md).
-- Book I has Part and Chapter routes, with embedded interactive figures for
-  Chapters 2.1, 3.2 and 3.5. Their pinned states carry into Explore and Proof
-  Scope; most chapter entries still need their publication content and figures.
+- Chapter 1.1 of *Periodic Tilings & Symmetry* has a custom drafting
+  instrument; pinned chapter figures carry `?figure=<id>` into the Workbench
+  at `/books/:book/instruments/workbench`.
 - Lean generators are compiled through C to WebAssembly and shared by the
   browser, inspection tools and Worker. Supported periodic scenes can use
   Lean-emitted WGSL. See [architecture](ARCHITECTURE.md).
@@ -19,11 +35,24 @@
 - Exact-model theorems do not establish all Float viewport queries, conversions,
   generator pruning, or GPU behavior. Tests and measurements cover bounded
   cases only. Repository code does not establish deployment state.
-- Book II currently contains the E8 explorer at `/book-2/e8`.
 
-## Books
+## Editorial Series & Inside-Out Expansion
 
-### Book I · The Euclidean Plane
+Upcoming work is split into separate **Series** rather than expanding Book I,
+and every new book grows inside-out from existing Lean 4 modules in `proofs/`:
+
+| Lean 4 foundation (`proofs/`) | Already proved | Next adjacent mathematics | Target series & MSC2020 |
+| --- | --- | --- | --- |
+| `Periodic/*`, `Core/Transformations` | 11 fixed uniform plane tilings, convex hulls, vertex fans, `D2`/`D4`/`D6`/`C6` point groups, chirality, parametric truncated square | Full 17 wallpaper groups, crystallographic restriction, graph-derived Laves duals; later curved-space reflection groups | **Tilings & Discrete Geometry** → future **Curved Space** (`52C20`, `20H15`, `05C10`, `51M10`) |
+| `Zeta8`, `Zeta10`, `Q3`, `Penrose/*`, `AmmannBeenker/*` | Exact cyclotomic/quadratic rings, whole-plane 4D/5D cut-and-project covers (including singular tie-breaks), P2/P3 seams & `Int64` bounds | Galois duality, Conway empires via internal-space cylinder intersections, Hat/Spectre monotiles reusing `Q3.lean` | **Tilings & Discrete Geometry** (Book II: *Aperiodic Order*) (`52C23`, `11R18`, `37B52`) |
+| `E8/Lattice`, `Icosians`, `IcosianUnits`, `H4Coxeter`, `CoxeterSplit`, `ElserSloane*` | $E_8$ even/unimodular/self-dual lattice, 240 roots & 6,720 edges, order-30 Coxeter orbits, icosian isometry & 600-cell shells, Elser–Sloane 4D Delone set | 600-cell / 24-cell / 120-cell 4D projections, Cohn–Elkies / Viazovska $E_8$ sphere packing, general $A_n/D_n/E_6/E_7/E_8$ Coxeter projections | **Lattices, Root Systems & Higher-Dimensional Projections** (`52C07`, `52C17`, `17B22`, `20F55`, `11R52`, `11H31`, `52B11`) |
+| `Periodic/VertexConfig`, `AmmannBeenker/Window`, `Penrose/Window`, `app/src/tilings/draw/gpu/` | Exhaustive vertex incidence, exact $\mathbb{Z}^4$/$\mathbb{Z}^5$ face preimages, portable WGSL/WebGPU pipeline | Generator-owned exact `TilingGraph`, formal CA local rules & blocking words, WebGPU dual-instance criticality, damage-spreading, and Directed Percolation engines | **Dynamical Systems on Discrete Spaces** (`37B15`, `37B52`, `68Q80`, `05C63`, `82C26`, `03D35`) |
+| `Runtime/*`, `Periodic/Wgsl`, `check-exact-float-boundary.lean` | Float-free exact boundary gate, signed-64-bit bounds, checked native correspondence | Certified exact-to-Float error envelopes, generalized Lean→WGSL codegen proofs | Cross-cutting **proofs** page (`03B35`, `68V20`) |
+
+### Series · Tilings & Discrete Geometry (`52C20`, `52C23`, `20H15`, `11R18`, `68V20`)
+
+Published as **Book I · Periodic Tilings & Symmetry** (`/books/periodic`)
+and **Book II · Aperiodic Order** (`/books/aperiodic`).
 
 #### Periodic models and GPU
 
@@ -79,18 +108,20 @@ repetition-radius behavior across slopes and minimal illegal patches. Bound
 every finite search and do not claim infinite minimality from it. See
 [research notes](RESEARCH.md#5-local-to-global-deduction).
 
-### Book II · Higher Dimensions & Exceptional Symmetry
+### Series · Lattices & Higher-Dimensional Projections (`52C07`, `52C17`, `17B22`, `20F55`, `11R52`, `11H31`, `52B11`, `68V20`)
 
-The `/book-2/e8` view projects the finite graph of the eight-dimensional
-E8 root system onto a Coxeter plane. The subject is the higher-dimensional
-root system and its exceptional symmetry; the plane is a way to view it, not
-a 2D tiling. This differs from Book I cut-and-project models, whose higher-
-dimensional constructions produce tilings of the Euclidean plane.
+Published as **Book I · $E_8$ & Exceptional Symmetry** (`/books/e8`,
+with the live E8 explorer at `/books/e8/instruments/explorer`), projecting the finite
+graph of the eight-dimensional E8 root system onto a Coxeter plane. The subject
+is the higher-dimensional root system and its exceptional symmetry; the plane is
+a way to view it, not a 2D tiling. This differs from cut-and-project tilings in
+*Tilings & Discrete Geometry*, whose higher-dimensional constructions produce
+tilings of the Euclidean plane.
 
 The root graph view remains outside the tiling registry. Exact results
 also cover an Elser–Sloane 4D point-set model,
 including Delone bounds and an exact decagonal slice. That mathematics-only
-generator is separate from the `/e8` browser view. The E8 results do not
+generator is separate from the `/books/e8/instruments/explorer` browser view. The E8 results do not
 establish a polygon tiling or a Delone property for the raw 2D projection.
 Bounded explorations include root inspection, plane rotation, shell counts,
 the E4 identity, and exact inner-product filters. Investigate an E8
@@ -104,14 +135,51 @@ validate formulas, numerical stability, truncation and tail error. Sampled
 signs or feasibility are not certified global inequalities or packing bounds.
 See [research notes](RESEARCH.md#7-sphere-packing-e8-and-cohnelkies).
 
-### Book III · Curved Space & Modular Geometry
+### Series · Dynamical Systems on Discrete Spaces (`37B15`, `37B52`, `68Q80`, `05C63`, `82C26`, `03D35`, `52C23`)
+
+Not yet published in the UI (no empty stub pages). Planned first volume:
+**Cellular Automata on Tilings**, activated only once an exact generator-owned
+`TilingGraph` in `proofs/TessellaExact/` and the first WebGPU CA instrument
+exist. Structured around five mathematical pillars:
+
+1. **Generalizing CAs from groups to tiling spaces (`37B15`, `37B52`, `05C63`):**
+   Curtis–Hedlund–Lyndon on $\mathbb{Z}^2$ generalized to bounded-degree
+   tiling graphs $\Gamma = (V, E)$ and continuous groupoid-commuting maps on
+   the tiling hull $\Omega_T$. Lean target: formal finite-neighborhood local
+   rules and invariance for totalistic/outer-totalistic rules across arbitrary
+   planar tilings.
+2. **Criticality and heterogeneous vertex degrees (`37B15`, `52C23`):**
+   Derrida–Pomeau annealed sensitivity $s = 2Kp(1-p)$ with critical threshold
+   $s = 1$, comparing uniform $\mathbb{Z}^2$ against Penrose P3 ($\bar{d} = 4$,
+   local degrees $\{3, 4, 5, 6, 7\}$) and Ammann–Beenker. WebGPU target:
+   interactive degree/sensitivity-map overlay comparing damage propagation at
+   matched average degree.
+3. **Rigorous dynamical classification (`37B15`, `68Q80`):** Coupled damage
+   spreading ($d(t) = |x_t \oplus y_t|$), empirical Derrida plots, Lyapunov
+   front velocity, and Kůrka’s four topological classes on Cantor space
+   $A^\Gamma$ (equicontinuous, almost equicontinuous with blocking words,
+   sensitive, positively expansive). Lean target: constructive proofs of finite
+   blocking words ruling out sensitivity/chaos; WebGPU target: coupled
+   dual-instance runner with live Derrida curve.
+4. **Absorbing-state phase transitions and the Harris–Luck criterion (`82C26`,
+   `52C23`):** Probabilistic CAs across Directed Percolation transitions,
+   wandering exponent $\omega$, and how hyperuniformity preserves periodic
+   critical exponents while shifting $p_c$ and imprinting 5-fold or 8-fold
+   front symmetry.
+5. **Exact theorems and undecidability (`05C63`, `68Q80`, `03D35`):**
+   Moore–Myhill Garden of Eden theorem on amenable graphs and Kari’s 1990
+   undecidability of 2D CA reversibility/surjectivity via aperiodic Wang tiles
+   (cross-linked via `03D35` / `52C23` to the Wang-tile chapter in *Tilings &
+   Discrete Geometry*).
+
+### Future Series · Curved Space & Modular Geometry (`51M10`, `20F55`)
 
 Not started. Hyperbolic tessellations, Coxeter reflection groups, Apollonian
 gaskets, Ford circles and quadratic-integer lattices each need an exact
 model and a stated proof scope before a renderer. Hyperbolic rendering must
 not reuse Euclidean culling or epsilon assumptions without proof.
 
-### Book IV+ · Open Frontiers
+### Future Leads · Open Frontiers
 
 Research leads only: Tribonacci/Rauzy windows, Voronoi/Delaunay duals,
 Heesch numbers, Hadwiger–Nelson coloring, Kobon triangles, constrained
@@ -122,9 +190,9 @@ conclusions. See
 [open problems](RESEARCH.md#8-open-problems-in-plane-geometry-and-tiling) and
 [research connections](RESEARCH.md#6-research-connections-information-cryptography-and-complexity).
 
-## Lenses
+## Instruments
 
-### Explore
+### Tiling Workbench
 
 Investigate far-coordinate precision, dense-view memory and rotation/zoom
 reuse. Compare generation, P1 collision filtering, packing, transfer,
@@ -143,14 +211,15 @@ and finite-sample limits.
 
 ### Chapters
 
-Book I has `/book-1/part/:partId` and `/book-1/chapter/:chapterId` routes, and
-the current figure catalog pins reproducible tiling states for cross-lens
-navigation. Embedded figures expose declared pattern controls, reset to their
-pinned state, and link to Explore and Proof Scope. The open work is to develop
+Books have part and chapter routes under `/books/:book`, and
+the current figure catalog pins reproducible tiling states for navigation
+between a chapter and its instruments. Embedded figures expose declared pattern
+controls, reset to their pinned state, and link to the Workbench. Each chapter's
+proof boundary links to cited Lean source modules and to `/proofs`. The open work is to develop
 the remaining chapter content and figure catalog; keep the shared state and
 proof boundary explicit as those pages grow.
 
-### Proof Scope
+### Proofs
 
 Surface each figure's Proved / Open boundary from the statements in
 [proofs/README.md](../proofs/README.md). Investigate reviewed theorem
@@ -165,7 +234,7 @@ before any external submission.
 Design deterministic bounded tile identities and edge/vertex adjacency from
 the exact generators. Specify boundary and incomplete-neighborhood behavior,
 and how graph state survives pan, regeneration, zoom and export; the current
-tolerance-based [inspector](../client/src/lib/tilings/inspection.ts) is not a
+tolerance-based [inspector](../app/src/tilings/generate/inspection.ts) is not a
 persistent graph.
 
 - For the first Dynamics/CA chapter, pilot an authoritative Ammann–Beenker
@@ -185,7 +254,7 @@ Background is in [research notes](RESEARCH.md#4-cellular-automata-on-aperiodic-t
 ### Listen
 
 Not started. Any sonification must be driven by the same graph and generator
-state as Explore, so audio and picture cannot disagree.
+state as the Workbench, so audio and picture cannot disagree.
 
 ### Make
 

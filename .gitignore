@@ -11,5 +11,5 @@ e2e/screenshots/
 .wrangler/
 tmp/
 generated/
-client/public/lean-source/
+app/public/lean-source/
 .cache/

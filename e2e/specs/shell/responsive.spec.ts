@@ -7,17 +7,17 @@ test.describe('Narrow mobile layout', { tag: ['@shell'] }, () => {
     page,
     publication,
   }) => {
-    await publication.gotoBook1();
+    await publication.gotoBook('periodic');
     await expect(page.getByRole('heading', { name: 'Contents' })).toBeVisible();
     const subtitle = page.getByText(
-      'How do simple local rules produce patterns that cover the plane?',
+      'Lattices, regular and semiregular tilings, vertex configurations, chirality, and the wallpaper groups.',
     );
     await expect(subtitle).toBeVisible();
     expect(await subtitle.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);
 
-    for (const path of ['/book-1', '/book-1/chapter/2.4']) {
+    for (const path of ['/books/periodic', '/books/periodic/chapters/dual-tilings']) {
       await page.goto(path);
-      await expect(publication.lenses).toBeVisible();
+      await expect(page.getByRole('navigation', { name: 'Books' }).first()).toBeVisible();
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(
         320,
       );
@@ -29,7 +29,7 @@ test.describe('Narrow mobile layout', { tag: ['@shell'] }, () => {
     publication,
     chapter,
   }) => {
-    await chapter.goto('1.1');
+    await chapter.goto('periodic', 'moves-that-change-nothing');
     const grid = chapter.figure.getByRole('img', { name: /Fixed solid square grid/ });
 
     for (const preference of ['dark', 'light'] as const) {

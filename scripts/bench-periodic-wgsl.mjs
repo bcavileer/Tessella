@@ -7,7 +7,7 @@ const server = await createServer({ server: { host: '127.0.0.1', port: 0 }, logL
 await server.listen();
 const address = server.httpServer.address();
 if (!address || typeof address === 'string') throw new Error('Vite did not provide a TCP port.');
-const url = `http://127.0.0.1:${address.port}/`;
+const url = `http://127.0.0.1:${address.port}/books/periodic/instruments/workbench`;
 try {
   for (const mode of ['wasm-webgl2', 'lean-wgsl-webgpu']) {
     for (const gridVisible of [false, true]) {
@@ -44,13 +44,15 @@ try {
         await page.exposeFunction('benchmarkProgress', (iteration) =>
           console.log(`  ${mode}, grid ${gridVisible}: ${iteration === 0 ? 'warm-up' : `run ${iteration}`} complete`));
         const results = await page.evaluate(async ({ mode, gridVisible }) => {
-          const { instantiateNativeCore } = await import('/src/lib/native/lean-native.ts');
-          const { wasmUrl } = await import('/src/lib/native/lean-native-browser.ts');
-          const { filterGeneratorBuffer } = await import('/src/lib/tilings/generator-boundary.ts');
-          const { sceneGeometryFromBuffer, geometryFrameBounds } = await import('/src/lib/tilings/tiling-algorithms.ts');
-          const { packScene, createWebGl2Renderer, createWebGpuPeriodicRenderer } = await import('/src/lib/gpu/gpu-renderer.ts');
-          const { loadPeriodicShaderAssets, hexWindowForBounds } = await import('/src/lib/gpu/periodic-wgsl.ts');
-          const { INITIAL_STATE } = await import('/src/lib/permalink.ts');
+          const { instantiateNativeCore } = await import('/src/lean/core.ts');
+          const { wasmUrl } = await import('/src/lean/browser.ts');
+          const { filterGeneratorBuffer } = await import('/src/tilings/generate/boundary.ts');
+          const { sceneGeometryFromBuffer, geometryFrameBounds } = await import('/src/tilings/scene/visible-geometry.ts');
+          const { packScene } = await import('/src/tilings/draw/gpu/packing.ts');
+      const { createWebGl2Renderer } = await import('/src/tilings/draw/gpu/webgl.ts');
+      const { createWebGpuPeriodicRenderer } = await import('/src/tilings/draw/gpu/webgpu.ts');
+          const { loadPeriodicShaderAssets, hexWindowForBounds } = await import('/src/tilings/draw/gpu/periodic/wgsl.ts');
+          const { INITIAL_STATE } = await import('/src/tilings/scene/state.ts');
           const bounds = { minX: -7562, minY: -10099, maxX: 19442, maxY: 9065 };
           const width = 1280, height = 720;
           const options = {

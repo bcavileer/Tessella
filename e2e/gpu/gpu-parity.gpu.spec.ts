@@ -28,7 +28,7 @@ async function captureFrame(
   page.on('pageerror', (error) => errors.push(error.message));
 
   try {
-    const target = new URL('book-1/explore', baseURL);
+    const target = new URL('books/periodic/instruments/workbench', baseURL);
     const params: Record<string, string> = {
       tiling,
       tileSize: '40',
@@ -163,9 +163,11 @@ test.describe('Canvas vs WebGL2 rendering parity', { tag: ['@gpu'] }, () => {
     await page.goto(baseURL!);
     const gridResults = await page.evaluate(async (origin) => {
       const load = (specifier: string) => import(/* @vite-ignore */ new URL(specifier, origin).href);
-      const { TilingRenderer, generateGeometryAsync } = await load('src/lib/tilings/tiling-algorithms.ts');
-      const { createWebGl2Renderer, packScene } = await load('src/lib/gpu/gpu-renderer.ts');
-      const { INITIAL_STATE } = await load('src/lib/permalink.ts');
+      const { TilingRenderer } = await load('src/tilings/draw/canvas/renderer.ts');
+      const { generateGeometryAsync } = await load('src/tilings/scene/visible-geometry.ts');
+      const { createWebGl2Renderer } = await load('src/tilings/draw/gpu/webgl.ts');
+      const { packScene } = await load('src/tilings/draw/gpu/packing.ts');
+      const { INITIAL_STATE } = await load('src/tilings/scene/state.ts');
 
       const cases = [
         { ratio: 1, width: 0.25, rotation: 0 },

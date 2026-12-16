@@ -4,10 +4,10 @@
 import { execFileSync } from 'node:child_process';
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { Bounds } from '../client/src/lib/tilings/geometry';
-import { initializeNativeCore, NativeCore } from '../client/src/lib/native/lean-native';
-import { useNativeNodeHost } from '../client/src/lib/native/lean-native-node';
-import { planPenroseCoreRequest } from '../client/src/lib/tilings/penrose-planning';
+import { Bounds } from '../app/src/tilings/generate/polygon';
+import { initializeNativeCore, NativeCore } from '../app/src/lean/core';
+import { useNativeNodeHost } from '../app/src/lean/node';
+import { planPenroseCoreRequest } from '../app/src/tilings/generate/penrose-planning';
 
 const root = process.env.TESSELLA_ROOT ?? process.cwd();
 const exe = path.join(root, 'proofs', '.lake', 'build', 'bin', 'bench_native');

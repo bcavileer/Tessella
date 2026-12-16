@@ -3,18 +3,19 @@ import react from '@vitejs/plugin-react';
 import path from 'path';
 
 const alias = {
-  '@': path.resolve(import.meta.dirname, 'client', 'src'),
+  '@': path.resolve(import.meta.dirname, 'app', 'src'),
 };
 
 export default defineConfig({
   test: {
     projects: [
       {
+        plugins: [react()],
         resolve: { alias },
         test: {
           name: 'unit',
-          include: ['client/src/**/*.test.ts'],
-          exclude: ['client/src/**/*.native.test.ts'],
+          include: ['app/src/**/*.test.ts'],
+          exclude: ['app/src/**/*.native.test.ts'],
           environment: 'node',
         },
       },
@@ -23,18 +24,19 @@ export default defineConfig({
         resolve: { alias },
         test: {
           name: 'component',
-          include: ['client/src/**/*.test.tsx'],
+          include: ['app/src/**/*.test.tsx'],
           environment: 'happy-dom',
-          setupFiles: ['./client/src/test/component-setup.ts'],
+          setupFiles: ['./app/src/test/component-setup.ts'],
         },
       },
       {
+        plugins: [react()],
         resolve: { alias },
         test: {
           name: 'native',
-          include: ['client/src/**/*.native.test.ts'],
+          include: ['app/src/**/*.native.test.ts'],
           environment: 'node',
-          setupFiles: ['./client/src/lib/native/lean-native-test-setup.ts'],
+          setupFiles: ['./app/src/lean/test-setup.ts'],
         },
       },
     ],
