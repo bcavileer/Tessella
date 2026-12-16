@@ -10,6 +10,13 @@
 - Don't advertise Lean or formal verification in general UI copy (intros,
   headings, series/book blurbs). Keep Lean references in the proofs page, proof
   boundaries, and chapters explicitly about proof.
+- In mathematical prose, keep the subject on the mathematics—not Tessella. Don't
+  present unfinished formalizations as "Tessella's claims" or place project work
+  alongside open mathematical problems as if they were comparable. Mention
+  formalization status only where relevant, such as a proof boundary, and
+  describe it neutrally and precisely. Avoid defensive or smug asides that
+  answer objections nobody raised (for example, "rather than a matter of
+  opinion").
 - Source lives in `app/src/` (see the Source layout section of
   `docs/ARCHITECTURE.md`). Content is the folder tree
   `content/<series>/<book>/chapters/<chapter>.ts`: write each name once as a
