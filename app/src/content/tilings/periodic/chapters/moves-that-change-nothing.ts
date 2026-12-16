@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { WEYL_SYMMETRY_1952 } from '../../references';
 import { SquareGridSymmetry } from '../instruments/square-grid-symmetry/instrument';
 
 export const movesThatChangeNothing: Chapter = {
@@ -12,6 +13,7 @@ export const movesThatChangeNothing: Chapter = {
   instrument: { caption: 'When does the moved grid land on itself?', Component: SquareGridSymmetry },
   fieldNote:
     'Hermann Weyl’s Symmetry, published by Princeton University Press in 1952, treats symmetry in art and geometry. Here the object that stays unchanged is the whole grid, not the position of any one square.',
+  sources: [WEYL_SYMMETRY_1952],
   proofBoundary: {
     proved:
       'Exact model: Lean proves that every lattice translation preserves the tiling. For the square grid it also certifies that each of the eight linear parts in D₄ (four turns, including the identity, and four reflections) is realized by a tiling symmetry, with a translation term where needed. This does not make an arbitrary pivot or mirror line a symmetry.',

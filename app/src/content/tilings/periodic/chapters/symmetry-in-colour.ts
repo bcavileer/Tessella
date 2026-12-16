@@ -6,7 +6,7 @@ export const symmetryInColour: Chapter = {
   body: [
     'Six equilateral triangles meet at each corner of the triangle grid, half pointing up and half pointing down. Without colour, a 60° turn about a corner is a symmetry: it carries each triangle onto its neighbour. In the figure, up-triangles and down-triangles have different colours, and that turn now sends every up-triangle to a down-triangle.',
     'Turn the figure to 60° and the colours trade places: whatever point the turn is about, every triangle that pointed up now points down. Turn to 120° and every upward triangle still points up and keeps its colour. The colouring keeps the 120° turns and loses the 60° turns as ordinary symmetries, but each 60° turn still swaps the two colours consistently everywhere. That is a colour symmetry.',
-    'Try the colour scheme control too. Changing the palette changes the paint but not the rule: triangles are coloured by direction, so the 120° turns preserve colour whatever the palette. Colouring by direction is a choice Tessella makes, and a different rule would keep different symmetries.',
+    'Try the colour scheme control too. Changing the palette changes the paint but not the rule: triangles are coloured by direction, so the 120° turns preserve colour whatever the palette. Direction is one possible colouring rule; another rule could preserve a different set of symmetries.',
   ],
   figure: {
     caption: 'Up- and down-triangles take different colours. A 60° turn swaps them; a 120° turn keeps every colour.',

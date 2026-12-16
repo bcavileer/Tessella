@@ -1,4 +1,12 @@
 import type { Chapter } from '../../../types';
+import {
+  APPEL_HAKEN_1977,
+  FLYSPECK_2017,
+  GONTHIER_2008,
+  HALES_2005,
+  LIQUID_TENSOR_EXPERIMENT_2023,
+  RAO_PENTAGONS_2017,
+} from '../../references';
 
 export const machineProofsInHistory: Chapter = {
   title: 'Machine proofs in history',
@@ -10,10 +18,11 @@ export const machineProofsInHistory: Chapter = {
   ],
   fieldNote:
     'Hales’s Flyspeck team published its formal proof of the Kepler conjecture in Forum of Mathematics, Pi in 2017, with Hales and more than twenty co-authors.',
+  sources: [APPEL_HAKEN_1977, GONTHIER_2008, HALES_2005, FLYSPECK_2017, RAO_PENTAGONS_2017, LIQUID_TENSOR_EXPERIMENT_2023],
   proofBoundary: {
     proved:
-      'Exact model: none of these historical theorems is part of Tessella’s Lean development; they are cited, not re-proved here.',
+      'Exact model: the cited four-colour, Kepler and pentagon-classification theorems are not among the Lean results linked here.',
     open:
-      'The four colour theorem, Kepler’s conjecture and the pentagon classification remain outside Tessella’s proofs. Runtime correspondence: not applicable, as nothing here is generated.',
+      'These historical theorems are outside the exact-model results discussed here. Runtime correspondence: not applicable; this chapter describes no generated tilings.',
   },
 };

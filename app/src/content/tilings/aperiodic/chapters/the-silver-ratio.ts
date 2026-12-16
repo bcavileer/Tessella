@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { BEENKER_1982 } from '../../references';
 
 export const theSilverRatio: Chapter = {
   title: 'The silver ratio',
@@ -18,6 +19,7 @@ export const theSilverRatio: Chapter = {
   },
   fieldNote:
     'Robert Ammann found this tiling in the 1970s, and in 1982 Frans Beenker independently described it with the algebraic cut-and-project method.',
+  sources: [BEENKER_1982],
   proofBoundary: {
     proved:
       'Exact model: Lean proves that the eighth root of unity used for edge directions is primitive and that every Ammann–Beenker tile has unit edges and positive area.',

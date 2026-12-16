@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { GRUNBAUM_SHEPHARD_BOOK_1987, POLYA_1924 } from '../../references';
 
 export const the17WallpaperGroups: Chapter = {
   title: 'The 17 wallpaper groups',
@@ -16,6 +17,7 @@ export const the17WallpaperGroups: Chapter = {
   },
   fieldNote:
     'Evgraf Fedorov proved in 1891 that there are seventeen plane groups; George Pólya’s 1924 paper drew one example of each, and M. C. Escher later studied those drawings.',
+  sources: [POLYA_1924, GRUNBAUM_SHEPHARD_BOOK_1987],
   proofBoundary: {
     proved:
       'Exact model: Lean proves a point-group action for each of the eleven periodic specifications: D4 for the three square-lattice tilings, D6 for six hexagonal-lattice tilings, D2 for the elongated triangular tiling and C6 for the snub hexagonal tiling.',

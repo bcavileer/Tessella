@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { GARDNER_PENROSE_1977 } from '../../references';
 
 export const growingBySubdivision: Chapter = {
   title: 'Growing by subdivision',
@@ -17,6 +18,7 @@ export const growingBySubdivision: Chapter = {
   },
   fieldNote:
     'Martin Gardner introduced Penrose tilings to readers of Scientific American in his January 1977 Mathematical Games column.',
+  sources: [GARDNER_PENROSE_1977],
   proofBoundary: {
     proved:
       'Exact model: for the rhombus subdivision, Lean proves that every finite level covers its starting triangle with interiors that do not overlap, and that the version pruned to a viewing box still covers the part of the triangle inside the box.',

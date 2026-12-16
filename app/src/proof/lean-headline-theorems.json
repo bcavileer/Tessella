@@ -1,0 +1,3005 @@
+{
+  "schemaVersion": 1,
+  "theorems": [
+    {
+      "name": "root_iff",
+      "module": "Tessella.Exact.Lattices.E8.Graph",
+      "path": "Tessella/Exact/Lattices/E8/Graph.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "integer_roots_count",
+      "module": "Tessella.Exact.Lattices.E8.Roots",
+      "path": "Tessella/Exact/Lattices/E8/Roots.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "half_integer_roots_count",
+      "module": "Tessella.Exact.Lattices.E8.Roots",
+      "path": "Tessella/Exact/Lattices/E8/Roots.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "roots_nodup",
+      "module": "Tessella.Exact.Lattices.E8.Roots",
+      "path": "Tessella/Exact/Lattices/E8/Roots.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "roots_count",
+      "module": "Tessella.Exact.Lattices.E8.Roots",
+      "path": "Tessella/Exact/Lattices/E8/Roots.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "simpleRoots_are_roots",
+      "module": "Tessella.Exact.Lattices.E8.Roots",
+      "path": "Tessella/Exact/Lattices/E8/Roots.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "coxeterOrbit_valid",
+      "module": "Tessella.Exact.Lattices.E8.Roots",
+      "path": "Tessella/Exact/Lattices/E8/Roots.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "edges_count",
+      "module": "Tessella.Exact.Lattices.E8.Edges",
+      "path": "Tessella/Exact/Lattices/E8/Edges.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "edges_nodup",
+      "module": "Tessella.Exact.Lattices.E8.Edges",
+      "path": "Tessella/Exact/Lattices/E8/Edges.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "edge_mem_iff",
+      "module": "Tessella.Exact.Lattices.E8.Edges",
+      "path": "Tessella/Exact/Lattices/E8/Edges.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "edge_mem_iff_nearest",
+      "module": "Tessella.Exact.Lattices.E8.Edges",
+      "path": "Tessella/Exact/Lattices/E8/Edges.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "nearest",
+      "module": "Tessella.Exact.Lattices.E8.Edges",
+      "path": "Tessella/Exact/Lattices/E8/Edges.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "coxeter_permutes_roots",
+      "module": "Tessella.Exact.Lattices.E8.Coxeter",
+      "path": "Tessella/Exact/Lattices/E8/Coxeter.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "coxeterOrbitIndices_valid",
+      "module": "Tessella.Exact.Lattices.E8.Coxeter",
+      "path": "Tessella/Exact/Lattices/E8/Coxeter.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "basis_gram",
+      "module": "Tessella.Proofs.Lattices.E8.Lattice",
+      "path": "Tessella/Proofs/Lattices/E8/Lattice.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "unimodular",
+      "module": "Tessella.Proofs.Lattices.E8.Lattice",
+      "path": "Tessella/Proofs/Lattices/E8/Lattice.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "even_lattice",
+      "module": "Tessella.Proofs.Lattices.E8.Lattice",
+      "path": "Tessella/Proofs/Lattices/E8/Lattice.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "self_dual",
+      "module": "Tessella.Proofs.Lattices.E8.Lattice",
+      "path": "Tessella/Proofs/Lattices/E8/Lattice.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "span_iff",
+      "module": "Tessella.Proofs.Lattices.E8.Lattice",
+      "path": "Tessella/Proofs/Lattices/E8/Lattice.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "lattice_iff_double",
+      "module": "Tessella.Proofs.Lattices.E8.Lattice",
+      "path": "Tessella/Proofs/Lattices/E8/Lattice.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "root_shell_double",
+      "module": "Tessella.Proofs.Lattices.E8.Lattice",
+      "path": "Tessella/Proofs/Lattices/E8/Lattice.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "real_root_shell",
+      "module": "Tessella.Proofs.Lattices.E8.Lattice",
+      "path": "Tessella/Proofs/Lattices/E8/Lattice.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "unit_decoding",
+      "module": "Tessella.Exact.Algebra.Icosian",
+      "path": "Tessella/Exact/Algebra/Icosian.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "units_count",
+      "module": "Tessella.Exact.Algebra.Icosian",
+      "path": "Tessella/Exact/Algebra/Icosian.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "units_nodup",
+      "module": "Tessella.Exact.Algebra.Icosian",
+      "path": "Tessella/Exact/Algebra/Icosian.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "units_norm",
+      "module": "Tessella.Exact.Algebra.Icosian",
+      "path": "Tessella/Exact/Algebra/Icosian.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "units_inverse",
+      "module": "Tessella.Exact.Algebra.Icosian",
+      "path": "Tessella/Exact/Algebra/Icosian.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "roots_correspond",
+      "module": "Tessella.Exact.Algebra.Icosian",
+      "path": "Tessella/Exact/Algebra/Icosian.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rootShell_nodup",
+      "module": "Tessella.Exact.Algebra.Icosian",
+      "path": "Tessella/Exact/Algebra/Icosian.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "toReal_injective",
+      "module": "Tessella.Proofs.Core.Algebra.ZPhi",
+      "path": "Tessella/Proofs/Core/Algebra/ZPhi.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "toConjugateReal_add",
+      "module": "Tessella.Proofs.Core.Algebra.ZPhi",
+      "path": "Tessella/Proofs/Core/Algebra/ZPhi.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "toConjugateReal_sub",
+      "module": "Tessella.Proofs.Core.Algebra.ZPhi",
+      "path": "Tessella/Proofs/Core/Algebra/ZPhi.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "toConjugateReal_mul",
+      "module": "Tessella.Proofs.Core.Algebra.ZPhi",
+      "path": "Tessella/Proofs/Core/Algebra/ZPhi.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "weighted_trace",
+      "module": "Tessella.Proofs.Core.Algebra.ZPhi",
+      "path": "Tessella/Proofs/Core/Algebra/ZPhi.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "numerator_mul",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "numerator_norm",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "toQuaternion_add",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "toQuaternion_scale",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "toQuaternion_mul",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "toQuaternion_injective",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "quaternion_normSq",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "mul_assoc",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "toE8_ofE8",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "ofE8_toE8",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "simple_gram",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "weightedInner_ofE8",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "lattice_isometry",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "orthogonalEmbedding_dot",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "orthogonalPhysical_normSq",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "root_coefficients_reconstruct",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rootCoefficients_basis",
+      "module": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "units_closed",
+      "module": "Tessella.Proofs.Lattices.E8.IcosianUnits",
+      "path": "Tessella/Proofs/Lattices/E8/IcosianUnits.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "mem_units_iff_norm_one",
+      "module": "Tessella.Proofs.Lattices.E8.IcosianUnits",
+      "path": "Tessella/Proofs/Lattices/E8/IcosianUnits.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "unit_group_card",
+      "module": "Tessella.Proofs.Lattices.E8.IcosianUnits",
+      "path": "Tessella/Proofs/Lattices/E8/IcosianUnits.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "unit_quaternion_norm",
+      "module": "Tessella.Proofs.Lattices.E8.IcosianUnits",
+      "path": "Tessella/Proofs/Lattices/E8/IcosianUnits.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "unit_quaternion_mul",
+      "module": "Tessella.Proofs.Lattices.E8.IcosianUnits",
+      "path": "Tessella/Proofs/Lattices/E8/IcosianUnits.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "unit_quaternion_injective",
+      "module": "Tessella.Proofs.Lattices.E8.IcosianUnits",
+      "path": "Tessella/Proofs/Lattices/E8/IcosianUnits.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "normalized_shell_radii",
+      "module": "Tessella.Proofs.Lattices.E8.IcosianUnits",
+      "path": "Tessella/Proofs/Lattices/E8/IcosianUnits.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "euclidean_shell_radii",
+      "module": "Tessella.Proofs.Lattices.E8.IcosianUnits",
+      "path": "Tessella/Proofs/Lattices/E8/IcosianUnits.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "root_shell_iff",
+      "module": "Tessella.Proofs.Lattices.E8.IcosianUnits",
+      "path": "Tessella/Proofs/Lattices/E8/IcosianUnits.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "root_map_injective",
+      "module": "Tessella.Proofs.Lattices.E8.IcosianUnits",
+      "path": "Tessella/Proofs/Lattices/E8/IcosianUnits.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "normal_neg_closed",
+      "module": "Tessella.Exact.Lattices.E8.ElserSloane",
+      "path": "Tessella/Exact/Lattices/E8/ElserSloane.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "conjugate_normals_are_swapped",
+      "module": "Tessella.Exact.Lattices.E8.ElserSloane",
+      "path": "Tessella/Exact/Lattices/E8/ElserSloane.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generateBox_sound",
+      "module": "Tessella.Exact.Lattices.E8.ElserSloane",
+      "path": "Tessella/Exact/Lattices/E8/ElserSloane.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generateBoxChecked_ok",
+      "module": "Tessella.Exact.Lattices.E8.ElserSloane",
+      "path": "Tessella/Exact/Lattices/E8/ElserSloane.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generateBoxChecked_rejects",
+      "module": "Tessella.Exact.Lattices.E8.ElserSloane",
+      "path": "Tessella/Exact/Lattices/E8/ElserSloane.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generateBox_count_le",
+      "module": "Tessella.Exact.Lattices.E8.ElserSloane",
+      "path": "Tessella/Exact/Lattices/E8/ElserSloane.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "isPositive_iff",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_iff",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "internalQuaternion_mul",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "internalQuaternion_conjugate",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "window_mul_left",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "window_mul_right",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "window_conjugate",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_mul_left",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_mul_right",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_conjugate",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "window_zero",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "window_coord_bounds",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_phi",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "pointSet_mul_left",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "pointSet_mul_right",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "pointSet_inflation",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "internalPoint_injective",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "no_translation",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "weighted_norm_lower_bound",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Delone",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Delone.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "norm_product_lower_bound",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Delone",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Delone.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "internal_difference_bound",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Delone",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Delone.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "separation_pos",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Delone",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Delone.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "uniform_discreteness",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Delone",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Delone.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "roundIcosian_bounds",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Density",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Density.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "coverDepth_contracts",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Density",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Density.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "coveringRadius_pos",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Density",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Density.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "relative_denseness",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Density",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Density.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "inPhysicalBox_iff",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Generator",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Generator.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_box_basis_bound",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Generator",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Generator.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "mem_generateBox_iff",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Generator",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Generator.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "fixed_coxeter_not_phi_linear",
+      "module": "Tessella.Proofs.Lattices.Coxeter.Split",
+      "path": "Tessella/Proofs/Lattices/Coxeter/Split.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "fixed_coxeter_cube_not_phi_linear",
+      "module": "Tessella.Proofs.Lattices.Coxeter.Split",
+      "path": "Tessella/Proofs/Lattices/Coxeter/Split.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "h4Coxeter_scale",
+      "module": "Tessella.Proofs.Lattices.Coxeter.H4",
+      "path": "Tessella/Proofs/Lattices/Coxeter/H4.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "h4Coxeter_units",
+      "module": "Tessella.Proofs.Lattices.Coxeter.H4",
+      "path": "Tessella/Proofs/Lattices/Coxeter/H4.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "h4Coxeter_norm",
+      "module": "Tessella.Proofs.Lattices.Coxeter.H4",
+      "path": "Tessella/Proofs/Lattices/Coxeter/H4.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "h4Coxeter_order",
+      "module": "Tessella.Proofs.Lattices.Coxeter.H4",
+      "path": "Tessella/Proofs/Lattices/Coxeter/H4.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "conjugator_isometry",
+      "module": "Tessella.Proofs.Lattices.Coxeter.H4",
+      "path": "Tessella/Proofs/Lattices/Coxeter/H4.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "conjugator_roots",
+      "module": "Tessella.Proofs.Lattices.Coxeter.H4",
+      "path": "Tessella/Proofs/Lattices/Coxeter/H4.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "conjugator_intertwines",
+      "module": "Tessella.Proofs.Lattices.Coxeter.H4",
+      "path": "Tessella/Proofs/Lattices/Coxeter/H4.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "conjugator_iterate",
+      "module": "Tessella.Proofs.Lattices.Coxeter.H4",
+      "path": "Tessella/Proofs/Lattices/Coxeter/H4.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "decagonalUnit_order",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Slice2D",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Slice2D.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "decagonalUnit_sq",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Slice2D",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Slice2D.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "h4Coxeter_cube",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Slice2D",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Slice2D.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "decagonalProjection_eq",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Slice2D",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Slice2D.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "decagonalProjection_idem",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Slice2D",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Slice2D.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "decagonalProjection_orthogonal",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Slice2D",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Slice2D.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "decagonalProjection_rotate",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Slice2D",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Slice2D.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "root_decagonal_projection",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Slice2D",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Slice2D.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "decagonalSlice_plane",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Slice2D",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Slice2D.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "decagonalSlice_rotate",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Slice2D",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Slice2D.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "decagonalSlice_inflation",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Slice2D",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Slice2D.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "decagonalSlice_uniform_discreteness",
+      "module": "Tessella.Proofs.Lattices.E8.ElserSloane.Slice2D",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Slice2D.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "p2_kept_half_has_exactly_one_retained_partner",
+      "module": "Tessella.Proofs.Tilings.Penrose.Substitution.WheelEdges",
+      "path": "Tessella/Proofs/Tilings/Penrose/Substitution/WheelEdges.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "p3_wheel_interior_disk_has_unique_partner",
+      "module": "Tessella.Proofs.Tilings.Penrose.Substitution.P3WheelEdges",
+      "path": "Tessella/Proofs/Tilings/Penrose/Substitution/P3WheelEdges.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generateHalves_correspond",
+      "module": "Tessella.Proofs.Tilings.Penrose.ExactBridge.ExactP2",
+      "path": "Tessella/Proofs/Tilings/Penrose/ExactBridge/ExactP2.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generateTiles_pairs_closed_disk_half",
+      "module": "Tessella.Proofs.Tilings.Penrose.ExactBridge.ExactP2",
+      "path": "Tessella/Proofs/Tilings/Penrose/ExactBridge/ExactP2.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generateTilesRotated_pairs_closed_disk_half",
+      "module": "Tessella.Proofs.Tilings.Penrose.ExactBridge.ExactP2",
+      "path": "Tessella/Proofs/Tilings/Penrose/ExactBridge/ExactP2.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generateHalves_correspond",
+      "module": "Tessella.Proofs.Tilings.Penrose.ExactBridge.ExactP3",
+      "path": "Tessella/Proofs/Tilings/Penrose/ExactBridge/ExactP3.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generateTiles_pairs_closed_disk_half",
+      "module": "Tessella.Proofs.Tilings.Penrose.ExactBridge.ExactP3",
+      "path": "Tessella/Proofs/Tilings/Penrose/ExactBridge/ExactP3.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generateTilesRotated_pairs_closed_disk_half",
+      "module": "Tessella.Proofs.Tilings.Penrose.ExactBridge.ExactP3",
+      "path": "Tessella/Proofs/Tilings/Penrose/ExactBridge/ExactP3.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "native_halves_int64_safe",
+      "module": "Tessella.Proofs.Runtime.Penrose.P2Bounds",
+      "path": "Tessella/Proofs/Runtime/Penrose/P2Bounds.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "native_subdivision_intermediates_safe",
+      "module": "Tessella.Proofs.Runtime.Penrose.P2Bounds",
+      "path": "Tessella/Proofs/Runtime/Penrose/P2Bounds.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "native_p3_halves_int64_safe",
+      "module": "Tessella.Proofs.Runtime.Penrose.P3Bounds",
+      "path": "Tessella/Proofs/Runtime/Penrose/P3Bounds.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "native_p3_subdivision_intermediates_safe",
+      "module": "Tessella.Proofs.Runtime.Penrose.P3Bounds",
+      "path": "Tessella/Proofs/Runtime/Penrose/P3Bounds.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "penroseP2Floats_eq_renderPruned",
+      "module": "Tessella.Proofs.Runtime.Penrose.P2",
+      "path": "Tessella/Proofs/Runtime/Penrose/P2.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "penroseP2Checked_eq_renderPruned",
+      "module": "Tessella.Proofs.Runtime.Penrose.P2",
+      "path": "Tessella/Proofs/Runtime/Penrose/P2.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "penroseP2Floats_eq_renderPruned_int64_safe",
+      "module": "Tessella.Proofs.Runtime.Penrose.P2",
+      "path": "Tessella/Proofs/Runtime/Penrose/P2.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "penroseP2Floats_eq_empty_of_limit",
+      "module": "Tessella.Proofs.Runtime.Penrose.P2",
+      "path": "Tessella/Proofs/Runtime/Penrose/P2.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "penroseP2Checked_eq_none_of_limit",
+      "module": "Tessella.Proofs.Runtime.Penrose.P2",
+      "path": "Tessella/Proofs/Runtime/Penrose/P2.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "penroseP3Floats_eq_renderPruned",
+      "module": "Tessella.Proofs.Runtime.Penrose.P3",
+      "path": "Tessella/Proofs/Runtime/Penrose/P3.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "penroseP3Checked_eq_renderPruned",
+      "module": "Tessella.Proofs.Runtime.Penrose.P3",
+      "path": "Tessella/Proofs/Runtime/Penrose/P3.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "penroseP3Floats_eq_renderPruned_int64_safe",
+      "module": "Tessella.Proofs.Runtime.Penrose.P3",
+      "path": "Tessella/Proofs/Runtime/Penrose/P3.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "penroseP3Floats_eq_empty_of_limit",
+      "module": "Tessella.Proofs.Runtime.Penrose.P3",
+      "path": "Tessella/Proofs/Runtime/Penrose/P3.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "penroseP3Checked_eq_none_of_limit",
+      "module": "Tessella.Proofs.Runtime.Penrose.P3",
+      "path": "Tessella/Proofs/Runtime/Penrose/P3.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "rejects_nonfinite_inputs",
+      "module": "Tessella.Proofs.Runtime.Periodic",
+      "path": "Tessella/Proofs/Runtime/Periodic.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "fitsInt64_sound",
+      "module": "Tessella.Proofs.Runtime.Periodic",
+      "path": "Tessella/Proofs/Runtime/Periodic.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "pointFitsInt64_sound",
+      "module": "Tessella.Proofs.Runtime.Periodic",
+      "path": "Tessella/Proofs/Runtime/Periodic.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "native_window_count_le",
+      "module": "Tessella.Proofs.Runtime.Periodic",
+      "path": "Tessella/Proofs/Runtime/Periodic.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "native_renders_generated_tiles",
+      "module": "Tessella.Proofs.Runtime.AmmannBeenker.Multigrid",
+      "path": "Tessella/Proofs/Runtime/AmmannBeenker/Multigrid.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "nonnegSqrt2_iff",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Window",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Window.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "floorDivSqrt2_spec",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Window",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Window.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_base_candidates_bounds",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Window",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Window.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_base_has_indices",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Window",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Window.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "mem_generateBox_iff",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Window",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Window.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "slider_margins_nonsingular",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Window",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Window.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_iff_mem_interior",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Geometry",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_base_real_viewport",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Geometry",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "acceptedTieBreak_stable",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Tie",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Tie.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "faceAccepted_iff_complementary_coordinates",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.FaceDomain",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/FaceDomain.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_faces_interior_unique_all",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Disjoint",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Disjoint.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generated_faces_interior_unique",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Disjoint",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Disjoint.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_faces_cover_plane_nonsingular",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Cover",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_faces_cover_plane",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Cover",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_faces_polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Polygon",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generated_polygons_interiors_disjoint",
+      "module": "Tessella.Proofs.Tilings.AmmannBeenker.Polygon",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "project_kernel",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Window",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Window.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "mem_generateBox_iff",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Window",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Window.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "projection_reconstruction",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Geometry",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "pageStep_toRealProd",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Geometry",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "acceptedTieBreak_stable",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Tie",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Tie.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "four_pentagonal_layers",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Tie",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Tie.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "constructive_push_margin_ne_zero",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Push",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Push.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "exists_small_constructive_push",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Push",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Push.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "constructive_push_facets_nonsingular",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Push",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Push.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "fourWindow_iff_complementary_coordinates",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.FaceDomain",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/FaceDomain.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "strictWindow_iff_projected_cube",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Cube",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Cube.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_iff_mem_interior",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Cube",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Cube.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "faceAccepted_iff_complementary_coordinates",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Cube",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Cube.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_faces_interior_unique_all",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Disjoint",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Disjoint.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generated_faces_interior_unique",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Disjoint",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Disjoint.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "multigridPotential_lower",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Potential",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Potential.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "multigridPotential_exists_minimizer",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Potential",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Potential.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "multigridPotential_min_two_lines",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Cover",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "real_faces_cover_plane_nonsingular",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Cover",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "constructive_push_grid_nonsingular",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Cover",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "pushed_face_base_bound",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Cover",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_faces_cover_plane",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Cover",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tile_unit_edges",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Polygon",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tile_signed_area_pos",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Polygon",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tile_acute_dot_eq_cos",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Polygon",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tilePolygon_eq_pageFaceClosure",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Polygon",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "interior_tilePolygon_eq_pageFaceInterior",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Polygon",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "accepted_faces_polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Polygon",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generated_polygons_interiors_disjoint",
+      "module": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Polygon",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "native_renders_generated_tiles",
+      "module": "Tessella.Proofs.Runtime.AmmannBeenker.Window",
+      "path": "Tessella/Proofs/Runtime/AmmannBeenker/Window.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "native_renders_accepted_faces",
+      "module": "Tessella.Proofs.Runtime.AmmannBeenker.Window",
+      "path": "Tessella/Proofs/Runtime/AmmannBeenker/Window.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "deflation_toComplex",
+      "module": "Tessella.Proofs.Tilings.Penrose.P1.Bounds",
+      "path": "Tessella/Proofs/Tilings/Penrose/P1/Bounds.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "safePoint_int64",
+      "module": "Tessella.Proofs.Runtime.Penrose.P1Bounds",
+      "path": "Tessella/Proofs/Runtime/Penrose/P1Bounds.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "levelScales_safe_through_depth",
+      "module": "Tessella.Proofs.Runtime.Penrose.P1Bounds",
+      "path": "Tessella/Proofs/Runtime/Penrose/P1Bounds.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "substitution_path_int64",
+      "module": "Tessella.Proofs.Runtime.Penrose.P1Bounds",
+      "path": "Tessella/Proofs/Runtime/Penrose/P1Bounds.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "substitution_path_vertices_int64",
+      "module": "Tessella.Proofs.Runtime.Penrose.P1Bounds",
+      "path": "Tessella/Proofs/Runtime/Penrose/P1Bounds.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "generate_int64_safe",
+      "module": "Tessella.Proofs.Runtime.Penrose.P1Provenance",
+      "path": "Tessella/Proofs/Runtime/Penrose/P1Provenance.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "p1_export_int64_safe",
+      "module": "Tessella.Proofs.Runtime.Penrose.P1",
+      "path": "Tessella/Proofs/Runtime/Penrose/P1.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "safePoint_bucket_int64",
+      "module": "Tessella.Proofs.Runtime.Penrose.P1Bounds",
+      "path": "Tessella/Proofs/Runtime/Penrose/P1Bounds.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "render_points_safe",
+      "module": "Tessella.Proofs.Runtime.Penrose.P1Bounds",
+      "path": "Tessella/Proofs/Runtime/Penrose/P1Bounds.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "p1_export_renders_exact_outlines",
+      "module": "Tessella.Proofs.Runtime.Penrose.P1",
+      "path": "Tessella/Proofs/Runtime/Penrose/P1.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "safeWindowIndex_sound",
+      "module": "Tessella.Native.Tilings.Periodic.Lattice",
+      "path": "Tessella/Native/Tilings/Periodic/Lattice.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "boundsWindowFloat_corners_safe",
+      "module": "Tessella.Native.Tilings.Periodic.Lattice",
+      "path": "Tessella/Native/Tilings/Periodic/Lattice.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
+      "name": "hexVertex_eval",
+      "module": "Tessella.Proofs.Tilings.Periodic.Wgsl",
+      "path": "Tessella/Proofs/Tilings/Periodic/Wgsl.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "periodicQuadratic_eval",
+      "module": "Tessella.Proofs.Tilings.Periodic.Wgsl",
+      "path": "Tessella/Proofs/Tilings/Periodic/Wgsl.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexVertex_i32Safe",
+      "module": "Tessella.Proofs.Tilings.Periodic.Wgsl",
+      "path": "Tessella/Proofs/Tilings/Periodic/Wgsl.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_infinite_lattice_edge_partners",
+      "module": "Tessella.Exact.Tilings.Periodic.Spec",
+      "path": "Tessella/Exact/Tilings/Periodic/Spec.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "mapped_infinite_edge_partners",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_base_vertex_configuration",
+      "module": "Tessella.Exact.Tilings.Periodic.Spec",
+      "path": "Tessella/Exact/Tilings/Periodic/Spec.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "fundamentalCell_partition_lifts",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "latticeParallelogram_translates_tile_plane",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "latticeParallelogram_partition_lifts",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonalRealBasis_nondegenerate",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_latticeCell_tiles_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_cell_cover_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Spec",
+      "path": "Tessella/Exact/Tilings/Periodic/Spec.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_window_separated_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Spec",
+      "path": "Tessella/Exact/Tilings/Periodic/Spec.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_strip_bounded_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Spec",
+      "path": "Tessella/Exact/Tilings/Periodic/Spec.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_convex_ccw_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Spec",
+      "path": "Tessella/Exact/Tilings/Periodic/Spec.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "fan_triangle_of_edges",
+      "module": "Tessella.Proofs.Core.Geometry.Polygon",
+      "path": "Tessella/Proofs/Core/Geometry/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangleHalfPlane_mem_convexHull",
+      "module": "Tessella.Proofs.Core.Geometry.Polygon",
+      "path": "Tessella/Proofs/Core/Geometry/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "interior_subset_strict_halfPlane",
+      "module": "Tessella.Proofs.Core.Geometry.Polygon",
+      "path": "Tessella/Proofs/Core/Geometry/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "exists_sign_change",
+      "module": "Tessella.Proofs.Core.Geometry.Polygon",
+      "path": "Tessella/Proofs/Core/Geometry/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "disjoint_interior_of_linear_separation",
+      "module": "Tessella.Proofs.Core.Geometry.Polygon",
+      "path": "Tessella/Proofs/Core/Geometry/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "polygonRegion_convex",
+      "module": "Tessella.Proofs.Core.Geometry.Polygon",
+      "path": "Tessella/Proofs/Core/Geometry/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "polygonRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Core.Geometry.Polygon",
+      "path": "Tessella/Proofs/Core/Geometry/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "translateRegion_convexHull",
+      "module": "Tessella.Proofs.Core.Geometry.Polygon",
+      "path": "Tessella/Proofs/Core/Geometry/Polygon.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tileRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.Cover",
+      "path": "Tessella/Proofs/Tilings/Periodic/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tiles_plane_of_checks",
+      "module": "Tessella.Proofs.Tilings.Periodic.Cover",
+      "path": "Tessella/Proofs/Tilings/Periodic/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "polygons_tile_plane_of_checks",
+      "module": "Tessella.Proofs.Tilings.Periodic.Cover",
+      "path": "Tessella/Proofs/Tilings/Periodic/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_tiles_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonalRealTiles_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "fundamentalCellCopies_swap",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "disjoint_interior_translateRegion_reverse",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "fundamentalCellCopies_swap_tiles_plane",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "windowSeparated_pair_sound",
+      "module": "Tessella.Proofs.Tilings.Periodic.Cover",
+      "path": "Tessella/Proofs/Tilings/Periodic/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tiles_plane_of_swapped_checks",
+      "module": "Tessella.Proofs.Tilings.Periodic.Cover",
+      "path": "Tessella/Proofs/Tilings/Periodic/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "polygons_tile_plane_of_swapped_checks",
+      "module": "Tessella.Proofs.Tilings.Periodic.Cover",
+      "path": "Tessella/Proofs/Tilings/Periodic/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_cell_cover_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_window_separated_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_strip_bounded_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_convex_ccw_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_tiles_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_tileRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_cell_cover_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_window_separated_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_strip_bounded_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_convex_ccw_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_tiles_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_tileRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_cell_cover_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_window_separated_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_strip_bounded_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_convex_ccw_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_tiles_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_tileRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_cell_cover_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_window_separated_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_strip_bounded_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_convex_ccw_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_tiles_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_tileRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_cell_cover_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_window_separated_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_strip_bounded_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_convex_ccw_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_tiles_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_tileRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_cell_cover_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_window_separated_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_strip_bounded_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_convex_ccw_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_tiles_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_tileRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_cell_cover_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_window_separated_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_strip_bounded_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_convex_ccw_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_tiles_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_tileRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_cell_cover_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_window_separated_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_strip_bounded_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_convex_ccw_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_tiles_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_tileRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_cell_cover_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_window_separated_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_strip_bounded_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_convex_ccw_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_tiles_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_tileRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_cell_cover_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_window_separated_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_strip_bounded_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_convex_ccw_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_tiles_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_tileRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.Geometry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Geometry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "homeomorph_image_preserves_coverage",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "homeomorph_image_preserves_interior_disjointness",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "homeomorph_preserves_tiles_plane",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "euclideanIsometry_preserves_tiles_plane",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "scaleHomeomorph_preserves_tiles_plane",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "affineIsometry_preserves_polygon_tiling",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "euclideanAffineIsometry_preserves_polygon_tiling",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "scaleHomeomorph_preserves_polygon_tiling",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "scale_normSq_sub",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "scale_edge_dot",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_vertex_fan_check",
+      "module": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_real_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_vertex_fan_check",
+      "module": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_real_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_vertex_fan_check",
+      "module": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_real_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_vertex_fan_check",
+      "module": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_real_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_vertex_fan_check",
+      "module": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_real_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_vertex_fan_check",
+      "module": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_real_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_vertex_fan_check",
+      "module": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_real_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_vertex_fan_check",
+      "module": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_real_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_vertex_fan_check",
+      "module": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_real_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_vertex_fan_check",
+      "module": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_real_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_vertex_fan_check",
+      "module": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_real_vertex_configuration",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "candidateCell_eq",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "mem_incidentCorners_iff",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "vertexFanCheck_sound",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "vertexConfiguration_translate",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "allVertexFans_sound",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "vertexConfiguration_toPlane",
+      "module": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_rejects_snubSquare_fan",
+      "module": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_rejects_elongatedTriangular_fan",
+      "module": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_symmetry_certificates",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_vertex_orbit_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_composition_relations_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_vertex_transitive",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_point_group_action",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_affine_composition_relations",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_symmetry_certificates",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_vertex_orbit_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_composition_relations_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_vertex_transitive",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_point_group_action",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedSquare_affine_composition_relations",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_symmetry_certificates",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_vertex_orbit_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_composition_relations_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_vertex_transitive",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_point_group_action",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangular_affine_composition_relations",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_symmetry_certificates",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_vertex_orbit_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_composition_relations_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_vertex_transitive",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_point_group_action",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "hexagonal_affine_composition_relations",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_symmetry_certificates",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_vertex_orbit_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_composition_relations_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_vertex_transitive",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_point_group_action",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trihexagonal_affine_composition_relations",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_symmetry_certificates",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_vertex_orbit_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_composition_relations_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_vertex_transitive",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_point_group_action",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_affine_composition_relations",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_symmetry_certificates",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_vertex_orbit_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_composition_relations_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_vertex_transitive",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_point_group_action",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedHexagonal_affine_composition_relations",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_symmetry_certificates",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_vertex_orbit_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_composition_relations_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_vertex_transitive",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_point_group_action",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquare_affine_composition_relations",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_symmetry_certificates",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_vertex_orbit_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_composition_relations_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_vertex_transitive",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_point_group_action",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_affine_composition_relations",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_symmetry_certificates",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_vertex_orbit_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_composition_relations_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_vertex_transitive",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_point_group_action",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rhombitrihexagonal_affine_composition_relations",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_symmetry_certificates",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_vertex_orbit_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_composition_relations_check",
+      "module": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_vertex_transitive",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_point_group_action",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "truncatedTrihexagonal_affine_composition_relations",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "vertexSet_image",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "polygon_image",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "isTilingSymmetry",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "toIsometry_linear",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "trans",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "symm",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "latticeTranslation_isTilingSymmetry",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generatedSymmetryGroup_preserves_polygons",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "latticeTranslation_mem_generatedSymmetryGroup",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "mem_generatedSymmetryGroup",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "generatedSymmetryRepresentation_injective",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "vertexOrbitCheck_sound",
+      "module": "Tessella.Proofs.Tilings.Periodic.Symmetry",
+      "path": "Tessella/Proofs/Tilings/Periodic/Symmetry.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "comp_normalizedLinear",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "sameMap_sound",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "sameMap_complete",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "linearRepresentation_injective",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "certifiedPointGroupAction",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "comp_normalizedApply",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "compositionRelationCheck_sound",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "compositionRelationsCheck_sound",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquareGlide_isTilingSymmetry",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquareGlide_squared",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubSquareGlide_no_fixed_point",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "elongatedTriangular_centered_rectangular_basis",
+      "module": "Tessella.Proofs.Tilings.Periodic.PointGroup",
+      "path": "Tessella/Proofs/Tilings/Periodic/PointGroup.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_reflection_numerator_ne",
+      "module": "Tessella.Proofs.Tilings.Periodic.Chirality",
+      "path": "Tessella/Proofs/Tilings/Periodic/Chirality.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_vertex_normSq",
+      "module": "Tessella.Proofs.Tilings.Periodic.Chirality",
+      "path": "Tessella/Proofs/Tilings/Periodic/Chirality.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_polygon_extremePoints",
+      "module": "Tessella.Proofs.Tilings.Periodic.Chirality",
+      "path": "Tessella/Proofs/Tilings/Periodic/Chirality.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_symmetry_preserves_hexagons",
+      "module": "Tessella.Proofs.Tilings.Periodic.Chirality",
+      "path": "Tessella/Proofs/Tilings/Periodic/Chirality.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_symmetry_hexagon_center",
+      "module": "Tessella.Proofs.Tilings.Periodic.Chirality",
+      "path": "Tessella/Proofs/Tilings/Periodic/Chirality.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_symmetry_linear_lattice",
+      "module": "Tessella.Proofs.Tilings.Periodic.Chirality",
+      "path": "Tessella/Proofs/Tilings/Periodic/Chirality.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_symmetry_linear_rotation",
+      "module": "Tessella.Proofs.Tilings.Periodic.Chirality",
+      "path": "Tessella/Proofs/Tilings/Periodic/Chirality.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "snubHexagonal_chiral",
+      "module": "Tessella.Proofs.Tilings.Periodic.Chirality",
+      "path": "Tessella/Proofs/Tilings/Periodic/Chirality.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "isometry_tile_regular",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "affineMap_injective",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "affineMap_signed_area",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangleMap_vertices",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "triangleMap_injective",
+      "module": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "infinite_edge_partners",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquare",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "strict_turns",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquare",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "signedArea2_pos",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquare",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "cut_bounds",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquare",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "regular_cut",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquare",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "regular_vertex",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquare",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "regular_offset",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquare",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "zero_cut_octagon",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquare",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "zero_cut_diamond",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquare",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_vertex",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquare",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rendererCell_eq",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquare",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rendererCell_proper_cut",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquare",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tiles_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tileRegion_eq_vertexRegion",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "octagonRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "diamondRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tileRegion_eq_convexHull",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "polygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "cellCopy_eq_tilePolygon",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tilePolygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "slider_tilePolygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "squareHull_eq_cell",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "squarePolygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tilePolygon_zero_cut",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "zero_cut_tilePolygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "slider_zero_tilePolygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "slider_zero_squarePolygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "closed_slider_tilePolygons_tile_plane",
+      "module": "Tessella.Proofs.Tilings.Periodic.TruncatedSquareCover",
+      "path": "Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "ammannTile_unit_edges_and_pos_area",
+      "module": "Tessella.Proofs.Core.Algebra.Zeta8",
+      "path": "Tessella/Proofs/Core/Algebra/Zeta8.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "star_edges_normSq",
+      "module": "Tessella.Proofs.Tilings.Penrose.P1.Bounds",
+      "path": "Tessella/Proofs/Tilings/Penrose/P1/Bounds.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "norm_identity",
+      "module": "Tessella.Proofs.Core.Algebra.ZPhi",
+      "path": "Tessella/Proofs/Core/Algebra/ZPhi.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "isPositive_correct",
+      "module": "Tessella.Proofs.Core.Algebra.ZPhi",
+      "path": "Tessella/Proofs/Core/Algebra/ZPhi.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "vertex_count",
+      "module": "Tessella.Exact.Brand.Icosahedron",
+      "path": "Tessella/Exact/Brand/Icosahedron.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "edge_count",
+      "module": "Tessella.Exact.Brand.Icosahedron",
+      "path": "Tessella/Exact/Brand/Icosahedron.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "face_count",
+      "module": "Tessella.Exact.Brand.Icosahedron",
+      "path": "Tessella/Exact/Brand/Icosahedron.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "oblique_view_face_sides",
+      "module": "Tessella.Exact.Brand.Icosahedron",
+      "path": "Tessella/Exact/Brand/Icosahedron.lean",
+      "assurance": "exactModel"
+    }
+  ]
+}

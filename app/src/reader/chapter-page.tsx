@@ -114,6 +114,27 @@ export default function ChapterPage({ bookSlug, chapterName }: { bookSlug: strin
               {chapter.fieldNote}
             </aside>
           )}
+          {chapter.sources && chapter.sources.length > 0 && (
+            <section aria-labelledby="chapter-sources" className="max-w-prose space-y-2 border-t border-border pt-4">
+              <h2 id="chapter-sources" className="font-mono text-xs uppercase tracking-[0.14em] text-muted-foreground">
+                Sources
+              </h2>
+              <ul className="space-y-1.5 text-sm">
+                {chapter.sources.map(({ citation, url }) => (
+                  <li key={url}>
+                    <a
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-primary underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                    >
+                      {citation}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           {chapter.proofBoundary && (
             <section aria-labelledby={CHAPTER_PROOF_ANCHOR} className="max-w-prose space-y-3 rounded-lg border border-border bg-card p-4 text-sm">
               <h2 id={CHAPTER_PROOF_ANCHOR} className="scroll-mt-32 font-display text-lg">Proof boundary</h2>

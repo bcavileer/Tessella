@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { NOBEL_SHECHTMAN_2011, SHECHTMAN_1984 } from '../../references';
 
 export const whyOnly234And6: Chapter = {
   title: 'Why only 2, 3, 4 and 6',
@@ -17,6 +18,7 @@ export const whyOnly234And6: Chapter = {
   },
   fieldNote:
     'In 1982 Dan Shechtman saw ten-fold diffraction in a rapidly cooled aluminium–manganese alloy, symmetry the restriction forbids for periodic crystals; he received the 2011 Nobel Prize in Chemistry.',
+  sources: [SHECHTMAN_1984, NOBEL_SHECHTMAN_2011],
   proofBoundary: {
     proved:
       'Exact model: the crystallographic restriction is not proved in Lean. For the Penrose kite-and-dart construction, Lean proves that the finite subdivision levels cover the seed region without overlaps.',

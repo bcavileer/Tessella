@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { GRUNBAUM_SHEPHARD_BOOK_1987 } from '../../references';
 
 export const sortingTheEleven: Chapter = {
   title: 'Sorting the eleven',
@@ -16,6 +17,7 @@ export const sortingTheEleven: Chapter = {
   },
   fieldNote:
     'Branko Grünbaum and G. C. Shephard’s Tilings and Patterns (1987) gives the full enumeration of the eleven uniform tilings and the corners that fail.',
+  sources: [GRUNBAUM_SHEPHARD_BOOK_1987],
   proofBoundary: {
     proved:
       'Exact model: for each of the eleven specifications, Lean proves the stated vertex code at every vertex, that every vertex looks like every other vertex, and that the tiles cover the plane without overlap. The figure’s 3.12.12 is one of those eleven.',

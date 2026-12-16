@@ -24,6 +24,11 @@ export interface Instrument {
   Component: ComponentType<{ caption: string }>;
 }
 
+export interface ChapterSource {
+  citation: string;
+  url: string;
+}
+
 export interface LeanLink {
   label: string;
   path: string;
@@ -43,6 +48,7 @@ export interface Chapter {
   figure?: Figure;
   instrument?: Instrument;
   fieldNote?: string;
+  sources?: readonly ChapterSource[];
   proofBoundary?: ProofBoundary;
   upcomingNote?: string;
 }

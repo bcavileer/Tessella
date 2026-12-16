@@ -1,4 +1,10 @@
 import type { Chapter } from '../../../types';
+import {
+  IUCR_CRYSTAL_DEFINITION_1992,
+  MACKAY_PENROSE_1982,
+  NOBEL_SHECHTMAN_2011,
+  SHECHTMAN_1984,
+} from '../../references';
 
 export const quasicrystals: Chapter = {
   title: 'Quasicrystals',
@@ -17,6 +23,7 @@ export const quasicrystals: Chapter = {
   },
   fieldNote:
     'In 1992 the International Union of Crystallography redefined a crystal by its sharp diffraction rather than by periodicity; Shechtman received the Nobel Prize in Chemistry in 2011.',
+  sources: [SHECHTMAN_1984, MACKAY_PENROSE_1982, IUCR_CRYSTAL_DEFINITION_1992, NOBEL_SHECHTMAN_2011],
   proofBoundary: {
     proved:
       'Exact model: Lean proves that each finite level of the rhombus subdivision covers its seed triangle, and that the version pruned to a viewing box covers the part of the triangle inside the box.',

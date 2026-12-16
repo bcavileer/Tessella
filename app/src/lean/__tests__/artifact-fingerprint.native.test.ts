@@ -54,11 +54,13 @@ it('reports missing, stale and modified WGSL artifacts', async () => {
 it('reports missing, stale and modified Lean source artifacts', async () => {
   const { fingerprint, write } = await scratchRepository();
   write('app/src/proof/lean-source-modules.json', '{"schemaVersion":1,"modules":[]}');
+  write('app/src/proof/lean-headline-theorems.json', '{"schemaVersion":1,"theorems":[]}');
   write('app/src/proof/tiling-proof-tiers.ts', '// tiers\n');
   write('app/src/content/tilings/periodic/chapters/sample.ts', '// chapter\n');
   write('app/src/content/tilings/periodic/book.ts', '// book metadata\n');
   write('proofs/Tessella/Proofs/Theorem.lean', '-- theorem\n');
   write('proofs/Tools/ExportSource.lean', '-- exporter\n');
+  write('proofs/Tools/EmitHeadlineTheorems.lean', '-- headline exporter\n');
   write('scripts/build-lean-source.mjs', '// generator\n');
   write('app/public/lean-source/Tessella.Proofs.Theorem.json', '{}');
 
@@ -76,6 +78,14 @@ it('reports missing, stale and modified Lean source artifacts', async () => {
 
   write('app/src/proof/tiling-proof-tiers.ts', '// updated tier\n');
   expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*tiling-proof-tiers\.ts/);
+  fingerprint.writeStamp('source');
+
+  write('app/src/proof/lean-headline-theorems.json', '{"schemaVersion":1,"theorems":[{}]}');
+  expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*lean-headline-theorems\.json/);
+  fingerprint.writeStamp('source');
+
+  write('proofs/Tools/EmitHeadlineTheorems.lean', '-- updated headline exporter\n');
+  expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*EmitHeadlineTheorems\.lean/);
   fingerprint.writeStamp('source');
 
   write('app/src/content/tilings/periodic/book.ts', '// unrelated book edit\n');

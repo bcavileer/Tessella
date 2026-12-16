@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { GRUNBAUM_SHEPHARD_BOOK_1987, RAO_PENTAGONS_2017 } from '../../references';
 
 export const shapesThatTileOnTheirOwn: Chapter = {
   title: 'Shapes that tile on their own',
@@ -18,6 +19,7 @@ export const shapesThatTileOnTheirOwn: Chapter = {
   },
   fieldNote:
     'Marjorie Rice, an amateur with no formal training past high school, found four new types of tiling pentagon in the 1970s after reading Martin Gardner’s column in Scientific American.',
+  sources: [GRUNBAUM_SHEPHARD_BOOK_1987, RAO_PENTAGONS_2017],
   proofBoundary: {
     proved:
       'Exact model: Lean proves that the equilateral triangle specification covers the plane with disjoint interiors. The isosceles and scalene variants are not in the exact model.',

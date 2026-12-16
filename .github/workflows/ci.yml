@@ -37,13 +37,13 @@ jobs:
           path: |
             app/public/lean-source
             generated/lean-source.fingerprint
-          key: lean-source-${{ runner.os }}-${{ hashFiles('app/src/proof/lean-source-modules.json', 'app/src/proof/tiling-proof-tiers.ts', 'app/src/content/**/chapters/*.ts', 'proofs/Tessella/**/*.lean', 'proofs/Tools/ExportSource.lean', 'proofs/lean-toolchain', 'proofs/lakefile.toml', 'proofs/lake-manifest.json', 'scripts/build-lean-source.mjs') }}
+          key: lean-source-${{ runner.os }}-${{ hashFiles('app/src/proof/lean-source-modules.json', 'app/src/proof/lean-headline-theorems.json', 'app/src/proof/tiling-proof-tiers.ts', 'app/src/content/**/chapters/*.ts', 'proofs/Tessella/**/*.lean', 'proofs/Tools/ExportSource.lean', 'proofs/Tools/EmitHeadlineTheorems.lean', 'proofs/lean-toolchain', 'proofs/lakefile.toml', 'proofs/lake-manifest.json', 'scripts/build-lean-source.mjs') }}
           restore-keys: |
             lean-source-${{ runner.os }}-
       - name: Build or restore Lean source
         run: |
           node scripts/require-lean-artifacts.mjs source || npm run build:lean-source
-          git diff --exit-code -- app/src/proof/lean-source-modules.json
+          git diff --exit-code -- app/src/proof/lean-source-modules.json app/src/proof/lean-headline-theorems.json
       - name: Upload Lean source
         uses: actions/upload-artifact@v7
         with:

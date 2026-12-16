@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { GAL_PASTEUR_2011 } from '../../references';
 
 export const mirrorImages: Chapter = {
   title: 'Mirror images',
@@ -18,6 +19,7 @@ export const mirrorImages: Chapter = {
   },
   fieldNote:
     'In 1848 Louis Pasteur sorted crystals of a tartrate salt by hand into left- and right-handed forms, the first separation of mirror-image molecules.',
+  sources: [GAL_PASTEUR_2011],
   proofBoundary: {
     proved:
       'Exact model: Lean proves that every symmetry of the snub hexagonal specification has a rotation as its linear part, so the tiling has no symmetry that reverses orientation; it also proves that the snub square glide is a tiling symmetry with no fixed point whose square is a lattice translation.',

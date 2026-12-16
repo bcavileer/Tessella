@@ -33,7 +33,7 @@ Tools/* & Tests/*   (Executables, CI verifiers, lake test driver)
 | `Tessella/Proofs/Lattices/` | `Coxeter/{Split,H4}` and `E8/{Lattice,Icosians,IcosianUnits,ElserSloane/*}`. |
 | `Tessella/Proofs/Runtime/` | Native correspondence, signed-64-bit bounds, and refusal guards mirroring `Tessella/Native/`. |
 | `Tessella/Proofs/Ledger.lean` | Single source of truth listing all 500 audited headline theorems and their assurance tiers. |
-| `Tools/` | Compiled executables: `CheckFloatBoundary`, `CheckHeadlineAxioms`, `GeneratePeriodicSymmetry`, `EmitLogo`, `EmitWgsl`, `ExportSource` (SubVerso), `BenchNative`. |
+| `Tools/` | Compiled executables: `CheckFloatBoundary`, `CheckHeadlineAxioms`, `GeneratePeriodicSymmetry`, `EmitLogo`, `EmitWgsl`, `EmitHeadlineTheorems`, `ExportSource` (SubVerso), `BenchNative`. |
 | `Tests/` | `@[test_driver]` suite (`lake test`): `#guard` window tests plus negative fixture tests for `CheckFloatBoundary`. |
 
 ## Assurance tiers
@@ -82,4 +82,4 @@ nice -n 10 lake -d proofs build Tessella.Exact.Tilings.Periodic.Certificates.Sym
 - `npm run build:wasm` compiles `Tessella.Native` (starting from `Tessella/Native/Entry.lean`) + [`../native`](../native) to `generated/lean-native/tessella-core.wasm`.
 - `npm run build:wgsl` runs `emit_periodic_wgsl` into `generated/lean-wgsl/`.
 - `npm run build:logo` runs `emit_tessella_logo` to regenerate `docs/brand/tessella-mark*.svg` and app icons.
-- `npm run build:lean-source` derives `app/src/proof/lean-source-modules.json` from chapter citations and proof tiers, extracts SubVerso highlights, and runs `tessella_source_export` (preserving hover signatures, Verso docstrings, and tactic goal states) into `app/public/lean-source/`.
+- `npm run build:lean-source` runs `emit_headline_theorems` to serialize the typed entries in `Tessella/Proofs/Ledger.lean`. It publishes Lean modules referenced by the ledger, chapter citations, and proof tiers, using SubVerso highlights and `tessella_source_export` to preserve hover signatures, Verso docstrings, and tactic goal states in `app/public/lean-source/`.

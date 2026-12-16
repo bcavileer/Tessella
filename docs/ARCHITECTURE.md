@@ -53,9 +53,11 @@ jump between books; the index remains the place to browse them all. A chapter
 figure pins a reproducible `TilingState`, exposes only its declared controls,
 and serializes the live state plus `?figure=<chapter>` when opening the
 Workbench from that book's path; figures reuse `TilingCanvas` with overlay
-controls disabled. `/proofs` is a standalone, namespace-grouped directory of
-published Lean modules driven solely by `lean-source-modules.json`. Teaching
-instruments live beside their book (for example
+controls disabled. `/proofs` is a standalone, searchable ledger of headline
+theorems generated from `Tessella/Proofs/Ledger.lean`; its content does not
+depend on chapter citations. The source viewer publishes the union of modules
+needed by the ledger and chapter proof links. Teaching instruments live beside
+their book (for example
 [`periodic/instruments/`](../app/src/content/tilings/periodic/instruments/)),
 built on shared parts in [`instrument-kit/`](../app/src/instrument-kit/), and
 keep their experiment state separate from the Workbench.

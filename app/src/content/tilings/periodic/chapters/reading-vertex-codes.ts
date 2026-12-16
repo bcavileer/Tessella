@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { CUNDY_ROLLETT_1951 } from '../../references';
 
 export const readingVertexCodes: Chapter = {
   title: 'Reading vertex codes',
@@ -16,6 +17,7 @@ export const readingVertexCodes: Chapter = {
   },
   fieldNote:
     'The dotted vertex notation was popularised by H. Martyn Cundy and A. P. Rollett in their 1951 book Mathematical Models, and is often named after them.',
+  sources: [CUNDY_ROLLETT_1951],
   proofBoundary: {
     proved:
       'Exact model: Lean proves that every vertex of the snub square specification has the cyclic fan 3.3.4.3.4 and every vertex of the elongated triangular specification has 3.3.3.4.4, each up to rotation or reversal of the list, in the exact coordinates and in the real plane.',

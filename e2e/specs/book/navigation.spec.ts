@@ -35,7 +35,7 @@ test.describe('Book I navigation', { tag: ['@book'] }, () => {
     ).toBeVisible();
   });
 
-  test('chapter proof boundaries link to the Lean module directory', async ({ page, chapter }) => {
+  test('chapter proof boundaries link to the theorem ledger', async ({ page, chapter }) => {
     await chapter.goto('aperiodic', 'still-unsolved');
     const link = chapter.proofBoundary.getByRole('link', { name: 'All proofs', exact: true });
     await expect(link).toHaveAttribute('href', '/proofs');

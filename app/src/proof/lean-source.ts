@@ -59,48 +59,8 @@ export interface LeanSourceModule {
   readonly path: string;
 }
 
-export interface LeanModuleGroup {
-  readonly namespace: string;
-  readonly modules: readonly LeanSourceModule[];
-}
-
 export const LEAN_SOURCE_MODULES: readonly LeanSourceModule[] = sourceManifest.modules;
 export const CHAPTER_PROOF_ANCHOR = 'proof-boundary';
-
-export function leanModuleShortName(name: string): string {
-  const lastDot = name.lastIndexOf('.');
-  return lastDot === -1 ? name : name.slice(lastDot + 1);
-}
-
-export function filterLeanModules(
-  modules: readonly LeanSourceModule[],
-  query: string,
-): readonly LeanSourceModule[] {
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return modules;
-  return modules.filter(({ name, path }) => {
-    const haystack = `${name} ${path}`.toLowerCase();
-    return words.every((word) => haystack.includes(word));
-  });
-}
-
-export function groupLeanModules(modules: readonly LeanSourceModule[]): readonly LeanModuleGroup[] {
-  const byNamespace = new Map<string, LeanSourceModule[]>();
-  for (const module of modules) {
-    const lastDot = module.name.lastIndexOf('.');
-    const namespace = lastDot === -1 ? module.name : module.name.slice(0, lastDot);
-    const list = byNamespace.get(namespace);
-    if (list) list.push(module);
-    else byNamespace.set(namespace, [module]);
-  }
-  return Array.from(byNamespace.entries())
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([namespace, items]) => ({
-      namespace,
-      modules: [...items].sort((a, b) =>
-        leanModuleShortName(a.name).localeCompare(leanModuleShortName(b.name))),
-    }));
-}
 
 const TOKEN_CLASSES = new Set([
   'keyword',

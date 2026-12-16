@@ -3,10 +3,7 @@ import { getTilingProofStatus } from '../tiling-proof-tiers';
 import { TILING_REGISTRY } from '@/tilings/generate/registry';
 import {
   LEAN_SOURCE_MODULES,
-  filterLeanModules,
-  groupLeanModules,
   isLeanSourceDocument,
-  leanModuleShortName,
   leanSourceHref,
   leanSourceReturnHref,
   leanSourceReturnLabel,
@@ -101,28 +98,6 @@ describe('Lean source data', () => {
       .toBe('def answer := 42\n-- exact');
     expect(lines[0][0]).toEqual({ text: 'def ', className: 'keyword' });
     expect(lines).toHaveLength(2);
-  });
-
-  it('groups modules dynamically by namespace prefix and filters across names and paths', () => {
-    const sample = [
-      { name: 'Tessella.Proofs.Tilings.Periodic.Symmetry', path: 'Tessella/Proofs/Tilings/Periodic/Symmetry.lean' },
-      { name: 'Tessella.Proofs.Tilings.Periodic.Cover', path: 'Tessella/Proofs/Tilings/Periodic/Cover.lean' },
-      { name: 'Tessella.Exact.Algebra.ZPhi', path: 'Tessella/Exact/Algebra/ZPhi.lean' },
-      { name: 'TopLevel', path: 'TopLevel.lean' },
-    ];
-
-    expect(groupLeanModules(sample)).toEqual([
-      { namespace: 'Tessella.Exact.Algebra', modules: [sample[2]] },
-      { namespace: 'Tessella.Proofs.Tilings.Periodic', modules: [sample[1], sample[0]] },
-      { namespace: 'TopLevel', modules: [sample[3]] },
-    ]);
-    expect(leanModuleShortName(sample[0].name)).toBe('Symmetry');
-    expect(leanModuleShortName('TopLevel')).toBe('TopLevel');
-
-    expect(filterLeanModules(sample, '   ')).toEqual(sample);
-    expect(filterLeanModules(sample, 'periodic cover')).toEqual([sample[1]]);
-    expect(filterLeanModules(sample, 'ZPhi.lean')).toEqual([sample[2]]);
-    expect(filterLeanModules(sample, 'periodic nonexistent')).toEqual([]);
   });
 
   it('validates compact source documents with omitted null fields and sidecar tacticsCount', () => {

@@ -31,6 +31,8 @@ import { chapterHref, instrumentHref, partHref } from '../routes';
 const BANNED_PHRASES = [
   'In this chapter', 'we explore', 'we will learn', 'roadmap', 'not started',
   'coming soon', 'lesson to write', 'tome', 'You do:',
+  'Tessella has its own list', 'Tessella’s own claims', 'rather than a matter of opinion',
+  'What Tessella has proved',
 ];
 const PROOF_TIERS = ['Exact model', 'Runtime correspondence'];
 const VIEW_CONTROLS = ['tiling', 'rotation', 'colorScheme'];
@@ -204,6 +206,19 @@ describe('searchBooks', () => {
 });
 
 describe('chapter quality floor', () => {
+  it('cites sources for dated claims', () => {
+    const datedYear = /\b(?:1[5-9]\d{2}|20\d{2})\b/;
+    for (const { entry } of authored) {
+      const hasDatedClaim = readerText(entry).some((text) => datedYear.test(text));
+      if (!hasDatedClaim) continue;
+      expect(entry.chapter.sources?.length ?? 0, entry.name).toBeGreaterThan(0);
+      for (const source of entry.chapter.sources ?? []) {
+        expect(source.citation.length, entry.name).toBeGreaterThan(10);
+        expect(new URL(source.url).protocol, source.url).toBe('https:');
+      }
+    }
+  });
+
   it('keeps chapter names unique within a book', () => {
     for (const { book, slug } of BOOKS) {
       const names = bookChapters(book).map((entry) => entry.name);

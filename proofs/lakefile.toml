@@ -81,6 +81,10 @@ name = "tessella_source_export"
 root = "Tools.ExportSource"
 
 [[lean_exe]]
+name = "emit_headline_theorems"
+root = "Tools.EmitHeadlineTheorems"
+
+[[lean_exe]]
 name = "bench_native"
 root = "Tools.BenchNative"
 

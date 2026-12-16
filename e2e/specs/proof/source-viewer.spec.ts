@@ -1,15 +1,21 @@
 import { expect, test } from '../../fixtures';
 
 test.describe('Lean source viewer and proof browser', { tag: ['@proof'] }, () => {
-  test('filters Lean modules on /proofs, opens a module source, and returns', async ({
+  test('filters a theorem on /proofs, opens its source, and returns', async ({
     page,
   }) => {
+    await page.setViewportSize({ width: 375, height: 812 });
     await page.goto('/proofs');
     await expect(page.getByRole('heading', { name: 'Proofs', level: 1 })).toBeVisible();
 
-    await page.getByRole('searchbox', { name: 'Filter modules' }).fill('Coverage');
-    await page.getByRole('link', { name: /Coverage Tessella\/Proofs\/Tilings\/Penrose\/Substitution\/Coverage\.lean/ }).click();
-    await expect(page.getByRole('list', { name: /Lean source for Tessella\/Proofs\/Tilings\/Penrose\/Substitution\/Coverage\.lean/ })).toBeVisible();
+    const theoremName = 'truncatedTrihexagonal_affine_composition_relations';
+    await page.getByRole('searchbox', { name: 'Filter theorems' }).fill(theoremName);
+    await expect(page.getByRole('link', { name: theoremName })).toBeVisible();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+    await page.getByRole('link', { name: theoremName }).click();
+    await expect(page.getByRole('list', { name: /Lean source for Tessella\/Proofs\/Tilings\/Periodic\/PointGroup\.lean/ })).toBeVisible();
+    await expect(page.locator('.lean-source-line.is-highlighted').first()).toBeVisible();
 
     await page.getByRole('link', { name: 'Back to proofs' }).click();
     await expect(page).toHaveURL(/\/proofs$/);

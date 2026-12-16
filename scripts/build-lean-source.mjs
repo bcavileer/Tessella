@@ -8,6 +8,7 @@ import { snapshotInputs, writeStamp } from './artifact-fingerprint.mjs';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const proofRoot = path.join(root, 'proofs');
 const manifestPath = path.join(root, 'app/src/proof/lean-source-modules.json');
+const headlineTheoremsPath = path.join(root, 'app/src/proof/lean-headline-theorems.json');
 
 async function walkChapterTsFiles(dir) {
   const entries = await readdir(dir, { withFileTypes: true });
@@ -28,12 +29,27 @@ async function walkChapterTsFiles(dir) {
   return files;
 }
 
-/** Auto-derive published Lean modules from chapter proof citations and tiling proof tiers. */
+async function deriveHeadlineTheorems() {
+  const exported = JSON.parse(runLake(['exe', 'emit_headline_theorems'], { captureStdout: true }));
+  const theorems = exported.map(({ name, module, assurance }) => ({
+    name,
+    module,
+    path: `${module.replaceAll('.', '/')}.lean`,
+    assurance,
+  }));
+  const serialized = `${JSON.stringify({ schemaVersion: 1, theorems }, null, 2)}\n`;
+  const existing = await readFile(headlineTheoremsPath, 'utf8').catch(() => '');
+  if (existing !== serialized) await writeFile(headlineTheoremsPath, serialized);
+  return theorems;
+}
+
+/** Derive source modules from both cited chapter evidence and the independent proof ledger. */
 async function deriveSourceManifest() {
   const sources = [
     ...(await walkChapterTsFiles(path.join(root, 'app/src/content'))),
     path.join(root, 'app/src/proof/tiling-proof-tiers.ts'),
   ];
+  const headlineTheorems = await deriveHeadlineTheorems();
   const paths = new Set();
   for (const file of sources) {
     const text = await readFile(file, 'utf8');
@@ -46,8 +62,9 @@ async function deriveSourceManifest() {
       }
     }
   }
+  for (const theorem of headlineTheorems) paths.add(theorem.path);
   if (paths.size === 0) {
-    throw new Error('Could not derive any cited Lean source modules from app/src/content or tiling-proof-tiers.ts.');
+    throw new Error('Could not derive any Lean source modules from chapter citations, proof tiers, or the headline ledger.');
   }
   const modules = [...paths]
     .sort()
@@ -70,12 +87,17 @@ async function deriveSourceManifest() {
 const manifest = await deriveSourceManifest();
 const inputs = snapshotInputs('source');
 
-function runLake(args) {
+function runLake(args, { captureStdout = false } = {}) {
   const command = process.platform === 'win32' ? 'lake' : 'nice';
   const commandArgs = process.platform === 'win32' ? ['-d', 'proofs', ...args] : ['-n', '10', 'lake', '-d', 'proofs', ...args];
-  const result = spawnSync(command, commandArgs, { cwd: root, stdio: 'inherit' });
+  const result = spawnSync(command, commandArgs, {
+    cwd: root,
+    stdio: captureStdout ? ['inherit', 'pipe', 'inherit'] : 'inherit',
+    encoding: 'utf8',
+  });
   if (result.error) throw result.error;
   if (result.status !== 0) throw new Error(`lake ${args.join(' ')} failed with exit code ${result.status}`);
+  return result.stdout;
 }
 
 const targets = manifest.modules.map(({ name }) => `+${name}:highlighted`);

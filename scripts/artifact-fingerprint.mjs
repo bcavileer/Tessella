@@ -61,10 +61,11 @@ export const artifacts = {
     command: 'build:lean-source',
     inputs: [
       'app/src/proof/lean-source-modules.json',
+      'app/src/proof/lean-headline-theorems.json',
       'app/src/proof/tiling-proof-tiers.ts',
       'app/src/content',
       'proofs/Tessella/Exact', 'proofs/Tessella/Native',
-      'proofs/Tessella/Proofs', 'proofs/Tools/ExportSource.lean',
+      'proofs/Tessella/Proofs', 'proofs/Tools/ExportSource.lean', 'proofs/Tools/EmitHeadlineTheorems.lean',
       'scripts/build-lean-source.mjs', ...shared,
     ],
     outputDir: 'app/public/lean-source',

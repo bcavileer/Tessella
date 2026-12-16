@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { COXETER_ESCHER_1979 } from '../../references';
 
 export const curvedSurfaces: Chapter = {
   title: 'Curved surfaces',
@@ -10,6 +11,7 @@ export const curvedSurfaces: Chapter = {
   ],
   fieldNote:
     'M. C. Escher’s Circle Limit woodcuts (1958–1960) were prompted by a hyperbolic tiling diagram in a paper by the geometer H. S. M. Coxeter.',
+  sources: [COXETER_ESCHER_1979],
   proofBoundary: {
     proved:
       'Exact model: Lean models only the flat Euclidean plane. Within it, the eleven specifications are proved to have their stated vertex codes, and the square spec has 4.4.4.4 at every vertex.',

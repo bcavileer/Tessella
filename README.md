@@ -32,7 +32,7 @@ Tessella uses a four-layer editorial hierarchy (**Series → Book → Part → C
 
 * **Tiling Workbench** (`/books/periodic/instruments/workbench`, `/books/aperiodic/instruments/workbench`): real-time rendering of every tiling in the library with continuous parameter controls, such as sliding the orthogonal acceptance window $E_\perp$ to drive phason flips. Chapter figures open in it with their settings.
 * **$E_8$ explorer** (`/books/e8/instruments/explorer`): the 240 root vectors projected onto the Coxeter plane.
-* **Proofs** (`/proofs`): searchable directory of published Lean modules, grouped by namespace and linked to the highlighted source viewer.
+* **Proofs** (`/proofs`): searchable ledger of headline theorems, grouped by module and linked to the highlighted declarations.
 
 Planned, not yet built: cellular automata and physics on periodic and aperiodic graphs ($\mathbb{Z}^5$-lifted Penrose gliders, Ammann-bar channels, 240-neighbor $E_8$ density rules, reaction–diffusion, Laplacian eigenmodes), aperiodic walks and vertex-star harmonies routed to WebAudio and MIDI, and export of verified geometry to SVG, CAD and STL with kerf compensation and edge-matching keys.
 

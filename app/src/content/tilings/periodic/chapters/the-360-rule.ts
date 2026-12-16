@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { GRUNBAUM_SHEPHARD_BOOK_1987, KEPLER_HARMONICES_MUNDI } from '../../references';
 
 export const the360Rule: Chapter = {
   title: 'The 360° rule',
@@ -16,6 +17,7 @@ export const the360Rule: Chapter = {
   },
   fieldNote:
     'In Harmonices Mundi (1619) Johannes Kepler worked through the ways regular polygons can surround a point and described all eleven tilings in which every vertex is alike.',
+  sources: [KEPLER_HARMONICES_MUNDI, GRUNBAUM_SHEPHARD_BOOK_1987],
   proofBoundary: {
     proved:
       'Exact model: Lean proves that every vertex of the exact truncated trihexagonal specification is surrounded by a closed fan of a square, a hexagon and a dodecagon, and that the tiles of that specification cover the plane with disjoint interiors.',

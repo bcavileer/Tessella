@@ -2,12 +2,108 @@
   "schemaVersion": 1,
   "modules": [
     {
+      "name": "Tessella.Exact.Algebra.Icosian",
+      "path": "Tessella/Exact/Algebra/Icosian.lean"
+    },
+    {
+      "name": "Tessella.Exact.Brand.Icosahedron",
+      "path": "Tessella/Exact/Brand/Icosahedron.lean"
+    },
+    {
+      "name": "Tessella.Exact.Lattices.E8.Coxeter",
+      "path": "Tessella/Exact/Lattices/E8/Coxeter.lean"
+    },
+    {
+      "name": "Tessella.Exact.Lattices.E8.Edges",
+      "path": "Tessella/Exact/Lattices/E8/Edges.lean"
+    },
+    {
+      "name": "Tessella.Exact.Lattices.E8.ElserSloane",
+      "path": "Tessella/Exact/Lattices/E8/ElserSloane.lean"
+    },
+    {
+      "name": "Tessella.Exact.Lattices.E8.Graph",
+      "path": "Tessella/Exact/Lattices/E8/Graph.lean"
+    },
+    {
+      "name": "Tessella.Exact.Lattices.E8.Roots",
+      "path": "Tessella/Exact/Lattices/E8/Roots.lean"
+    },
+    {
+      "name": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean"
+    },
+    {
+      "name": "Tessella.Exact.Tilings.Periodic.Certificates.Symmetry",
+      "path": "Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean"
+    },
+    {
       "name": "Tessella.Exact.Tilings.Periodic.Spec",
       "path": "Tessella/Exact/Tilings/Periodic/Spec.lean"
     },
     {
+      "name": "Tessella.Exact.Tilings.Periodic.VertexConfig",
+      "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean"
+    },
+    {
+      "name": "Tessella.Native.Tilings.Periodic.Lattice",
+      "path": "Tessella/Native/Tilings/Periodic/Lattice.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Core.Algebra.ZPhi",
+      "path": "Tessella/Proofs/Core/Algebra/ZPhi.lean"
+    },
+    {
       "name": "Tessella.Proofs.Core.Algebra.Zeta8",
       "path": "Tessella/Proofs/Core/Algebra/Zeta8.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Core.Geometry.Polygon",
+      "path": "Tessella/Proofs/Core/Geometry/Polygon.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Core.Geometry.Transformations",
+      "path": "Tessella/Proofs/Core/Geometry/Transformations.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Lattices.Coxeter.H4",
+      "path": "Tessella/Proofs/Lattices/Coxeter/H4.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Lattices.Coxeter.Split",
+      "path": "Tessella/Proofs/Lattices/Coxeter/Split.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Lattices.E8.ElserSloane.Core",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Core.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Lattices.E8.ElserSloane.Delone",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Delone.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Lattices.E8.ElserSloane.Density",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Density.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Lattices.E8.ElserSloane.Generator",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Generator.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Lattices.E8.ElserSloane.Slice2D",
+      "path": "Tessella/Proofs/Lattices/E8/ElserSloane/Slice2D.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Lattices.E8.IcosianUnits",
+      "path": "Tessella/Proofs/Lattices/E8/IcosianUnits.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Lattices.E8.Icosians",
+      "path": "Tessella/Proofs/Lattices/E8/Icosians.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Lattices.E8.Lattice",
+      "path": "Tessella/Proofs/Lattices/E8/Lattice.lean"
     },
     {
       "name": "Tessella.Proofs.Runtime.AmmannBeenker.Multigrid",
@@ -22,12 +118,28 @@
       "path": "Tessella/Proofs/Runtime/Penrose/P1.lean"
     },
     {
+      "name": "Tessella.Proofs.Runtime.Penrose.P1Bounds",
+      "path": "Tessella/Proofs/Runtime/Penrose/P1Bounds.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Runtime.Penrose.P1Provenance",
+      "path": "Tessella/Proofs/Runtime/Penrose/P1Provenance.lean"
+    },
+    {
       "name": "Tessella.Proofs.Runtime.Penrose.P2",
       "path": "Tessella/Proofs/Runtime/Penrose/P2.lean"
     },
     {
+      "name": "Tessella.Proofs.Runtime.Penrose.P2Bounds",
+      "path": "Tessella/Proofs/Runtime/Penrose/P2Bounds.lean"
+    },
+    {
       "name": "Tessella.Proofs.Runtime.Penrose.P3",
       "path": "Tessella/Proofs/Runtime/Penrose/P3.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Runtime.Penrose.P3Bounds",
+      "path": "Tessella/Proofs/Runtime/Penrose/P3Bounds.lean"
     },
     {
       "name": "Tessella.Proofs.Runtime.Periodic",
@@ -42,6 +154,10 @@
       "path": "Tessella/Proofs/Tilings/AmmannBeenker/Disjoint.lean"
     },
     {
+      "name": "Tessella.Proofs.Tilings.AmmannBeenker.FaceDomain",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/FaceDomain.lean"
+    },
+    {
       "name": "Tessella.Proofs.Tilings.AmmannBeenker.Geometry",
       "path": "Tessella/Proofs/Tilings/AmmannBeenker/Geometry.lean"
     },
@@ -50,8 +166,60 @@
       "path": "Tessella/Proofs/Tilings/AmmannBeenker/Polygon.lean"
     },
     {
+      "name": "Tessella.Proofs.Tilings.AmmannBeenker.Tie",
+      "path": "Tessella/Proofs/Tilings/AmmannBeenker/Tie.lean"
+    },
+    {
       "name": "Tessella.Proofs.Tilings.AmmannBeenker.Window",
       "path": "Tessella/Proofs/Tilings/AmmannBeenker/Window.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Cover",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Cover.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Cube",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Cube.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Disjoint",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Disjoint.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Penrose.CutAndProject.FaceDomain",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/FaceDomain.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Geometry",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Geometry.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Polygon",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Polygon.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Potential",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Potential.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Push",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Push.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Tie",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Tie.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Penrose.CutAndProject.Window",
+      "path": "Tessella/Proofs/Tilings/Penrose/CutAndProject/Window.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Penrose.ExactBridge.ExactP2",
+      "path": "Tessella/Proofs/Tilings/Penrose/ExactBridge/ExactP2.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Penrose.ExactBridge.ExactP3",
+      "path": "Tessella/Proofs/Tilings/Penrose/ExactBridge/ExactP3.lean"
     },
     {
       "name": "Tessella.Proofs.Tilings.Penrose.P1.Bounds",
@@ -62,8 +230,20 @@
       "path": "Tessella/Proofs/Tilings/Penrose/Substitution/Coverage.lean"
     },
     {
+      "name": "Tessella.Proofs.Tilings.Penrose.Substitution.P3WheelEdges",
+      "path": "Tessella/Proofs/Tilings/Penrose/Substitution/P3WheelEdges.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Penrose.Substitution.WheelEdges",
+      "path": "Tessella/Proofs/Tilings/Penrose/Substitution/WheelEdges.lean"
+    },
+    {
       "name": "Tessella.Proofs.Tilings.Periodic.Chirality",
       "path": "Tessella/Proofs/Tilings/Periodic/Chirality.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Periodic.Cover",
+      "path": "Tessella/Proofs/Tilings/Periodic/Cover.lean"
     },
     {
       "name": "Tessella.Proofs.Tilings.Periodic.Geometry",
@@ -88,6 +268,10 @@
     {
       "name": "Tessella.Proofs.Tilings.Periodic.VertexConfig",
       "path": "Tessella/Proofs/Tilings/Periodic/VertexConfig.lean"
+    },
+    {
+      "name": "Tessella.Proofs.Tilings.Periodic.Wgsl",
+      "path": "Tessella/Proofs/Tilings/Periodic/Wgsl.lean"
     }
   ]
 }

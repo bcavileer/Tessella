@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { KEPLER_HARMONICES_MUNDI } from '../../references';
 
 export const pentagonsDontFit: Chapter = {
   title: "Pentagons don't fit",
@@ -17,6 +18,7 @@ export const pentagonsDontFit: Chapter = {
   },
   fieldNote:
     'In Harmonices Mundi (1619) Johannes Kepler drew a patch of pentagons, decagons and five-pointed stars, the “Aa” tiling, and noted that it would not repeat in the ordinary way.',
+  sources: [KEPLER_HARMONICES_MUNDI],
   proofBoundary: {
     proved:
       'Exact model: in exact fifth-root-of-unity coordinates, Lean proves that P1 deflation multiplies by φ⁻² and that every outline the renderer uses has the common P1 edge length.',

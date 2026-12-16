@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { GARDNER_PENROSE_1977 } from '../../references';
 
 export const kitesDartsRhombiAndMatchingRules: Chapter = {
   title: 'Kites, darts, rhombi and matching rules',
@@ -18,6 +19,7 @@ export const kitesDartsRhombiAndMatchingRules: Chapter = {
   },
   fieldNote:
     'The names kite and dart are John Conway’s. Gardner’s 1977 column reported many of Conway’s results about the tiles, including counts of the seven possible vertex neighbourhoods.',
+  sources: [GARDNER_PENROSE_1977],
   proofBoundary: {
     proved:
       'Exact model: Lean proves that one kite-and-dart subdivision step covers each kite and dart half-tile, and that finite kite-and-dart patches have disjoint interiors.',

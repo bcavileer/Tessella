@@ -1,4 +1,5 @@
 import type { Chapter } from '../../../types';
+import { KEPLER_DE_NIVE_1611 } from '../../references';
 
 export const clockTurns: Chapter = {
   title: 'Clock turns',
@@ -18,6 +19,7 @@ export const clockTurns: Chapter = {
   },
   fieldNote:
     'In 1611 Johannes Kepler wrote a short essay, De Nive Sexangula, asking why every snowflake has six corners; the honeycomb was one of his examples of six-fold order.',
+  sources: [KEPLER_DE_NIVE_1611],
   proofBoundary: {
     proved:
       'Exact model: in plain terms, Lean checks that each of the hexagonal tiling’s twelve turns and flips, paired with a slide where needed, carries it exactly onto itself. Precisely, Lean proves that the hexagonal specification has a faithful linear representation of the twelve-element dihedral group D6 in which every element, including the 60° turn, is the linear part of a checked tiling symmetry, and that every vertex looks like every other vertex.',

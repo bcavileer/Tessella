@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { LEAN_SOURCE_MODULES } from '@/proof/lean-source';
+import { HEADLINE_THEOREMS } from '@/proof/proof-ledger';
 import { BOOKS, bookChapters } from '../lookup';
 
 const proofRoot = path.resolve(import.meta.dirname, '../../../../proofs');
@@ -51,4 +52,17 @@ describe('Lean links cited by chapters', () => {
     expect([...source.matchAll(declaration)]).toHaveLength(1);
     expect(publishedDeclarationNames(file).filter((name) => name === theorem || name.endsWith(`.${theorem}`))).toHaveLength(1);
   });
+});
+
+it('resolves every generated headline link to a unique published declaration', () => {
+  const seen = new Set<string>();
+  for (const { module, path: file, name } of HEADLINE_THEOREMS) {
+    const link = `${module} › ${name}`;
+    expect(seen.has(link), link).toBe(false);
+    seen.add(link);
+    const matches = publishedDeclarationNames(file).filter(
+      (declaration) => declaration === name || declaration.endsWith(`.${name}`),
+    );
+    expect(matches, link).toHaveLength(1);
+  }
 });
