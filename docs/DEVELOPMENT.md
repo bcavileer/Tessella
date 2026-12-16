@@ -66,6 +66,9 @@ Replit uses `npm run dev:replit`: it installs only the pinned Lean toolchain if
 missing, skips the full proof build, and lets the dev lifecycle ensure the
 required Wasm/WGSL files. `LEAN_SETUP_MODE=toolchain` selects this lightweight
 provisioning mode; the default `full` mode remains for contributors.
+The Vite dev server allows the exact Replit hostnames from `REPLIT_DEV_DOMAIN`
+and `REPLIT_DOMAINS`; local development retains Vite's default localhost and IP
+allowances.
 
 Vitest supports path and case targeting, for example:
 
