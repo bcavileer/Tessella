@@ -8,6 +8,11 @@ import { leanNativeAssetsPlugin } from "./vite-native-assets.ts";
 import { VitePWA } from "vite-plugin-pwa";
 import { katexProsePlugin } from "./vite-katex-prose.ts";
 
+const replitHosts = [
+  process.env.REPLIT_DEV_DOMAIN,
+  ...(process.env.REPLIT_DOMAINS ?? "").split(","),
+].flatMap((host) => host?.trim() ? [host.trim()] : []);
+
 function benchmarkRecorder() {
   return {
     name: "tessella-benchmark-recorder",
@@ -225,7 +230,7 @@ export default defineConfig({
     host: "0.0.0.0",
     port: 5000,
     strictPort: true,
-    allowedHosts: true,
+    allowedHosts: replitHosts,
     fs: {
       strict: true,
       deny: ["**/.*"],
