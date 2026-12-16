@@ -23,8 +23,8 @@ export const whatTessellaHasProved: Chapter = {
     open:
       'Runtime correspondence: periodic proofs cover input checks, not equality between the Float output and exact model. The runtime also falls back to square cells below truncation 1e-9; that branch is not proved equivalent to the exact-real family.',
     leanLinks: [
-      { label: 'Every slider level tiles the plane', path: 'TessellaProofs/Periodic/TruncatedSquareCover.lean', theorem: 'closed_slider_tilePolygons_tile_plane' },
-      { label: 'Regular 4.8.8 polygons tile', path: 'TessellaProofs/Periodic/TilingsGeometry.lean', theorem: 'truncatedSquare_polygons_tile_plane' },
+      { label: 'Every slider level tiles the plane', path: 'Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean', theorem: 'closed_slider_tilePolygons_tile_plane' },
+      { label: 'Regular 4.8.8 polygons tile', path: 'Tessella/Proofs/Tilings/Periodic/Geometry.lean', theorem: 'truncatedSquare_polygons_tile_plane' },
     ],
   },
 };

@@ -23,9 +23,9 @@ export const phasons: Chapter = {
     open:
       'The torus of parameters and recurrence of patches are not formalised. Runtime correspondence: when export succeeds, the native path emits accepted faces in its computed integer query box; Float viewport-query completeness and coordinate accuracy are not proved.',
     leanLinks: [
-      { label: 'Every shift tiles the plane', path: 'TessellaProofs/AmmannBeenker/Polygon.lean', theorem: 'accepted_faces_polygons_tile_plane' },
-      { label: 'Slider positions avoid the boundary', path: 'TessellaProofs/AmmannBeenker/Window.lean', theorem: 'slider_margins_nonsingular' },
-      { label: 'Successful exports render accepted faces in the query box', path: 'TessellaProofs/Runtime/AmmannBeenkerWindow.lean', theorem: 'native_renders_accepted_faces' },
+      { label: 'Every shift tiles the plane', path: 'Tessella/Proofs/Tilings/AmmannBeenker/Polygon.lean', theorem: 'accepted_faces_polygons_tile_plane' },
+      { label: 'Slider positions avoid the boundary', path: 'Tessella/Proofs/Tilings/AmmannBeenker/Window.lean', theorem: 'slider_margins_nonsingular' },
+      { label: 'Successful exports render accepted faces in the query box', path: 'Tessella/Proofs/Runtime/AmmannBeenker/Window.lean', theorem: 'native_renders_accepted_faces' },
     ],
   },
 };

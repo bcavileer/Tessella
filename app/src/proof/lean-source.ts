@@ -4,7 +4,9 @@ import sourceManifest from './lean-source-modules.json';
 
 export interface LeanSourceSegment {
   text: string;
-  className: string | null;
+  className?: string | null;
+  hoverId?: number | null;
+  tacticId?: number | null;
 }
 
 export interface LeanSourceDeclaration {
@@ -13,12 +15,43 @@ export interface LeanSourceDeclaration {
   endLine: number;
 }
 
+export interface LeanSourceHover {
+  kind: string;
+  name?: string | null;
+  signature?: string | null;
+  docs?: string | null;
+}
+
+export interface LeanSourceHypothesis {
+  names: string[];
+  type: string;
+}
+
+export interface LeanSourceGoal {
+  name?: string | null;
+  goalPrefix: string;
+  hypotheses: LeanSourceHypothesis[];
+  conclusion: string;
+}
+
+export interface LeanSourceTactic {
+  goals: LeanSourceGoal[];
+}
+
 export interface LeanSourceDocument {
   schemaVersion: 1;
   module: string;
   path: string;
   segments: LeanSourceSegment[];
   declarations: LeanSourceDeclaration[];
+  hovers?: LeanSourceHover[];
+  tacticsCount?: number;
+}
+
+export interface LeanSourceTacticsDocument {
+  schemaVersion: 1;
+  module: string;
+  tactics: LeanSourceTactic[];
 }
 
 export interface LeanSourceModule {
@@ -94,12 +127,63 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
     : undefined;
 }
 
-function isLeanSourceSegment(value: unknown): value is LeanSourceSegment {
+function isOptionalIndex(value: unknown, limit: number): value is number | null | undefined {
+  return value === undefined
+    || value === null
+    || (typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 && value < limit);
+}
+
+function isOptionalString(value: unknown): value is string | null | undefined {
+  return value === undefined || value === null || typeof value === 'string';
+}
+
+function isLeanSourceHover(value: unknown): value is LeanSourceHover {
+  const hover = asRecord(value);
+  return hover !== undefined
+    && typeof hover.kind === 'string'
+    && isOptionalString(hover.name)
+    && isOptionalString(hover.signature)
+    && isOptionalString(hover.docs);
+}
+
+function isLeanSourceHypothesis(value: unknown): value is LeanSourceHypothesis {
+  const hyp = asRecord(value);
+  return hyp !== undefined
+    && Array.isArray(hyp.names)
+    && hyp.names.every((n) => typeof n === 'string')
+    && typeof hyp.type === 'string';
+}
+
+function isLeanSourceGoal(value: unknown): value is LeanSourceGoal {
+  const goal = asRecord(value);
+  return goal !== undefined
+    && isOptionalString(goal.name)
+    && typeof goal.goalPrefix === 'string'
+    && Array.isArray(goal.hypotheses)
+    && goal.hypotheses.every(isLeanSourceHypothesis)
+    && typeof goal.conclusion === 'string';
+}
+
+function isLeanSourceTactic(value: unknown): value is LeanSourceTactic {
+  const tactic = asRecord(value);
+  return tactic !== undefined
+    && Array.isArray(tactic.goals)
+    && tactic.goals.every(isLeanSourceGoal);
+}
+
+function isLeanSourceSegment(
+  value: unknown,
+  hoverCount: number,
+  tacticCount: number,
+): value is LeanSourceSegment {
   const segment = asRecord(value);
   return segment !== undefined
     && typeof segment.text === 'string'
-    && (segment.className === null
-      || (typeof segment.className === 'string' && TOKEN_CLASSES.has(segment.className)));
+    && (segment.className === undefined
+      || segment.className === null
+      || (typeof segment.className === 'string' && TOKEN_CLASSES.has(segment.className)))
+    && isOptionalIndex(segment.hoverId, hoverCount)
+    && isOptionalIndex(segment.tacticId, tacticCount);
 }
 
 function isLeanSourceDeclaration(value: unknown): value is LeanSourceDeclaration {
@@ -114,16 +198,34 @@ function isLeanSourceDeclaration(value: unknown): value is LeanSourceDeclaration
     && declaration.endLine >= declaration.startLine;
 }
 
-function isLeanSourceDocument(value: unknown, module: string): value is LeanSourceDocument {
+export function isLeanSourceDocument(value: unknown, module: string): value is LeanSourceDocument {
   const document = asRecord(value);
   if (!document) return false;
+  const hovers = document.hovers === undefined ? [] : document.hovers;
+  const tacticsCount = document.tacticsCount === undefined ? 0 : document.tacticsCount;
+  if (!Array.isArray(hovers) || !hovers.every(isLeanSourceHover)) return false;
+  if (typeof tacticsCount !== 'number' || !Number.isSafeInteger(tacticsCount) || tacticsCount < 0) {
+    return false;
+  }
   return document.schemaVersion === 1
     && document.module === module
     && typeof document.path === 'string'
     && Array.isArray(document.segments)
-    && document.segments.every(isLeanSourceSegment)
+    && document.segments.every((seg) => isLeanSourceSegment(seg, hovers.length, tacticsCount))
     && Array.isArray(document.declarations)
     && document.declarations.every(isLeanSourceDeclaration);
+}
+
+function isLeanSourceTacticsDocument(
+  value: unknown,
+  module: string,
+): value is LeanSourceTacticsDocument {
+  const document = asRecord(value);
+  return document !== undefined
+    && document.schemaVersion === 1
+    && document.module === module
+    && Array.isArray(document.tactics)
+    && document.tactics.every(isLeanSourceTactic);
 }
 
 export function leanSourceHref(path: string, theorem?: string, returnTo?: string): string {
@@ -181,6 +283,33 @@ export async function loadLeanSource(module: string): Promise<LeanSourceDocument
   const value: unknown = await response.json();
   if (!isLeanSourceDocument(value, module)) throw new Error('The generated Lean source data has an invalid format.');
   return value;
+}
+
+const tacticsCache = new Map<string, Promise<readonly LeanSourceTactic[]>>();
+
+export function loadLeanTactics(module: string): Promise<readonly LeanSourceTactic[]> {
+  if (!LEAN_SOURCE_MODULES.some((entry) => entry.name === module)) {
+    return Promise.reject(new Error(`Lean source module is not published: ${module}`));
+  }
+  const existing = tacticsCache.get(module);
+  if (existing) return existing;
+  const pending = fetch(`${import.meta.env.BASE_URL}lean-source/${encodeURIComponent(module)}.tactics.json`)
+    .then(async (response) => {
+      if (!response.ok) {
+        throw new Error(`Could not load proof states (${response.status} ${response.statusText}).`);
+      }
+      const value: unknown = await response.json();
+      if (!isLeanSourceTacticsDocument(value, module)) {
+        throw new Error('The generated Lean tactic data has an invalid format.');
+      }
+      return value.tactics;
+    })
+    .catch((error) => {
+      tacticsCache.delete(module);
+      throw error;
+    });
+  tacticsCache.set(module, pending);
+  return pending;
 }
 
 export function splitLeanSourceLines(segments: readonly LeanSourceSegment[]): LeanSourceSegment[][] {

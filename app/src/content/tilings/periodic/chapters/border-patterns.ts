@@ -24,8 +24,8 @@ export const borderPatterns: Chapter = {
     open:
       'The count of seven frieze groups is the standard classification and is not formalised here. Runtime correspondence: the drawn bands come from the exact specification by an unproved floating-point transform.',
     leanLinks: [
-      { label: 'Elongated triangular point group D2', path: 'TessellaProofs/Periodic/PointGroup.lean', theorem: 'elongatedTriangular_point_group_action' },
-      { label: 'Centred rectangular lattice', path: 'TessellaProofs/Periodic/PointGroup.lean', theorem: 'elongatedTriangular_centered_rectangular_basis' },
+      { label: 'Elongated triangular point group D2', path: 'Tessella/Proofs/Tilings/Periodic/PointGroup.lean', theorem: 'elongatedTriangular_point_group_action' },
+      { label: 'Centred rectangular lattice', path: 'Tessella/Proofs/Tilings/Periodic/PointGroup.lean', theorem: 'elongatedTriangular_centered_rectangular_basis' },
     ],
   },
 };

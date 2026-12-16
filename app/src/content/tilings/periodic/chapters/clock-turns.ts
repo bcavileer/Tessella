@@ -24,8 +24,8 @@ export const clockTurns: Chapter = {
     open:
       'The separate rotation centres of order 3 and 2 are standard facts that Lean does not state. Runtime correspondence: the browser draws the same specification in floating point, and only the input guards on that step are proved.',
     leanLinks: [
-      { label: 'Hexagonal point group D6', path: 'TessellaProofs/Periodic/PointGroup.lean', theorem: 'hexagonal_point_group_action' },
-      { label: 'Every hexagonal vertex is alike', path: 'TessellaProofs/Periodic/Symmetry.lean', theorem: 'hexagonal_vertex_transitive' },
+      { label: 'Hexagonal point group D6', path: 'Tessella/Proofs/Tilings/Periodic/PointGroup.lean', theorem: 'hexagonal_point_group_action' },
+      { label: 'Every hexagonal vertex is alike', path: 'Tessella/Proofs/Tilings/Periodic/Symmetry.lean', theorem: 'hexagonal_vertex_transitive' },
     ],
   },
 };

@@ -24,9 +24,9 @@ export const theSilverRatio: Chapter = {
     open:
       'Inflation by δ and the √2 tile frequency are not formalised. Runtime correspondence: on successful export, the window path renders accepted faces in its computed integer query box; Float viewport-query completeness and output accuracy are not proved.',
     leanLinks: [
-      { label: 'ζ₈ is a primitive eighth root', path: 'TessellaProofs/AmmannBeenker/Zeta8.lean', theorem: 'zeta8_isPrimitiveRoot' },
-      { label: 'Tiles have unit edges', path: 'TessellaProofs/AmmannBeenker/Zeta8.lean', theorem: 'ammannTile_unit_edges_and_pos_area' },
-      { label: 'Successful exports render accepted faces in the query box', path: 'TessellaProofs/Runtime/AmmannBeenkerWindow.lean', theorem: 'native_renders_accepted_faces' },
+      { label: 'ζ₈ is a primitive eighth root', path: 'Tessella/Proofs/Core/Algebra/Zeta8.lean', theorem: 'zeta8_isPrimitiveRoot' },
+      { label: 'Tiles have unit edges', path: 'Tessella/Proofs/Core/Algebra/Zeta8.lean', theorem: 'ammannTile_unit_edges_and_pos_area' },
+      { label: 'Successful exports render accepted faces in the query box', path: 'Tessella/Proofs/Runtime/AmmannBeenker/Window.lean', theorem: 'native_renders_accepted_faces' },
     ],
   },
 };

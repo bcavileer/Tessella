@@ -117,6 +117,20 @@
     font: inherit;
   }
 
+  .lean-token-interactive {
+    cursor: pointer;
+    border-radius: 2px;
+  }
+
+  .lean-token-interactive:hover,
+  .lean-token-interactive:focus-visible {
+    text-decoration: underline;
+    text-decoration-style: dotted;
+    text-underline-offset: 2px;
+    background: hsl(var(--accent) / 0.5);
+    outline: none;
+  }
+
   .lean-token-keyword,
   .lean-token-option {
     color: hsl(var(--primary));

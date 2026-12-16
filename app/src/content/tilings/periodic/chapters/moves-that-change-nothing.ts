@@ -18,8 +18,8 @@ export const movesThatChangeNothing: Chapter = {
     open:
       'The linked theorems do not classify all square-grid symmetries. Runtime correspondence: Lean does not check the instrument’s match test or SVG drawing.',
     leanLinks: [
-      { label: 'Lattice translations are symmetries', path: 'TessellaProofs/Periodic/Symmetry.lean', theorem: 'latticeTranslation_isTilingSymmetry' },
-      { label: 'Square point group D4', path: 'TessellaProofs/Periodic/PointGroup.lean', theorem: 'square_point_group_action' },
+      { label: 'Lattice translations are symmetries', path: 'Tessella/Proofs/Tilings/Periodic/Symmetry.lean', theorem: 'latticeTranslation_isTilingSymmetry' },
+      { label: 'Square point group D4', path: 'Tessella/Proofs/Tilings/Periodic/PointGroup.lean', theorem: 'square_point_group_action' },
     ],
   },
 };

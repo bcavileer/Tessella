@@ -25,7 +25,7 @@ export const symmetryInColour: Chapter = {
     open:
       'Colour is not part of the Lean model, so which turns keep or swap colours is not proved. Runtime correspondence: colours come from the runtime’s shape classes, and the drawn grid comes from the exact specification through an unproved floating-point step.',
     leanLinks: [
-      { label: 'Triangular point group D6', path: 'TessellaProofs/Periodic/PointGroup.lean', theorem: 'triangular_point_group_action' },
+      { label: 'Triangular point group D6', path: 'Tessella/Proofs/Tilings/Periodic/PointGroup.lean', theorem: 'triangular_point_group_action' },
     ],
   },
 };

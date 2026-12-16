@@ -23,9 +23,9 @@ export const pentagonsDontFit: Chapter = {
     open:
       'Lean does not prove that the P1 shapes cover the plane, that they cannot repeat, or Penrose’s matching rules. Runtime correspondence: a successful P1 export is proved to render exactly the planned exact outlines within the 64-bit integer range.',
     leanLinks: [
-      { label: 'P1 deflation scales by φ⁻²', path: 'TessellaProofs/Penrose/P1.lean', theorem: 'deflation_toComplex' },
-      { label: 'P1 outlines share one edge length', path: 'TessellaProofs/Penrose/P1.lean', theorem: 'outline_edge_normSq' },
-      { label: 'P1 export renders exact outlines', path: 'TessellaProofs/Runtime/P1.lean', theorem: 'p1_export_renders_exact_outlines' },
+      { label: 'P1 deflation scales by φ⁻²', path: 'Tessella/Proofs/Tilings/Penrose/P1/Bounds.lean', theorem: 'deflation_toComplex' },
+      { label: 'P1 outlines share one edge length', path: 'Tessella/Proofs/Tilings/Penrose/P1/Bounds.lean', theorem: 'outline_edge_normSq' },
+      { label: 'P1 export renders exact outlines', path: 'Tessella/Proofs/Runtime/Penrose/P1.lean', theorem: 'p1_export_renders_exact_outlines' },
     ],
   },
 };

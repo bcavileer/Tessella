@@ -16,8 +16,8 @@ export const mixingCornerTypes: Chapter = {
     open:
       'No k-uniform tiling with k ≥ 2 is modelled, and the counts 20, 61, 151 and 332 are taken from the literature. Runtime correspondence: not applicable, since nothing is drawn.',
     leanLinks: [
-      { label: 'Vertex transitivity of the triangle grid', path: 'TessellaProofs/Periodic/Symmetry.lean', theorem: 'triangular_vertex_transitive' },
-      { label: 'Vertex transitivity of the snub hexagonal tiling', path: 'TessellaProofs/Periodic/Symmetry.lean', theorem: 'snubHexagonal_vertex_transitive' },
+      { label: 'Vertex transitivity of the triangle grid', path: 'Tessella/Proofs/Tilings/Periodic/Symmetry.lean', theorem: 'triangular_vertex_transitive' },
+      { label: 'Vertex transitivity of the snub hexagonal tiling', path: 'Tessella/Proofs/Tilings/Periodic/Symmetry.lean', theorem: 'snubHexagonal_vertex_transitive' },
     ],
   },
 };

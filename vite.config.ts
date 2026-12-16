@@ -186,7 +186,20 @@ export default defineConfig({
         skipWaiting: false,
         cleanupOutdatedCaches: true,
         globPatterns: ["**/*.{js,css,html,json,wasm,svg,png,ico,webp,woff2}"],
+        globIgnores: ["lean-source/**"],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: /\/lean-source\/[^/]+\.json$/,
+            handler: "StaleWhileRevalidate",
+            options: {
+              cacheName: "tessella-lean-source",
+              expiration: {
+                maxEntries: 96,
+              },
+            },
+          },
+        ],
       },
     }),
   ],

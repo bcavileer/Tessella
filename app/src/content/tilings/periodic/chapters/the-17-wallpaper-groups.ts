@@ -22,9 +22,9 @@ export const the17WallpaperGroups: Chapter = {
     open:
       'The classification into seventeen groups is not formalised, and Lean does not prove these point groups are complete, so the wallpaper-group names above are standard identifications rather than theorems. Runtime correspondence: drawing uses the same specifications in floating point without a coverage proof.',
     leanLinks: [
-      { label: 'Rhombitrihexagonal point group D6', path: 'TessellaProofs/Periodic/PointGroup.lean', theorem: 'rhombitrihexagonal_point_group_action' },
-      { label: 'Snub hexagonal rotation group C6', path: 'TessellaProofs/Periodic/PointGroup.lean', theorem: 'snubHexagonal_point_group_action' },
-      { label: 'Symmetries form a faithful group', path: 'TessellaProofs/Periodic/Symmetry.lean', theorem: 'generatedSymmetryRepresentation_injective' },
+      { label: 'Rhombitrihexagonal point group D6', path: 'Tessella/Proofs/Tilings/Periodic/PointGroup.lean', theorem: 'rhombitrihexagonal_point_group_action' },
+      { label: 'Snub hexagonal rotation group C6', path: 'Tessella/Proofs/Tilings/Periodic/PointGroup.lean', theorem: 'snubHexagonal_point_group_action' },
+      { label: 'Symmetries form a faithful group', path: 'Tessella/Proofs/Tilings/Periodic/Symmetry.lean', theorem: 'generatedSymmetryRepresentation_injective' },
     ],
   },
 };

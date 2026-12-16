@@ -21,8 +21,8 @@ async function scratchRepository() {
     writeFileSync(path.join(root, file), text);
   };
   for (const file of [
-    'proofs/TessellaExact.lean', 'proofs/TessellaExact/Core.lean', 'proofs/TessellaNative/Entry.lean',
-    'proofs/TessellaWgsl/Hexagonal.lean', 'proofs/lean-toolchain', 'proofs/lakefile.lean',
+    'proofs/Tessella/Exact/Core.lean', 'proofs/Tessella/Native/Entry.lean',
+    'proofs/Tools/EmitWgsl.lean', 'proofs/lean-toolchain', 'proofs/lakefile.toml',
     'proofs/lake-manifest.json',
   ]) write(file, `-- ${file}\n`);
   write('generated/lean-wgsl/hexagonal.wgsl', 'shader');
@@ -40,11 +40,11 @@ it('reports missing, stale and modified WGSL artifacts', async () => {
   fingerprint.writeStamp('wgsl');
   expect(fingerprint.checkStamp('wgsl')).toBeNull();
 
-  write('proofs/TessellaExact.lean', '-- edited umbrella\n');
-  expect(fingerprint.checkStamp('wgsl')).toMatch(/stale; inputs changed .*proofs\/TessellaExact\.lean/);
+  write('proofs/Tessella/Exact/Core.lean', '-- edited exact\n');
+  expect(fingerprint.checkStamp('wgsl')).toMatch(/stale; inputs changed .*proofs\/Tessella\/Exact\/Core\.lean/);
   fingerprint.writeStamp('wgsl');
-  write('proofs/TessellaWgsl/New.lean', '-- added\n');
-  expect(fingerprint.checkStamp('wgsl')).toMatch(/proofs\/TessellaWgsl\/New\.lean/);
+  write('proofs/Tools/EmitWgsl.lean', '-- updated emitter\n');
+  expect(fingerprint.checkStamp('wgsl')).toMatch(/proofs\/Tools\/EmitWgsl\.lean/);
   fingerprint.writeStamp('wgsl');
 
   write('generated/lean-wgsl/hexagonal.wgsl', 'hand-edited shader');
@@ -54,21 +54,35 @@ it('reports missing, stale and modified WGSL artifacts', async () => {
 it('reports missing, stale and modified Lean source artifacts', async () => {
   const { fingerprint, write } = await scratchRepository();
   write('app/src/proof/lean-source-modules.json', '{"schemaVersion":1,"modules":[]}');
-  write('proofs/TessellaProofs/Theorem.lean', '-- theorem\n');
-  write('proofs/TessellaSource/Export.lean', '-- exporter\n');
+  write('app/src/proof/tiling-proof-tiers.ts', '// tiers\n');
+  write('app/src/content/tilings/periodic/chapters/sample.ts', '// chapter\n');
+  write('app/src/content/tilings/periodic/book.ts', '// book metadata\n');
+  write('proofs/Tessella/Proofs/Theorem.lean', '-- theorem\n');
+  write('proofs/Tools/ExportSource.lean', '-- exporter\n');
   write('scripts/build-lean-source.mjs', '// generator\n');
-  write('app/public/lean-source/TessellaProofs.Theorem.json', '{}');
+  write('app/public/lean-source/Tessella.Proofs.Theorem.json', '{}');
 
   expect(fingerprint.checkStamp('source')).toMatch(/no fingerprint .*npm run build:lean-source/);
   fingerprint.writeStamp('source');
   expect(fingerprint.checkStamp('source')).toBeNull();
 
-  write('proofs/TessellaProofs/Theorem.lean', '-- edited theorem\n');
-  expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*TessellaProofs\/Theorem\.lean/);
+  write('proofs/Tessella/Proofs/Theorem.lean', '-- edited theorem\n');
+  expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*Tessella\/Proofs\/Theorem\.lean/);
   fingerprint.writeStamp('source');
 
-  write('app/public/lean-source/TessellaProofs.Theorem.json', '{"edited":true}');
-  expect(fingerprint.checkStamp('source')).toMatch(/differ from the build .*TessellaProofs\.Theorem\.json/);
+  write('app/src/content/tilings/periodic/chapters/sample.ts', '// updated citation\n');
+  expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*chapters\/sample\.ts/);
+  fingerprint.writeStamp('source');
+
+  write('app/src/proof/tiling-proof-tiers.ts', '// updated tier\n');
+  expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*tiling-proof-tiers\.ts/);
+  fingerprint.writeStamp('source');
+
+  write('app/src/content/tilings/periodic/book.ts', '// unrelated book edit\n');
+  expect(fingerprint.checkStamp('source')).toBeNull();
+
+  write('app/public/lean-source/Tessella.Proofs.Theorem.json', '{"edited":true}');
+  expect(fingerprint.checkStamp('source')).toMatch(/differ from the build .*Tessella\.Proofs\.Theorem\.json/);
 });
 
 it.each(['{"kind":', 'null', '{"kind":"wgsl","inputs":[],"outputs":{}}'])(
@@ -93,8 +107,8 @@ it('invalidates Wasm for a Binaryen upgrade but not unrelated inputs', async () 
   fingerprint.writeStamp('wasm');
   fingerprint.writeStamp('wgsl');
   write('native/smoke.c', 'not linked into the Wasm core');
-  write('proofs/TessellaProofs/Theorem.lean', '-- proofs only');
-  write('proofs/TessellaExact/notes.md', 'not Lean');
+  write('proofs/Tessella/Proofs/Theorem.lean', '-- proofs only');
+  write('proofs/Tessella/Exact/notes.md', 'not Lean');
   write('package-lock.json', lock('132.0.0', 'new'));
   expect(fingerprint.checkStamp('wasm')).toBeNull();
   expect(fingerprint.checkStamp('wgsl')).toBeNull();

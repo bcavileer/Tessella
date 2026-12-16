@@ -24,10 +24,10 @@ export const mirrorImages: Chapter = {
     open:
       'The mirror-image form is drawn by the runtime, and Lean does not prove a separate chirality result for it. Runtime correspondence: the drawn tiles come from the exact specification through an unproved floating-point transform.',
     leanLinks: [
-      { label: 'Snub hexagonal tiling is chiral', path: 'TessellaProofs/Periodic/Chirality.lean', theorem: 'snubHexagonal_chiral' },
-      { label: 'Snub square glide', path: 'TessellaProofs/Periodic/PointGroup.lean', theorem: 'snubSquareGlide_isTilingSymmetry' },
-      { label: 'The glide has no fixed point', path: 'TessellaProofs/Periodic/PointGroup.lean', theorem: 'snubSquareGlide_no_fixed_point' },
-      { label: 'Snub square point group includes reflections', path: 'TessellaProofs/Periodic/PointGroup.lean', theorem: 'snubSquare_point_group_action' },
+      { label: 'Snub hexagonal tiling is chiral', path: 'Tessella/Proofs/Tilings/Periodic/Chirality.lean', theorem: 'snubHexagonal_chiral' },
+      { label: 'Snub square glide', path: 'Tessella/Proofs/Tilings/Periodic/PointGroup.lean', theorem: 'snubSquareGlide_isTilingSymmetry' },
+      { label: 'The glide has no fixed point', path: 'Tessella/Proofs/Tilings/Periodic/PointGroup.lean', theorem: 'snubSquareGlide_no_fixed_point' },
+      { label: 'Snub square point group includes reflections', path: 'Tessella/Proofs/Tilings/Periodic/PointGroup.lean', theorem: 'snubSquare_point_group_action' },
     ],
   },
 };

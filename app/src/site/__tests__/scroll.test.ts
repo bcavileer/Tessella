@@ -156,7 +156,7 @@ describe('installed navigation scroll manager', () => {
     expect(browser.history.scrollRestoration).toBe('manual');
 
     browser.win.scrollY = 1200;
-    browser.history.pushState(null, '', '/source/TessellaProofs.Periodic.PointGroup');
+    browser.history.pushState(null, '', '/source/Tessella.Proofs.Tilings.Periodic.PointGroup');
     browser.flush();
     expect(browser.win.scrollY).toBe(0);
     expect(canReturnByHistory('https://tessella.test/books/periodic/chapters/clock-turns#proof-boundary')).toBe(true);
@@ -255,7 +255,7 @@ describe('installed navigation scroll manager', () => {
     browser.flush();
     const firstKey = (browser.history.state as Record<string, string>).tessellaScrollKey;
     browser.win.scrollY = 1100;
-    browser.history.pushState(null, '', '/source/TessellaProofs.Periodic.PointGroup');
+    browser.history.pushState(null, '', '/source/Tessella.Proofs.Tilings.Periodic.PointGroup');
     browser.flush();
     uninstall = browser.reload(uninstall);
     browser.flush();
@@ -264,7 +264,7 @@ describe('installed navigation scroll manager', () => {
     browser.flush();
     expect(browser.win.scrollY).toBe(1100);
     expect((browser.history.state as Record<string, string>).tessellaScrollKey).toBe(firstKey);
-    expect(canReturnByHistory('https://tessella.test/source/TessellaProofs.Periodic.PointGroup')).toBe(false);
+    expect(canReturnByHistory('https://tessella.test/source/Tessella.Proofs.Tilings.Periodic.PointGroup')).toBe(false);
   });
 
   it('prefers a saved position over the hash on reload and pop, but follows the hash on push', () => {
@@ -274,7 +274,7 @@ describe('installed navigation scroll manager', () => {
     const heading = { scrollIntoView: vi.fn() };
     browser.elements.set('theorem-4', heading);
 
-    browser.history.pushState(null, '', '/source/TessellaProofs.Periodic.PointGroup#theorem-4');
+    browser.history.pushState(null, '', '/source/Tessella.Proofs.Tilings.Periodic.PointGroup#theorem-4');
     browser.flush();
     expect(heading.scrollIntoView).toHaveBeenCalledTimes(1);
 

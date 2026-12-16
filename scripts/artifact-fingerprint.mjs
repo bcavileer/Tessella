@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
-const shared = ['proofs/lean-toolchain', 'proofs/lakefile.lean', 'proofs/lake-manifest.json'];
+const shared = ['proofs/lean-toolchain', 'proofs/lakefile.toml', 'proofs/lake-manifest.json'];
 const binaryenLockEntry = 'node_modules/binaryen';
 
 const periodicNames = [
@@ -39,7 +39,7 @@ export const artifacts = {
   wasm: {
     command: 'build:wasm',
     inputs: [
-      'proofs/TessellaExact.lean', 'proofs/TessellaExact', 'proofs/TessellaNative',
+      'proofs/Tessella/Exact', 'proofs/Tessella/Native',
       'native/bridge.c', 'native/shims.cpp',
       'scripts/build-lean-wasm.mjs', 'scripts/native-common.mjs', ...shared,
     ],
@@ -50,8 +50,8 @@ export const artifacts = {
   wgsl: {
     command: 'build:wgsl',
     inputs: [
-      'proofs/TessellaExact.lean', 'proofs/TessellaExact', 'proofs/TessellaNative',
-      'proofs/TessellaWgsl', 'scripts/build-lean-wgsl.mjs', ...shared,
+      'proofs/Tessella/Exact', 'proofs/Tessella/Native',
+      'proofs/Tools/EmitWgsl.lean', 'scripts/build-lean-wgsl.mjs', ...shared,
     ],
     outputDir: 'generated/lean-wgsl',
     outputs: (names) => names.filter((name) => /\.(wgsl|json)$/.test(name)),
@@ -61,8 +61,10 @@ export const artifacts = {
     command: 'build:lean-source',
     inputs: [
       'app/src/proof/lean-source-modules.json',
-      'proofs/TessellaExact.lean', 'proofs/TessellaExact', 'proofs/TessellaNative',
-      'proofs/TessellaProofs', 'proofs/TessellaSource', 'proofs/TessellaWgsl',
+      'app/src/proof/tiling-proof-tiers.ts',
+      'app/src/content',
+      'proofs/Tessella/Exact', 'proofs/Tessella/Native',
+      'proofs/Tessella/Proofs', 'proofs/Tools/ExportSource.lean',
       'scripts/build-lean-source.mjs', ...shared,
     ],
     outputDir: 'app/public/lean-source',
@@ -88,11 +90,25 @@ function leanFiles(directory) {
   });
 }
 
+function chapterTsFiles(directory) {
+  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
+    const child = path.join(directory, entry.name);
+    if (entry.isDirectory()) return chapterTsFiles(child);
+    return entry.isFile()
+      && entry.name.endsWith('.ts')
+      && !entry.name.endsWith('.test.ts')
+      && path.basename(directory) === 'chapters'
+      ? [child]
+      : [];
+  });
+}
+
 /** Content hash of every input file, keyed by repository-relative POSIX path. */
 export function snapshotInputs(kind) {
   const files = spec(kind).inputs.flatMap((input) => {
     const absolute = path.join(root, input);
-    return statSync(absolute).isDirectory() ? leanFiles(absolute) : [absolute];
+    if (!statSync(absolute).isDirectory()) return [absolute];
+    return input === 'app/src/content' ? chapterTsFiles(absolute) : leanFiles(absolute);
   });
   const relative = (file) => path.relative(root, file).split(path.sep).join('/');
   const entries = files.map((file) => [relative(file), hashFile(file)]);

@@ -22,10 +22,10 @@ export const readingVertexCodes: Chapter = {
     open:
       'Lean does not prove that two tilings with different codes are not congruent; that conclusion is read from the codes. Runtime correspondence: drawing goes through floating point, and only input guards are proved.',
     leanLinks: [
-      { label: 'Snub square vertex code', path: 'TessellaProofs/Periodic/VertexConfig.lean', theorem: 'snubSquare_vertex_configuration' },
-      { label: 'Snub square vertex code in the real plane', path: 'TessellaProofs/Periodic/VertexConfig.lean', theorem: 'snubSquare_real_vertex_configuration' },
-      { label: 'Elongated triangular vertex code', path: 'TessellaProofs/Periodic/VertexConfig.lean', theorem: 'elongatedTriangular_vertex_configuration' },
-      { label: 'Elongated triangular vertex code in the real plane', path: 'TessellaProofs/Periodic/VertexConfig.lean', theorem: 'elongatedTriangular_real_vertex_configuration' },
+      { label: 'Snub square vertex code', path: 'Tessella/Proofs/Tilings/Periodic/VertexConfig.lean', theorem: 'snubSquare_vertex_configuration' },
+      { label: 'Snub square vertex code in the real plane', path: 'Tessella/Proofs/Tilings/Periodic/VertexConfig.lean', theorem: 'snubSquare_real_vertex_configuration' },
+      { label: 'Elongated triangular vertex code', path: 'Tessella/Proofs/Tilings/Periodic/VertexConfig.lean', theorem: 'elongatedTriangular_vertex_configuration' },
+      { label: 'Elongated triangular vertex code in the real plane', path: 'Tessella/Proofs/Tilings/Periodic/VertexConfig.lean', theorem: 'elongatedTriangular_real_vertex_configuration' },
     ],
   },
 };

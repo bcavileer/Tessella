@@ -24,7 +24,7 @@ export const shapesThatTileOnTheirOwn: Chapter = {
     open:
       'The general triangle and quadrilateral argument, the pentagon and hexagon classifications, and the seven-side bound are not formalised. Runtime correspondence: the isosceles and scalene drawings are runtime-only, and the equilateral one shares the unproved floating-point step.',
     leanLinks: [
-      { label: 'Equilateral triangles fill the plane', path: 'TessellaProofs/Periodic/TilingsGeometry.lean', theorem: 'triangular_polygons_tile_plane' },
+      { label: 'Equilateral triangles fill the plane', path: 'Tessella/Proofs/Tilings/Periodic/Geometry.lean', theorem: 'triangular_polygons_tile_plane' },
     ],
   },
 };

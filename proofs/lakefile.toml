@@ -1,0 +1,101 @@
+name = "tessella"
+defaultTargets = [
+  "Tessella.Exact",
+  "Tessella.Native",
+  "Tessella.Proofs.Core",
+  "Tessella.Proofs.Tilings",
+  "Tessella.Proofs.Lattices",
+  "Tessella.Proofs.Runtime",
+  "Tessella.Proofs.Ledger",
+  "check_float_boundary",
+]
+testDriver = "tessella_tests"
+
+[leanOptions]
+doc.verso = true
+
+[[require]]
+name = "mathlib"
+git = "https://github.com/leanprover-community/mathlib4"
+rev = "v4.37.0-rc2"
+
+[[require]]
+name = "subverso"
+git = "https://github.com/leanprover/subverso"
+rev = "c0ab2360a335e07b4946d70f641e9c23fbbf3ab0"
+
+[[lean_lib]]
+name = "Tessella.Exact"
+roots = ["Tessella.Exact"]
+globs = ["Tessella.Exact.+"]
+
+[[lean_lib]]
+name = "Tessella.Native"
+roots = ["Tessella.Native"]
+globs = ["Tessella.Native.+"]
+
+[[lean_lib]]
+name = "Tessella.Proofs.Core"
+roots = ["Tessella.Proofs.Core"]
+globs = ["Tessella.Proofs.Core.+"]
+
+[[lean_lib]]
+name = "Tessella.Proofs.Tilings"
+roots = ["Tessella.Proofs.Tilings"]
+globs = ["Tessella.Proofs.Tilings.+"]
+
+[[lean_lib]]
+name = "Tessella.Proofs.Lattices"
+roots = ["Tessella.Proofs.Lattices"]
+globs = ["Tessella.Proofs.Lattices.+"]
+
+[[lean_lib]]
+name = "Tessella.Proofs.Runtime"
+roots = ["Tessella.Proofs.Runtime"]
+globs = ["Tessella.Proofs.Runtime.+"]
+
+[[lean_lib]]
+name = "Tessella.Proofs.Ledger"
+roots = ["Tessella.Proofs.Ledger"]
+
+[[lean_lib]]
+name = "Tools"
+roots = ["Tools"]
+globs = ["Tools.+"]
+
+[[lean_lib]]
+name = "Tests"
+roots = ["Tests"]
+globs = ["Tests.+"]
+
+[[lean_exe]]
+name = "emit_tessella_logo"
+root = "Tools.EmitLogo"
+
+[[lean_exe]]
+name = "emit_periodic_wgsl"
+root = "Tools.EmitWgsl"
+
+[[lean_exe]]
+name = "tessella_source_export"
+root = "Tools.ExportSource"
+
+[[lean_exe]]
+name = "bench_native"
+root = "Tools.BenchNative"
+
+[[lean_exe]]
+name = "generate_periodic_symmetry"
+root = "Tools.GeneratePeriodicSymmetry"
+
+[[lean_exe]]
+name = "check_float_boundary"
+root = "Tools.CheckFloatBoundary"
+
+[[lean_exe]]
+name = "check_headline_axioms"
+root = "Tools.CheckHeadlineAxioms"
+
+[[lean_exe]]
+name = "tessella_tests"
+root = "Tests.Main"

@@ -42,9 +42,9 @@ Planned, not yet built: cellular automata and physics on periodic and aperiodic 
 
 Tessella enforces a strict separation between pure mathematics, executable runtime code, and presentation:
 
-1. **Exact Math & Proofs (`proofs/TessellaExact`, `proofs/TessellaProofs`)**\
-   Exact algebraic definitions in `TessellaExact`, kept `Float`-free by a CI gate, and Lean 4 proofs in `TessellaProofs`, whose headline theorems are checked to depend only on the standard axioms.
-2. **Native / Wasm Runtime (`proofs/TessellaNative`)**\
+1. **Exact Math & Proofs (`proofs/Tessella/Exact`, `proofs/Tessella/Proofs`)**\
+   Exact algebraic definitions in `Tessella.Exact`, kept `Float`-free and Mathlib-free by a CI gate, and Lean 4 proofs in `Tessella.Proofs.*`, whose headline theorems are audited in `Tessella/Proofs/Ledger.lean` to depend only on the standard axioms.
+2. **Native / Wasm Runtime (`proofs/Tessella/Native`)**\
    Executable viewport generators and floating-point adapters compiled from Lean to WebAssembly.
 3. **Lifted Graph & Geometry Layer**\
    Geometry crossing into the browser is designed to carry higher-dimensional preimages ($\mathbb{Z}^5$, $\mathbb{Z}^4$, $E_8$, $\mathbb{Z}[\phi]$), adjacency lists, and vertex-star metadata—not just flat 2D polygons.
@@ -58,7 +58,7 @@ Every proof claim belongs to one of two tiers:
 * **Exact model:** a Lean theorem about exact, `Float`-free geometry—for example, that the periodic families and the Penrose and Ammann–Beenker cut-and-project tilings cover the whole plane with disjoint interiors.
 * **Runtime correspondence:** a Lean theorem that a shipped generator's output equals a stated computation—for example, `penroseP2Checked_eq_renderPruned`: when inputs pass validation and every subdivision level stays within the size limit, the native P2 export renders the recursive `Float`-box-pruned halves. It does not say that those halves cover the viewport.
 
-Lean is used where it directly powers the geometry and lessons—covers and disjoint interiors of the exact models, symmetry generators, group relations, vertex transitivity, chirality, and acceptance-window validity—without stalling on maximality or full classification theorems unless a feature needs them. The [proof status](proofs/README.md#status) labels each result by tier.
+Lean is used where it directly powers the geometry and lessons—covers and disjoint interiors of the exact models, symmetry generators, group relations, vertex transitivity, chirality, and acceptance-window validity—without stalling on maximality or full classification theorems unless a feature needs them. The [proof status](proofs/README.md#assurance-tiers) labels each result by tier.
 
 ---
 

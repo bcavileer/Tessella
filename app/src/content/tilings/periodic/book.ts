@@ -23,7 +23,7 @@ export const periodic: Book = {
   title: 'Periodic Tilings & Symmetry',
   description: 'Lattices, regular and semiregular tilings, vertex configurations, chirality, and the wallpaper groups.',
   msc: { primary: '52C20', secondary: ['20H15', '68V20', '03B35'] },
-  leanRoots: ['TessellaExact/Periodic*', 'TessellaProofs/Periodic/*'],
+  leanRoots: ['Tessella/Exact/Tilings/Periodic/*', 'Tessella/Proofs/Tilings/Periodic/*'],
   instruments: { workbench: tilingWorkbench },
   parts: {
     'symmetry': {

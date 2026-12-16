@@ -1,416 +1,85 @@
 # Lean proofs and exact generators
 
-This Lean 4.37 project formalises the geometry behind Tessella's tilings and
-builds executable generators with exact-integer geometry. Proofs cover
-specified exact models and explicitly stated native correspondence; Float-based
-selection and output are not exact-real computations. The compiled Lean
-generators are the runtime source for tile geometry. Focused tests sample their
-native output and check geometry invariants; they are regression tests, not
-proofs of global tiling validity or floating-point accuracy.
+This Lean 4.37 (`tessella`) project formalizes the mathematics behind Tessella's
+interactive books and builds executable generators with exact-integer geometry.
+Proofs cover specified exact models and explicitly stated native correspondence;
+`Float`-based selection and output are not exact-real computations. Compiled
+Lean generators are the runtime source for tile and graph geometry.
 
-## Status
+All modules use Lean 4's `module` system and built-in Verso docstrings
+(`doc.verso = true` in [`lakefile.toml`](lakefile.toml)), with each module
+recording its own assurance tier and proof boundary.
 
-Each result is labelled by assurance tier:
+## Architecture
 
-- **Exact model:** a theorem about exact, `Float`-free geometry.
-- **Runtime correspondence:** a theorem that a shipped native generator or
-  export, including its `Float` guards, equals a stated computation. It does
-  not say that the computation covers the viewport.
-- **Viewport verified:** a proof that the displayed patch is a complete,
-  gap-free and overlap-free cover of the viewport. No tiling has this tier:
-  the TypeScript planner's depth, rotation and seed choices and the `Float`
-  pruning and viewport queries are outside Lean. Tests sample it; they do not
-  prove it.
+The project enforces a strict downward dependency graph:
 
-**Proved**
+```text
+Tessella.Exact      (Init/Std only — zero Mathlib, zero Float)
+      ↑
+Tessella.Native     (Init/Std only — zero Mathlib; Float + @[export] FFI)
+      ↑
+Tessella.Proofs.*   (Mathlib — per-domain proof libraries)
+      ↑
+Tools/* & Tests/*   (Executables, CI verifiers, lake test driver)
+```
 
-- *Exact model.* The exact E8 root shell has 240 roots and 6,720
-  nearest-neighbor edges. The integral icosian order is isometric to the E8
-  lattice under the weighted physical/internal form. Its strict exact window
-  yields a non-periodic Delone point set for every positive normalized inradius,
-  with separation at least `1/(4R)` and a proved covering-radius bound. A finite
-  open-cube query is sound and complete but uses a conservative search bound. An
-  exact E8 isometry connects its Coxeter action to the order-30 icosian
-  rotation; the corresponding planar slice is uniformly discrete and decagonally
-  symmetric. Relative denseness of that slice, a Delone property of the raw 2D
-  projection, and any polygon tiling are not claimed.
-- *Exact model.* P2/P3 subdivision preserves each parent as nondegenerate,
-  interior-disjoint children. Their initial wheels cover the disk of radius
-  `0.9 × radius`; finite descendants are duplicate-free and edge-to-edge. The
-  unique same-kind seam-partner result is limited to the stated inner region,
-  and P2 partner survival is proved for its exact pruning rule.
-- *Exact model.* The exact `ℤ[ζ₁₀]` P2 generator corresponds to its complex
-  model; its fast seam merge matches the direct specification, and pairing
-  transports across all 36° rotations.
-- *Exact model.* For unit P2/P3 wheels, coefficients are bounded by `7^depth`;
-  through depth 16 they and subdivision intermediates fit signed 64 bits.
-- *Runtime correspondence.* When native input validation passes and no
-  subdivision level exceeds the size limit, the checked P2 and P3 exports render
-  the recursive `Float`-box-pruned halves. Native P2 loop correspondence holds
-  until the half-count limit. Its signed-64-bit bounds require depth at most 16;
-  the runtime permits depth 48 with arbitrary-precision integers and reports
-  limit violations explicitly.
-- *Exact model.* All eleven fixed exact periodic polygon families have regular
-  tiles, distinct reversed edge partners, whole-plane coverage, disjoint
-  interiors, and exhaustive vertex configurations. Their half-plane models equal
-  the convex hulls of the emitted vertices. Affine symmetry results include
-  vertex transitivity and certified finite point groups; full wallpaper-group
-  classification is not claimed. The exact `4.6.12` model has exhaustive
-  square/hexagon/dodecagon incidence at each base-cell vertex.
-- *Exact model.* The exact-real truncated-square renderer cell is proved across
-  slider values `[0, 1]`; its parameterized polygons tile for `0 < c < a/2`. Its
-  vertex configurations and equivalence to the runtime Float implementation
-  remain open. At zero cut, the exact renderer uses the ordinary square tiling.
-- *Runtime correspondence.* The periodic generator checks its Float inputs and
-  lattice window, enforces the positive cell limit supplied by its host, and
-  checks exact integer coordinates before fixed-width conversion. The guard
-  proofs establish the cell-count bound relative to that parameter, rejected
-  non-finite inputs, checked lattice-window corners, and the meaning of the
-  integer-range checks.
-- *Exact model and runtime correspondence.* Ammann–Beenker exact cut-and-project
-  acceptance, bounded integer queries, tie-breaking and emitted polygons are
-  connected to the native export; the exact polygons tile the plane for every
-  shift, including singular ties. The multigrid and cut-and-project Float
-  viewport paths are not covered by that theorem. P1 exact outlines have the
-  proved common edge length and signed-64-bit bounds through depth 24; these
-  bounds do not prove substitution or patch validity.
-
-**Not proved** (this includes every viewport-verified claim)
-
-- Penrose matching rules, aperiodicity, P1 substitution/patch validity, and
-  P2/P3 Float pruning, seed sizing or quantized seam-key equivalence.
-- Periodic native viewport coverage and Float accuracy; WGSL printer, compiler,
-  driver and floating-point behavior are not kernel-verified.
-- Truncated-square vertex configurations or equivalence to its Float runtime
-  implementation (which switches to square cells for `c < 1e-9`).
-- Ammann–Beenker Float grid selection, viewport completeness and output
-  accuracy. Resource refusals are explicit; no automatic fallback is applied.
-- P1 collision/bucket correctness or Float pruning/output accuracy. Coordinate
-  bounds do not prove arbitrary-precision intermediates fit signed 64 bits.
-- Coverage or non-overlap after noninvertible transforms.
-
-The 5D Penrose cut-and-project model proves exact whole-plane coverage and
-disjoint interiors for every shift, including singular tie-breaks. Its
-quadratic window, infinitesimal tie-break, finite query and polygon bridge are
-implemented in the modules listed below.
-This is a mathematics-only generator: substitution equivalence, matching
-rules, aperiodicity, Float viewport completeness and a Wasm/browser entry point
-remain open. The 4D Ammann–Beenker plane proof uses a coercive multigrid
-potential and finite tie-break stability; it likewise does not prove Float
-viewport completeness or output accuracy.
-
-The P1 native geometry tests independently check prototile shapes, sampled
-coverage and edge matching in several viewports. They also compare the tiles
-retained for a viewport with those retained using a larger pruning box, including
-boxes whose edges coincide with or lie close to a tile vertex. These finite
-checks do not establish coverage, non-overlap or pruning accuracy for all
-inputs.
-
-## Headline theorems
-
-CI checks that each depends only on `propext`, `Classical.choice` and
-`Quot.sound` (`bash check-headline-axioms.sh`). The same command builds and
-checks every Exact module, rejecting imports of `TessellaNative` and transitive
-dependencies on `Float`, `Float32`, or `FloatArray`. Run the boundary check
-alone with `bash check-exact-float-boundary.sh` and its fixtures with
-`bash test-exact-float-boundary.sh`.
-
-| Theorem | Module | Says |
-| --- | --- | --- |
-| `root_iff`, `roots_count`, `roots_nodup` | `TessellaExact/E8`, `E8Roots` | The exact doubled root list is the complete parity-constrained norm-8 shell, with 240 distinct entries. |
-| `edge_mem_iff_nearest`, `edges_count`, `edges_nodup` | `TessellaExact/E8Edges` | The 6,720 distinct unordered index pairs are exactly the nearest root pairs. |
-| `coxeter_permutes_roots`, `coxeterOrbit_valid`, `coxeterOrbitIndices_valid` | `TessellaExact/E8Coxeter`, `E8Roots` | The Coxeter action permutes the root list and the seed orbit has 30 distinct roots and valid, distinct indices. |
-| `real_root_shell`, `even_lattice`, `unimodular`, `self_dual` | `TessellaProofs/E8/Lattice` | The real lattice is even, self-dual and has determinant-one physical Gram matrix, and its norm-2 shell is exactly the executable roots. |
-| `lattice_isometry`, `orthogonalEmbedding_dot`, `root_shell_iff`, `root_map_injective` | `TessellaProofs/E8/Icosians`, `TessellaProofs/E8/IcosianUnits` | The explicitly based icosian order is isometric to E8 with the weighted form, and its root shell bijects with the two 600-cell shells. |
-| `mem_units_iff_norm_one`, `units_closed`, `unit_group_card`, `unit_quaternion_injective`, `euclidean_shell_radii` | `TessellaProofs/E8/IcosianUnits` | The 120 listed norm-one icosians form a faithfully represented unit-quaternion group, and the actual orthogonal projection has the stated squared radii. |
-| `p2_kept_half_has_exactly_one_retained_partner` | `TessellaProofs/Penrose/WheelEdges` | With wheel radius `edge · φⁿ`, a `2 · edge` inner box whose corners lie in the closed `0.9 × radius` disk, a `3 · edge` padded box, and a retained half whose bounding box meets the unpadded target: it has one same-kind partner, they are the only two list entries on the seam, both survive pruning, and the list has no duplicates. |
-| `p3_wheel_interior_disk_has_unique_partner` | `TessellaProofs/Penrose/P3WheelEdges` | At every finite depth `n`, any P3 half with a seam endpoint in the closed `0.9 × radius` disk has a unique distinct same-kind seam partner. |
-| `generateHalves_correspond` | `TessellaProofs/Penrose/ExactP2` | The exact `ℤ[ζ₁₀]` halves map through one ring homomorphism to the recursive `ℂ` model, for every depth. |
-| `generateTiles_pairs_closed_disk_half` | `TessellaProofs/Penrose/ExactP2` | For the unpruned exact generator (nonzero integer radius), a half with a seam endpoint in the closed `0.9 × radius` disk in `ℂ` has a unique same-kind partner on the opposite side of the seam, and `generateTiles` emits that merged pair. |
-| `generateTilesRotated_pairs_closed_disk_half` | `TessellaProofs/Penrose/ExactP2` | Extends `generateTiles_pairs_closed_disk_half` to every exact 36° rotation step `k`. |
-| `generateHalves_correspond` | `TessellaProofs/Penrose/ExactP3` | The exact `ℤ[ζ₁₀]` P3 halves map through `z ↦ exp(-iπ/10) · toComplexHom z` to the trigonometric P3 wheel levels at `rotation = 0`, for every depth. |
-| `generateTiles_pairs_closed_disk_half` | `TessellaProofs/Penrose/ExactP3` | For the unpruned exact P3 generator (nonzero integer radius), a half with a seam endpoint in the closed `0.9 × radius` disk in `ℂ` has a unique same-kind partner, and `generateTiles` emits that merged rhombus. |
-| `generateTilesRotated_pairs_closed_disk_half` | `TessellaProofs/Penrose/ExactP3` | Extends `ExactP3.generateTiles_pairs_closed_disk_half` to every exact 36° rotation step `k`. |
-| `native_halves_int64_safe` | `TessellaProofs/Runtime/P2Bounds` | Unit-wheel P2 coefficients in the Float-box-pruned rotated generator fit in signed 64 bits through depth 16, for rotation steps 0–9 and any pruning box. |
-| `native_subdivision_intermediates_safe` | `TessellaProofs/Runtime/P2Bounds` | Every intermediate in the next P2 `lineMap` subdivision fits in signed 64 bits at depths below 16, under the same conditions. |
-| `native_p3_halves_int64_safe` | `TessellaProofs/Runtime/P3Bounds` | Unit-wheel P3 coefficients in the Float-box-pruned rotated generator fit in signed 64 bits through depth 16, for rotation steps 0–9 and any pruning box. |
-| `native_p3_subdivision_intermediates_safe` | `TessellaProofs/Runtime/P3Bounds` | Every intermediate in the next P3 `lineMap` subdivision fits in signed 64 bits at depths below 16, under the same conditions. |
-| `penroseP2Floats_eq_renderPruned`, `penroseP2Checked_eq_renderPruned` | `TessellaProofs/Runtime/P2` | If native input validation passes and no subdivision level exceeds the size limit, the checked export renders the recursive pruned halves. |
-| `penroseP2Floats_eq_renderPruned_int64_safe` | `TessellaProofs/Runtime/P2` | Composes the correspondence with signed-64-bit coefficient and `lineMap` intermediate guarantees, assuming depth at most 16. |
-| `penroseP2Floats_eq_empty_of_limit`, `penroseP2Checked_eq_none_of_limit` | `TessellaProofs/Runtime/P2` | If a valid request exceeds the size limit, the checked export refuses it and the legacy FloatArray wrapper returns an empty array. |
-| `penroseP3Floats_eq_renderPruned`, `penroseP3Checked_eq_renderPruned` | `TessellaProofs/Runtime/P3` | If native P3 input validation passes and no subdivision level exceeds the size limit, the checked export renders the recursive pruned P3 halves. |
-| `penroseP3Floats_eq_renderPruned_int64_safe` | `TessellaProofs/Runtime/P3` | Composes the correspondence with signed-64-bit coefficient and `lineMap` intermediate guarantees, assuming depth at most 16. |
-| `penroseP3Floats_eq_empty_of_limit`, `penroseP3Checked_eq_none_of_limit` | `TessellaProofs/Runtime/P3` | If a valid request exceeds the size limit, the checked export refuses it and the legacy FloatArray wrapper returns an empty array. |
-| `rejects_nonfinite_inputs`, `fitsInt64_sound`, `pointFitsInt64_sound`, `native_window_count_le` | `TessellaProofs/Runtime/Periodic` | Non-finite inputs are refused; successful integer checks imply signed-64-bit bounds; a returned lattice window respects the cell cap. |
-| `safeWindowIndex_sound`, `boundsWindowFloat_corners_safe` | `TessellaNative/PeriodicLattice` | When a window is returned, every expanded viewport corner in lattice coordinates passed the finite and magnitude checks applied before conversion. |
-| `rhombitrihexagonal_infinite_lattice_edge_partners` | `TessellaExact/Rhombitrihexagonal` | Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the infinite 3.4.6.4 lattice has a distinct reversed-edge partner. |
-| `truncatedTrihexagonal_infinite_lattice_edge_partners` | `TessellaExact/PeriodicTilings` | Every edge of every tile in every cell `(i, j) ∈ ℤ × ℤ` of the exact 4.6.12 lattice has a distinct reversed-edge partner. |
-| `truncatedTrihexagonal_base_vertex_configuration` | `TessellaExact/PeriodicTilings` | Every base-cell vertex has one square, hexagon and dodecagon corner; coordinate bounds prove the 3×3 incidence window exhaustive. |
-| `<spec>_vertex_fan_check` | `TessellaExact/PeriodicVertexConfig` | For all eleven fixed models, kernel-checked fans contain every candidate exactly once, pair adjacent rays, have positive turns and exactly one half-plane wrap, and match the cyclic Archimedean tuple up to rotation/reversal. The two distinct triangle/square arrangements are also checked to reject each other's tuples. |
-| `candidateCell_eq`, `mem_incidentCorners_iff` | `TessellaProofs/Periodic/VertexConfig` | Two independent integer coefficient rows uniquely recover any incident corner's cell. The finite candidate list is exhaustive in the infinite lattice, without a guessed search radius. |
-| `<spec>_vertex_configuration`, `<spec>_real_vertex_configuration` | `TessellaProofs/Periodic/VertexConfig` | All eleven configurations lift by translation to every actual tile vertex. Injective quadratic embeddings transfer incidence to the real plane, preserving adjacent rays, positive Euclidean turns and the single-wrap condition. |
-| `<spec>_symmetry_certificates`, `<spec>_vertex_orbit_check` | `TessellaExact/PeriodicSymmetryCertificates` | Explicit affine motions and tile permutations are independently kernel-checked. Integer division only proposes candidates; certification compares exact numerators. |
-| `SpecSymmetry.vertexSet_image`, `SpecSymmetry.polygon_image`, `<spec>_vertex_transitive` | `TessellaProofs/Periodic/Symmetry` | Checked Euclidean affine isometries act bijectively on the actual infinite polygon family. Every pair of tiling vertices is related by such a symmetry for all eleven models. |
-| `generatedSymmetryGroup_preserves_polygons`, `generatedSymmetryRepresentation_injective` | `TessellaProofs/Periodic/Symmetry` | The subgroup generated by certified motions and every lattice translation preserves the polygon family and acts faithfully on the plane. No exhaustive symmetry-group classification is asserted. |
-| `<spec>_point_group_action`, `linearRepresentation_injective` | `TessellaProofs/Periodic/PointGroup` | Faithful `D4`, `D6`, `D2`, and `C6` representations with all elements lifted to checked affine tiling symmetries. Kernel-checked multiplication tables establish group relations, including faithfulness. |
-| `<spec>_composition_relations_check`, `<spec>_affine_composition_relations` | `TessellaExact/PeriodicSymmetryCertificates`, `TessellaProofs/Periodic/PointGroup` | Every pair of affine representatives composes to a representative followed by an integer lattice translation. Exact cross-multiplied offset checks prove the equality at every real-plane point, retaining the affine information lost by point groups. |
-| `snubSquareGlide_squared`, `snubSquareGlide_no_fixed_point`, `elongatedTriangular_centered_rectangular_basis` | `TessellaProofs/Periodic/PointGroup` | A genuine glide squares to translation by `U + V`; the elongated-triangular basis satisfies `2V = U + W` with rectangular `U,W`, correcting the proposed primitive-rectangular `pmm` claim. |
-| `snubHexagonal_symmetry_linear_rotation`, `snubHexagonal_chiral` | `TessellaProofs/Periodic/Chirality` | Arbitrary geometric polygon-family symmetries preserve hexagon centers and have rotational linear parts. All orientation-reversing complex isometries are excluded under standard axioms. |
-| `truncatedTrihexagonal_cell_cover_check`, `truncatedTrihexagonal_window_separated_check`, `truncatedTrihexagonal_strip_bounded_check`, `truncatedTrihexagonal_convex_ccw_check` | `TessellaExact/PeriodicTilings` | Kernel-checked finite-cell coverage, nearby-pair separation, far-offset bounds, and strict convex counterclockwise vertex lists for the exact `4.6.12` specification. |
-| `mapped_infinite_edge_partners` | `TessellaProofs/Core/Transformations` | Applying any point map to the embedded periodic vertices preserves their distinct-index reversed-edge partners; it does not prove nondegeneracy or coverage. |
-| `homeomorph_image_preserves_coverage`, `homeomorph_image_preserves_interior_disjointness` | `TessellaProofs/Core/Transformations` | A homeomorphism transports coverage and pairwise interior-disjointness of a region family; the base-family properties remain hypotheses. |
-| `homeomorph_preserves_tiles_plane`, `euclideanIsometry_preserves_tiles_plane` | `TessellaProofs/Core/Transformations` | Transport both tiling properties between homeomorphic spaces; Euclidean motions use the complex metric and the complex/real-plane coordinate homeomorphism, not the default product metric. These apply to all eleven proved periodic families. |
-| `affineIsometry_preserves_polygon_tiling`, `euclideanAffineIsometry_preserves_polygon_tiling`, `scaleHomeomorph_preserves_polygon_tiling` | `TessellaProofs/Core/Transformations` | Rigid motions and nonzero uniform scalings preserve tilings by convex hulls of the transformed vertices, including the real-coordinate families of all eleven periodic models. Arbitrary homeomorphisms need not preserve convexity or regularity. |
-| `scale_normSq_sub`, `scale_edge_dot` | `TessellaProofs/Core/Transformations` | Uniform scaling multiplies both squared edge lengths and edge dot products by the square of its factor; nonzero scaling therefore preserves angles, not edge lengths. |
-| `fundamentalCell_partition_lifts` | `TessellaProofs/Core/Transformations` | A finite partition of one cell lifts to a whole-space tiling when translated cells cover the space with pairwise-disjoint interiors. |
-| `latticeParallelogram_translates_tile_plane` | `TessellaProofs/Core/Transformations` | For any non-degenerate real plane lattice basis, translates of its closed fundamental parallelogram cover the plane and have pairwise-disjoint interiors. |
-| `latticeParallelogram_partition_lifts` | `TessellaProofs/Core/Transformations` | Specializes the finite-cell lifting theorem to the parallelogram generated by any non-degenerate real plane lattice basis. |
-| `tiles_plane_of_checks` | `TessellaProofs/Periodic/Cover` | From a finite-cell cover certificate, nearby-pair separation certificate and support-strip bounds, proves the periodic half-plane regions cover the plane and have pairwise-disjoint interiors. |
-| `polygons_tile_plane_of_checks`, `tileRegion_eq_convexHull`, `fan_triangle_of_edges` | `TessellaProofs/Periodic/Cover` | The generic fan sign-change argument proves every checked convex counterclockwise polygon's half-plane region equals the convex hull of its vertex list, then transfers whole-plane coverage and disjointness to those polygons. |
-| `truncatedTrihexagonalRealBasis_nondegenerate`, `truncatedTrihexagonal_latticeCell_tiles_plane` | `TessellaProofs/Periodic/TilingsGeometry` | Embeds the exact `4.6.12` lattice basis into the real plane, proves it non-degenerate, and applies the fundamental-parallelogram theorem. |
-| `truncatedTrihexagonal_tiles_plane`, `truncatedTrihexagonal_polygons_tile_plane`, `truncatedTrihexagonalRealTiles_eq_convexHull` | `TessellaProofs/Periodic/TilingsGeometry` | The six exact `4.6.12` tiles, represented as convex hulls of their vertices, and all lattice translates cover the plane with pairwise-disjoint interiors. The named exact model is covered, not its runtime Float implementation. |
-| `<spec>_cell_cover_check`, `<spec>_window_separated_check`, `<spec>_strip_bounded_check`, `<spec>_convex_ccw_check` | `TessellaExact/PeriodicCertificates` | Kernel-checked certificates for the ten other fixed models, including regular `4.8.8`. |
-| `<spec>_tiles_plane`, `<spec>_tileRegion_eq_convexHull`, `<spec>_polygons_tile_plane` | `TessellaProofs/Periodic/TilingsGeometry` | Whole-plane coverage, pairwise-disjoint interiors, and convex-hull equivalence for each of those ten exact models on its original lattice basis. |
-| `isometry_tile_regular` | `TessellaProofs/Core/Transformations` | Isometries preserve the embedded regular tile's edge lengths and interior dot products. |
-| `affineMap_injective`, `affineMap_signed_area` | `TessellaProofs/Core/Transformations` | A nonzero determinant makes the affine map injective, and the determinant scales oriented double area. |
-| `triangleMap_vertices`, `triangleMap_injective` | `TessellaProofs/Core/Transformations` | The explicit triangle map sends unit equilateral vertices to the requested base and apex, and is injective for nonzero base and height. |
-| `infinite_edge_partners`, `strict_turns`, `signedArea2_pos`, `cut_bounds` | `TessellaProofs/Periodic/TruncatedSquare` | Parametric cells have reversed edge partners; for the nonzero slider range and positive cell size the cut lies in `(0, a/2)`, giving strict turns and positive signed area. |
-| `regular_vertex`, `regular_offset`, `zero_cut_octagon`, `zero_cut_diamond`, `square_vertex` | `TessellaProofs/Periodic/TruncatedSquare` | The regular-cut vertices and offsets match 4.8.8; at zero cut the vertices collapse to the existing square and a point. |
-| `tilePolygons_tile_plane`, `tileRegion_eq_convexHull`, `polygons_tile_plane` | `TessellaProofs/Periodic/TruncatedSquareCover` | For every exact-real `0 < c < a/2`, the parameterized vertex polygons cover the plane with pairwise-disjoint interiors; their half-plane representation is proved equal to the same ordered vertex lists. |
-| `rendererCell_eq`, `rendererCell_proper_cut` | `TessellaProofs/Periodic/TruncatedSquare` | The exact-real cell constructor is the renderer's `cutSquareCell`, with the same size, cut and ordered vertices; its cut stays proper through slider endpoint `s = 1`. |
-| `squarePolygons_tile_plane`, `slider_zero_squarePolygons_tile_plane`, `slider_tilePolygons_tile_plane`, `closed_slider_tilePolygons_tile_plane` | `TessellaProofs/Periodic/TruncatedSquareCover` | Coverage and pairwise-disjoint interiors throughout `[0, 1]`: the closed-slider theorem selects one square per cell at `s = 0` and the octagon and diamond per cell at positive slider values. |
-| `ammannTile_unit_edges_and_pos_area` | `TessellaProofs/AmmannBeenker/Zeta8` | Every Ammann–Beenker dual tile over `ℤ[ζ₈]` has four unit-length edges and strictly positive signed area. |
-| `native_renders_generated_tiles` | `TessellaProofs/Runtime/AmmannBeenker` | A successful native export renders tiles from the guarded generator, each with exact unit edges and positive signed area before Float conversion. |
-| `accepted_iff_mem_interior`, `acceptedTieBreak_stable` | `TessellaProofs/AmmannBeenker/Geometry`, `TessellaProofs/AmmannBeenker/Tie` | For nonsingular points, acceptance is membership in the projected open cube; for any finite set the tie-break agrees with a sufficiently small fixed-direction push. |
-| `accepted_base_candidates_bounds`, `accepted_base_has_indices`, `slider_margins_nonsingular` | `TessellaProofs/AmmannBeenker/Window` | Every accepted base is in the searched coordinate ranges and, inside the query box, has corresponding loop indices; slider shifts have no window-boundary ties. |
-| `accepted_base_real_viewport` | `TessellaProofs/AmmannBeenker/Geometry` | An accepted base within two unit edges of the viewport lies inside the ideal real-arithmetic padded query, not necessarily the Float-computed query. |
-| `mem_generateBox_iff`, `native_renders_accepted_faces` | `TessellaProofs/AmmannBeenker/Window`, `TessellaProofs/Runtime/AmmannBeenkerWindow` | Successful generation emits exactly the accepted faces in the integer query box, and a successful native export renders those tiles. |
-| `faceAccepted_iff_complementary_coordinates` | `TessellaProofs/AmmannBeenker/FaceDomain` | At a nonsingular shift, the four-corner acceptance test is equivalent to membership in the open parallelogram of the complementary hidden generators. |
-| `accepted_faces_interior_unique_all`, `generated_faces_interior_unique` | `TessellaProofs/AmmannBeenker/Disjoint` | For every exact shift, accepted faces (and generated tiles) sharing a point in their open page parallelograms are identical, including singular tie-break cases. |
-| `accepted_faces_cover_plane_nonsingular`, `accepted_faces_cover_plane` | `TessellaProofs/AmmannBeenker/Cover` | Closed accepted page faces cover the plane, first for nonsingular multigrids and then for every exact shift. |
-| `accepted_faces_polygons_tile_plane`, `generated_polygons_interiors_disjoint` | `TessellaProofs/AmmannBeenker/Polygon` | Convex hulls of accepted exact renderer vertices cover the plane with pairwise-disjoint interiors; generated polygons inherit interior disjointness. |
-| `native_renders_generated_tiles` | `TessellaProofs/Runtime/AmmannBeenkerWindow` | A successful cut-and-project export renders exactly the generated tiles, with unit edges and positive signed area before Float conversion. |
-| `deflation_toComplex`, `outline_edge_normSq` | `TessellaProofs/Penrose/P1` | Exact P1 deflation maps to `φ⁻²`; every edge in an exact renderer outline has the common squared length. |
-| `levelScales_safe_through_depth`, `substitution_path_int64`, `substitution_path_vertices_int64`, `generate_int64_safe`, `p1_export_int64_safe` | `TessellaProofs/Runtime/P1Bounds`, `TessellaProofs/Runtime/P1Provenance`, `TessellaProofs/Runtime/P1` | Through depth 24, returned exact P1 centers and outline vertices fit signed 64 bits, including those rendered by successful native exports. The arbitrary-precision intermediate computations are not covered. |
-| `safePoint_int64`, `safePoint_bucket_int64`, `render_points_safe`, `p1_export_renders_exact_outlines` | `TessellaProofs/Runtime/P1Bounds`, `TessellaProofs/Runtime/P1` | Checked coordinates and bucket inputs fit signed 64 bits; successful exports check all rendered vertices and render exact outlines with the proved edge lengths. |
-| `star_edges_normSq` | `TessellaProofs/Penrose/P1` | Every tip-to-notch and notch-to-tip edge of the exact `ℤ[ζ₁₀]` P1 star has the same nonzero squared edge length in `ℂ`. |
-
-## Module guide
-
-The substitution, wheel, pairing, boundary and P1 modules below live in
-`TessellaProofs/Penrose/`.
-
-### Substitution core
-
-- `Plane.lean`: points, `lerp`, signed area, squared distance.
-- `P2Area.lean`, `P3Area.lean`: signed-area identities for all four P2/P3
-  branches, accounting for opposite child orientations.
-- `Pruning.lean`: the child rules `p2Children` / `p3Children` as in `penrose.ts`;
-  descendants stay inside any box containing their ancestor; the exact-real
-  pruning rule retains a child when its bounding box meets the target.
-- `Coverage.lean`: coverage of the parent by its children (`0 < t < 1`);
-  sibling disjointness for nondegenerate parents; descendants lie inside their
-  ancestors; disjoint roots give disjoint descendants; coverage and disjointness
-  compose across finite levels; a retained descendant is exactly an unpruned one
-  whose final bounding box meets the target (`pruned_descendant_iff`), and a
-  partner sharing an exact vertex survives pruning when the visible half lies
-  within the halo margin of that vertex. Generic
-  seam facts: two triangles on the same side of a shared edge overlap, so
-  disjoint ones lie on opposite sides, and a segment has at most two owners.
-
-### The wheels
-
-- `Wheel.lean`: exact trigonometric P2 and P3 wheels; nondegenerate for
-  nonzero radius; `1/φ` lies strictly between 0 and 1; seeds and all their
-  descendants are pairwise disjoint at every depth.
-- `WheelCoverage.lean`: the wheel covers the closed disk of radius
-  `0.9 × radius`, so a target box is covered after pruning when its corners lie
-  in that disk.
-- `WheelMultiplicity.lean`: the generated lists contain no duplicate triangles,
-  before and after pruning, so disjointness also rules out duplicate
-  occurrences.
-- `WheelScale.lean`: exact edge-length relations at every depth. When the
-  radius is `edge · φ^depth`, a half whose bounding box meets a valid target and
-  an existing same-seam partner both survive pruning with a `2 · edge` halo, so
-  the production `3 · edge` halo suffices.
-- `WheelAffine.lean`: affine maps commute with interpolation and subdivision,
-  so every wheel statement transports across scale and rotation.
-
-### Pairing and edges
-
-- `WheelSeams.lean`: each ideal P2 seed has a unique same-kind seam partner
-  (even allowing reversed endpoints), and each first-level P2 and P3 child has
-  a partner across the wheel. One-step pairing lemmas hold for every parent
-  kind but require disjoint supporting triangles; an abstract counterexample
-  shows that paired, nondegenerate parents alone do not make their children
-  pair.
-- `EdgeInvariant.lean`: the generic typed-edge and boundary invariant, with its
-  induction.
-- `WheelEdges.lean`: the P2 edge grammar, checked in both directions. At every
-  finite depth each edge is shared with a different half or belongs to the
-  boundary closure; this discharges the supporting-triangle obligation of the
-  P2 one-step lemmas. Boundary edges lie on a seed's outer chord and outside the
-  disk of radius `0.9 × radius`, reasoning in squares so a negative radius is
-  covered. Consequences are the closed-disk partner theorem, at-most-two owners
-  and the renderer-shaped headline above.
-- `P3WheelEdges.lean`: the P3 edge grammar and edge-compatibility induction
-  hold at every finite depth. The unique same-kind seam-partner theorem applies
-  inside the stated closed inner disk; this is not a whole-wheel pairing claim.
-
-### Boundary behaviour
-
-- `WheelBoundary.lean`: every descendant vertex stays in the seed's
-  circumscribed disk, and any vertex on the circle is inherited from its seed.
-  The circle is not the polygonal wheel boundary. Half-plane containment of a
-  seed passes to all descendants. Together with `WheelAffine.lean`, the proof
-  that a specific second-level P2 half has no distinct same-kind partner holds
-  for every positive radius and rotation, which refutes "every half pairs"; it
-  is not a rendering defect.
-
-### P1
-
-- `P1Geometry.lean`: exact pentagon, star, boat and diamond outlines have the
-  requested squared edge length at every vertex pair, and stars turn in
-  opposite directions at every tip and notch. Outline simplicity, substitution,
-  pruning and patch validity are not proved.
-
-### Exact integer models
-
-- `TessellaExact/Q3.lean`, `Rhombitrihexagonal.lean`: the 3.4.6.4 generator over
-  integer pairs representing `(a + b√3)/2`. Proved: regular edge lengths and
-  angles, and a reversed partner for every base-cell edge in the surrounding
-  3×3 patch. `TessellaProofs/Periodic/Q3Real.lean` proves the coordinate map preserves
-  arithmetic and is injective into `ℝ`.
-- `TessellaExact/Zeta10.lean`: normal-form elements of `ℤ[ζ₁₀]` as four `Int`
-  coefficients with executable arithmetic.
-- `TessellaExact/AmmannBeenker.lean` defines exact `ℤ[ζ₈]` tile data.
-  `TessellaNative/AmmannBeenker.lean` owns Float multigrid selection and
-  viewport generation. `TessellaProofs/Runtime/AmmannBeenker.lean` connects
-  those exact tiles and their individual geometry to the native export.
-- `TessellaExact/AmmannBeenkerWindow.lean` implements the exact cut-and-project
-  window and integer-box enumeration. `TessellaNative/AmmannBeenkerWindow.lean`
-  owns the Float viewport query and runtime wrapper. In
-  `TessellaProofs/AmmannBeenker/`, `Window.lean`, `Tie.lean`, `Geometry.lean`,
-  `Disjoint.lean`, `Potential.lean`, `Cover.lean` and `Polygon.lean`, with
-  `TessellaProofs/Runtime/AmmannBeenkerWindow.lean`, prove the window,
-  finite tie-break, exact plane tiling, integer-box enumeration and native-render
-  results listed above; they do not prove Float viewport completeness or Float
-  output accuracy.
-- `TessellaExact/PenroseWindow.lean` implements the exact 5D window and finite
-  query. `TessellaProofs/Penrose/Window.lean`, `Geometry.lean`, `Tie.lean`,
-  `Push.lean`, `Cube.lean`, `FaceDomain.lean`, `Disjoint.lean`, `Potential.lean`,
-  `WindowCover.lean` and `Polygon.lean` prove exact membership, tie stability,
-  disjointness and whole-plane coverage of emitted polygons for every shift.
-  Matching rules, aperiodicity, substitution equivalence and Float viewport
-  completeness are not proved; there is no Wasm/browser entry point.
-- `TessellaExact/P1Generator.lean` implements exact P1 substitutions, exact
-  center/rotation deduplication and exact-arithmetic candidate tests.
-  `TessellaNative/P1Generator.lean` owns Float viewport pruning, rendering and
-  explicit resource checks.
-- `TessellaProofs/Penrose/Zeta10.lean`: its `CommRing` structure, a ring homomorphism
-  into `ℂ`, and `toComplexHom_injective`.
-- `TessellaProofs/Penrose/P2.lean`, `TessellaProofs/Penrose/P2Bridge.lean`: the P2 model over `ℂ` (wheel
-  rotations are powers of `ζ₁₀`) and its agreement with the real-coordinate
-  model above.
-- `TessellaExact/P2.lean`: the exact P2 generator. `TessellaNative/P2.lean`
-  owns Float-box pruning and host output conversion. The merge uses
-  an array of buckets indexed by a seam hash that is the same for either direction
-  of a seam; `mergeHalves_fast_eq_spec` proves it
-  returns exactly what the direct scan returns, and the scan remains as the
-  specification. Rotation is exact: `Zeta10.rotate k` multiplies by `ζ₁₀ ^ k`,
-  `generateHalvesRotated_eq_map` shows a rotated wheel generates the rotated
-  halves of the unrotated one (subdivision commutes with rotation), and
-  `mergeHalves_rotate` shows seam pairing commutes with it, so
-  `mergeHalves_generateHalvesRotated` gives the rotated tiles of the unrotated
-  patch. The pairing theorem above is about the unrotated unpruned generator;
-  these lemmas carry it to every rotation.
-- `TessellaProofs/Penrose/ExactP2.lean`: the correspondence and pairing theorems above.
-- `TessellaProofs/Runtime/P2Bounds.lean`: coefficient and intermediate bounds for the
-  recursive rotated generator, including after Float-box pruning.
-- `TessellaProofs/Runtime/P2.lean`: correspondence between the native P2 loop and
-  the recursive generator, including the half-count limit's early exit.
-
-## Layout and build
-
-| Directory | Contents |
+| Library / Directory | Role |
 | --- | --- |
-| `TessellaProofs` | Mathlib proofs in `Core`, `Periodic`, `Penrose`, `AmmannBeenker`, `E8` and `Runtime` (native correspondence and bounds). |
-| `TessellaExact` | Executable exact models; imports nothing from Mathlib. |
-| `TessellaNative` | `@[export]` C entry points over the exact generators; see [`../native`](../native). |
-| `TessellaBench` | `bench_native`, a compiled benchmark and checksum tool. |
+| `Tessella/Exact/` | Mathlib-free, `Float`-free exact models: `Algebra/` (`QuadraticInt`, `ZPhi`, `Zeta8`, `Zeta10`, `Icosian`), `Tilings/{Periodic,Penrose,AmmannBeenker}`, `Lattices/E8/`, `Brand/Icosahedron.lean`, and generated kernel-checked `Certificates/`. |
+| `Tessella/Native/` | Mathlib-free `Float` conversions, viewport guards, and `@[export]` C entry points under `Tessella.Native.*`, split into per-domain `Tilings/Entry.lean` and `Lattices/Entry.lean` behind umbrella `Entry.lean`. |
+| `Tessella/Proofs/Core/` | Reusable Mathlib foundations: `Algebra/`, `Geometry/{Plane,Polygon,Transformations}`, and `CutAndProject/{WindowTie,Potential}`. |
+| `Tessella/Proofs/Tilings/` | `Periodic/`, `Penrose/{P1,Substitution,ExactBridge,CutAndProject}/`, and `AmmannBeenker/`. |
+| `Tessella/Proofs/Lattices/` | `Coxeter/{Split,H4}` and `E8/{Lattice,Icosians,IcosianUnits,ElserSloane/*}`. |
+| `Tessella/Proofs/Runtime/` | Native correspondence, signed-64-bit bounds, and refusal guards mirroring `Tessella/Native/`. |
+| `Tessella/Proofs/Ledger.lean` | Single source of truth listing all 500 audited headline theorems and their assurance tiers. |
+| `Tools/` | Compiled executables: `CheckFloatBoundary`, `CheckHeadlineAxioms`, `GeneratePeriodicSymmetry`, `EmitLogo`, `EmitWgsl`, `ExportSource` (SubVerso), `BenchNative`. |
+| `Tests/` | `@[test_driver]` suite (`lake test`): `#guard` window tests plus negative fixture tests for `CheckFloatBoundary`. |
 
-From this directory:
+## Assurance tiers
+
+- **Exact model:** a theorem about exact, `Float`-free mathematics (`Tessella.Exact` and `Tessella.Proofs.{Core,Tilings,Lattices}`).
+- **Runtime correspondence:** a theorem that a shipped native generator or export, including its `Float` guards and limits, equals a stated computation (`Tessella.Proofs.Runtime`).
+- **Viewport verified:** no tiling claims this tier—TypeScript planning, `Float` pruning, and GPU/Canvas presentation remain outside Lean and are covered by regression tests rather than formal proofs.
+
+### Summary of proved vs. unproved boundaries
+
+- **Proved (Exact model):**
+  - **E8, icosians & Elser–Sloane:** 240 roots, 6,720 nearest-neighbor edges, even/unimodular/self-dual lattice, icosian order isometry & 120-element unit group / 600-cell shells, strict exact Elser–Sloane Delone bounds (separation and covering radius) & sound/complete open-cube query, order-30 Coxeter intertwiner and uniformly discrete decagonal slice.
+  - **Periodic tilings:** all eleven fixed uniform models over `ℤ[√2]` and `ℤ[√3]` (regular tiles, distinct reversed-edge partners, whole-plane coverage with pairwise-disjoint interiors, convex hulls, exhaustive cyclic vertex configurations, vertex-transitive affine symmetries, faithful `D2`/`D4`/`D6`/`C6` point groups, affine composition relations, snub-hexagonal chirality); exact-real parametric truncated-square cover across slider `[0, 1]`.
+  - **Penrose P2/P3 & P1:** P2/P3 subdivision coverage, sibling/descendant disjointness, 0.9×radius wheel cover, duplicate-free finite descendants, closed-disk unique same-kind seam partners, `ℤ[ζ₁₀]` ↔ `ℂ` correspondence & exact 36° rotation transport; exact 5D cut-and-project whole-plane coverage & disjointness for every shift including singular tie-breaks; exact P1 common edge length & star turn signs.
+  - **Ammann–Beenker:** exact 4D cut-and-project acceptance, bounded integer-box enumeration, infinitesimal tie-breaking, and whole-plane tiling by emitted polygons for every shift.
+  - **Brand mark:** exact `ℤ[φ]` icosahedron/dodecahedron geometry, golden rectangles, five octahedra, outward normals, and oblique-view face visibility (`9` visible, `2` edge-on, `9` hidden).
+- **Proved (Runtime correspondence):**
+  - Checked P2/P3 exports match recursive `Float`-box-pruned halves and refuse limit violations; unit-wheel coefficients and `lineMap` intermediates fit signed 64 bits through depth 16.
+  - P1 exports render planned tiles with signed-64-bit exact outlines through depth 24.
+  - Periodic native guards reject non-finite inputs, bound cell counts to the host limit, and verify signed-64-bit coordinate checks; idealized WGSL quadratic correspondence and hexagonal `i32` safety.
+  - Ammann–Beenker multigrid and cut-and-project exports render the exact generated tiles/accepted faces.
+- **Not proved:** Penrose matching rules, infinite aperiodicity, P1 substitution/patch validity, `Float` pruning/viewport completeness/output rounding, truncated-square parametric vertex configs or `c < 1e-9` fallback equivalence, WGSL printer/driver behavior, or Delone property of raw 2D E8 projections.
+
+## Commands
+
+Run from the repository root (or inside `proofs/` without `-d proofs`):
 
 ```sh
-sh get-mathlib-cache.sh   # download prebuilt Mathlib; re-run after adding a Mathlib import
-lake build                # all proof libraries
-lake build TessellaExact  # only the Mathlib-free library
-bash check-headline-axioms.sh
+sh proofs/get-mathlib-cache.sh                   # fetch prebuilt Mathlib
+nice -n 10 lake -d proofs build                  # all proof libraries
+nice -n 10 lake -d proofs build Tessella.Exact   # Mathlib-free, Float-free core only
+nice -n 10 lake -d proofs exe check_headline_axioms # Float/Mathlib boundary + 500 headline axioms
+nice -n 10 lake -d proofs test                   # #guard window tests + boundary negative fixtures
 ```
 
-To reproduce the periodic symmetry witnesses, run from this directory:
+To regenerate the periodic symmetry witnesses (independently kernel-checked by
+`decide` on build):
 
 ```sh
-nice -n 10 lake env lean --run GeneratePeriodicSymmetry.lean
-nice -n 10 lake build TessellaExact.PeriodicSymmetryCertificates
+nice -n 10 lake -d proofs exe generate_periodic_symmetry
+nice -n 10 lake -d proofs build Tessella.Exact.Tilings.Periodic.Certificates.Symmetry
 ```
 
-The generator proposes explicit witnesses and rejects invalid certificates,
-incomplete vertex orbits, or failed affine composition relations modulo the
-lattice. The generated theorem bodies independently check
-those witnesses in Lean's kernel; execution of the generator is not trusted.
+## Browser, WGSL, and source export
 
-## Lean in the browser
-
-`TessellaNative` exports the exact generators as C entry points, and
-[`../native`](../native) holds the bridge and runtime shims. `npm run build:wasm`
-compiles Lean's runtime, the generated C and the bridge to
-`generated/lean-native/tessella-core.wasm` (gitignored). Vite emits a hashed
-browser asset; the Cloudflare Worker imports the generated Wasm directly.
-The host-specific loaders configure `app/src/lean/core.ts`, and
-`nativeGeneratorBackend` exposes it to the app. The
-browser registry, Worker and inspection tools use this core directly. There is
-no TypeScript tile-generator fallback: module-load errors and resource refusals
-are surfaced to the host.
-
-The P2 entry point generates the exact wheel at radius 1, rotates it exactly by a
-whole number of 36° steps (the app only needs 0 or 1), and prunes against the
-host-aligned box in that unit space; only host scale enters when exact coordinates
-are converted to floats. Records are `[kind, vertexCount, x0, y0, ...]`, with kind
-`0` for a kite and `1` for a dart (3.4.6.4: `0` hexagon, `1` square, `2` triangle).
-
-The geometry suites test native output for coverage and edge matching in
-bounded samples, prototile shape invariants, distant coordinates, P2/P3
-viewport continuity, explicit refusal behavior and steady-state Wasm memory.
-They do not compare against the removed TypeScript generators.
-
-### Experimental WGSL generation
-
-`npm run build:wgsl` runs a Lean executable that emits
-the specialized hexagonal shader and general periodic shaders from the exact
-specifications and shared generator transforms. It emits lattice metadata for
-host-side window selection. The continuously variable truncated-square cell
-is shared with the CPU generator, with a separate asset for its zero-cut case.
-The WebGPU renderer uses these shaders by default for all eleven periodic
-tilings, including fills and owned grid edges, with automatic Wasm fallback.
-The generated WGSL and metadata are required for Vite builds and are bundled
-into hashed JavaScript chunks.
-Use `?periodicWgsl=0` to disable the direct path.
-
-Lean proves correspondence for idealized quadratic expressions and proves
-that the specialized hexagonal intermediates fit `i32` when each relative
-lattice index is within ±1,000,000. It also checks edge ownership for the eleven
-fixed specifications. These results do not verify the WGSL printer,
-GPU compiler or driver, or floating-point rounding.
-`npm run test:e2e:wgsl` compares WebGPU pixels against the
-Wasm-packed renderer and checks default selection and fallback behavior.
-
-### Benchmarks and memory checks
-
-After building `bench_native` and the Wasm module, run
-`node scripts/bench-generators.mjs [--iterations N]` to compare matched native
-and Wasm requests. Results are machine-dependent and written under ignored
-`tmp/bench-results`.
-
-The geometry tests check steady-state Wasm memory. `npm run native:leaks` runs
-the native runtime under Valgrind and fails on retained-heap growth.
+- `npm run build:wasm` compiles `Tessella.Native` (starting from `Tessella/Native/Entry.lean`) + [`../native`](../native) to `generated/lean-native/tessella-core.wasm`.
+- `npm run build:wgsl` runs `emit_periodic_wgsl` into `generated/lean-wgsl/`.
+- `npm run build:logo` runs `emit_tessella_logo` to regenerate `docs/brand/tessella-mark*.svg` and app icons.
+- `npm run build:lean-source` derives `app/src/proof/lean-source-modules.json` from chapter citations and proof tiers, extracts SubVerso highlights, and runs `tessella_source_export` (preserving hover signatures, Verso docstrings, and tactic goal states) into `app/public/lean-source/`.

@@ -16,7 +16,7 @@ export const curvedSurfaces: Chapter = {
     open:
       'Spheres, polyhedra, angular defect and hyperbolic tilings are not formalised. Runtime correspondence: not applicable, since this chapter draws nothing.',
     leanLinks: [
-      { label: 'Every square-grid vertex is 4.4.4.4', path: 'TessellaProofs/Periodic/VertexConfig.lean', theorem: 'square_vertex_configuration' },
+      { label: 'Every square-grid vertex is 4.4.4.4', path: 'Tessella/Proofs/Tilings/Periodic/VertexConfig.lean', theorem: 'square_vertex_configuration' },
     ],
   },
 };

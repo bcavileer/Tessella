@@ -23,10 +23,10 @@ export const slicingAHigherDimensionalGrid: Chapter = {
     open:
       'Lean does not prove that the two constructions give the same tiling. Runtime correspondence: on success, cut-and-project export renders exactly the accepted faces in the computed integer query box; this does not prove that the Float query contains every tile needed by the viewport. The multigrid theorem covers rendering generated tiles, not Float grid selection.',
     leanLinks: [
-      { label: 'Accepted tiles fill the plane', path: 'TessellaProofs/AmmannBeenker/Polygon.lean', theorem: 'accepted_faces_polygons_tile_plane' },
-      { label: 'Nonsingular acceptance is window interior membership', path: 'TessellaProofs/AmmannBeenker/Geometry.lean', theorem: 'accepted_iff_mem_interior' },
-      { label: 'Cut-and-project export matches', path: 'TessellaProofs/Runtime/AmmannBeenkerWindow.lean', theorem: 'native_renders_accepted_faces' },
-      { label: 'Multigrid export matches', path: 'TessellaProofs/Runtime/AmmannBeenker.lean', theorem: 'native_renders_generated_tiles' },
+      { label: 'Accepted tiles fill the plane', path: 'Tessella/Proofs/Tilings/AmmannBeenker/Polygon.lean', theorem: 'accepted_faces_polygons_tile_plane' },
+      { label: 'Nonsingular acceptance is window interior membership', path: 'Tessella/Proofs/Tilings/AmmannBeenker/Geometry.lean', theorem: 'accepted_iff_mem_interior' },
+      { label: 'Cut-and-project export matches', path: 'Tessella/Proofs/Runtime/AmmannBeenker/Window.lean', theorem: 'native_renders_accepted_faces' },
+      { label: 'Multigrid export matches', path: 'Tessella/Proofs/Runtime/AmmannBeenker/Multigrid.lean', theorem: 'native_renders_generated_tiles' },
     ],
   },
 };

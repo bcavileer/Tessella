@@ -19,7 +19,7 @@
 //   * WASI SDK 34 (clang, wasm-ld, wasi-libc, libc++), downloaded to the cache.
 //   * Lean v4.37.0-rc2 source: the runtime C++ and the pre-generated stdlib C
 //     (stage0/stdlib), downloaded to the cache.
-//   * The core's generated C, from `lake build TessellaNative`.
+//   * The core's generated C, from `lake build Tessella.Native`.
 // Output: generated/lean-native/tessella-core.wasm and its freshness fingerprint
 // (both gitignored; see artifact-fingerprint.mjs).
 import { createHash } from 'node:crypto';

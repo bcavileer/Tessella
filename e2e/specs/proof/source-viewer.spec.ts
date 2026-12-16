@@ -8,8 +8,8 @@ test.describe('Lean source viewer and proof browser', { tag: ['@proof'] }, () =>
     await expect(page.getByRole('heading', { name: 'Proofs', level: 1 })).toBeVisible();
 
     await page.getByRole('searchbox', { name: 'Filter modules' }).fill('Coverage');
-    await page.getByRole('link', { name: /Coverage TessellaProofs\/Penrose\/Coverage\.lean/ }).click();
-    await expect(page.getByRole('list', { name: /Lean source for TessellaProofs\/Penrose\/Coverage\.lean/ })).toBeVisible();
+    await page.getByRole('link', { name: /Coverage Tessella\/Proofs\/Tilings\/Penrose\/Substitution\/Coverage\.lean/ }).click();
+    await expect(page.getByRole('list', { name: /Lean source for Tessella\/Proofs\/Tilings\/Penrose\/Substitution\/Coverage\.lean/ })).toBeVisible();
 
     await page.getByRole('link', { name: 'Back to proofs' }).click();
     await expect(page).toHaveURL(/\/proofs$/);
@@ -41,11 +41,34 @@ test.describe('Lean source viewer and proof browser', { tag: ['@proof'] }, () =>
       returnTo,
     });
 
-    await page.goto(`/source/TessellaProofs.Periodic.PointGroup?${sourceSearch}`);
+    await page.goto(`/source/Tessella.Proofs.Tilings.Periodic.PointGroup?${sourceSearch}`);
     await expect(page.getByRole('list', { name: /Lean source for/ })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Back to chapter' })).toHaveAttribute(
       'href',
       returnTo,
     );
+
+    // Roving tabIndex keeps exactly one tab stop in the source list and zero empty-name buttons.
+    await expect(page.locator('.lean-source [tabindex="0"]')).toHaveCount(1);
+    const blankInteractiveCount = await page.locator('.lean-token-interactive').evaluateAll(
+      (elements) => elements.filter((el) => (el.textContent ?? '').trim().length === 0).length,
+    );
+    expect(blankInteractiveCount).toBe(0);
+
+    // Clicking a token inside the highlighted scrolled theorem keeps the sticky inspector visible
+    // without shifting the clicked line.
+    const highlightedToken = page
+      .locator('.lean-source-line.is-highlighted .lean-token-interactive')
+      .first();
+    const beforeY = (await highlightedToken.boundingBox())!.y;
+    await highlightedToken.click();
+    const inspector = page.getByRole('region', { name: 'Lean token inspector' });
+    await expect(inspector).toBeVisible();
+    await expect(inspector).toBeInViewport();
+    const afterY = (await highlightedToken.boundingBox())!.y;
+    expect(Math.abs(afterY - beforeY)).toBeLessThan(2);
+
+    await page.getByRole('button', { name: 'Close inspector' }).click();
+    await expect(inspector).not.toBeVisible();
   });
 });

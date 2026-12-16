@@ -24,11 +24,11 @@ export const exactNumbers: Chapter = {
     open:
       'Float multigrid grid selection is not proved complete or equivalent to the exact tiling, and final coordinates have no proved accuracy bound. Runtime correspondence: a successful multigrid export renders the tiles it generated; this does not prove that selection found every tile.',
     leanLinks: [
-      { label: 'ζ is a primitive eighth root', path: 'TessellaProofs/AmmannBeenker/Zeta8.lean', theorem: 'zeta8_isPrimitiveRoot' },
-      { label: 'Integer multiplication matches complex multiplication', path: 'TessellaProofs/AmmannBeenker/Zeta8.lean', theorem: 'toComplex_mul' },
-      { label: 'Equal values have equal integers', path: 'TessellaProofs/AmmannBeenker/Zeta8.lean', theorem: 'toComplex_injective' },
-      { label: 'Exact tiles have unit edges', path: 'TessellaProofs/AmmannBeenker/Zeta8.lean', theorem: 'ammannTile_unit_edges_and_pos_area' },
-      { label: 'Multigrid export renders generated tiles', path: 'TessellaProofs/Runtime/AmmannBeenker.lean', theorem: 'native_renders_generated_tiles' },
+      { label: 'ζ is a primitive eighth root', path: 'Tessella/Proofs/Core/Algebra/Zeta8.lean', theorem: 'zeta8_isPrimitiveRoot' },
+      { label: 'Integer multiplication matches complex multiplication', path: 'Tessella/Proofs/Core/Algebra/Zeta8.lean', theorem: 'toComplex_mul' },
+      { label: 'Equal values have equal integers', path: 'Tessella/Proofs/Core/Algebra/Zeta8.lean', theorem: 'toComplex_injective' },
+      { label: 'Exact tiles have unit edges', path: 'Tessella/Proofs/Core/Algebra/Zeta8.lean', theorem: 'ammannTile_unit_edges_and_pos_area' },
+      { label: 'Multigrid export renders generated tiles', path: 'Tessella/Proofs/Runtime/AmmannBeenker/Multigrid.lean', theorem: 'native_renders_generated_tiles' },
     ],
   },
 };

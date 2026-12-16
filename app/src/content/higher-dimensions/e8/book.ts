@@ -4,7 +4,7 @@ export const e8: Book = {
   title: 'E8 & Exceptional Symmetry',
   description: 'What does symmetry in eight dimensions look like?',
   msc: { primary: '52C07', secondary: ['17B22', '20F55', '11R52', '52C23', '52B11', '68V20'] },
-  leanRoots: ['TessellaExact/E8*', 'TessellaExact/Icosians', 'TessellaExact/ElserSloane', 'TessellaProofs/E8/*'],
+  leanRoots: ['Tessella/Exact/Lattices/E8/*', 'Tessella/Exact/Algebra/Icosian.lean', 'Tessella/Proofs/Lattices/*'],
   parts: {},
   instruments: {
     explorer: {

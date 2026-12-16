@@ -22,8 +22,8 @@ export const the360Rule: Chapter = {
     open:
       'The angle-sum rule itself is not stated as a separate theorem; it is a consequence of the checked fan. Runtime correspondence: the browser draws the same exact specification through a floating-point transform with no coverage proof.',
     leanLinks: [
-      { label: 'Every vertex is 4.6.12', path: 'TessellaProofs/Periodic/VertexConfig.lean', theorem: 'truncatedTrihexagonal_vertex_configuration' },
-      { label: 'Truncated trihexagonal tiles fill the plane', path: 'TessellaProofs/Periodic/TilingsGeometry.lean', theorem: 'truncatedTrihexagonal_polygons_tile_plane' },
+      { label: 'Every vertex is 4.6.12', path: 'Tessella/Proofs/Tilings/Periodic/VertexConfig.lean', theorem: 'truncatedTrihexagonal_vertex_configuration' },
+      { label: 'Truncated trihexagonal tiles fill the plane', path: 'Tessella/Proofs/Tilings/Periodic/Geometry.lean', theorem: 'truncatedTrihexagonal_polygons_tile_plane' },
     ],
   },
 };

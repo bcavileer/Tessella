@@ -23,9 +23,9 @@ export const growingBySubdivision: Chapter = {
     open:
       'Lean does not prove the φ limit of tile counts, aperiodicity or the matching rules. Runtime correspondence: when input validation succeeds and each generated level stays within the checked size limit, P3 output equals the rendering of its recursively Float-box-pruned halves; pruning is not proved to select the complete exact tiling.',
     leanLinks: [
-      { label: 'Rhombus levels cover the seed', path: 'TessellaProofs/Penrose/Coverage.lean', theorem: 'p3_finite_levels_cover' },
-      { label: 'Rhombus patches do not overlap', path: 'TessellaProofs/Penrose/Coverage.lean', theorem: 'p3_finite_patch_disjoint' },
-      { label: 'Rhombus export matches', path: 'TessellaProofs/Runtime/P3.lean', theorem: 'penroseP3Floats_eq_renderPruned' },
+      { label: 'Rhombus levels cover the seed', path: 'Tessella/Proofs/Tilings/Penrose/Substitution/Coverage.lean', theorem: 'p3_finite_levels_cover' },
+      { label: 'Rhombus patches do not overlap', path: 'Tessella/Proofs/Tilings/Penrose/Substitution/Coverage.lean', theorem: 'p3_finite_patch_disjoint' },
+      { label: 'Rhombus export matches', path: 'Tessella/Proofs/Runtime/Penrose/P3.lean', theorem: 'penroseP3Floats_eq_renderPruned' },
     ],
   },
 };

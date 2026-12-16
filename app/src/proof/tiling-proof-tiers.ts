@@ -18,14 +18,14 @@ interface ModelScope {
   limitations: string;
 }
 
-const PERIODIC_GEOMETRY = 'TessellaProofs/Periodic/TilingsGeometry.lean';
-const PERIODIC_SPECS = 'TessellaExact/PeriodicTilings.lean';
-const VERTEX_CONFIG = 'TessellaProofs/Periodic/VertexConfig.lean';
-const TRUNCATED_SQUARE = 'TessellaProofs/Periodic/TruncatedSquare.lean';
-const TRUNCATED_SQUARE_COVER = 'TessellaProofs/Periodic/TruncatedSquareCover.lean';
-const PENROSE_COVERAGE = 'TessellaProofs/Penrose/Coverage.lean';
-const AMMANN_WINDOW = 'TessellaProofs/AmmannBeenker/Window.lean';
-const AMMANN_WINDOW_RUNTIME = 'TessellaProofs/Runtime/AmmannBeenkerWindow.lean';
+const PERIODIC_GEOMETRY = 'Tessella/Proofs/Tilings/Periodic/Geometry.lean';
+const PERIODIC_SPECS = 'Tessella/Exact/Tilings/Periodic/Spec.lean';
+const VERTEX_CONFIG = 'Tessella/Proofs/Tilings/Periodic/VertexConfig.lean';
+const TRUNCATED_SQUARE = 'Tessella/Proofs/Tilings/Periodic/TruncatedSquare.lean';
+const TRUNCATED_SQUARE_COVER = 'Tessella/Proofs/Tilings/Periodic/TruncatedSquareCover.lean';
+const PENROSE_COVERAGE = 'Tessella/Proofs/Tilings/Penrose/Substitution/Coverage.lean';
+const AMMANN_WINDOW = 'Tessella/Proofs/Tilings/AmmannBeenker/Window.lean';
+const AMMANN_WINDOW_RUNTIME = 'Tessella/Proofs/Runtime/AmmannBeenker/Window.lean';
 
 function theorem(name: string, path: string): TilingProofEvidence {
   return { label: `Lean theorem: ${name}`, theorem: name, path };
@@ -35,9 +35,9 @@ const periodicRuntime: ProofTier = {
   status: 'partial',
   summary: 'The native generator rejects non-finite inputs. A returned lattice window respects the host-supplied cell limit, and coordinates that pass the integer checks fit in signed 64 bits.',
   evidence: [
-    theorem('rejects_nonfinite_inputs', 'TessellaProofs/Runtime/Periodic.lean'),
-    theorem('pointFitsInt64_sound', 'TessellaProofs/Runtime/Periodic.lean'),
-    theorem('native_window_count_le', 'TessellaProofs/Runtime/Periodic.lean'),
+    theorem('rejects_nonfinite_inputs', 'Tessella/Proofs/Runtime/Periodic.lean'),
+    theorem('pointFitsInt64_sound', 'Tessella/Proofs/Runtime/Periodic.lean'),
+    theorem('native_window_count_le', 'Tessella/Proofs/Runtime/Periodic.lean'),
   ],
 };
 
@@ -95,7 +95,7 @@ const periodic: Record<Exclude<TilingType, 'penrose' | 'ammann-beenker'>, ModelS
   'snub-hexagonal': periodicScope('snubHexagonal'),
   'truncated-hexagonal': periodicScope('truncatedHexagonal'),
   'snub-square': periodicScope('snubSquare'),
-  rhombitrihexagonal: periodicScope('rhombitrihexagonal', 'TessellaExact/Rhombitrihexagonal.lean'),
+  rhombitrihexagonal: periodicScope('rhombitrihexagonal', 'Tessella/Exact/Tilings/Periodic/Spec.lean'),
   'truncated-trihexagonal': {
     ...truncatedTrihexagonal,
     exactModel: {
@@ -114,12 +114,12 @@ const penroseP1: ModelScope = {
   exactModel: {
     status: 'partial',
     summary: 'Lean proves a common length for the P1 outline edges in the exact model.',
-    evidence: [theorem('outline_edge_normSq', 'TessellaProofs/Penrose/P1.lean')],
+    evidence: [theorem('outline_edge_normSq', 'Tessella/Proofs/Tilings/Penrose/P1/Bounds.lean')],
   },
   runtimeCorrespondence: {
     status: 'partial',
     summary: 'Successful native exports render the planned tiles and their exact outline coordinates satisfy signed 64-bit bounds before Float conversion.',
-    evidence: [theorem('p1_export_int64_safe', 'TessellaProofs/Runtime/P1.lean')],
+    evidence: [theorem('p1_export_int64_safe', 'Tessella/Proofs/Runtime/Penrose/P1.lean')],
   },
   limitations: 'P1 substitution and patch validity are not proved. Float pruning and arbitrary-precision intermediate computations remain outside the coordinate-bound results.',
 };
@@ -139,13 +139,13 @@ function penroseScope(variant: 'P1' | 'P2' | 'P3'): ModelScope {
     runtimeCorrespondence: {
       status: 'partial',
       summary: `If input validation passes and no subdivision level exceeds the size limit, the checked ${variant} export renders the recursive Float-box-pruned halves.`,
-      evidence: [theorem(`penrose${variant}Checked_eq_renderPruned`, `TessellaProofs/Runtime/${variant}.lean`)],
+      evidence: [theorem(`penrose${variant}Checked_eq_renderPruned`, `Tessella/Proofs/Runtime/Penrose/${variant}.lean`)],
     },
     limitations: 'Matching rules and infinite aperiodicity are not proved. Float pruning, seam pairing and seed sizing are not verified against the exact model.',
   };
 }
 
-const ammannTileGeometry = theorem('ammannTile_unit_edges_and_pos_area', 'TessellaProofs/AmmannBeenker/Zeta8.lean');
+const ammannTileGeometry = theorem('ammannTile_unit_edges_and_pos_area', 'Tessella/Proofs/Core/Algebra/Zeta8.lean');
 
 const ammannMultigrid: ModelScope = {
   exactModel: {
@@ -156,7 +156,7 @@ const ammannMultigrid: ModelScope = {
   runtimeCorrespondence: {
     status: 'partial',
     summary: 'Successful multigrid exports render the generated tiles, with the proved edge lengths and positive area before Float conversion.',
-    evidence: [theorem('native_renders_generated_tiles', 'TessellaProofs/Runtime/AmmannBeenker.lean')],
+    evidence: [theorem('native_renders_generated_tiles', 'Tessella/Proofs/Runtime/AmmannBeenker/Multigrid.lean')],
   },
   limitations: 'Float grid selection, viewport pruning, and global coverage or non-overlap are not proved. The ambiguity guard can refuse small viewports near world-coordinate magnitude 1e9.',
 };
@@ -168,13 +168,13 @@ const ammannCutAndProject: ModelScope = {
     evidence: [
       theorem('nonnegSqrt2_iff', AMMANN_WINDOW),
       theorem('accepted_iff_strict_margins', AMMANN_WINDOW),
-      theorem('accepted_iff_mem_interior', 'TessellaProofs/AmmannBeenker/Geometry.lean'),
+      theorem('accepted_iff_mem_interior', 'Tessella/Proofs/Tilings/AmmannBeenker/Geometry.lean'),
       theorem('slider_margins_nonsingular', AMMANN_WINDOW),
       theorem('mem_generateBox_iff', AMMANN_WINDOW),
-      theorem('accepted_faces_interior_unique_all', 'TessellaProofs/AmmannBeenker/Disjoint.lean'),
-      theorem('accepted_faces_cover_plane', 'TessellaProofs/AmmannBeenker/Cover.lean'),
-      theorem('accepted_faces_polygons_tile_plane', 'TessellaProofs/AmmannBeenker/Polygon.lean'),
-      theorem('generated_polygons_interiors_disjoint', 'TessellaProofs/AmmannBeenker/Polygon.lean'),
+      theorem('accepted_faces_interior_unique_all', 'Tessella/Proofs/Tilings/AmmannBeenker/Disjoint.lean'),
+      theorem('accepted_faces_cover_plane', 'Tessella/Proofs/Tilings/AmmannBeenker/Cover.lean'),
+      theorem('accepted_faces_polygons_tile_plane', 'Tessella/Proofs/Tilings/AmmannBeenker/Polygon.lean'),
+      theorem('generated_polygons_interiors_disjoint', 'Tessella/Proofs/Tilings/AmmannBeenker/Polygon.lean'),
       ammannTileGeometry,
     ],
   },

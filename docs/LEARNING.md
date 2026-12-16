@@ -45,7 +45,7 @@ unit circle into `n` equal angles.
 **Why this matters in Tessella:** Floating-point trigonometry (`cos(36°)`,
 `sin(36°)`) accumulates rounding drift across deep subdivisions, making seam
 matching and exact geometric proofs fragile. Instead, Tessella's exact Lean
-Penrose P2 generator ([`Zeta10.lean`](../proofs/TessellaExact/Zeta10.lean))
+Penrose P2 generator ([`Zeta10.lean`](../proofs/Tessella/Exact/Algebra/Zeta10.lean))
 works in the cyclotomic ring `ℤ[ζ₁₀]`, representing every vertex as four
 integers:
 
@@ -55,7 +55,7 @@ c0 + c1·ζ + c2·ζ² + c3·ζ³   modulo   ζ⁴ - ζ³ + ζ² - ζ + 1 = 0
 
 Higher powers of `ζ` reduce back to four integer coefficients, turning rotation,
 scaling and subdivision into exact integer arithmetic. (For hexagonal-family
-tilings such as `3.4.6.4`, [`Q3.lean`](../proofs/TessellaExact/Q3.lean) plays
+tilings such as `3.4.6.4`, [`QuadraticInt.lean`](../proofs/Tessella/Exact/Algebra/QuadraticInt.lean) plays
 the analogous role with exact `(a + b√3)/2` coordinates.)
 
 ## 3. Physics: quasicrystals

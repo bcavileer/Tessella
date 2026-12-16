@@ -22,9 +22,9 @@ export const sortingTheEleven: Chapter = {
     open:
       'Lean does not prove that these eleven are the only ones, nor the twenty-one-corner count. Runtime correspondence: the drawn tilings come from the exact specifications through an unproved floating-point transform.',
     leanLinks: [
-      { label: 'Truncated hexagonal vertex code', path: 'TessellaProofs/Periodic/VertexConfig.lean', theorem: 'truncatedHexagonal_vertex_configuration' },
-      { label: 'Every truncated hexagonal vertex is alike', path: 'TessellaProofs/Periodic/Symmetry.lean', theorem: 'truncatedHexagonal_vertex_transitive' },
-      { label: 'Truncated hexagonal tiles fill the plane', path: 'TessellaProofs/Periodic/TilingsGeometry.lean', theorem: 'truncatedHexagonal_polygons_tile_plane' },
+      { label: 'Truncated hexagonal vertex code', path: 'Tessella/Proofs/Tilings/Periodic/VertexConfig.lean', theorem: 'truncatedHexagonal_vertex_configuration' },
+      { label: 'Every truncated hexagonal vertex is alike', path: 'Tessella/Proofs/Tilings/Periodic/Symmetry.lean', theorem: 'truncatedHexagonal_vertex_transitive' },
+      { label: 'Truncated hexagonal tiles fill the plane', path: 'Tessella/Proofs/Tilings/Periodic/Geometry.lean', theorem: 'truncatedHexagonal_polygons_tile_plane' },
     ],
   },
 };

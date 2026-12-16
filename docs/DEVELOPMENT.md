@@ -45,10 +45,10 @@ fingerprint (`generated/lean-native/tessella-core.fingerprint`,
 `generated/lean-wgsl/lean-wgsl.fingerprint`) of its input files and outputs.
 [`require-lean-artifacts.mjs`](../scripts/require-lean-artifacts.mjs) recomputes
 it: `npm run build` and `npm run deploy:worker` fail when an artifact is missing,
-was changed after its build, or is older than its inputs (`proofs/TessellaExact*`,
-`proofs/TessellaNative`, the Lake toolchain files, the respective build scripts,
+was changed after its build, or is older than its inputs (`proofs/Tessella/Exact`,
+`proofs/Tessella/Native`, the Lake toolchain files, the respective build scripts,
 and for Wasm the bridge, shims and pinned Binaryen identity; for WGSL also
-`proofs/TessellaWgsl`). The native Vitest suites fail on a stale core, and
+`proofs/Tools/EmitWgsl.lean`). The native Vitest suites fail on a stale core, and
 `npm run dev` only warns. Rebuild with
 `npm run build:wasm` or `npm run build:wgsl`; the inputs are listed in
 [`artifact-fingerprint.mjs`](../scripts/artifact-fingerprint.mjs).

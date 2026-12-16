@@ -23,8 +23,8 @@ export const whyOnly234And6: Chapter = {
     open:
       'Lean does not prove the trace argument, Penrose matching rules or aperiodicity. Runtime correspondence: when input validation succeeds and every generated level stays within the checked size limit, P2 output equals the rendering of its recursively Float-box-pruned halves; Lean does not prove that pruning selects the complete exact tiling.',
     leanLinks: [
-      { label: 'Kite-and-dart levels cover the seed', path: 'TessellaProofs/Penrose/Coverage.lean', theorem: 'p2_finite_levels_cover' },
-      { label: 'Valid P2 output matches pruned rendering', path: 'TessellaProofs/Runtime/P2.lean', theorem: 'penroseP2Checked_eq_renderPruned' },
+      { label: 'Kite-and-dart levels cover the seed', path: 'Tessella/Proofs/Tilings/Penrose/Substitution/Coverage.lean', theorem: 'p2_finite_levels_cover' },
+      { label: 'Valid P2 output matches pruned rendering', path: 'Tessella/Proofs/Runtime/Penrose/P2.lean', theorem: 'penroseP2Checked_eq_renderPruned' },
     ],
   },
 };

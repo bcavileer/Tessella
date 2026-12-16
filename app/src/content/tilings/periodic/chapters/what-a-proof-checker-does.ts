@@ -16,7 +16,7 @@ export const whatAProofCheckerDoes: Chapter = {
     open:
       'No proof can certify that a definition matches its informal meaning; that check stays with readers. Runtime correspondence is a separate claim about running code and is not established by an exact-model theorem.',
     leanLinks: [
-      { label: 'Squares tile the plane', path: 'TessellaProofs/Periodic/TilingsGeometry.lean', theorem: 'square_polygons_tile_plane' },
+      { label: 'Squares tile the plane', path: 'Tessella/Proofs/Tilings/Periodic/Geometry.lean', theorem: 'square_polygons_tile_plane' },
     ],
   },
 };

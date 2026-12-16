@@ -56,7 +56,7 @@ re-exports the mark and site icons and fails if the committed assets differ.
 Only the final 2D projection into SVG coordinates uses floating point; colors
 and stroke weights are design choices.
 
-Regenerate and commit the mark and site icons after changing `proofs/TessellaLogo/`:
+Regenerate and commit the mark and site icons after changing `proofs/Tessella/Exact/Brand/Icosahedron.lean` or `proofs/Tools/EmitLogo.lean`:
 
 ```bash
 npm run build:logo

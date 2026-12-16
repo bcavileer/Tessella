@@ -44,10 +44,10 @@ and every new book grows inside-out from existing Lean 4 modules in `proofs/`:
 | Lean 4 foundation (`proofs/`) | Already proved | Next adjacent mathematics | Target series & MSC2020 |
 | --- | --- | --- | --- |
 | `Periodic/*`, `Core/Transformations` | 11 fixed uniform plane tilings, convex hulls, vertex fans, `D2`/`D4`/`D6`/`C6` point groups, chirality, parametric truncated square | Full 17 wallpaper groups, crystallographic restriction, graph-derived Laves duals; later curved-space reflection groups | **Tilings & Discrete Geometry** → future **Curved Space** (`52C20`, `20H15`, `05C10`, `51M10`) |
-| `Zeta8`, `Zeta10`, `Q3`, `Penrose/*`, `AmmannBeenker/*` | Exact cyclotomic/quadratic rings, whole-plane 4D/5D cut-and-project covers (including singular tie-breaks), P2/P3 seams & `Int64` bounds | Galois duality, Conway empires via internal-space cylinder intersections, Hat/Spectre monotiles reusing `Q3.lean` | **Tilings & Discrete Geometry** (Book II: *Aperiodic Order*) (`52C23`, `11R18`, `37B52`) |
+| `Algebra/{Zeta8,Zeta10,QuadraticInt}`, `Penrose/*`, `AmmannBeenker/*` | Exact cyclotomic/quadratic rings, whole-plane 4D/5D cut-and-project covers (including singular tie-breaks), P2/P3 seams & `Int64` bounds | Galois duality, Conway empires via internal-space cylinder intersections, Hat/Spectre monotiles reusing `QuadraticInt 3` | **Tilings & Discrete Geometry** (Book II: *Aperiodic Order*) (`52C23`, `11R18`, `37B52`) |
 | `E8/Lattice`, `Icosians`, `IcosianUnits`, `H4Coxeter`, `CoxeterSplit`, `ElserSloane*` | $E_8$ even/unimodular/self-dual lattice, 240 roots & 6,720 edges, order-30 Coxeter orbits, icosian isometry & 600-cell shells, Elser–Sloane 4D Delone set | 600-cell / 24-cell / 120-cell 4D projections, Cohn–Elkies / Viazovska $E_8$ sphere packing, general $A_n/D_n/E_6/E_7/E_8$ Coxeter projections | **Lattices, Root Systems & Higher-Dimensional Projections** (`52C07`, `52C17`, `17B22`, `20F55`, `11R52`, `11H31`, `52B11`) |
 | `Periodic/VertexConfig`, `AmmannBeenker/Window`, `Penrose/Window`, `app/src/tilings/draw/gpu/` | Exhaustive vertex incidence, exact $\mathbb{Z}^4$/$\mathbb{Z}^5$ face preimages, portable WGSL/WebGPU pipeline | Generator-owned exact `TilingGraph`, formal CA local rules & blocking words, WebGPU dual-instance criticality, damage-spreading, and Directed Percolation engines | **Dynamical Systems on Discrete Spaces** (`37B15`, `37B52`, `68Q80`, `05C63`, `82C26`, `03D35`) |
-| `Runtime/*`, `Periodic/Wgsl`, `check-exact-float-boundary.lean` | Float-free exact boundary gate, signed-64-bit bounds, checked native correspondence | Certified exact-to-Float error envelopes, generalized Lean→WGSL codegen proofs | Cross-cutting **proofs** page (`03B35`, `68V20`) |
+| `Runtime/*`, `Periodic/Wgsl`, `Tools/CheckFloatBoundary.lean` | Float-free exact boundary gate, signed-64-bit bounds, checked native correspondence | Certified exact-to-Float error envelopes, generalized Lean→WGSL codegen proofs | Cross-cutting **proofs** page (`03B35`, `68V20`) |
 
 ### Series · Tilings & Discrete Geometry (`52C20`, `52C23`, `20H15`, `11R18`, `68V20`)
 
@@ -139,7 +139,7 @@ See [research notes](RESEARCH.md#7-sphere-packing-e8-and-cohnelkies).
 
 Not yet published in the UI (no empty stub pages). Planned first volume:
 **Cellular Automata on Tilings**, activated only once an exact generator-owned
-`TilingGraph` in `proofs/TessellaExact/` and the first WebGPU CA instrument
+`TilingGraph` in `proofs/Tessella/Exact/` and the first WebGPU CA instrument
 exist. Structured around five mathematical pillars:
 
 1. **Generalizing CAs from groups to tiling spaces (`37B15`, `37B52`, `05C63`):**

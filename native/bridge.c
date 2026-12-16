@@ -1,6 +1,6 @@
 /*
  * C bridge between a host (JavaScript over WebAssembly, or a native test) and
- * the exact Lean generators in proofs/TessellaNative/Entry.lean.
+ * the exact Lean generators in proofs/Tessella/Native/Entry.lean.
  *
  * The host calls tessella_init once, then a generator function. Each generator
  * returns the number of doubles written, -1 if initialisation failed, or -2
@@ -21,7 +21,7 @@
 #define TESSELLA_EXPORT(name) __attribute__((visibility("default")))
 #endif
 
-lean_object *initialize_tessellaProofs_TessellaNative_Entry(uint8_t builtin);
+lean_object *initialize_tessella_Tessella_Native_Entry(uint8_t builtin);
 void lean_initialize_runtime_module(void);
 lean_object *tessella_periodic(uint32_t, uint32_t, uint32_t, double, double, double,
                                double, double, double);
@@ -46,7 +46,7 @@ int tessella_init(void) {
   if (tessella_ready) return 0;
   lean_initialize_runtime_module();
   lean_set_panic_messages(false);
-  lean_object *res = initialize_tessellaProofs_TessellaNative_Entry(1);
+  lean_object *res = initialize_tessella_Tessella_Native_Entry(1);
   lean_set_panic_messages(true);
   if (lean_io_result_is_error(res)) {
     lean_io_result_show_error(res);

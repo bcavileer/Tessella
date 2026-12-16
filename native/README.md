@@ -6,7 +6,7 @@ runtime, the generated C and the bridge) and natively for testing.
 
 | File | Role |
 | --- | --- |
-| `../proofs/TessellaNative/Entry.lean` | `@[export]` entry points that return flat tile buffers in the generator boundary format. Depends only on `TessellaExact` (`Init` and `Std`, no Mathlib). |
+| `../proofs/Tessella/Native/Entry.lean` | Umbrella `@[export]` entry point (re-exporting per-domain `Tilings/Entry.lean` and `Lattices/Entry.lean`) returning flat tile buffers in the generator boundary format. Depends only on `Tessella.Exact` (`Init` and `Std`, no Mathlib). |
 | `bridge.c` | Initialises the Lean runtime once, calls an entry point, keeps the result alive and hands the host a pointer and a length. |
 | `smoke.c` | Native test driver for the bridge. |
 
@@ -95,6 +95,6 @@ before anything that can grow the memory.
   including on deep high-precision paths. Those paths are not included in the
   shorter Valgrind run.
 
-The first two build the Lean side first (`lake build TessellaNative bench_native` in
+The first two build the Lean side first (`lake build Tessella.Native bench_native` in
 `proofs/`). The generated C is never committed: it is regenerated from the Lean
 source, so what runs is what was proved.

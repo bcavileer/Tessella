@@ -23,8 +23,8 @@ export const quasicrystals: Chapter = {
     open:
       'Diffraction, edge directions across the patch and anything about physical materials are outside the Lean model. Runtime correspondence: when validation succeeds and every generated level stays within the checked size limit, P3 output equals the rendering of recursively Float-box-pruned halves; the pruning is not proved to select the complete exact tiling.',
     leanLinks: [
-      { label: 'Pruned levels cover triangle within box', path: 'TessellaProofs/Penrose/Coverage.lean', theorem: 'p3_pruned_finite_levels_cover' },
-      { label: 'Checked rhombus export matches', path: 'TessellaProofs/Runtime/P3.lean', theorem: 'penroseP3Checked_eq_renderPruned' },
+      { label: 'Pruned levels cover triangle within box', path: 'Tessella/Proofs/Tilings/Penrose/Substitution/Coverage.lean', theorem: 'p3_pruned_finite_levels_cover' },
+      { label: 'Checked rhombus export matches', path: 'Tessella/Proofs/Runtime/Penrose/P3.lean', theorem: 'penroseP3Checked_eq_renderPruned' },
     ],
   },
 };

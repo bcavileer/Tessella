@@ -11,7 +11,7 @@ const output = path.join(root, artifacts.wgsl.outputDir);
 mkdirSync(path.dirname(output), { recursive: true });
 const staging = mkdtempSync(`${output}.tmp-`);
 try {
-  execFileSync('lake', ['-d', 'proofs', 'exe', 'emit_hex_wgsl', path.join(staging, 'hexagonal.wgsl')], {
+  execFileSync('lake', ['-d', 'proofs', 'exe', 'emit_periodic_wgsl', path.join(staging, 'hexagonal.wgsl')], {
     cwd: root,
     stdio: 'inherit',
   });

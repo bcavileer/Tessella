@@ -125,7 +125,7 @@ export are proved to return only tiles with those bounds. This does not bound
 every intermediate arbitrary-precision computation. Independent geometry and
 pruning regression tests sample the compiled generator.
 
-The [native entry points](../proofs/TessellaNative/Entry.lean) export P1, P2, P3,
+The [native entry points](../proofs/Tessella/Native/Entry.lean) export P1, P2, P3,
 Ammann–Beenker and all eleven periodic tilings through a [C bridge](../native/bridge.c). The
 [WebAssembly build](../scripts/build-lean-wasm.mjs) compiles Lean-generated C,
 the required runtime and the bridge into `generated/lean-native/tessella-core.wasm`.

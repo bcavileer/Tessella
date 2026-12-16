@@ -5,6 +5,7 @@ import {
   LEAN_SOURCE_MODULES,
   filterLeanModules,
   groupLeanModules,
+  isLeanSourceDocument,
   leanModuleShortName,
   leanSourceHref,
   leanSourceReturnHref,
@@ -15,10 +16,10 @@ import {
 describe('Lean source data', () => {
   it('maps published source files to in-site routes and theorem queries', () => {
     expect(leanSourceHref(
-      'TessellaProofs/AmmannBeenker/Polygon.lean',
+      'Tessella/Proofs/Tilings/AmmannBeenker/Polygon.lean',
       'accepted_faces_polygons_tile_plane',
     )).toBe(
-      '/source/TessellaProofs.AmmannBeenker.Polygon?theorem=accepted_faces_polygons_tile_plane',
+      '/source/Tessella.Proofs.Tilings.AmmannBeenker.Polygon?theorem=accepted_faces_polygons_tile_plane',
     );
     expect(() => leanSourceHref('not-published.lean')).toThrow(/not in the published source manifest/);
   });
@@ -26,7 +27,7 @@ describe('Lean source data', () => {
   it('preserves only an in-site proofs or instrument return location', () => {
     const returnTo = '/proofs';
     const sourceUrl = new URL(leanSourceHref(
-      'TessellaProofs/Penrose/Coverage.lean',
+      'Tessella/Proofs/Tilings/Penrose/Substitution/Coverage.lean',
       'p2_finite_levels_cover',
       returnTo,
     ), 'https://tessella.invalid');
@@ -59,7 +60,7 @@ describe('Lean source data', () => {
     }));
     const returnTo = `/books/periodic/chapters/the-360-rule?tiling=triangular&figure=the-360-rule&renderStyle=${renderStyle}&rotation=33#proof-boundary`;
     const sourceUrl = new URL(leanSourceHref(
-      'TessellaProofs/Periodic/PointGroup.lean',
+      'Tessella/Proofs/Tilings/Periodic/PointGroup.lean',
       'triangular_point_group_action',
       returnTo,
     ), 'https://tessella.invalid');
@@ -122,5 +123,24 @@ describe('Lean source data', () => {
     expect(filterLeanModules(sample, 'periodic cover')).toEqual([sample[1]]);
     expect(filterLeanModules(sample, 'ZPhi.lean')).toEqual([sample[2]]);
     expect(filterLeanModules(sample, 'periodic nonexistent')).toEqual([]);
+  });
+
+  it('validates compact source documents with omitted null fields and sidecar tacticsCount', () => {
+    const valid = {
+      schemaVersion: 1,
+      module: 'Tessella.Exact.Sample',
+      path: 'Tessella/Exact/Sample.lean',
+      segments: [
+        { text: 'theorem', className: 'keyword' },
+        { text: ' ' },
+        { text: 'foo', className: 'constant', hoverId: 0, tacticId: 0 },
+      ],
+      declarations: [{ name: 'foo', startLine: 1, endLine: 1 }],
+      hovers: [{ kind: 'constant', name: 'foo', signature: 'True' }],
+      tacticsCount: 1,
+    };
+    expect(isLeanSourceDocument(valid, 'Tessella.Exact.Sample')).toBe(true);
+    expect(isLeanSourceDocument({ ...valid, tacticsCount: 0 }, 'Tessella.Exact.Sample')).toBe(false);
+    expect(isLeanSourceDocument({ ...valid, hovers: [] }, 'Tessella.Exact.Sample')).toBe(false);
   });
 });

@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 export const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const proofs = path.join(root, 'proofs');
 export const irDir = path.join(proofs, '.lake', 'build', 'ir');
-export const entryModule = 'TessellaNative/Entry';
+export const entryModule = 'Tessella/Native/Entry';
 
 export function run(command, args, options = {}) {
   return execFileSync(command, args, {
@@ -23,12 +23,12 @@ export function leanPrefix() {
 }
 
 export function buildCore() {
-  run('lake', ['build', 'TessellaNative', 'bench_native'], { cwd: proofs, stdio: 'pipe' });
+  run('lake', ['build', 'Tessella.Native', 'bench_native'], { cwd: proofs, stdio: 'pipe' });
 }
 
 /**
  * The generated C files of the core: the entry module and every project module
- * it imports (found by following `initialize_tessellaProofs_*` calls). Lean's
+ * it imports (found by following `initialize_tessella_*` calls). Lean's
  * own `Init` and `Std` modules are not included.
  */
 export function coreModules() {
@@ -39,11 +39,11 @@ export function coreModules() {
     if (seen.has(module)) continue;
     const file = path.join(irDir, `${module}.c`);
     if (!existsSync(file)) {
-      throw new Error(`Missing ${file}; run: cd proofs && lake build TessellaNative`);
+      throw new Error(`Missing ${file}; run: cd proofs && lake build Tessella.Native`);
     }
     seen.add(module);
     const source = readFileSync(file, 'utf8');
-    for (const match of source.matchAll(/initialize_tessellaProofs_(\w+)\(uint8_t builtin\)/g)) {
+    for (const match of source.matchAll(/initialize_tessella_(\w+)\(uint8_t builtin\)/g)) {
       const imported = match[1].replaceAll('_', '/');
       if (imported !== module) queue.push(imported);
     }

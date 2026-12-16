@@ -27,19 +27,23 @@ jobs:
         run: npm run check
       - name: Lean proofs
         run: cd proofs && lake build
-      - name: Lean headline axioms
-        run: cd proofs && bash check-headline-axioms.sh
+      - name: Lean headline axioms & Float boundary
+        run: lake -d proofs exe check_headline_axioms
+      - name: Lean test suite
+        run: lake -d proofs test
       - name: Cache generated Lean source
         uses: actions/cache@v5
         with:
           path: |
             app/public/lean-source
             generated/lean-source.fingerprint
-          key: lean-source-${{ runner.os }}-${{ hashFiles('app/src/proof/lean-source-modules.json', 'proofs/TessellaExact.lean', 'proofs/TessellaExact/**/*.lean', 'proofs/TessellaNative/**/*.lean', 'proofs/TessellaProofs/**/*.lean', 'proofs/TessellaSource/**/*.lean', 'proofs/TessellaWgsl/**/*.lean', 'proofs/lean-toolchain', 'proofs/lakefile.lean', 'proofs/lake-manifest.json', 'scripts/build-lean-source.mjs') }}
+          key: lean-source-${{ runner.os }}-${{ hashFiles('app/src/proof/lean-source-modules.json', 'app/src/proof/tiling-proof-tiers.ts', 'app/src/content/**/chapters/*.ts', 'proofs/Tessella/**/*.lean', 'proofs/Tools/ExportSource.lean', 'proofs/lean-toolchain', 'proofs/lakefile.toml', 'proofs/lake-manifest.json', 'scripts/build-lean-source.mjs') }}
           restore-keys: |
             lean-source-${{ runner.os }}-
       - name: Build or restore Lean source
-        run: node scripts/require-lean-artifacts.mjs source || npm run build:lean-source
+        run: |
+          node scripts/require-lean-artifacts.mjs source || npm run build:lean-source
+          git diff --exit-code -- app/src/proof/lean-source-modules.json
       - name: Upload Lean source
         uses: actions/upload-artifact@v7
         with:

@@ -24,10 +24,10 @@ export const kitesDartsRhombiAndMatchingRules: Chapter = {
     open:
       'The matching rules, and the fact that they force non-periodicity, are not formalised. Runtime correspondence: after input validation, and when each generated level stays within the checked size limit, P2 output equals the rendering of recursively Float-box-pruned halves; this does not prove that pruning selects the complete exact tiling.',
     leanLinks: [
-      { label: 'One kite step covers the kite', path: 'TessellaProofs/Penrose/Coverage.lean', theorem: 'p2_kite_covers' },
-      { label: 'One dart step covers the dart', path: 'TessellaProofs/Penrose/Coverage.lean', theorem: 'p2_dart_covers' },
-      { label: 'Kite-and-dart patches do not overlap', path: 'TessellaProofs/Penrose/Coverage.lean', theorem: 'p2_finite_patch_disjoint' },
-      { label: 'Valid P2 output matches pruned rendering', path: 'TessellaProofs/Runtime/P2.lean', theorem: 'penroseP2Checked_eq_renderPruned' },
+      { label: 'One kite step covers the kite', path: 'Tessella/Proofs/Tilings/Penrose/Substitution/Coverage.lean', theorem: 'p2_kite_covers' },
+      { label: 'One dart step covers the dart', path: 'Tessella/Proofs/Tilings/Penrose/Substitution/Coverage.lean', theorem: 'p2_dart_covers' },
+      { label: 'Kite-and-dart patches do not overlap', path: 'Tessella/Proofs/Tilings/Penrose/Substitution/Coverage.lean', theorem: 'p2_finite_patch_disjoint' },
+      { label: 'Valid P2 output matches pruned rendering', path: 'Tessella/Proofs/Runtime/Penrose/P2.lean', theorem: 'penroseP2Checked_eq_renderPruned' },
     ],
   },
 };
