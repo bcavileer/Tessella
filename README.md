@@ -2,6 +2,8 @@
 
 Tessella is an interactive mathematics publication and computational workbench built on formally verified geometry.
 
+The software, written content, and branding in this repository are licensed under the [MIT License](LICENSE).
+
 The goal is a single, extensible system where exact algebraic mathematics—machine-checked in Lean 4—flows directly into real-time GPU visualizations, guided chapters, dynamical simulations, sound, and physical fabrication.
 
 ---
