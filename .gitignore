@@ -1,17 +1,26 @@
+# Dependencies and build output
 node_modules
 dist
-.DS_Store
 server/public
+generated/
+app/public/lean-source/
+
+# Tool output and caches
 vite.config.ts.*
+.wrangler/
+.cache/
+
+# Local scratch files and archives
+tmp/
 *.tar.gz
+.DS_Store
+
+# Test reports, screenshots, and browser tooling
 e2e/screenshots/
 /test-results/
 /playwright-report/
 /.playwright-mcp/
-.wrangler/
-tmp/
-generated/
-app/public/lean-source/
-.cache/
+
+# Downloaded Wikipedia pages and their generated index
 references/wikipedia/
 references/index.md
