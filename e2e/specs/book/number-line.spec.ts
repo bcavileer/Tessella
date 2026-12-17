@@ -4,6 +4,12 @@ const chapterPath = '/books/numbers-on-the-line/chapters/fractions-and-irrationa
 const axisName = 'Interactive number line with rational ticks and named irrational positions';
 
 test('dragging and keyboard input reach exact rational and irrational positions', async ({ page }) => {
+  const wheelWarnings: string[] = [];
+  page.on('console', message => {
+    if (message.text().includes('Unable to preventDefault inside passive event listener')) {
+      wheelWarnings.push(message.text());
+    }
+  });
   await page.goto(chapterPath);
 
   await expect(page.getByRole('heading', { name: 'Fractions and irrational positions' })).toBeVisible();
@@ -48,6 +54,7 @@ test('dragging and keyboard input reach exact rational and irrational positions'
   await page.mouse.move(points.start.x, points.start.y);
   await page.mouse.wheel(0, -400);
   await expect(page.getByText('Fractions through denominator 4')).toBeVisible();
+  expect(wheelWarnings).toEqual([]);
 });
 
 test('keeps the axis and controls usable at a narrow viewport', async ({ page }) => {
@@ -61,6 +68,14 @@ test('keeps the axis and controls usable at a narrow viewport', async ({ page })
   const bounds = await axis.boundingBox();
   expect(bounds?.width).toBeLessThanOrEqual(390);
   expect(bounds?.height).toBeLessThanOrEqual(100);
+  const rationalLabel = await axis.getByText('1/3', { exact: true }).boundingBox();
+  const sqrtTwoLabel = await axis.getByText('√2', { exact: true }).boundingBox();
+  const phiLabel = await axis.getByText('φ', { exact: true }).boundingBox();
+  expect(rationalLabel?.height).toBeGreaterThanOrEqual(10);
+  expect(sqrtTwoLabel?.height).toBeGreaterThanOrEqual(10);
+  expect(phiLabel?.height).toBeGreaterThanOrEqual(10);
+  if (!sqrtTwoLabel || !phiLabel) throw new Error('The irrational target labels have no layout bounds.');
+  expect(sqrtTwoLabel.x + sqrtTwoLabel.width).toBeLessThanOrEqual(phiLabel.x);
   const hasHorizontalOverflow = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth,
   );

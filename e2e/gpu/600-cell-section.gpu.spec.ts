@@ -6,7 +6,13 @@ const canvasName = 'Interactive three-dimensional hyperplane section of the 600-
 test.describe('600-cell section instrument @gpu', () => {
   test('slices, snaps to exact directions, orbits, and resets on WebGPU', async ({ page }) => {
     const pageErrors: string[] = [];
+    const wheelWarnings: string[] = [];
     page.on('pageerror', error => pageErrors.push(error.message));
+    page.on('console', message => {
+      if (message.text().includes('Unable to preventDefault inside passive event listener')) {
+        wheelWarnings.push(message.text());
+      }
+    });
     await page.goto(instrumentPath);
 
     const canvas = page.getByRole('img', { name: canvasName });
@@ -20,6 +26,9 @@ test.describe('600-cell section instrument @gpu', () => {
 
     const bounds = await canvas.boundingBox();
     if (!bounds) throw new Error('The 600-cell section canvas has no layout bounds.');
+    await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
+    await page.mouse.wheel(0, 120);
+    expect(wheelWarnings).toEqual([]);
     await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
     await page.mouse.down();
     await page.mouse.move(bounds.x + bounds.width / 2 + 120, bounds.y + bounds.height / 2 + 80, { steps: 8 });

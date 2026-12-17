@@ -1,5 +1,5 @@
-import { useRef, useState } from 'react';
-import type { KeyboardEvent, PointerEvent, WheelEvent } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { KeyboardEvent, PointerEvent } from 'react';
 import { DraftingStage } from './drafting-stage';
 import {
   InstrumentFrame,
@@ -56,6 +56,7 @@ export function NumberLineStage({
   });
   const [position, setPosition] = useState<NumberLinePosition>(() => rationalTarget(1, 1));
   const drag = useRef<DragState | null>(null);
+  const svgRef = useRef<SVGSVGElement>(null);
 
   const denominator = denominatorForScale(view.pixelsPerUnit);
   const visibleMin = view.center - (AXIS_END - AXIS_START) / (2 * view.pixelsPerUnit);
@@ -93,7 +94,7 @@ export function NumberLineStage({
     drag.current = null;
   };
 
-  const zoomAt = (x: number, factor: number) => {
+  const zoomAt = useCallback((x: number, factor: number) => {
     setView(current => {
       const pixelsPerUnit = Math.max(MIN_SCALE, Math.min(MAX_SCALE, current.pixelsPerUnit * factor));
       const valueAtPointer = current.center + (x - VIEW_WIDTH / 2) / current.pixelsPerUnit;
@@ -105,7 +106,22 @@ export function NumberLineStage({
         ),
       };
     });
-  };
+  }, []);
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const bounds = svg.getBoundingClientRect();
+      const x = bounds.width > 0
+        ? ((event.clientX - bounds.left) / bounds.width) * VIEW_WIDTH
+        : event.clientX;
+      zoomAt(x, Math.exp(-event.deltaY * 0.001));
+    };
+    svg.addEventListener('wheel', handleWheel, { passive: false });
+    return () => svg.removeEventListener('wheel', handleWheel);
+  }, [zoomAt]);
 
   const pointerDown = (event: PointerEvent<SVGSVGElement>) => {
     if (event.button !== 0 || !event.isPrimary) return;
@@ -150,11 +166,6 @@ export function NumberLineStage({
     if (activeDrag.element.hasPointerCapture(activeDrag.pointerId)) {
       activeDrag.element.releasePointerCapture(activeDrag.pointerId);
     }
-  };
-
-  const wheel = (event: WheelEvent<SVGSVGElement>) => {
-    event.preventDefault();
-    zoomAt(localX(event.currentTarget, event.clientX), Math.exp(-event.deltaY * 0.001));
   };
 
   const keyDown = (event: KeyboardEvent<SVGGElement>) => {
@@ -238,6 +249,7 @@ export function NumberLineStage({
       </InstrumentHint>
       <DraftingStage onKeyReset={reset} className="!h-auto">
         <svg
+          ref={svgRef}
           viewBox={`0 0 ${VIEW_WIDTH} ${VIEW_HEIGHT}`}
           preserveAspectRatio="xMidYMid meet"
           role="group"
@@ -247,7 +259,6 @@ export function NumberLineStage({
           onPointerMove={pointerMove}
           onPointerUp={pointerUp}
           onPointerCancel={pointerUp}
-          onWheel={wheel}
         >
           <line
             x1={AXIS_START}
@@ -276,7 +287,7 @@ export function NumberLineStage({
                     x={x}
                     y={AXIS_Y + 31}
                     textAnchor="middle"
-                    className="fill-muted-foreground font-mono"
+                    className="fill-muted-foreground font-mono max-[480px]:text-2xl"
                     fontSize="12"
                   >
                     {tick.label}
@@ -304,7 +315,7 @@ export function NumberLineStage({
                   x={x}
                   y="37"
                   textAnchor="middle"
-                  className="fill-primary font-mono"
+                  className="fill-primary font-mono max-[480px]:text-2xl"
                   fontSize="14"
                 >
                   {target.label}

@@ -40,7 +40,15 @@ export default function Cell600Sections() {
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
       resizeFrame = requestAnimationFrame(() => drawRef.current?.());
     });
+    const handleWheel = (event: WheelEvent) => {
+      event.preventDefault();
+      const model = modelRef.current;
+      if (!model) return;
+      model.orbit.dolly(Math.exp(event.deltaY * 0.001));
+      drawRef.current?.();
+    };
     observer.observe(canvas);
+    canvas.addEventListener('wheel', handleWheel, { passive: false });
 
     void (async () => {
       try {
@@ -108,6 +116,7 @@ export default function Cell600Sections() {
     return () => {
       active = false;
       observer.disconnect();
+      canvas.removeEventListener('wheel', handleWheel);
       if (resizeFrame) cancelAnimationFrame(resizeFrame);
       modelRef.current?.renderer.destroy();
       modelRef.current = null;
@@ -202,13 +211,6 @@ export default function Cell600Sections() {
           onPointerUp={() => { dragRef.current = null; }}
           onPointerCancel={() => { dragRef.current = null; }}
           onLostPointerCapture={() => { dragRef.current = null; }}
-          onWheel={event => {
-            event.preventDefault();
-            const model = modelRef.current;
-            if (!model) return;
-            model.orbit.dolly(Math.exp(event.deltaY * 0.001));
-            drawRef.current?.();
-          }}
           onKeyDown={event => {
             const model = modelRef.current;
             if (!model) return;
