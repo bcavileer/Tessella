@@ -4,7 +4,7 @@
     {
       "label": "Dev: Tessella",
       "type": "shell",
-      "command": "npm run dev",
+      "command": "npm run dev -- --strictPort",
       "isBackground": true,
       "problemMatcher": {
         "owner": "vite",
@@ -13,7 +13,7 @@
         },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": ".*",
+          "beginsPattern": "VITE v",
           "endsPattern": "Local:\\s+http://localhost:5000/"
         }
       }
@@ -30,7 +30,7 @@
         },
         "background": {
           "activeOnStart": true,
-          "beginsPattern": ".*",
+          "beginsPattern": "wrangler",
           "endsPattern": "Ready on http://localhost:8787"
         }
       }
