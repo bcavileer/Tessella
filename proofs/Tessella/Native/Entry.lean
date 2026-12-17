@@ -2,6 +2,7 @@ module
 
 public import Tessella.Native.Tilings.Entry
 public import Tessella.Native.Lattices.Entry
+public import Tessella.Native.Polytopes.Entry
 
 /-!
 # Umbrella native core entry point

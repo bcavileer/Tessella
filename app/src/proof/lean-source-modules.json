@@ -30,6 +30,10 @@
       "path": "Tessella/Exact/Lattices/E8/Roots.lean"
     },
     {
+      "name": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean"
+    },
+    {
       "name": "Tessella.Exact.Tilings.Periodic.Certificates.Cover",
       "path": "Tessella/Exact/Tilings/Periodic/Certificates/Cover.lean"
     },
@@ -44,6 +48,10 @@
     {
       "name": "Tessella.Exact.Tilings.Periodic.VertexConfig",
       "path": "Tessella/Exact/Tilings/Periodic/VertexConfig.lean"
+    },
+    {
+      "name": "Tessella.Native.Polytopes.Cell600",
+      "path": "Tessella/Native/Polytopes/Cell600.lean"
     },
     {
       "name": "Tessella.Native.Tilings.Periodic.Lattice",

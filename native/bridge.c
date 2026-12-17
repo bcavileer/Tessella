@@ -4,12 +4,11 @@
  *
  * The host calls tessella_init once, then a generator function. Each generator
  * returns the number of doubles written, -1 if initialisation failed, or -2
- * for a rejected periodic, Penrose or Ammann–Beenker request, and keeps the output
- * alive until the next generator call or tessella_release.
- * tessella_result gives a pointer to the doubles, laid out as
- * [kind, vertexCount, x0, y0, ..., xN, yN] per tile. Under WebAssembly the
- * pointer is an offset into linear memory; copy or view it before calling
- * anything that can grow the memory.
+ * for a rejected request where applicable, and keeps the output alive until
+ * the next generator call or tessella_release. tessella_result points to the
+ * latest generator-specific payload; each layout is documented by its Lean
+ * native module. Under WebAssembly the pointer is an offset into linear memory;
+ * copy or view it before calling anything that can grow the memory.
  */
 #include <lean/lean.h>
 #include <stddef.h>
@@ -34,6 +33,7 @@ lean_object *tessella_penrose_p2(double, uint32_t, uint32_t, double, double,
 lean_object *tessella_penrose_p3(double, uint32_t, uint32_t, double, double,
                                  double, double);
 lean_object *tessella_e8_graph(lean_object *);
+lean_object *tessella_cell600(lean_object *);
 
 static int tessella_ready = 0;
 static lean_object *tessella_result_object = NULL;
@@ -90,6 +90,12 @@ TESSELLA_EXPORT(tessella_run_e8_graph)
 int32_t tessella_run_e8_graph(void) {
   if (tessella_init() != 0) return -1;
   return tessella_keep(tessella_e8_graph(lean_box(0)));
+}
+
+TESSELLA_EXPORT(tessella_run_cell600)
+int32_t tessella_run_cell600(void) {
+  if (tessella_init() != 0) return -1;
+  return tessella_keep(tessella_cell600(lean_box(0)));
 }
 
 TESSELLA_EXPORT(tessella_run_penrose_p1)

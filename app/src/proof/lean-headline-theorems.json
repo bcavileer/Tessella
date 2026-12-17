@@ -176,6 +176,126 @@
       "assurance": "exactModel"
     },
     {
+      "name": "vertices_nodup",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "vertices_count",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "edges_nodup",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "faces_nodup",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "cells_nodup",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "edge_mem_iff",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "face_mem_iff",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "cell_mem_iff",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "vertex_norm",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "nearest",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "edges_count",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "faces_count",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "cells_count",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "vertex_degree",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "vertex_cells",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "edge_cells",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "face_cells",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "euler_characteristic",
+      "module": "Tessella.Exact.Polytopes.Cell600",
+      "path": "Tessella/Exact/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "payloadCounts_eq",
+      "module": "Tessella.Native.Polytopes.Cell600",
+      "path": "Tessella/Native/Polytopes/Cell600.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "dataPayload_eq_model",
+      "module": "Tessella.Native.Polytopes.Cell600",
+      "path": "Tessella/Native/Polytopes/Cell600.lean",
+      "assurance": "runtimeCorrespondence"
+    },
+    {
       "name": "toReal_injective",
       "module": "Tessella.Proofs.Core.Algebra.ZPhi",
       "path": "Tessella/Proofs/Core/Algebra/ZPhi.lean",

@@ -8,6 +8,8 @@
 export interface NativeCore {
   /** E8 graph: version, counts, doubled 8D coordinates, edge pairs, orbit IDs. */
   e8Graph(): Float64Array;
+  /** 600-cell: version, simplex counts, exact ZPhi coefficients, simplex indices. */
+  cell600(): Float64Array;
   /** P1 tiles as `[kind, vertexCount, x, y, ...]` records. */
   penroseP1(
     edge: number, depth: number, minX: number, minY: number, maxX: number, maxY: number,
@@ -61,6 +63,7 @@ interface CoreExports {
   _initialize(): void;
   tessella_init(): number;
   tessella_run_e8_graph(): number;
+  tessella_run_cell600(): number;
   tessella_run_periodic(
     a: number, b: number, c: number, d: number, e: number, f: number, g: number, h: number, i: number,
   ): number;
@@ -193,6 +196,7 @@ export async function instantiateNativeCore(
   return {
     memoryBytes: () => core.memory.buffer.byteLength,
     e8Graph: () => collect(core.tessella_run_e8_graph(), 'E8 graph'),
+    cell600: () => collect(core.tessella_run_cell600(), '600-cell'),
     penroseP1: (...args) => collect(core.tessella_run_penrose_p1(...args), 'Penrose P1'),
     ammannBeenker: (...args) => collect(core.tessella_run_ammann_beenker(...args), 'Ammann-Beenker'),
     ammannBeenkerWindow: (...args) => collect(

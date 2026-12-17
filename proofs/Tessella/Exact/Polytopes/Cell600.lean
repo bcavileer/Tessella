@@ -116,6 +116,10 @@ theorem cell_mem_iff (i j k l : Nat) :
 
 theorem vertices_eq_units : vertices = units.map numerator := unit_decoding.symm
 
+theorem vertices_count : vertices.length = 120 := by
+  rw [vertices_eq_units]
+  simp [units_count]
+
 theorem vertices_nodup : vertices.Nodup :=
   List.Pairwise.of_map decodeCandidate (fun _ _ h e => h (congrArg decodeCandidate e)) units_nodup
 
