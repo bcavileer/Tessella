@@ -53,10 +53,19 @@ private theorem conjugatorMatrix_gram_check :
     conjugatorMatrixᵀ * E8.gram * conjugatorMatrix = E8.gram := by
   decide +kernel
 
-private theorem conjugator_intertwines_check :
-    E8.roots.all (fun r ↦ conjugator (rootIcosian (E8.coxeter r)) ==
-      h4Coxeter (conjugator (rootIcosian r))) = true := by
-  decide +kernel
+private def intertwinesCheck (r : E8.Root) : Bool :=
+  conjugator (rootIcosian (E8.coxeter r)) == h4Coxeter (conjugator (rootIcosian r))
+
+-- Check half the roots per declaration to reduce peak kernel memory.
+private theorem conjugator_intertwines_first :
+    (E8.roots.take 120).all intertwinesCheck = true := by decide +kernel
+
+private theorem conjugator_intertwines_rest :
+    (E8.roots.drop 120).all intertwinesCheck = true := by decide +kernel
+
+private theorem conjugator_intertwines_check : E8.roots.all intertwinesCheck = true := by
+  rw [← List.take_append_drop 120 E8.roots, List.all_append]
+  simp [conjugator_intertwines_first, conjugator_intertwines_rest]
 
 private theorem conjugator_roots_check :
     (E8.roots.map fun r ↦ conjugator (rootIcosian r)).isPerm rootShell = true := by
