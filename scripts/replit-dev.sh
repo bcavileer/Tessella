@@ -6,7 +6,6 @@ cd "$repo_root"
 
 export ELAN_HOME="${ELAN_HOME:-$repo_root/.cache/lean-home/.elan}"
 export PATH="$ELAN_HOME/bin:$PATH"
-export CI="${CI:-1}"
 
 LEAN_SETUP_MODE=toolchain bash .devcontainer/setup-lean.sh
-exec npm run dev
+exec npm run dev -- --host 0.0.0.0 --strictPort
