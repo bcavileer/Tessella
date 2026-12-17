@@ -22,7 +22,7 @@ jobs:
         run: |
           bash .devcontainer/setup-lean.sh
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-      - run: npm ci
+      - run: npm ci --no-progress --no-fund
       - name: Typecheck
         run: npm run check
       - name: Lean proofs
@@ -89,7 +89,14 @@ jobs:
         env:
           TESSELLA_REQUIRE_NATIVE: "1"
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+        run: |
+          install_log="$(mktemp)"
+          trap 'rm -f "$install_log"' EXIT
+          if ! npx playwright install --with-deps chromium >"$install_log" 2>&1; then
+            cat "$install_log" >&2
+            exit 1
+          fi
+          echo "Playwright Chromium installed."
       - name: Lean-generated WGSL tests
         run: npm run test:e2e:wgsl
         env:
@@ -127,7 +134,7 @@ jobs:
         with:
           node-version: 26
           cache: npm
-      - run: npm ci
+      - run: npm ci --no-progress --no-fund
       - name: Download the WebAssembly core
         uses: actions/download-artifact@v8
         with:

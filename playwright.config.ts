@@ -21,7 +21,7 @@ export default defineConfig({
     timeout: 10_000,
   },
   reporter: process.env.CI
-    ? [['list'], ['html', { open: 'never' }]]
+    ? [['dot'], ['html', { open: 'never' }]]
     : 'list',
   use: {
     baseURL,
