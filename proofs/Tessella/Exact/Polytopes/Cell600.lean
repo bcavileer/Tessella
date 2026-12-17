@@ -174,8 +174,23 @@ theorem cells_count : cells.length = 600 := by decide +kernel
 theorem vertex_degree : ∀ i < 120, (edges.filter (touchesVertex i)).length = 12 := by
   decide +kernel
 
-private theorem star_certificate : ∀ i < 120, starCheck i (star i) = true := by
-  decide +kernel
+private theorem forall_lt_120 {p : Nat → Prop} (h₀ : ∀ i < 30, p i)
+    (h₁ : ∀ i < 30, p (30 + i)) (h₂ : ∀ i < 30, p (60 + i)) (h₃ : ∀ i < 30, p (90 + i)) :
+    ∀ i < 120, p i := by
+  intro i hi
+  if a : i < 30 then exact h₀ i a
+  else if b : i < 60 then exact (show 30 + (i - 30) = i by omega) ▸ h₁ (i - 30) (by omega)
+  else if c : i < 90 then exact (show 60 + (i - 60) = i by omega) ▸ h₂ (i - 60) (by omega)
+  else exact (show 90 + (i - 90) = i by omega) ▸ h₃ (i - 90) (by omega)
+
+-- The star check runs in 30-vertex chunks; one declaration over all 120 peaks at 6.4 GiB.
+private theorem star₀ : ∀ i < 30, starCheck i (star i) = true := by decide +kernel
+private theorem star₁ : ∀ i < 30, starCheck (30 + i) (star (30 + i)) = true := by decide +kernel
+private theorem star₂ : ∀ i < 30, starCheck (60 + i) (star (60 + i)) = true := by decide +kernel
+private theorem star₃ : ∀ i < 30, starCheck (90 + i) (star (90 + i)) = true := by decide +kernel
+
+private theorem star_certificate : ∀ i < 120, starCheck i (star i) = true :=
+  forall_lt_120 star₀ star₁ star₂ star₃
 
 /-- Every vertex lies in 20 cells. -/
 theorem vertex_cells : ∀ i < 120, (cells.filter (hasVertex i)).length = 20 := by
