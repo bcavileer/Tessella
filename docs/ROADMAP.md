@@ -4,7 +4,7 @@
 
 - Tessella uses a four-layer editorial hierarchy (**Series → Book → Part →
   Chapter**) with a non-exclusive, many-to-many **MSC2020** subject graph on
-  top (anchored by [`docs/MSC_2020.csv`](MSC_2020.csv)). Only books with real
+  top (anchored by [`references/MSC_2020.csv`](../references/MSC_2020.csv)). Only books with real
   authored content or a live interactive explorer are published in the UI;
   unauthored series remain here rather than shipping as empty stub pages.
 - Series are permanent macro-level branches, not names for current book

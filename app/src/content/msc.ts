@@ -1,5 +1,6 @@
 // Authoritative MSC2020 subject graph. Every code and officialText is verified
-// against docs/MSC_2020.csv by msc.native.test.ts.
+// against references/MSC_2020.csv by msc.native.test.ts. MSC2020 text is © Mathematical
+// Reviews and zbMATH Open, CC BY-NC-SA 4.0 (https://msc2020.org/).
 
 export const MSC_AREAS = {
   '03-XX': 'Mathematical logic and foundations',

@@ -40,7 +40,8 @@
     "build:wasm": "node scripts/build-lean-wasm.mjs",
     "build:lean-source": "node scripts/build-lean-source.mjs",
     "build:wgsl": "node scripts/build-lean-wgsl.mjs",
-    "build:logo": "lake -d proofs exe emit_tessella_logo docs/brand/tessella-mark.svg && lake -d proofs exe emit_tessella_logo --dark docs/brand/tessella-mark-dark.svg && node scripts/build-logo-icons.mjs",
+    "fetch:references": "node scripts/fetch-references.mjs",
+    "build:logo": "lake -d proofs exe emit_tessella_logo references/brand/tessella-mark.svg && lake -d proofs exe emit_tessella_logo --dark references/brand/tessella-mark-dark.svg && node scripts/build-logo-icons.mjs",
     "build:marks": "lake -d proofs exe emit_tessella_marks app/public/marks",
     "inspect": "node scripts/inspect-tiling.mjs"
   },
@@ -90,6 +91,8 @@
     "playwright": "1.66.0-alpha-2026-12-10",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.17",
+    "turndown": "^7.2.5",
+    "turndown-plugin-gfm": "^1.0.2",
     "typescript": "5.6.3",
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",

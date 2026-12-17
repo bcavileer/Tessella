@@ -25,7 +25,7 @@ can be concave.
 
 Tessella's editorial hierarchy is **Series → Book → Part → Chapter**, overlaid
 with a non-exclusive, many-to-many **MSC2020** subject graph (verified against
-[`docs/MSC_2020.csv`](MSC_2020.csv)). The hierarchy is the folder tree under
+[`references/MSC_2020.csv`](../references/MSC_2020.csv)). The hierarchy is the folder tree under
 [`app/src/content/`](../app/src/content/): a series folder holds book folders,
 a book folder holds a `book.ts` declaring its parts, and each chapter is one
 file in the book's `chapters/` folder. A name is written once, as the key

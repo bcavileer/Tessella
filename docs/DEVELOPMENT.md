@@ -136,6 +136,24 @@ interactive browser inspection, while the scripted `e2e/` checks remain the
 repeatable CI path. Lean LSP handles goals, diagnostics, tactics and theorem
 verification.
 
+## Reference pages
+
+[`references/references.json`](../references/references.json) lists the Wikipedia pages kept as
+local references. `npm run fetch:references` downloads each one through the
+Wikipedia REST API, converts it to Markdown with LaTeX math kept as `$…$`, and
+writes it to `references/wikipedia/<Title>.md`. `references/index.md` lists every
+cached page. The cache is gitignored. Each file records its source
+URL, revision and license. Rerunning skips pages whose revision hasn't changed;
+`--force` refetches everything. Removing a title from the list deletes its cached
+file on the next run unless it is still linked from the MSC article's
+**First-level areas** section. When the MSC article is in the manifest, the
+fetcher also caches every distinct Wikipedia article linked directly in that
+section. It does not follow links from those articles.
+
+Wikipedia text is CC BY-SA 4.0. Use the cached pages to read, check facts and
+find sources, and link to Wikipedia where that helps the reader. Write Tessella's
+prose independently; do not copy Wikipedia text into content or code.
+
 ## Adding a tiling
 
 Add the generator to the Lean exact/native API and its flat-record boundary,

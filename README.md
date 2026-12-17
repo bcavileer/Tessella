@@ -2,15 +2,13 @@
 
 Tessella is an interactive mathematics publication and computational workbench built on formally verified geometry.
 
-The software, written content, and branding in this repository are licensed under the [MIT License](LICENSE).
-
 The goal is a single, extensible system where exact algebraic mathematics—machine-checked in Lean 4—flows directly into real-time GPU visualizations, guided chapters, dynamical simulations, sound, and physical fabrication.
 
 ---
 
 ## Series & Books
 
-Tessella uses a four-layer editorial hierarchy (**Series → Book → Part → Chapter**) overlaid with a non-exclusive **MSC2020** subject graph (anchored by [docs/MSC_2020.csv](docs/MSC_2020.csv)). Books can carry **instruments**, interactive pages built from shared components:
+Tessella uses a four-layer editorial hierarchy (**Series → Book → Part → Chapter**) overlaid with a non-exclusive **MSC2020** subject graph (anchored by [references/MSC_2020.csv](references/MSC_2020.csv)). Books can carry **instruments**, interactive pages built from shared components:
 
 * **Series & Books** group cohesive mathematical works inside permanent, MSC2020-based branches; only branches with published books appear in the catalog.
 * **MSC2020 tags** connect cross-disciplinary topics (such as cyclotomic fields, quasicrystals, undecidability, and formalized proofs) across Series without forcing a rigid 5th folder layer.
@@ -70,3 +68,7 @@ Lean is used where it directly powers the geometry and lessons—covers and disj
 * [Architecture](docs/ARCHITECTURE.md)
 * [Development & Build](docs/DEVELOPMENT.md)
 * [Roadmap](docs/ROADMAP.md)
+
+## License
+
+The software, written content, and branding in this repository are licensed under the [MIT License](LICENSE). The exception is [references/MSC_2020.csv](references/MSC_2020.csv) and the official MSC2020 subject text taken from it. That text is the [Mathematics Subject Classification 2020](https://msc2020.org/), © Mathematical Reviews and zbMATH Open, licensed [CC BY-NC-SA 4.0](https://creativecommons.org/licenses/by-nc-sa/4.0/).

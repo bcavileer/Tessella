@@ -13,3 +13,5 @@ tmp/
 generated/
 app/public/lean-source/
 .cache/
+references/wikipedia/
+references/index.md

@@ -25,6 +25,9 @@
 - The Lean project is in `proofs/`. From the repository root, use
   `lake -d proofs build`; run other Lake commands from `proofs/` or pass
   `-d proofs`.
+- Cached Wikipedia reference pages are in `references/wikipedia/` (index at
+  `references/index.md`; refresh with `npm run fetch:references`). Use
+  them to check facts; never copy their CC BY-SA text into content or code.
 
 See [architecture](docs/ARCHITECTURE.md) and [development](docs/DEVELOPMENT.md).
 

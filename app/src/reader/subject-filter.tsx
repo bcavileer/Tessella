@@ -131,6 +131,26 @@ export function SubjectFilter({
                 </div>
               ))}
             </div>
+            <p className="border-t border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
+              Subject text:{' '}
+              <a
+                href="https://msc2020.org/"
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2 hover:text-foreground"
+              >
+                MSC2020
+              </a>{' '}
+              © Mathematical Reviews and zbMATH Open,{' '}
+              <a
+                href="https://creativecommons.org/licenses/by-nc-sa/4.0/"
+                target="_blank"
+                rel="noreferrer"
+                className="underline underline-offset-2 hover:text-foreground"
+              >
+                CC BY-NC-SA 4.0
+              </a>
+            </p>
           </div>
         </details>
 

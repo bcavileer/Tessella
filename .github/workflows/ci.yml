@@ -55,8 +55,8 @@ jobs:
       - name: Check the Lean-generated brand mark
         run: |
           npm run build:logo
-          git ls-files --error-unmatch docs/brand/tessella-mark.svg docs/brand/tessella-mark-dark.svg app/public/tessella-mark.svg app/public/tessella-mark-dark.svg > /dev/null
-          git diff --exit-code -- 'docs/brand/tessella-mark*.svg' 'app/public/tessella-mark*.svg' app/public/favicon.ico 'app/public/favicon-*.png' 'app/public/android-icon-*.png' 'app/public/apple-icon-*.png' 'app/public/ms-icon-*.png'
+          git ls-files --error-unmatch references/brand/tessella-mark.svg references/brand/tessella-mark-dark.svg app/public/tessella-mark.svg app/public/tessella-mark-dark.svg > /dev/null
+          git diff --exit-code -- 'references/brand/tessella-mark*.svg' 'app/public/tessella-mark*.svg' app/public/favicon.ico 'app/public/favicon-*.png' 'app/public/android-icon-*.png' 'app/public/apple-icon-*.png' 'app/public/ms-icon-*.png'
       - name: Check the Lean-generated book and series marks
         run: |
           marks_dir="$(mktemp -d)"

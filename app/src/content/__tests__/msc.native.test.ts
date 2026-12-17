@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { MSC_AREAS, MSC_CODES, MSC_SUBJECTS } from '../msc';
 
-const mscCsvPath = path.resolve(import.meta.dirname, '../../../../docs/MSC_2020.csv');
+const mscCsvPath = path.resolve(import.meta.dirname, '../../../../references/MSC_2020.csv');
 
 function unquote(cell: string): string {
   const trimmed = cell.trim();
@@ -25,14 +25,14 @@ function loadMscTable(): Map<string, string> {
   return table;
 }
 
-describe('MSC2020 catalog against docs/MSC_2020.csv', () => {
+describe('MSC2020 catalog against references/MSC_2020.csv', () => {
   const table = loadMscTable();
 
-  it.each(Object.entries(MSC_AREAS))('area %s matches docs/MSC_2020.csv verbatim', (code, text) => {
+  it.each(Object.entries(MSC_AREAS))('area %s matches references/MSC_2020.csv verbatim', (code, text) => {
     expect(table.get(code)).toBe(text);
   });
 
-  it.each(MSC_CODES)('subject %s matches docs/MSC_2020.csv verbatim', (code) => {
+  it.each(MSC_CODES)('subject %s matches references/MSC_2020.csv verbatim', (code) => {
     expect(table.get(code)).toBe(MSC_SUBJECTS[code].officialText);
   });
 });

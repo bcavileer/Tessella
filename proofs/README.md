@@ -81,5 +81,5 @@ nice -n 10 lake -d proofs build Tessella.Exact.Tilings.Periodic.Certificates.Sym
 
 - `npm run build:wasm` compiles `Tessella.Native` (starting from `Tessella/Native/Entry.lean`) + [`../native`](../native) to `generated/lean-native/tessella-core.wasm`.
 - `npm run build:wgsl` runs `emit_periodic_wgsl` into `generated/lean-wgsl/`.
-- `npm run build:logo` runs `emit_tessella_logo` to regenerate `docs/brand/tessella-mark*.svg` and app icons.
+- `npm run build:logo` runs `emit_tessella_logo` to regenerate `references/brand/tessella-mark*.svg` and app icons.
 - `npm run build:lean-source` runs `emit_headline_theorems` to serialize the typed entries in `Tessella/Proofs/Ledger.lean`. It publishes Lean modules referenced by the ledger, chapter citations, and proof tiers, using SubVerso highlights and `tessella_source_export` to preserve hover signatures, Verso docstrings, and tactic goal states in `app/public/lean-source/`.
