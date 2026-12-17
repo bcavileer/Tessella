@@ -65,6 +65,20 @@ function resolveGroup(file: string, specifier: string): string | undefined {
 }
 
 describe('source layout', () => {
+  it('keeps the number-line book and instrument independent of tiling and GPU code', () => {
+    const numberTheory = path.join(src, 'content/number-theory');
+    expect(existsSync(numberTheory)).toBe(true);
+    const files = [
+      ...walk(numberTheory).filter((file) => /\.tsx?$/.test(file) && !isTest(file)),
+      path.join(src, 'instrument-kit/number-line-stage.tsx'),
+      path.join(src, 'instrument-kit/number-line-model.ts'),
+    ];
+    const violations = files.flatMap((file) => staticImportsOf(file)
+      .filter((specifier) => /(?:^|\/)(?:tilings|gpu)(?:\/|$)|webgpu|webgl/i.test(specifier))
+      .map((specifier) => `${path.relative(src, file)} -> ${specifier}`));
+    expect(violations).toEqual([]);
+  });
+
   it('keeps catalog Series keys aligned with the active content folders', () => {
     const folders = readdirSync(path.join(src, 'content'), { withFileTypes: true })
       .filter((entry) => entry.isDirectory() && entry.name !== '__tests__')
@@ -126,6 +140,12 @@ describe('source layout', () => {
     const moveChapter = path.join(src, 'content/geometry/periodic/chapters/moves-that-change-nothing.ts');
     expect(staticImportsOf(moveChapter).some((specifier) => specifier.includes('square-grid-symmetry/instrument'))).toBe(false);
     expect(importsOf(moveChapter).some((specifier) => specifier.includes('square-grid-symmetry/instrument'))).toBe(true);
+    const numberLineChapter = path.join(
+      src,
+      'content/number-theory/numbers-on-the-line/chapters/fractions-and-irrational-positions.ts',
+    );
+    expect(staticImportsOf(numberLineChapter).some((specifier) => specifier.includes('number-line-pilot'))).toBe(false);
+    expect(importsOf(numberLineChapter).some((specifier) => specifier.includes('number-line-pilot'))).toBe(true);
     const ledgerConsumers = sources.filter((file) =>
       staticImportsOf(file).some((specifier) => specifier.includes('lean-headline-theorems.json')));
     expect(ledgerConsumers.map((file) => path.relative(src, file))).toEqual(['proof/proof-ledger.ts']);

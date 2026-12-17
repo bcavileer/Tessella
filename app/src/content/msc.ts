@@ -30,6 +30,8 @@ export const MSC_CODES = [
   '52C07',
   '52C17',
   '52B11',
+  '11A05',
+  '11J72',
   '20H15',
   '20F55',
   '11R18',
@@ -51,6 +53,20 @@ export const MSC_CODES = [
 export type MscCode = (typeof MSC_CODES)[number];
 
 export const MSC_SUBJECTS: Readonly<Record<MscCode, MscSubject>> = {
+  '11A05': {
+    code: '11A05',
+    area: '11-XX',
+    shortLabel: 'Elementary number theory',
+    officialText: 'Multiplicative structure; Euclidean algorithm; greatest common divisors',
+    related: ['11J72', '11R18'],
+  },
+  '11J72': {
+    code: '11J72',
+    area: '11-XX',
+    shortLabel: 'Irrationality',
+    officialText: 'Irrationality; linear independence over a field',
+    related: ['11A05', '11R18'],
+  },
   '52C20': {
     code: '52C20',
     area: '52-XX',

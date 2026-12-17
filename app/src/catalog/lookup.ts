@@ -1,5 +1,6 @@
 import { foundations } from '@/content/foundations/series';
 import { geometry } from '@/content/geometry/series';
+import { numberTheory } from '@/content/number-theory/series';
 import { INSTRUMENTS } from '@/content/instruments';
 import {
   MSC_AREAS,
@@ -16,7 +17,7 @@ import {
 import type { Book, Chapter, Figure, InstrumentSlug, MscClassification, Part, Series } from '@/content/types';
 import { INITIAL_STATE, type TilingState } from '@/tilings/scene/state';
 
-export const SERIES = { geometry, foundations } satisfies Record<string, Series>;
+export const SERIES = { geometry, foundations, 'number-theory': numberTheory } satisfies Record<string, Series>;
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 

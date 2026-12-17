@@ -1,9 +1,10 @@
 import { gzipSync } from 'node:zlib';
-import { readFileSync, statSync } from 'node:fs';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 
 const outputDirectory = path.resolve(import.meta.dirname, '../dist/public');
 const budget = 180 * 1024;
+const numberLineBudget = 16 * 1024;
 const html = readFileSync(path.join(outputDirectory, 'index.html'), 'utf8');
 
 function attribute(tag, name) {
@@ -45,4 +46,18 @@ const totalGzip = [...initialFiles].reduce((total, filename) =>
 console.log(`Initial JavaScript: ${totalGzip.toLocaleString()} / ${budget.toLocaleString()} gzip bytes.`);
 if (totalGzip > budget) {
   throw new Error('Initial JavaScript exceeds the 180 KiB gzip budget.');
+}
+
+const numberLineChunks = readdirSync(path.join(outputDirectory, 'assets'))
+  .filter((filename) => /^number-line-pilot-[\w-]+\.js$/.test(filename));
+if (numberLineChunks.length !== 1) {
+  throw new Error(`Expected one lazy number-line instrument chunk; found ${numberLineChunks.length}.`);
+}
+const numberLineGzip = gzipSync(
+  readFileSync(path.join(outputDirectory, 'assets', numberLineChunks[0])),
+  { level: 9 },
+).byteLength;
+console.log(`Number-line instrument: ${numberLineGzip.toLocaleString()} / ${numberLineBudget.toLocaleString()} gzip bytes.`);
+if (numberLineGzip > numberLineBudget) {
+  throw new Error('The lazy number-line instrument exceeds its 16 KiB gzip budget.');
 }

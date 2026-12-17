@@ -73,6 +73,7 @@ describe('catalog structure', () => {
       ['aperiodic', 'Book II'],
       ['e8', 'Book III'],
       ['proof-and-verification', 'Book I'],
+      ['numbers-on-the-line', 'Book I'],
     ]);
     const periodic = getBook('periodic')!.book;
     expect(bookParts(periodic).map((part) => part.number)).toEqual([1, 2]);
@@ -85,6 +86,9 @@ describe('catalog structure', () => {
       'machine-proofs-in-history',
     ]);
     expect(bookChapters(getBook('aperiodic')!.book).at(-1)?.name).toBe('still-unsolved');
+    expect(bookChapters(getBook('numbers-on-the-line')!.book).map(({ name }) => name)).toEqual([
+      'fractions-and-irrational-positions',
+    ]);
   });
 
   it('keeps every series populated and book slugs unique', () => {
@@ -198,6 +202,8 @@ describe('MSC2020 subject graph', () => {
   it('filters non-exclusively and publishes no unused codes', () => {
     for (const code of getActiveMscCodes()) expect(getBooksByMsc(code).length, code).toBeGreaterThan(0);
     expect(getBooksByMsc('52C23').map(({ slug }) => slug)).toEqual(['aperiodic', 'e8']);
+    expect(getBooksByMsc('11J72').map(({ slug }) => slug)).toEqual(['numbers-on-the-line']);
+    expect(getBooksByMsc('11A05').map(({ slug }) => slug)).toEqual(['numbers-on-the-line']);
     expect(getBooksByMsc('17B22').map(({ slug }) => slug)).toEqual(['e8']);
     expect(getActiveMscCodes()).not.toContain('37B15');
     expect(getRelatedActiveMscCodes('52C20')).toContain('52C23');
