@@ -48,6 +48,7 @@ try {
     cp(path.join(root, 'scripts', 'artifact-fingerprint.mjs'),
       path.join(fixture, 'scripts', 'artifact-fingerprint.mjs')),
     cp(path.join(root, 'vite.config.ts'), path.join(fixture, 'vite.config.ts')),
+    cp(path.join(root, 'vite-katex-prose.ts'), path.join(fixture, 'vite-katex-prose.ts')),
     cp(path.join(root, 'vite-native-assets.ts'), path.join(fixture, 'vite-native-assets.ts')),
     cp(path.join(root, 'package.json'), path.join(fixture, 'package.json')),
     cp(path.join(root, 'postcss.config.js'), path.join(fixture, 'postcss.config.js')),

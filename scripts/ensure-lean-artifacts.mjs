@@ -33,7 +33,7 @@ if (staleKinds.length === 0) {
   process.exit(0);
 }
 
-const lake = spawnSync('lake', ['--version'], { cwd: root, stdio: 'ignore' });
+const lake = spawnSync('lake', ['--version'], { cwd: path.join(root, 'proofs'), stdio: 'ignore' });
 if (lake.error || lake.status !== 0) {
   throw new Error(
     'Lean artifacts need rebuilding, but Lake is unavailable. Run .devcontainer/setup-lean.sh first.',

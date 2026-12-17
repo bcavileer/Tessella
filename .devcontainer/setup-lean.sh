@@ -44,7 +44,7 @@ if [ ! -x "$ELAN_HOME/bin/elan" ]; then
   retry env ELAN_HOME="$ELAN_HOME" sh "$elan_installer" -y --default-toolchain "$lean_toolchain"
 fi
 
-"$ELAN_HOME/bin/elan" toolchain install "$lean_toolchain"
+retry "$ELAN_HOME/bin/elan" toolchain install "$lean_toolchain"
 "$ELAN_HOME/bin/elan" default "$lean_toolchain"
 "$ELAN_HOME/bin/lean" --version
 

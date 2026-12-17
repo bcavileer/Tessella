@@ -204,8 +204,11 @@ export default function WorkbenchPage() {
   const handleCopyLink = async () => {
     const url = writePermalink(new URL(window.location.href), tilingState);
     window.history.replaceState(window.history.state, '', url);
+    const shareUrl = new URL(url.href);
+    shareUrl.searchParams.delete('book');
+    shareUrl.searchParams.delete('figure');
     try {
-      await navigator.clipboard.writeText(url.href);
+      await navigator.clipboard.writeText(shareUrl.href);
       toast({ title: 'Link copied', description: 'Share it to restore these settings.' });
     } catch {
       toast({ variant: 'destructive', title: 'Could not copy link', description: 'Copy the address from your browser instead.' });

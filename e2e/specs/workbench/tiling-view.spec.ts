@@ -39,7 +39,7 @@ test.describe('Tiling Workbench view', { tag: ['@workbench'] }, () => {
     });
   }
 
-  test('shared permalink restores the tiling view without copying local theme or renderer preferences', async ({
+  test('shared permalink restores the tiling view without copying preferences or figure context', async ({
     page,
     context,
     publication,
@@ -48,7 +48,7 @@ test.describe('Tiling Workbench view', { tag: ['@workbench'] }, () => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
 
     await workbench.goto(
-      '?tiling=hexagonal&zoom=1.5&panX=42&panY=-17&colorScheme=sunset&renderer=webgl2',
+      '?tiling=hexagonal&zoom=1.5&panX=42&panY=-17&colorScheme=sunset&renderer=webgl2&figure=the-360-rule',
     );
     await publication.themeSelect.selectOption('light');
     await expect.poll(() => new URL(page.url()).searchParams.has('renderer')).toBe(false);
@@ -61,9 +61,13 @@ test.describe('Tiling Workbench view', { tag: ['@workbench'] }, () => {
     expect(copiedUrl.searchParams.get('colorScheme')).toBe('sunset');
     expect(copiedUrl.searchParams.has('theme')).toBe(false);
     expect(copiedUrl.searchParams.has('renderer')).toBe(false);
+    expect(copiedUrl.searchParams.has('book')).toBe(false);
+    expect(copiedUrl.searchParams.has('figure')).toBe(false);
+    expect(new URL(page.url()).searchParams.get('book')).toBe('periodic');
+    expect(new URL(page.url()).searchParams.get('figure')).toBe('the-360-rule');
 
     await page.goto(copied);
-    await expect(page).toHaveURL(/\/books\/periodic\/instruments\/workbench/);
+    await expect(page).toHaveURL(/\/instruments\/tiling-workbench\?/);
     await expect(page.getByRole('combobox', { name: /^Pattern: Hexagonal Tiling$/ })).toBeVisible();
     await expect(publication.themeSelect).toHaveValue('light');
     await expect(page.getByRole('slider', { name: 'Zoom Level', exact: true })).toHaveAttribute(
