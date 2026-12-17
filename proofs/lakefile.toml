@@ -73,6 +73,10 @@ name = "emit_tessella_logo"
 root = "Tools.EmitLogo"
 
 [[lean_exe]]
+name = "emit_tessella_marks"
+root = "Tools.EmitMarks"
+
+[[lean_exe]]
 name = "emit_periodic_wgsl"
 root = "Tools.EmitWgsl"
 

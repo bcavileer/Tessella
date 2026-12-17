@@ -3,7 +3,7 @@ import { fractionsAndIrrationalPositions } from './chapters/fractions-and-irrati
 
 export const numbersOnTheLine: Book = {
   title: 'Numbers on the Line',
-  description: 'A visual introduction to rational and irrational values.',
+  description: 'Where fractions sit on the number line, and why some exact lengths are not fractions.',
   msc: { primary: '11J72', secondary: ['11A05'] },
   leanRoots: [],
   parts: {

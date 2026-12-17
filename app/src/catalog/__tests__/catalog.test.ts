@@ -69,11 +69,11 @@ function bannedPhrasesIn(text: string): string[] {
 describe('catalog structure', () => {
   it('numbers books within their series and parts and chapters by position', () => {
     expect(BOOKS.map(({ slug, label }) => [slug, label])).toEqual([
-      ['periodic', 'Book I'],
-      ['aperiodic', 'Book II'],
-      ['e8', 'Book III'],
-      ['proof-and-verification', 'Book I'],
-      ['numbers-on-the-line', 'Book I'],
+      ['numbers-on-the-line', 'Number Theory I'],
+      ['periodic', 'Geometry I'],
+      ['aperiodic', 'Geometry II'],
+      ['e8', 'Geometry III'],
+      ['proof-and-verification', 'Foundations, Logic & Verification I'],
     ]);
     const periodic = getBook('periodic')!.book;
     expect(bookParts(periodic).map((part) => part.number)).toEqual([1, 2]);

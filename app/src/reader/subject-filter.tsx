@@ -60,7 +60,7 @@ export function SubjectFilter({
     selection && !isMscArea(selection) ? getRelatedActiveMscCodes(selection) : [];
 
   return (
-    <section aria-label="Filter by MSC2020 subject" className="lg:w-[24rem] lg:shrink-0 lg:pt-1">
+    <section aria-label="Filter by MSC2020 subject" className="lg:max-w-[24rem] lg:shrink-0 lg:pt-1">
       <div className="flex flex-wrap items-center gap-2">
         <details
           ref={detailsRef}
@@ -84,7 +84,7 @@ export function SubjectFilter({
             <span className="font-mono text-xs font-normal text-muted-foreground">MSC2020</span>
             <ChevronDown aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
           </summary>
-          <div className="absolute left-0 top-full z-40 mt-2 w-[min(28rem,calc(100vw-2.5rem))] lg:w-[24rem] rounded-md border border-border bg-card text-card-foreground shadow-lg">
+          <div className="absolute left-0 top-full z-40 mt-2 w-[min(28rem,calc(100vw-2.5rem))] lg:left-auto lg:right-0 lg:w-[24rem] rounded-md border border-border bg-card text-card-foreground shadow-lg">
             <div className="border-b border-border p-2">
               <input
                 ref={searchRef}

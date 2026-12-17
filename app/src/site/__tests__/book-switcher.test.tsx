@@ -15,13 +15,13 @@ function setup(book?: string) {
   return { history, user: userEvent.setup() };
 }
 
-const open = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByText(/Books|Book I/, { selector: 'summary span' }));
+const open = (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByText(/Books|Geometry I/, { selector: 'summary span' }));
 
 describe('BookSwitcher', () => {
   it('shows the current book and expands only its series', async () => {
     const { user } = setup('aperiodic');
-    expect(screen.getByText('Book II · Aperiodic Order', { selector: 'summary span' })).toBeInTheDocument();
-    await user.click(screen.getByText('Book II · Aperiodic Order', { selector: 'summary span' }));
+    expect(screen.getByText('Geometry II · Aperiodic Order', { selector: 'summary span' })).toBeInTheDocument();
+    await user.click(screen.getByText('Geometry II · Aperiodic Order', { selector: 'summary span' }));
 
     expect(screen.getByRole('button', { name: /^Geometry$/ })).toHaveAttribute('aria-expanded', 'true');
     expect(screen.getByRole('button', { name: /Foundations, Logic & Verification/ })).toHaveAttribute('aria-expanded', 'false');
@@ -47,13 +47,15 @@ describe('BookSwitcher', () => {
 
   it('moves between results with the arrow keys', async () => {
     const { user } = setup('periodic');
-    await user.click(screen.getByText(/Book I · /, { selector: 'summary span' }));
+    await user.click(screen.getByText(/Geometry I · /, { selector: 'summary span' }));
     await user.click(screen.getByRole('searchbox', { name: 'Search books' }));
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByRole('button', { name: /^Number Theory$/ })).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('button', { name: /^Geometry$/ })).toHaveFocus();
     await user.keyboard('{ArrowDown}');
     expect(screen.getByRole('link', { name: /Periodic Tilings/ })).toHaveFocus();
-    await user.keyboard('{ArrowUp}{ArrowUp}');
+    await user.keyboard('{ArrowUp}{ArrowUp}{ArrowUp}');
     expect(screen.getByRole('searchbox', { name: 'Search books' })).toHaveFocus();
   });
 });

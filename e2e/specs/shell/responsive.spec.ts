@@ -3,14 +3,14 @@ import { expect, test } from '../../fixtures';
 test.describe('Narrow mobile layout', { tag: ['@shell'] }, () => {
   test.use({ viewport: { width: 320, height: 700 } });
 
-  test('Book I index and chapters fit 320px width without horizontal overflow', async ({
+  test('Geometry I index and chapters fit 320px width without horizontal overflow', async ({
     page,
     publication,
   }) => {
     await publication.gotoBook('periodic');
     await expect(page.getByRole('heading', { name: 'Contents' })).toBeVisible();
     const subtitle = page.getByText(
-      'Lattices, regular and semiregular tilings, vertex configurations, chirality, and the wallpaper groups.',
+      'How repeating patterns fill the plane, and which symmetries they can have.',
     );
     await expect(subtitle).toBeVisible();
     expect(await subtitle.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBe(true);

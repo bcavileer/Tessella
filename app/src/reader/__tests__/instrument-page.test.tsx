@@ -21,7 +21,7 @@ describe('standalone instruments', () => {
         <InstrumentPage instrument="tiling-workbench" />
       </Router>,
     );
-    expect(screen.getByRole('navigation', { name: 'Books' })).toHaveTextContent('Book I · Periodic Tilings & Symmetry');
+    expect(screen.getByRole('navigation', { name: 'Books' })).toHaveTextContent('Geometry I · Periodic Tilings & Symmetry');
   });
 
   it('shows not-found for an unknown instrument', () => {

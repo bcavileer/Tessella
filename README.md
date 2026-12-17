@@ -18,12 +18,14 @@ Tessella uses a four-layer editorial hierarchy (**Series → Book → Part → C
 
 ### Series
 
+* **Number Theory**
+  * **Number Theory I · Numbers on the Line** (`/books/numbers-on-the-line`) — Fractions on the number line and exact positions, such as √2, that are not fractions.
 * **Geometry**
-  * **Book I · Periodic Tilings & Symmetry** (`/books/periodic`) — Lattices, regular and semiregular tilings, vertex configurations, chirality, wallpaper groups, and proof foundations.
-  * **Book II · Aperiodic Order** (`/books/aperiodic`) — Penrose P1–P3 ($\mathbb{Z}^5 \to \mathbb{R}^2$), Ammann–Beenker ($\mathbb{Z}^4 \to \mathbb{R}^2$), cut-and-project windows, phason flips, quasicrystals, Wang tiles, and future aperiodic monotiles (Hat / Spectre).
-  * **Book III · $E_8$ & Exceptional Symmetry** (`/books/e8`) — The $E_8$ root lattice, icosian quaternion order, 600-cell ($H_4$), Coxeter plane projections, and Elser–Sloane 4D model sets.
+  * **Geometry I · Periodic Tilings & Symmetry** (`/books/periodic`) — Lattices, regular and semiregular tilings, vertex configurations, chirality, wallpaper groups, and proof foundations.
+  * **Geometry II · Aperiodic Order** (`/books/aperiodic`) — Penrose P1–P3 ($\mathbb{Z}^5 \to \mathbb{R}^2$), Ammann–Beenker ($\mathbb{Z}^4 \to \mathbb{R}^2$), cut-and-project windows, phason flips, quasicrystals, Wang tiles, and future aperiodic monotiles (Hat / Spectre).
+  * **Geometry III · $E_8$ & Exceptional Symmetry** (`/books/e8`) — The $E_8$ root lattice, icosian quaternion order, 600-cell ($H_4$), Coxeter plane projections, and Elser–Sloane 4D model sets.
 * **Foundations, Logic & Verification**
-  * **Book I · Proof & Verification** (`/books/proof-and-verification`) — Proof checkers, exact mathematical models, program correspondence, and machine-checked proof in mathematics.
+  * **Foundations, Logic & Verification I · Proof & Verification** (`/books/proof-and-verification`) — Proof checkers, exact mathematical models, program correspondence, and machine-checked proof in mathematics.
 * **Differential Equations & Dynamics** *(Planned — see [Roadmap](docs/ROADMAP.md))*\
   Cellular automata on periodic and aperiodic tiling graphs: groupoid CAs on tiling hulls, Derrida–Pomeau criticality on heterogeneous degrees, Kůrka topological dynamics & blocking words, absorbing-state phase transitions (Harris–Luck), and Garden of Eden / Kari undecidability.
 Further branches and the full macro-Series map are documented in the [roadmap](docs/ROADMAP.md).

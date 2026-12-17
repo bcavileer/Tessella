@@ -80,6 +80,37 @@ uses the light mark; PNG and ICO icons are rasterized from it against a light
 background for contrast. A simplified small-size mark and a wordmark lockup
 remain possible future refinements.
 
+## Series and book marks
+
+Each series and book has a small figure of its own subject, generated the same
+way as the Tessella mark. The models live in
+`proofs/Tessella/Exact/Brand/Marks/`, and `proofs/Tools/EmitMarks.lean` writes a
+light and a dark SVG for each one to `app/public/marks/`. The file names come
+from the series key or book slug (`series-<key>.svg`, `book-<slug>.svg`, plus a
+`-dark` variant), so no catalog field names them.
+
+| Mark | Figure | Checked in Lean |
+| --- | --- | --- |
+| Number Theory | Ford circles over `[0, 1]` for denominators up to 5 | two circles touch exactly when the fractions are Farey neighbours |
+| Geometry | the first ring of an Ammann–Beenker star | unit edges, convex tiles, disjoint interiors, eightfold dihedral symmetry |
+| Foundations | the natural-deduction tree for `A ∧ B → B ∧ A` | the checker is sound, and it accepts the conclusion |
+| Numbers on the Line | the compass construction of `√2` | the arc lands where `x² = 2`, and no fraction squares to two |
+| Periodic Tilings | a snub square `3².4.3.4` patch | tile counts, convex tiles, disjoint interiors, quarter-turn symmetry |
+| Aperiodic Order | a Penrose sun from one P3 subdivision | five thick and five thin rhombs of equal side, convex tiles, disjoint interiors, fivefold dihedral symmetry |
+| E8 | the eight Coxeter-plane rings of the `E8` roots | eight Coxeter orbits of thirty roots that together hold each of the 240 roots once |
+| Proof & Verification | a commutative square of integer maps | both routes agree, and the arrows connect the corners |
+
+Only the final projection to SVG coordinates uses floating point. The Penrose
+sun is cut from the exact P3 generator; its matching-rule legality comes from
+that generator and is not re-proved for the mark.
+
+Regenerate the marks after changing those files; CI fails if the committed SVGs
+differ:
+
+```bash
+npm run build:marks
+```
+
 ## 3D and instrument visual spec
 
 Treat a 3D instrument as a drafting model on the page: matte paper faces,

@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronRight } from 'lucide-react';
 import { Link, useLocation } from 'wouter';
 import { BOOKS, SERIES, getBook, searchBooks } from '@/catalog/lookup';
 import { bookHref } from '@/catalog/routes';
+import { Mark } from './mark';
 
 const focusRing = 'focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring focus-visible:outline-offset-[-2px]';
 const trigger = `h-9 cursor-pointer rounded-md border border-border bg-background text-sm font-medium text-foreground hover:bg-accent ${focusRing}`;
@@ -151,6 +152,7 @@ export function BookSwitcher({ book }: { book?: string }) {
                             onClick={close}
                             className={`flex min-h-11 items-center gap-3 rounded-sm px-3 py-2 text-sm hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:text-accent-foreground ${focusRing}`}
                           >
+                            <Mark kind="book" slug={slug} className="h-6 w-6" />
                             <span>{label} — {entry.title}</span>
                             {book === slug && <Check aria-hidden="true" className="ml-auto h-4 w-4 shrink-0" />}
                           </Link>

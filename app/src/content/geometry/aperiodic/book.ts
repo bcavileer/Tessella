@@ -13,7 +13,7 @@ import { stillUnsolved } from './chapters/still-unsolved';
 
 export const aperiodic: Book = {
   title: 'Aperiodic Order',
-  description: 'Penrose P1–P3, Ammann–Beenker, cut-and-project windows, substitution, phason flips, and aperiodic monotiles.',
+  description: 'Patterns that fill the plane in an orderly way but never repeat.',
   msc: { primary: '52C23', secondary: ['11R18', '03D35', '68V20'] },
   leanRoots: ['Tessella/Proofs/Tilings/Penrose/*', 'Tessella/Proofs/Tilings/AmmannBeenker/*'],
   instruments: ['tiling-workbench'],

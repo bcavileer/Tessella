@@ -41,6 +41,7 @@
     "build:lean-source": "node scripts/build-lean-source.mjs",
     "build:wgsl": "node scripts/build-lean-wgsl.mjs",
     "build:logo": "lake -d proofs exe emit_tessella_logo docs/brand/tessella-mark.svg && lake -d proofs exe emit_tessella_logo --dark docs/brand/tessella-mark-dark.svg && node scripts/build-logo-icons.mjs",
+    "build:marks": "lake -d proofs exe emit_tessella_marks app/public/marks",
     "inspect": "node scripts/inspect-tiling.mjs"
   },
   "dependencies": {

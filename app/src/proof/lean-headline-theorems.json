@@ -3120,6 +3120,186 @@
       "module": "Tessella.Exact.Brand.Icosahedron",
       "path": "Tessella/Exact/Brand/Icosahedron.lean",
       "assurance": "exactModel"
+    },
+    {
+      "name": "fractions_complete",
+      "module": "Tessella.Exact.Brand.Marks.FordCircles",
+      "path": "Tessella/Exact/Brand/Marks/FordCircles.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tangent_iff_neighbours",
+      "module": "Tessella.Exact.Brand.Marks.FordCircles",
+      "path": "Tessella/Exact/Brand/Marks/FordCircles.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "adjacent_touch",
+      "module": "Tessella.Exact.Brand.Marks.FordCircles",
+      "path": "Tessella/Exact/Brand/Marks/FordCircles.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tile_count",
+      "module": "Tessella.Exact.Brand.Marks.Rosette",
+      "path": "Tessella/Exact/Brand/Marks/Rosette.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "unit_edges",
+      "module": "Tessella.Exact.Brand.Marks.Rosette",
+      "path": "Tessella/Exact/Brand/Marks/Rosette.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tiles_convex",
+      "module": "Tessella.Exact.Brand.Marks.Rosette",
+      "path": "Tessella/Exact/Brand/Marks/Rosette.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "interiors_disjoint",
+      "module": "Tessella.Exact.Brand.Marks.Rosette",
+      "path": "Tessella/Exact/Brand/Marks/Rosette.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "dihedral_symmetry",
+      "module": "Tessella.Exact.Brand.Marks.Rosette",
+      "path": "Tessella/Exact/Brand/Marks/Rosette.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "sound",
+      "module": "Tessella.Exact.Brand.Marks.ProofTree",
+      "path": "Tessella/Exact/Brand/Marks/ProofTree.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "swap_proves",
+      "module": "Tessella.Exact.Brand.Marks.ProofTree",
+      "path": "Tessella/Exact/Brand/Marks/ProofTree.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "swap_tautology",
+      "module": "Tessella.Exact.Brand.Marks.ProofTree",
+      "path": "Tessella/Exact/Brand/Marks/ProofTree.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "diagram_shape",
+      "module": "Tessella.Exact.Brand.Marks.ProofTree",
+      "path": "Tessella/Exact/Brand/Marks/ProofTree.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_convex",
+      "module": "Tessella.Exact.Brand.Marks.SqrtTwo",
+      "path": "Tessella/Exact/Brand/Marks/SqrtTwo.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "arc_radius",
+      "module": "Tessella.Exact.Brand.Marks.SqrtTwo",
+      "path": "Tessella/Exact/Brand/Marks/SqrtTwo.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "landing_squares_to_two",
+      "module": "Tessella.Exact.Brand.Marks.SqrtTwo",
+      "path": "Tessella/Exact/Brand/Marks/SqrtTwo.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "no_rational_square_root",
+      "module": "Tessella.Exact.Brand.Marks.SqrtTwo",
+      "path": "Tessella/Exact/Brand/Marks/SqrtTwo.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tile_counts",
+      "module": "Tessella.Exact.Brand.Marks.SnubSquare",
+      "path": "Tessella/Exact/Brand/Marks/SnubSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tiles_convex",
+      "module": "Tessella.Exact.Brand.Marks.SnubSquare",
+      "path": "Tessella/Exact/Brand/Marks/SnubSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "interiors_disjoint",
+      "module": "Tessella.Exact.Brand.Marks.SnubSquare",
+      "path": "Tessella/Exact/Brand/Marks/SnubSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "vertices_close",
+      "module": "Tessella.Exact.Brand.Marks.SnubSquare",
+      "path": "Tessella/Exact/Brand/Marks/SnubSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "quarter_turn_symmetry",
+      "module": "Tessella.Exact.Brand.Marks.SnubSquare",
+      "path": "Tessella/Exact/Brand/Marks/SnubSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tile_kinds",
+      "module": "Tessella.Exact.Brand.Marks.PenroseStar",
+      "path": "Tessella/Exact/Brand/Marks/PenroseStar.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "equal_rhombs",
+      "module": "Tessella.Exact.Brand.Marks.PenroseStar",
+      "path": "Tessella/Exact/Brand/Marks/PenroseStar.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "tiles_convex",
+      "module": "Tessella.Exact.Brand.Marks.PenroseStar",
+      "path": "Tessella/Exact/Brand/Marks/PenroseStar.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "interiors_disjoint",
+      "module": "Tessella.Exact.Brand.Marks.PenroseStar",
+      "path": "Tessella/Exact/Brand/Marks/PenroseStar.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "dihedral_symmetry",
+      "module": "Tessella.Exact.Brand.Marks.PenroseStar",
+      "path": "Tessella/Exact/Brand/Marks/PenroseStar.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rings_close",
+      "module": "Tessella.Exact.Brand.Marks.E8Rings",
+      "path": "Tessella/Exact/Brand/Marks/E8Rings.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rings_partition_roots",
+      "module": "Tessella.Exact.Brand.Marks.E8Rings",
+      "path": "Tessella/Exact/Brand/Marks/E8Rings.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "square_commutes",
+      "module": "Tessella.Exact.Brand.Marks.CommutativeSquare",
+      "path": "Tessella/Exact/Brand/Marks/CommutativeSquare.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "routes_connect",
+      "module": "Tessella.Exact.Brand.Marks.CommutativeSquare",
+      "path": "Tessella/Exact/Brand/Marks/CommutativeSquare.lean",
+      "assurance": "exactModel"
     }
   ]
 }

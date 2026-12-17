@@ -1,5 +1,6 @@
 import { Link } from 'wouter';
 import { PageTitleBar, PublicationHeader } from '@/site/header';
+import { Mark } from '@/site/mark';
 import NotFound from '@/site/not-found';
 import { bookParts, figureToTilingState, getBook, partChapters, resolveFigureRef } from '@/catalog/lookup';
 import { chapterHref, instrumentHref, partHref } from '@/catalog/routes';
@@ -20,7 +21,11 @@ export default function BookPage({ bookSlug }: { bookSlug: string }) {
   return (
     <div className="min-h-screen bg-background text-foreground">
       <PublicationHeader book={slug} />
-      <PageTitleBar title={`${label}: ${book.title}`} subtitle={book.description} />
+      <PageTitleBar
+        title={`${label}: ${book.title}`}
+        subtitle={book.description}
+        mark={<Mark kind="book" slug={slug} className="h-12 w-12 sm:h-14 sm:w-14" />}
+      />
       <main className="mx-auto max-w-6xl px-5 py-8 sm:px-8">
         <nav aria-label="Book location" className="mb-6 text-sm text-muted-foreground">
           <Link

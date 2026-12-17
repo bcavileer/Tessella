@@ -11,7 +11,7 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
 
     await expect(page).toHaveURL(/\/instruments\/tiling-workbench\?[^#]*book=proof-and-verification/);
     expect(new URL(page.url()).searchParams.get('figure')).toBe('exact-numbers');
-    await expect(page.getByRole('link', { name: /Book I: Proof & Verification/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Foundations, Logic & Verification I: Proof & Verification/ })).toBeVisible();
     await expect.poll(() => workbench.canvasCoverage()).toBeGreaterThan(0.5);
   });
 
@@ -69,7 +69,7 @@ test.describe('Chapter state, reset, and citation return', { tag: ['@book'] }, (
     await chapter.openInWorkbenchLink.click();
     await expect(page).toHaveURL(/\/instruments\/tiling-workbench\?[^#]*book=aperiodic/);
     expect(new URL(page.url()).searchParams.get('figure')).toBe('growing-by-subdivision');
-    await expect(page.getByRole('link', { name: /Book II: Aperiodic Order/ })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Geometry II: Aperiodic Order/ })).toBeVisible();
   });
 
   test('inline view changes survive visiting a cited Lean theorem and returning', async ({

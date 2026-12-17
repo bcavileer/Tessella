@@ -8,9 +8,9 @@ test.describe('Book I navigation', { tag: ['@book'] }, () => {
     await publication.gotoIndex();
     await expect(page.getByRole('region', { name: 'Available books' })).toBeVisible();
 
-    await publication.openBookFromIndex(/Book I\s+Periodic Tilings & Symmetry/);
+    await publication.openBookFromIndex(/Geometry I\s+Periodic Tilings & Symmetry/);
     await expect(page).toHaveURL(/\/books\/periodic$/);
-    await expect(page.getByRole('heading', { name: 'Book I: Periodic Tilings & Symmetry' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Geometry I: Periodic Tilings & Symmetry' })).toBeVisible();
   });
 
   test('a Part page introduces its own topic', async ({ page, publication }) => {
@@ -78,9 +78,9 @@ test.describe('Book I navigation', { tag: ['@book'] }, () => {
     await expect(page.getByRole('heading', { name: 'Geometry' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Foundations, Logic & Verification' })).toBeVisible();
 
-    const periodic = page.getByRole('link', { name: /Book I\s+Periodic Tilings & Symmetry/ });
-    const aperiodic = page.getByRole('link', { name: /Book II\s+Aperiodic Order/ });
-    const e8 = page.getByRole('link', { name: /Book III\s+E8 & Exceptional Symmetry/ });
+    const periodic = page.getByRole('link', { name: /Geometry I\s+Periodic Tilings & Symmetry/ });
+    const aperiodic = page.getByRole('link', { name: /Geometry II\s+Aperiodic Order/ });
+    const e8 = page.getByRole('link', { name: /Geometry III\s+E8 & Exceptional Symmetry/ });
     const filter = page.getByRole('region', { name: 'Filter by MSC2020 subject' });
     const open = () => filter.locator('summary').click();
 
@@ -111,8 +111,8 @@ test.describe('Book I navigation', { tag: ['@book'] }, () => {
     page,
     publication,
   }) => {
-    const periodic = page.getByRole('link', { name: /Book I\s+Periodic Tilings & Symmetry/ });
-    const e8 = page.getByRole('link', { name: /Book III\s+E8 & Exceptional Symmetry/ });
+    const periodic = page.getByRole('link', { name: /Geometry I\s+Periodic Tilings & Symmetry/ });
+    const e8 = page.getByRole('link', { name: /Geometry III\s+E8 & Exceptional Symmetry/ });
 
     await page.goto('/?msc=17B22');
     await expect(e8).toBeVisible();
@@ -137,6 +137,6 @@ test.describe('Book I navigation', { tag: ['@book'] }, () => {
   test('the book picker shows the active book on its own page', async ({ page, publication }) => {
     const picker = page.getByRole('navigation', { name: 'Books' }).first().locator('summary');
     await publication.gotoBook('aperiodic');
-    await expect(picker).toContainText('Book II');
+    await expect(picker).toContainText('Geometry II');
   });
 });

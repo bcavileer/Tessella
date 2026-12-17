@@ -10,6 +10,38 @@
       "path": "Tessella/Exact/Brand/Icosahedron.lean"
     },
     {
+      "name": "Tessella.Exact.Brand.Marks.CommutativeSquare",
+      "path": "Tessella/Exact/Brand/Marks/CommutativeSquare.lean"
+    },
+    {
+      "name": "Tessella.Exact.Brand.Marks.E8Rings",
+      "path": "Tessella/Exact/Brand/Marks/E8Rings.lean"
+    },
+    {
+      "name": "Tessella.Exact.Brand.Marks.FordCircles",
+      "path": "Tessella/Exact/Brand/Marks/FordCircles.lean"
+    },
+    {
+      "name": "Tessella.Exact.Brand.Marks.PenroseStar",
+      "path": "Tessella/Exact/Brand/Marks/PenroseStar.lean"
+    },
+    {
+      "name": "Tessella.Exact.Brand.Marks.ProofTree",
+      "path": "Tessella/Exact/Brand/Marks/ProofTree.lean"
+    },
+    {
+      "name": "Tessella.Exact.Brand.Marks.Rosette",
+      "path": "Tessella/Exact/Brand/Marks/Rosette.lean"
+    },
+    {
+      "name": "Tessella.Exact.Brand.Marks.SnubSquare",
+      "path": "Tessella/Exact/Brand/Marks/SnubSquare.lean"
+    },
+    {
+      "name": "Tessella.Exact.Brand.Marks.SqrtTwo",
+      "path": "Tessella/Exact/Brand/Marks/SqrtTwo.lean"
+    },
+    {
       "name": "Tessella.Exact.Lattices.E8.Coxeter",
       "path": "Tessella/Exact/Lattices/E8/Coxeter.lean"
     },

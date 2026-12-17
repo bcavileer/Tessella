@@ -17,13 +17,14 @@ import {
 import type { Book, Chapter, Figure, InstrumentSlug, MscClassification, Part, Series } from '@/content/types';
 import { INITIAL_STATE, type TilingState } from '@/tilings/scene/state';
 
-export const SERIES = { geometry, foundations, 'number-theory': numberTheory } satisfies Record<string, Series>;
+/** In reading order: the gentlest introduction first. */
+export const SERIES = { 'number-theory': numberTheory, geometry, foundations } satisfies Record<string, Series>;
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'];
 
 export interface BookEntry {
   slug: string;
-  /** "Book I": numbered within its series. */
+  /** "Geometry I": the series title and the book's position in it. */
   label: string;
   series: Series;
   book: Book;
@@ -46,7 +47,7 @@ export interface ChapterEntry {
 export const BOOKS: readonly BookEntry[] = Object.values(SERIES).flatMap((series) =>
   Object.entries(series.books).map(([slug, book], index) => ({
     slug,
-    label: `Book ${ROMAN[index]}`,
+    label: `${series.title} ${ROMAN[index]}`,
     series,
     book,
   })),

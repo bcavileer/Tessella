@@ -31,7 +31,7 @@ a book folder holds a `book.ts` declaring its parts, and each chapter is one
 file in the book's `chapters/` folder. A name is written once, as the key
 under its parent (the book slug under its series, the part key under its book,
 the chapter name under its part); order is insertion order and numbers
-("Book I", "1.1") are computed from position. [`catalog/`](../app/src/catalog/)
+("Geometry I", "1.1") are computed from position. [`catalog/`](../app/src/catalog/)
 turns that data into lookups and URLs. Only books with authored content or a
 live explorer appear in the catalog; planned series stay in
 [`ROADMAP.md`](ROADMAP.md).

@@ -1,7 +1,10 @@
-import { ChevronDown } from 'lucide-react';
+import { Monitor, Moon, Sun } from 'lucide-react';
 import { Link } from 'wouter';
 import { useTheme } from './use-theme';
 import { BookSwitcher } from './book-switcher';
+
+const themeIcons = { system: Monitor, light: Sun, dark: Moon } as const;
+const themeNames = { system: 'System', light: 'Light', dark: 'Dark' } as const;
 
 const pickerTrigger = 'h-9 cursor-pointer rounded-md border border-border bg-background text-sm font-medium text-foreground hover:bg-accent focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring';
 
@@ -13,6 +16,7 @@ export function PublicationHeader({
   children?: React.ReactNode;
 }) {
   const { preference, changePreference } = useTheme();
+  const ThemeIcon = themeIcons[preference];
 
   return (
     <header className="sticky top-0 z-30 shrink-0 border-b border-border bg-card/95 backdrop-blur">
@@ -36,6 +40,7 @@ export function PublicationHeader({
           <div className="relative">
             <select
               aria-label="Theme"
+              title={`Theme: ${themeNames[preference]}`}
               value={preference}
               onChange={(event) => {
                 const value = event.target.value;
@@ -49,10 +54,9 @@ export function PublicationHeader({
             </select>
             <span
               aria-hidden="true"
-              className={`${pickerTrigger} flex items-center gap-2 pl-2.5 pr-2 peer-hover:bg-accent peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-ring`}
+              className={`${pickerTrigger} flex w-9 items-center justify-center peer-hover:bg-accent peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-ring`}
             >
-              Theme
-              <ChevronDown className="h-4 w-4 text-muted-foreground" />
+              <ThemeIcon className="h-4 w-4" />
             </span>
           </div>
         </div>
@@ -66,10 +70,11 @@ export const titleBarInnerClass = 'mx-auto flex min-h-16 max-w-6xl items-center 
 export const titleClass = 'font-display text-xl leading-tight text-foreground sm:text-2xl';
 export const subtitleClass = 'text-xs text-muted-foreground sm:text-sm';
 
-export function PageTitleBar({ title, subtitle }: { title: string; subtitle?: string }) {
+export function PageTitleBar({ title, subtitle, mark }: { title: string; subtitle?: string; mark?: React.ReactNode }) {
   return (
     <div className={titleBarClass}>
       <div className={titleBarInnerClass}>
+        {mark}
         <div className="min-w-0 flex-1">
           <h1 className={titleClass}>{title}</h1>
           {subtitle && <p className={`max-w-prose ${subtitleClass}`}>{subtitle}</p>}

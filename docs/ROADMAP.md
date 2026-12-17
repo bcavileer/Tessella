@@ -26,11 +26,13 @@
   `/books/:book/chapters/:chapter`, `/instruments/:slug`, `/proofs`, and
   `/source/:module`.
 - Live books today:
-  - *Geometry* — **Book I · Periodic Tilings & Symmetry**
-    (`/books/periodic`) and **Book II · Aperiodic Order**
-    (`/books/aperiodic`), and **Book III · $E_8$ & Exceptional Symmetry**
+  - *Number Theory* — **Number Theory I · Numbers on the Line**
+    (`/books/numbers-on-the-line`).
+  - *Geometry* — **Geometry I · Periodic Tilings & Symmetry**
+    (`/books/periodic`), **Geometry II · Aperiodic Order**
+    (`/books/aperiodic`), and **Geometry III · $E_8$ & Exceptional Symmetry**
     (`/books/e8`).
-  - *Foundations, Logic & Verification* — **Book I · Proof & Verification**
+  - *Foundations, Logic & Verification* — **Foundations, Logic & Verification I · Proof & Verification**
     (`/books/proof-and-verification`).
 - Planar tilings cover eleven uniform periodic tilings, Penrose P1/P2/P3 and
   Ammann–Beenker. The exact fixed periodic models tile the plane; P2/P3 have
@@ -65,8 +67,8 @@ and every new book grows inside-out from existing Lean 4 modules in `proofs/`:
 
 ### Series · Geometry (`51`, `52`, `53`)
 
-Published as **Book I · Periodic Tilings & Symmetry** (`/books/periodic`)
-**Book II · Aperiodic Order** (`/books/aperiodic`), and **Book III · $E_8$
+Published as **Geometry I · Periodic Tilings & Symmetry** (`/books/periodic`),
+**Geometry II · Aperiodic Order** (`/books/aperiodic`), and **Geometry III · $E_8$
 & Exceptional Symmetry** (`/books/e8`). The following work focuses on the
 tiling books; E₈ directions are covered separately below.
 
@@ -126,7 +128,7 @@ every finite search and do not claim infinite minimality from it. See
 
 ### Geometry · E₈ and exceptional symmetry (`52C07`, `52C17`, `17B22`, `20F55`, `11R52`, `11H31`, `52B11`)
 
-Published as **Book III · $E_8$ & Exceptional Symmetry** (`/books/e8`,
+Published as **Geometry III · $E_8$ & Exceptional Symmetry** (`/books/e8`,
 with the live E₈ explorer at `/instruments/e8-explorer?book=e8`), projecting the finite
 graph of the eight-dimensional E8 root system onto a Coxeter plane. The subject
 is the higher-dimensional root system and its exceptional symmetry; the plane is

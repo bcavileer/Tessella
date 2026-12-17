@@ -4,7 +4,7 @@ import type { ColorScheme } from '@/tilings/scene/state';
 import type { MscCode } from './msc';
 
 // Series -> Book -> Part -> Chapter. A name is written once, as the key under
-// its parent; numbers ("Book I", "1.1") are computed from position.
+// its parent; numbers ("Geometry I", "1.1") are computed from position.
 
 export type ViewControlKey = 'tiling' | 'rotation' | 'colorScheme';
 export type InlineControlKey = ViewControlKey | keyof PatternParameters;

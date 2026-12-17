@@ -6,7 +6,7 @@ import { machineProofsInHistory } from './chapters/machine-proofs-in-history';
 
 export const proofAndVerification: Book = {
   title: 'Proof & Verification',
-  description: 'Proof checkers, exact mathematical models, program correspondence, and machine-checked proof in mathematics.',
+  description: 'What it means for a machine to check a proof, and how exact models connect proofs to computation.',
   msc: { primary: '68V20', secondary: ['03B35', '11R18'] },
   leanRoots: [
     'Tessella/Exact/Tilings/Periodic/*',
