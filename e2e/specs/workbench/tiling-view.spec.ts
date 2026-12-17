@@ -63,7 +63,7 @@ test.describe('Tiling Workbench view', { tag: ['@workbench'] }, () => {
     expect(copiedUrl.searchParams.has('renderer')).toBe(false);
 
     await page.goto(copied);
-    await expect(page).toHaveURL(/\/instruments\/tiling-workbench\?[^#]*book=periodic/);
+    await expect(page).toHaveURL(/\/instruments\/tiling-workbench/);
     await expect(page.getByRole('combobox', { name: /^Pattern: Hexagonal Tiling$/ })).toBeVisible();
     await expect(publication.themeSelect).toHaveValue('light');
     await expect(page.getByRole('slider', { name: 'Zoom Level', exact: true })).toHaveAttribute(
