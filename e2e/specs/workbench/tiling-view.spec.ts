@@ -61,6 +61,8 @@ test.describe('Tiling Workbench view', { tag: ['@workbench'] }, () => {
     expect(copiedUrl.searchParams.get('colorScheme')).toBe('sunset');
     expect(copiedUrl.searchParams.has('theme')).toBe(false);
     expect(copiedUrl.searchParams.has('renderer')).toBe(false);
+    expect(copiedUrl.searchParams.has('book')).toBe(false);
+    expect(copiedUrl.searchParams.has('figure')).toBe(false);
 
     await page.goto(copied);
     await expect(page).toHaveURL(/\/instruments\/tiling-workbench/);
