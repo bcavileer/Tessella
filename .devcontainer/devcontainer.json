@@ -12,10 +12,7 @@
   "mounts": [
     "source=${devcontainerId}-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume"
   ],
-  "updateContentCommand": {
-    "app": "bash .devcontainer/setup-app.sh",
-    "lean": "bash .devcontainer/setup-lean.sh"
-  },
+  "updateContentCommand": "bash .devcontainer/setup-all.sh",
   "postStartCommand": "bash .devcontainer/warm-lean.sh && npm run ensure:lean-artifacts -- --source",
   "waitFor": "postStartCommand",
   "forwardPorts": [5000, 8787],
