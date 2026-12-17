@@ -6,5 +6,5 @@ export const e8: Book = {
   msc: { primary: '52C07', secondary: ['17B22', '20F55', '11R52', '52C23', '52B11', '68V20'] },
   leanRoots: ['Tessella/Exact/Lattices/E8/*', 'Tessella/Exact/Algebra/Icosian.lean', 'Tessella/Proofs/Lattices/*'],
   parts: {},
-  instruments: ['e8-explorer'],
+  instruments: ['e8-explorer', '600-cell-sections'],
 };

@@ -9,6 +9,7 @@ import NotFound from '@/site/not-found';
 const INSTRUMENT_PAGES: Record<InstrumentSlug, LazyExoticComponent<ComponentType>> = {
   'tiling-workbench': lazy(() => import('@/workbench/workbench-page')),
   'e8-explorer': lazy(() => import('@/content/geometry/e8/explorer/page')),
+  '600-cell-sections': lazy(() => import('@/content/geometry/e8/explorer/cell600-page')),
 };
 
 export function hasInstrumentPage(key: string): key is InstrumentSlug {

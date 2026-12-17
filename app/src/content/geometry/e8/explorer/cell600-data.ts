@@ -2,6 +2,8 @@
 export interface Cell600Data {
   /** Unit 4D coordinates after evaluating the exact doubled ZPhi coefficients. */
   vertices4D: Float64Array;
+  /** Exact (a, b) coefficients for each coordinate a + bφ, before division by two. */
+  vertices4DZPhi: Float64Array;
   edges: Uint16Array;
   triangles: Uint16Array;
   tetrahedra: Uint16Array;
@@ -92,6 +94,7 @@ export function decodeCell600Data(payload: Float64Array): Cell600Data {
 
   const coefficients: ZPhi[][] = [];
   const vertices4D = new Float64Array(VERTEX_COUNT * 4);
+  const vertices4DZPhi = new Float64Array(VERTEX_COEFFICIENTS);
   const seenVertices = new Set<string>();
   for (let vertex = 0; vertex < VERTEX_COUNT; vertex++) {
     const vertexCoefficients: ZPhi[] = [];
@@ -104,6 +107,8 @@ export function decodeCell600Data(payload: Float64Array): Cell600Data {
       }
       const pair: ZPhi = [BigInt(a), BigInt(b)];
       vertexCoefficients.push(pair);
+      vertices4DZPhi[vertex * 8 + coordinate * 2] = a;
+      vertices4DZPhi[vertex * 8 + coordinate * 2 + 1] = b;
       vertices4D[vertex * 4 + coordinate] = (a + b * GOLDEN_RATIO) / 2;
     }
     const key = vertexCoefficients.flatMap(([a, b]) => [a.toString(), b.toString()]).join(',');
@@ -194,6 +199,7 @@ export function decodeCell600Data(payload: Float64Array): Cell600Data {
 
   return {
     vertices4D,
+    vertices4DZPhi,
     edges: Uint16Array.from(payload.subarray(EDGE_START, TRIANGLE_START)),
     triangles: Uint16Array.from(payload.subarray(TRIANGLE_START, TETRAHEDRON_START)),
     tetrahedra: Uint16Array.from(payload.subarray(TETRAHEDRON_START)),

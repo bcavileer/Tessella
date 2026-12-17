@@ -1,5 +1,8 @@
 import { expect, it } from 'vitest';
 import { decodeCell600Data } from '../cell600-data';
+import { cell600ExactSliceSigns, cell600SnapDirections } from '../cell600-snap-directions';
+import { createFourDCameraController } from '@/gpu/rotation-4d';
+import { createSimplicialSlicer } from '@/gpu/slice-4d';
 import { initializeNativeCore } from '@/lean/core';
 import { useNativeNodeHost } from '@/lean/node';
 import { nativeCoreBuilt } from '@/lean/__tests__/require-native-core';
@@ -15,6 +18,7 @@ it.skipIf(!nativeBuilt)('exports exact vertices and complete 600-cell topology',
   expect(data.edges).toHaveLength(720 * 2);
   expect(data.triangles).toHaveLength(1200 * 3);
   expect(data.tetrahedra).toHaveLength(600 * 4);
+  expect(data.vertices4DZPhi).toHaveLength(120 * 4 * 2);
 
   for (let vertex = 0; vertex < 120; vertex++) {
     const offset = vertex * 4;
@@ -53,6 +57,25 @@ it.skipIf(!nativeBuilt)('exports exact vertices and complete 600-cell topology',
   const firstCopy = payload.slice();
   expect(core.cell600()).toEqual(firstCopy);
   expect(payload).toEqual(firstCopy);
+});
+
+it.skipIf(!nativeBuilt)('has exact Euler-valid sections at vertex, edge, face, and cell snaps', async () => {
+  const data = decodeCell600Data((await initializeNativeCore()).cell600());
+  const directions = cell600SnapDirections(data);
+  const camera = createFourDCameraController(directions);
+  const slice = createSimplicialSlicer(data);
+  for (const direction of directions) {
+    camera.selectSnap(direction.id);
+    const section = slice(
+      camera.snapshot().rotation,
+      0,
+      cell600ExactSliceSigns(data, direction),
+    );
+    expect(section.counts.vertices).toBeGreaterThan(3);
+    expect(section.counts.edges).toBeGreaterThan(0);
+    expect(section.counts.faces).toBeGreaterThan(0);
+    expect(section.counts.euler, `${direction.id}: ${JSON.stringify(section.counts)}`).toBe(2);
+  }
 });
 
 it('rejects malformed 600-cell payloads before narrowing', () => {

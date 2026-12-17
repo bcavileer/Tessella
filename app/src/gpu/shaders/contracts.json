@@ -1,0 +1,27 @@
+{
+  "frame-uniforms.wgsl": {
+    "bindings": [
+      { "group": 0, "binding": 0, "name": "frame", "resourceType": "Uniform" }
+    ],
+    "structs": {
+      "FrameUniforms": {
+        "alignment": 16,
+        "size": 80,
+        "members": {
+          "viewProjection": { "offset": 0, "size": 64 },
+          "viewport": { "offset": 64, "size": 8 },
+          "timeSeconds": { "offset": 72, "size": 4 },
+          "flags": { "offset": 76, "size": 4 }
+        }
+      }
+    }
+  },
+  "drafting.wgsl": {
+    "bindings": [],
+    "structs": {}
+  },
+  "matte-lighting.wgsl": {
+    "bindings": [],
+    "structs": {}
+  }
+}

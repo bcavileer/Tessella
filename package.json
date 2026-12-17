@@ -27,8 +27,9 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --project=ui",
     "test:e2e:runtime": "playwright test --project=runtime --workers=1",
-    "test:e2e:gpu": "playwright test --project=gpu --workers=1",
-    "test:e2e:wgsl": "playwright test --project=gpu --workers=1 e2e/gpu/periodic-wgsl.gpu.spec.ts",
+    "check:wgsl": "npm run build:wgsl && node scripts/check-wgsl.mjs",
+    "test:e2e:gpu": "npm run check:wgsl && playwright test --project=gpu --workers=1",
+    "test:e2e:wgsl": "npm run check:wgsl && playwright test --project=gpu --workers=1 e2e/gpu/periodic-wgsl.gpu.spec.ts",
     "test:pwa": "node e2e/harnesses/pwa-update.mjs",
     "test:worker": "node e2e/harnesses/wallpaper-api.mjs",
     "bench:generators": "node scripts/bench-generators.mjs",
@@ -64,11 +65,12 @@
     "react-dom": "^18.3.1",
     "tailwind-merge": "^2.6.0",
     "tailwindcss-animate": "^1.0.7",
+    "wgpu-matrix": "^3.4.2",
     "wouter": "^3.3.5"
   },
   "devDependencies": {
-    "@playwright/mcp": "0.0.87",
     "@cloudflare/workers-types": "^5.20261203.1",
+    "@playwright/mcp": "0.0.87",
     "@playwright/test": "1.66.0-alpha-2026-12-10",
     "@testing-library/jest-dom": "^8.0.0",
     "@testing-library/react": "^16.3.3",
@@ -83,6 +85,7 @@
     "binaryen": "^132.0.0",
     "happy-dom": "^21.0.4",
     "katex": "^0.19.1",
+    "naga-wasm": "^31.1.0",
     "playwright": "1.66.0-alpha-2026-12-10",
     "postcss": "^8.4.47",
     "tailwindcss": "^3.4.17",
@@ -90,6 +93,7 @@
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
     "vitest": "^5.1.2",
+    "wgsl_reflect": "^1.6.0",
     "wrangler": "^4.171.0"
   }
 }

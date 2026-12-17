@@ -376,6 +376,13 @@ fn baseTileColor(input: VertexOut) -> vec3f {
 }
 `;
 
+export const PENROSE_COMPUTE_SHADER_SOURCES = {
+  compute: COMPUTE_SHADER,
+  finalize: FINALIZE_SHADER,
+  dispatch: DISPATCH_SHADER,
+  draw: DRAW_SHADER,
+};
+
 async function pipelinesFor(
   device: GPUDevice,
   format: GPUTextureFormat,
@@ -391,10 +398,10 @@ async function pipelinesFor(
 }
 
 async function createPipelines(device: GPUDevice, format: GPUTextureFormat) {
-  const computeModule = device.createShaderModule({ code: COMPUTE_SHADER });
-  const finalizeModule = device.createShaderModule({ code: FINALIZE_SHADER });
-  const dispatchModule = device.createShaderModule({ code: DISPATCH_SHADER });
-  const drawModule = device.createShaderModule({ code: DRAW_SHADER });
+  const computeModule = device.createShaderModule({ code: PENROSE_COMPUTE_SHADER_SOURCES.compute });
+  const finalizeModule = device.createShaderModule({ code: PENROSE_COMPUTE_SHADER_SOURCES.finalize });
+  const dispatchModule = device.createShaderModule({ code: PENROSE_COMPUTE_SHADER_SOURCES.dispatch });
+  const drawModule = device.createShaderModule({ code: PENROSE_COMPUTE_SHADER_SOURCES.draw });
   const modules = [
     computeModule, finalizeModule, dispatchModule, drawModule,
   ];

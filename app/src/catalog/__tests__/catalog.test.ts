@@ -180,6 +180,9 @@ describe('routes and pinned figures', () => {
     expect(instrumentFromPath('/instruments/e8-explorer')).toBe('e8-explorer');
     expect(instrumentFromPath('/instruments/not-an-instrument')).toBeUndefined();
     expect(instrumentFromPath('/books/e8/instruments/explorer')).toBeUndefined();
+    expect(instrumentHref('600-cell-sections', undefined, { book: 'e8' }))
+      .toBe('/instruments/600-cell-sections?book=e8');
+    expect(instrumentFromPath('/instruments/600-cell-sections')).toBe('600-cell-sections');
   });
 
   it('ignores figure references that name no pinned figure', () => {

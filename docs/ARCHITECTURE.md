@@ -104,13 +104,24 @@ enforces it.
 
 | Folder | Role |
 | --- | --- |
-| `gpu/`, `lean/`, `ui/` | Bottom layers: shared WebGPU device, Lean/Wasm bridge, design-system components. |
+| `gpu/`, `lean/`, `ui/` | Bottom layers: shared WebGPU device, canvas lifecycle, render attachments, frame uniforms, orbit camera and pass timestamps; Lean/Wasm bridge; design-system components. |
 | `tilings/generate → scene → draw → viewer` | Generators and registry; scene state, colour, motion and permalinks; Canvas, SVG, WebGL2 and WebGPU drawing; the interactive canvas. |
 | `instrument-kit/` | Shared parts for teaching instruments. |
 | `content/` | The Series → Book → Part → Chapter data and MSC taxonomy. |
 | `catalog/` | Lookups, numbering and URL builders over `content/`. |
 | `site/` | Header, theme, scroll and PWA shell. |
 | `reader/`, `workbench/`, `proof/` | Pages: reading books and hosting instruments, the Tiling Workbench, the proof browser and Lean source. |
+
+The shared WebGPU canvas surface pairs the single-sample canvas texture with
+a single-sample depth texture.
+
+The 600-cell section instrument is lazy-loaded from its E8 book route. Its
+renderer consumes the verified vertex and simplex payload; exact
+`ℤ[φ]` coefficient signs determine the combinatorics at the four named
+orientations. Section interpolation, camera transforms and rasterization use
+floating point. The displayed counts are computed from the exact signs and
+topology, while Euler checks are runtime regressions rather than formal proofs
+of each section.
 
 The Worker and scripts may import only `lean/`, `tilings/generate`,
 `tilings/scene` and `tilings/draw/svg`.

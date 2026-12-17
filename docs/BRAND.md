@@ -79,3 +79,27 @@ same geometry and a lighter palette when dark mode is active. The SVG favicon
 uses the light mark; PNG and ICO icons are rasterized from it against a light
 background for contrast. A simplified small-size mark and a wordmark lockup
 remain possible future refinements.
+
+## 3D and instrument visual spec
+
+Treat a 3D instrument as a drafting model on the page: matte paper faces,
+ink outlines, and a quiet background drawn from the active theme. Use
+Newsreader for editorial text, Instrument Sans for controls, and IBM Plex Mono
+for measurements. Reserve the warm accent for the active slice, selected
+feature, or exact snap; do not make color the only sign of selection.
+
+- **Lighting:** Start with a camera-relative key about 35° left of the viewer
+  and 45° above the view axis. Place a softer fill about 30° to the right and
+  20° above, at roughly one third of the key strength. Use diffuse shading
+  and, if needed, a faint broad rim to separate adjacent faces. Keep the
+  light fixed while the reader orbits so the shading explains orientation.
+- **Edges:** Aim for at least 3:1 contrast between the solid core of a
+  structural outline and the adjoining shaded faces in both themes. Judge
+  contrast in the final display colors, not after antialiasing at the edge
+  fringe. Give selected or section edges additional weight as well as color.
+  Hide occluded outlines by default; show them only when they teach the
+  construction, with a visibly subordinate stroke.
+- **Finish:** Keep highlights inside the paper-and-ink palette with neutral
+  exposure. No bloom, neon glow, plastic specular highlights, or decorative
+  gradients. Motion should come from manipulating the model, not from
+  idle effects.

@@ -70,7 +70,7 @@ export interface BookInstrument {
   description: string;
 }
 
-export type InstrumentSlug = 'tiling-workbench' | 'e8-explorer';
+export type InstrumentSlug = 'tiling-workbench' | 'e8-explorer' | '600-cell-sections';
 
 export interface Book {
   title: string;
