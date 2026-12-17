@@ -28,7 +28,7 @@ export function PublicationHeader({
             alt=""
             className="hidden h-6 w-6 object-contain dark:block"
           />
-          <span className="hidden font-display text-lg leading-tight sm:inline">Tessella</span>
+          <span className="hidden font-display text-lg leading-tight sm:inline sm:translate-y-0.5">Tessella</span>
         </Link>
         <BookSwitcher book={book} />
         <div className="ml-auto flex items-center gap-2">
