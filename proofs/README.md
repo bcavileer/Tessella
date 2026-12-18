@@ -44,8 +44,12 @@ Tools/* & Tests/*   (Executables, CI verifiers, lake test driver)
 
 A table emitted from `Tessella.Exact` definitions for a figure (currently
 `emit_number_line`) is an evaluation of those definitions, not a theorem, and
-has no tier of its own. CI builds the figure-data artifact from those
-definitions.
+has no tier of its own. CI builds and fingerprints the figure-data artifact
+from those definitions. Generated browser and runtime build artifacts are not
+committed; CI publishes bundles that clones can fetch with
+`npm run ensure:lean-artifacts`. Lean source certificates such as the periodic
+symmetry witnesses remain committed when the proof build imports them, and
+Lean checks their validity on build.
 
 ### Summary of proved vs. unproved boundaries
 
@@ -85,6 +89,11 @@ nice -n 10 lake -d proofs build Tessella.Exact.Tilings.Periodic.Certificates.Sym
 
 ## Browser, WGSL, and source export
 
+- Run `npm run ensure:lean-artifacts -- --all` to fetch current CI bundles or
+  build missing artifacts with Lake. A clone without Lean can use this only
+  after CI has published bundles for its source revision; see the
+  [development guide](../docs/DEVELOPMENT.md#development) for the fetch
+  controls and full no-Lean workflow.
 - `npm run build:wasm` compiles `Tessella.Native` (starting from `Tessella/Native/Entry.lean`) + [`../native`](../native) to `generated/lean-native/tessella-core.wasm`.
 - `npm run build:wgsl` runs `emit_periodic_wgsl` into `generated/lean-wgsl/`.
 - `npm run build:logo` runs `emit_tessella_logo` to regenerate `references/brand/tessella-mark*.svg` and app icons.
