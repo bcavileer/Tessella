@@ -24,56 +24,22 @@ export type NumberLinePosition = NumberLineTarget | ApproximatePosition;
 
 const MAX_DENOMINATOR = 16;
 
-function gcd(a: number, b: number): number {
-  let left = Math.abs(a);
-  let right = Math.abs(b);
-  while (right !== 0) [left, right] = [right, left % right];
-  return left;
-}
-
+/** A fraction exactly as supplied: the pair is kept as given, never reduced or re-signed. */
 export function rationalTarget(numerator: number, denominator: number): RationalTarget {
-  if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator) || denominator === 0) {
-    throw new RangeError('Rational coordinates must be safe integers with a non-zero denominator.');
+  if (!Number.isSafeInteger(numerator) || !Number.isSafeInteger(denominator) || denominator < 1) {
+    throw new RangeError('Rational coordinates must be safe integers with a positive denominator.');
   }
-  const sign = denominator < 0 ? -1 : 1;
-  const divisor = gcd(numerator, denominator);
-  const reducedNumerator = sign * numerator / divisor;
-  const reducedDenominator = Math.abs(denominator) / divisor;
-  const label = reducedDenominator === 1
-    ? String(reducedNumerator)
-    : `${reducedNumerator}/${reducedDenominator}`;
   return {
     kind: 'rational',
-    id: `q:${reducedNumerator}/${reducedDenominator}`,
-    label,
-    numerator: reducedNumerator,
-    denominator: reducedDenominator,
-    value: reducedNumerator / reducedDenominator,
+    id: `q:${numerator}/${denominator}`,
+    label: denominator === 1 ? String(numerator) : `${numerator}/${denominator}`,
+    numerator,
+    denominator,
+    value: numerator / denominator,
   };
 }
 
-export function rationalTicks(
-  min: number,
-  max: number,
-  maxDenominator: number,
-): RationalTarget[] {
-  if (!Number.isFinite(min) || !Number.isFinite(max) || min > max ||
-      !Number.isInteger(maxDenominator) || maxDenominator < 1 || maxDenominator > MAX_DENOMINATOR) {
-    throw new RangeError('Number-line bounds must be finite and ordered; denominator must be from 1 to 16.');
-  }
-
-  const unique = new Map<string, RationalTarget>();
-  for (let denominator = 1; denominator <= maxDenominator; denominator++) {
-    const first = Math.ceil(min * denominator - Number.EPSILON * 8);
-    const last = Math.floor(max * denominator + Number.EPSILON * 8);
-    for (let numerator = first; numerator <= last; numerator++) {
-      const target = rationalTarget(numerator, denominator);
-      unique.set(target.id, target);
-    }
-  }
-  return Array.from(unique.values()).sort((left, right) => left.value - right.value);
-}
-
+/** The largest tick denominator a stage draws at this zoom. */
 export function denominatorForScale(pixelsPerUnit: number): number {
   if (!Number.isFinite(pixelsPerUnit) || pixelsPerUnit <= 0) {
     throw new RangeError('Scale must be a positive finite number.');

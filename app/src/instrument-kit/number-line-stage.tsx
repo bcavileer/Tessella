@@ -9,11 +9,10 @@ import {
 import {
   denominatorForScale,
   formatNumberLinePosition,
-  rationalTicks,
   rationalTarget,
   snapNumberLinePosition,
 } from './number-line-model';
-import type { NumberLinePosition, NumberLineTarget } from './number-line-model';
+import type { NumberLinePosition, NumberLineTarget, RationalTarget } from './number-line-model';
 
 const VIEW_WIDTH = 800;
 const VIEW_HEIGHT = 180;
@@ -41,11 +40,14 @@ interface DragState {
 
 export function NumberLineStage({
   caption,
+  ticks: suppliedTicks,
   targets,
   initialCenter = 1.5,
   initialPixelsPerUnit = 240,
 }: {
   caption: string;
+  /** Exact tick positions, supplied as data. The stage chooses which to draw; it never generates any. */
+  ticks: readonly RationalTarget[];
   targets: readonly NumberLineTarget[];
   initialCenter?: number;
   initialPixelsPerUnit?: number;
@@ -61,7 +63,9 @@ export function NumberLineStage({
   const denominator = denominatorForScale(view.pixelsPerUnit);
   const visibleMin = view.center - (AXIS_END - AXIS_START) / (2 * view.pixelsPerUnit);
   const visibleMax = view.center + (AXIS_END - AXIS_START) / (2 * view.pixelsPerUnit);
-  const ticks = rationalTicks(visibleMin, visibleMax, denominator);
+  const ticks = suppliedTicks
+    .filter((tick) => tick.denominator <= denominator && tick.value >= visibleMin && tick.value <= visibleMax)
+    .sort((left, right) => left.value - right.value);
   const snapTargets = [...ticks, ...targets];
 
   const xForValue = (value: number) =>
