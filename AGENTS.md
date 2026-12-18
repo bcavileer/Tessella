@@ -31,6 +31,14 @@
 
 See [architecture](docs/ARCHITECTURE.md) and [development](docs/DEVELOPMENT.md).
 
+## Git safety
+
+- Read-only Git inspection is allowed by default.
+- Do not run a Git operation that changes the index, working tree, refs, configuration, or repository history unless the user explicitly requested that exact operation and approves that individual tool call through the runtime's approval prompt.
+- Never stage, unstage, reset, restore, check out, clean, commit, or otherwise replace or discard existing staged or unstaged work as an assumed cleanup or recovery step. Make no changes to `.git` directly.
+- If the runtime cannot present an enforceable per-call approval for the exact operation, stop and ask the user to run it themselves.
+- Do not disable or modify the Git guard hooks without the user's explicit request. This guidance supplements the `preToolUse` hooks; it is not enforcement by itself.
+
 ## Test and verification workflow
 
 Keep the feedback loop targeted and fail fast:
