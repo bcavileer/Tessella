@@ -32,6 +32,7 @@ Further branches and the full macro-Series map are documented in the [roadmap](d
 
 * **Tiling Workbench** (`/instruments/tiling-workbench`): real-time rendering of every tiling in the library with continuous parameter controls, such as sliding the orthogonal acceptance window $E_\perp$ to drive phason flips. Chapter figures open in it with their settings.
 * **$E_8$ explorer** (`/instruments/e8-explorer`): the 240 root vectors projected onto the Coxeter plane.
+* **600-cell sections** (`/instruments/600-cell-sections`): a three-dimensional section rotated through the four-dimensional 600-cell.
 * **Proofs** (`/proofs`): searchable ledger of headline theorems, grouped by module and linked to the highlighted declarations.
 
 Planned, not yet built: cellular automata and physics on periodic and aperiodic graphs ($\mathbb{Z}^5$-lifted Penrose gliders, Ammann-bar channels, 240-neighbor $E_8$ density rules, reaction–diffusion, Laplacian eigenmodes), aperiodic walks and vertex-star harmonies routed to WebAudio and MIDI, and export of verified geometry to SVG, CAD and STL with kerf compensation and edge-matching keys.
