@@ -106,6 +106,10 @@
       "path": "Tessella/Proofs/Core/Geometry/Transformations.lean"
     },
     {
+      "name": "Tessella.Proofs.Core.NumberLine",
+      "path": "Tessella/Proofs/Core/NumberLine.lean"
+    },
+    {
       "name": "Tessella.Proofs.Lattices.Coxeter.H4",
       "path": "Tessella/Proofs/Lattices/Coxeter/H4.lean"
     },

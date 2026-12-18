@@ -2,6 +2,72 @@
   "schemaVersion": 1,
   "theorems": [
     {
+      "name": "commonStep_iff",
+      "module": "Tessella.Proofs.Core.NumberLine",
+      "path": "Tessella/Proofs/Core/NumberLine.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "midpoint_between",
+      "module": "Tessella.Proofs.Core.NumberLine",
+      "path": "Tessella/Proofs/Core/NumberLine.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rearrangement_covers",
+      "module": "Tessella.Proofs.Core.NumberLine",
+      "path": "Tessella/Proofs/Core/NumberLine.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "rearrangement_disjoint",
+      "module": "Tessella.Proofs.Core.NumberLine",
+      "path": "Tessella/Proofs/Core/NumberLine.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "diagonal_geometry",
+      "module": "Tessella.Proofs.Core.NumberLine",
+      "path": "Tessella/Proofs/Core/NumberLine.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "approximation_sign",
+      "module": "Tessella.Proofs.Core.NumberLine",
+      "path": "Tessella/Proofs/Core/NumberLine.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "approximation_error",
+      "module": "Tessella.Proofs.Core.NumberLine",
+      "path": "Tessella/Proofs/Core/NumberLine.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "approximation_converges",
+      "module": "Tessella.Proofs.Core.NumberLine",
+      "path": "Tessella/Proofs/Core/NumberLine.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "even_of_square_eq_twice_square",
+      "module": "Tessella.Proofs.Core.NumberLine",
+      "path": "Tessella/Proofs/Core/NumberLine.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "no_common_step",
+      "module": "Tessella.Proofs.Core.NumberLine",
+      "path": "Tessella/Proofs/Core/NumberLine.lean",
+      "assurance": "exactModel"
+    },
+    {
+      "name": "no_positive_square_ratio",
+      "module": "Tessella.Proofs.Core.NumberLine",
+      "path": "Tessella/Proofs/Core/NumberLine.lean",
+      "assurance": "exactModel"
+    },
+    {
       "name": "root_iff",
       "module": "Tessella.Exact.Lattices.E8.Graph",
       "path": "Tessella/Exact/Lattices/E8/Graph.lean",

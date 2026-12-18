@@ -1,6 +1,8 @@
-// Exact model for the common-step instrument. Lengths are in units of the
-// number line (the distance from 0 to 1). A step that fits 1 and a flag at rest
-// are stored as whole numbers, so "lands" is decided without rounding.
+// Model for the common-step instrument. Lengths are in units of the number
+// line (the distance from 0 to 1). A step that fits 1 and a flag at rest are
+// stored as whole numbers, and exact landings are read from the Lean-generated
+// table rather than computed here.
+import { COMMON_STEP } from '../number-line-data';
 
 export const MAX_PIECES = 12;
 export const LINE_END = 2;
@@ -115,13 +117,18 @@ export function shiftPieces(step: Step, direction: 1 | -1): Step {
   return fitsStep(clamp(pieces, 1, MAX_PIECES));
 }
 
+function positionIndex(flag: ExactFlag): number {
+  const index = COMMON_STEP.positions.findIndex(
+    ({ numerator, denominator }) => numerator === flag.numerator && denominator === flag.denominator,
+  );
+  if (index < 0) throw new RangeError(`No exact reading for ${flag.numerator}/${flag.denominator}.`);
+  return index;
+}
+
 export function landing(step: Step, target: Flag): Landing {
   if (step.kind === 'fits' && target.kind === 'exact') {
-    const product = target.numerator * step.pieces;
-    const remainder = product % target.denominator;
-    return remainder === 0
-      ? { kind: 'lands', steps: product / target.denominator }
-      : { kind: 'straddles', short: (product - remainder) / target.denominator };
+    const [steps, lands] = COMMON_STEP.landings[positionIndex(target)][step.pieces - 1];
+    return lands ? { kind: 'lands', steps } : { kind: 'straddles', short: steps };
   }
   // An unsnapped step or flag is never reported as an exact landing.
   return { kind: 'straddles', short: Math.floor(flagValue(target) / stepLength(step)) };
@@ -176,15 +183,9 @@ function compareFlags(left: ExactFlag, right: ExactFlag): number {
   return left.numerator * right.denominator - right.numerator * left.denominator;
 }
 
-export const FLAG_POSITIONS: readonly ExactFlag[] = (() => {
-  const positions: ExactFlag[] = [];
-  for (let denominator = 1; denominator <= MAX_PIECES; denominator++) {
-    for (let numerator = 1; numerator <= LINE_END * denominator; numerator++) {
-      if (gcd(numerator, denominator) === 1) positions.push(exactFlag(numerator, denominator));
-    }
-  }
-  return positions.sort(compareFlags);
-})();
+export const FLAG_POSITIONS: readonly ExactFlag[] = COMMON_STEP.positions.map(
+  ({ numerator, denominator }) => exactFlag(numerator, denominator),
+);
 
 /**
  * Keyboard move for a resting flag. Coarse moves go to the next mark of the

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import {
   LINE_END,
   MAX_PIECES,
@@ -25,6 +25,7 @@ import {
   InstrumentLegend,
   InstrumentReadout,
 } from '@/instrument-kit/instrument-chrome';
+import { useNarrowStage } from '../figure-parts';
 
 // Drawing units per unit of the number line.
 const UNIT = 2.4;
@@ -36,19 +37,6 @@ const TAG_CHARACTER = 0.083;
 
 const INITIAL_STEP: Step = { kind: 'loose', length: 0.3 };
 const INITIAL_FLAG: Flag = exactFlag(3, 4);
-
-function useNarrowStage(): boolean {
-  const [narrow, setNarrow] = useState(false);
-  useEffect(() => {
-    if (typeof window.matchMedia !== 'function') return;
-    const query = window.matchMedia('(max-width: 480px)');
-    const update = () => setNarrow(query.matches);
-    update();
-    query.addEventListener('change', update);
-    return () => query.removeEventListener('change', update);
-  }, []);
-  return narrow;
-}
 
 function countSteps(count: number): string {
   return `${count} ${count === 1 ? 'step' : 'steps'}`;

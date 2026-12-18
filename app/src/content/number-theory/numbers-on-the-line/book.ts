@@ -9,7 +9,7 @@ export const numbersOnTheLine: Book = {
   title: 'Numbers on the Line',
   description: 'Where fractions sit on the number line, and why some exact lengths are not fractions.',
   msc: { primary: '11J72', secondary: ['11A05'] },
-  leanRoots: [],
+  leanRoots: ['Tessella/Exact/NumberLine.lean', 'Tessella/Proofs/Core/NumberLine.lean'],
   parts: {
     'the-number-line': {
       title: 'The number line',

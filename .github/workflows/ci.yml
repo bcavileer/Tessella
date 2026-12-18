@@ -29,6 +29,8 @@ jobs:
         run: cd proofs && lake build
       - name: Lean headline axioms & Float boundary
         run: lake -d proofs exe check_headline_axioms
+      - name: Check Lean-generated number-line data
+        run: lake -d proofs exe emit_number_line --check app/src/content/number-theory/numbers-on-the-line/instruments/number-line-data.json
       - name: Lean test suite
         run: lake -d proofs test
       - name: Cache generated Lean source
