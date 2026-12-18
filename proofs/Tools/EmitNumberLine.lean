@@ -3,45 +3,59 @@ import Tessella.Exact.NumberLine
 
 open Lean Tessella.Exact.NumberLine
 
-private def fraction (x : Rat) : Json := toJson (x.num, x.den)
+private def fraction (x : Rat) : Json :=
+  Json.mkObj [("numerator", toJson x.num), ("denominator", toJson x.den)]
 
-private def data : Json := Id.run do
-  let positions := restingPositions.toArray
-  let endpoints := (positions.filter (· ≤ 1) |>.filter (fun x => x.den ≤ 8)).push 0
-  let endpoints := endpoints.toList.mergeSort (· ≤ ·) |>.toArray
-  let countLimit := 16
-  return Json.mkObj [
-    ("commonStep", Json.mkObj [
-      ("positions", .arr (positions.map fraction)),
-      ("landings", toJson (positions.map fun x =>
-        (List.range stepLimit).map fun i => landing x (i + 1)))
-    ]),
-    ("midpoint", Json.mkObj [
-      ("endpoints", .arr (endpoints.map fraction)),
-      ("midpoints", .arr (endpoints.map fun a => .arr (endpoints.map fun b => fraction (midpoint a b))))
-    ]),
-    ("diagonal", Json.mkObj [
+private def jsonRows (values : Array Json) : String :=
+  "[\n" ++ String.intercalate ",\n" (values.toList.map fun row => "  " ++ row.compress) ++ "\n]\n"
+
+private def writeRows (directory name : String) (values : Array Json) : IO Unit :=
+  IO.FS.writeFile s!"{directory}/{name}.json" (jsonRows values)
+
+def main (args : List String) : IO Unit := do
+  match args with
+  | [directory] =>
+    let positions := restingPositions.toArray
+    let commonStep := positions.map fun position =>
+      Json.mkObj [
+        ("numerator", toJson position.num),
+        ("denominator", toJson position.den),
+        ("landings", toJson ((List.range stepLimit).map fun i =>
+          landing position (i + 1)))
+      ]
+    let midpoint := midpointEndpoints.map fun endpoint =>
+      Json.mkObj [
+        ("numerator", toJson endpoint.num),
+        ("denominator", toJson endpoint.den),
+        ("midpoints", Json.arr (midpointEndpoints.map fun other =>
+          fraction (midpoint endpoint other)))
+      ]
+    let diagonal := #[Json.mkObj [
       ("initial", toJson (initialTriangles.map fun (a, b, c) => [a, b, c])),
       ("final", toJson (finalTriangles.map fun (a, b, c) => [a, b, c])),
       ("square", toJson diagonalSquare)
-    ]),
-    ("approximations", toJson ((List.range 8).map fun n =>
-      let (p, q) := approximation n
-      [Int.ofNat p, Int.ofNat q, Int.ofNat (p^2), Int.ofNat (2*q^2), areaDifference p q])),
-    ("parity", Json.mkObj [
-      ("counts", toJson ((List.range countLimit).map fun i => i + 1)),
-      ("readings", toJson ((List.range countLimit).map fun i =>
-        let p := i + 1
-        Json.mkObj [("even", toJson (p % 2 == 0)), ("square", toJson (p^2)),
-          ("twiceSquare", toJson (2*p^2))]))
-    ])
-  ]
-
-def main (args : List String) : IO Unit := do
-  let output := data.compress ++ "\n"
-  match args with
-  | [path] => IO.FS.writeFile path output
-  | ["--check", path] =>
-    unless (← IO.FS.readFile path) == output do
-      throw (IO.userError s!"Stale number-line data: regenerate {path} with emit_number_line.")
-  | _ => throw (IO.userError "Usage: emit_number_line [--check] <output.json>")
+    ]]
+    let nearMisses := approximations.map fun (p, q) =>
+      Json.mkObj [
+        ("p", toJson p),
+        ("q", toJson q),
+        ("square", toJson (p ^ 2)),
+        ("diagonalSquare", toJson (2 * q ^ 2)),
+        ("difference", toJson (areaDifference p q))
+      ]
+    let parity := (List.range parityCountLimit).toArray.map fun index =>
+      let count := index + 1
+      let (even, square, twiceSquare) := parityReading count
+      Json.mkObj [
+        ("count", toJson count),
+        ("even", toJson even),
+        ("square", toJson square),
+        ("twiceSquare", toJson twiceSquare)
+      ]
+    IO.FS.createDirAll directory
+    writeRows directory "common-step" commonStep
+    writeRows directory "midpoint" midpoint
+    writeRows directory "diagonal-rearrangement" diagonal
+    writeRows directory "near-misses" nearMisses
+    writeRows directory "parity" parity
+  | _ => throw (IO.userError "Usage: emit_number_line <output-directory>")

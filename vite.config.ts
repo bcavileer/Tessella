@@ -225,16 +225,7 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
-    rolldownOptions: {
-      output: {
-        // Name the lazy Numbers on the Line figure chunks so the bundle budget can find them.
-        chunkFileNames: (chunk) =>
-          chunk.moduleIds.length > 0 &&
-          chunk.moduleIds.every((id) => id.includes("/numbers-on-the-line/instruments/"))
-            ? "assets/number-line-[name]-[hash].js"
-            : "assets/[name]-[hash].js",
-      },
-    },
+    manifest: true,
   },
   server: {
     port: 5000,

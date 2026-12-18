@@ -82,11 +82,29 @@ Workbench with that book's slug; figures reuse `TilingCanvas` with overlay
 controls disabled. Book, part, chapter, instrument and proof pages load behind
 route-level dynamic imports. Individual chapter instruments are dynamic imports
 too; their reusable stage, snapping and accessibility primitives live in
-[`instrument-kit/`](../app/src/instrument-kit/). The proof route alone loads its
-headline-theorem ledger JSON. Teaching instruments live beside their book (for
-example
-[`periodic/instruments/`](../app/src/content/geometry/periodic/instruments/)),
-keep their experiment state separate from the Workbench.
+[`instrument-kit/`](../app/src/instrument-kit/). The kit holds parts that
+figures compose, not finished figures; its
+[README](../app/src/instrument-kit/README.md) lists them and the rules for
+adding one. The proof route alone loads its headline-theorem ledger JSON.
+Teaching instruments live beside their book (for example
+[`periodic/instruments/`](../app/src/content/geometry/periodic/instruments/))
+and keep their experiment state separate from the Workbench.
+
+In a figure, computed values, tables, coordinates and dynamic readouts come
+from Lean. Their definitions belong in `Tessella.Exact` (for *Numbers on the
+Line*, [`NumberLine.lean`](../proofs/Tessella/Exact/NumberLine.lean)). An
+emitter ([`EmitNumberLine.lean`](../proofs/Tools/EmitNumberLine.lean)) writes
+one JSON file per figure under the ignored `generated/figure-data/` directory.
+Run `npm run build:figures` to generate and fingerprint these artifacts. Each
+typed loader (for example
+[`common-step/data.ts`](../app/src/content/number-theory/numbers-on-the-line/instruments/common-step/data.ts))
+imports only its own table, so it loads with that lazy figure. TypeScript owns
+controls, interpolation and rendering. Static display text that restates a
+proved result is exempt.
+
+Generated build outputs are ignored and fingerprinted; commit a generated file
+only when something outside its build needs to read it. Never edit generated
+outputs by hand: when an artifact is stale, run its generator.
 
 Chapter prose uses `$...$` for inline mathematics, `[@REFERENCE_ID]` for
 citations, and `[[book/chapter|optional label]]` for chapter links. Citation
@@ -106,7 +124,7 @@ enforces it.
 | --- | --- |
 | `gpu/`, `lean/`, `ui/` | Bottom layers: shared WebGPU device, canvas lifecycle, render attachments, frame uniforms, orbit camera and pass timestamps; Lean/Wasm bridge; design-system components. |
 | `tilings/generate → scene → draw → viewer` | Generators and registry; scene state, colour, motion and permalinks; Canvas, SVG, WebGL2 and WebGPU drawing; the interactive canvas. |
-| `instrument-kit/` | Shared parts for teaching instruments. |
+| `instrument-kit/` | Shared parts for teaching instruments, listed in its [README](../app/src/instrument-kit/README.md). |
 | `content/` | The Series → Book → Part → Chapter data and MSC taxonomy. |
 | `catalog/` | Lookups, numbering and URL builders over `content/`. |
 | `site/` | Header, theme, scroll and PWA shell. |
@@ -219,8 +237,10 @@ The WebGPU parity tests sample those remaining boundaries; they are not proofs.
 See [performance](PERFORMANCE.md) for the software-renderer benchmark and its
 limitations.
 
-`gpu-penrose-compute.ts` is benchmark-only and is imported only by
-`gpu-benchmark.ts`; product use requires patch-equivalence verification.
+[`diagnostics/penrose-compute.ts`](../app/src/tilings/draw/gpu/diagnostics/penrose-compute.ts)
+is benchmark-only; within the app only
+[`diagnostics/benchmark.ts`](../app/src/tilings/draw/gpu/diagnostics/benchmark.ts)
+imports it. Product use requires patch-equivalence verification.
 
 The production service worker uses Workbox precaching for offline operation,
 including the hashed Wasm and shader chunks. A waiting update is activated

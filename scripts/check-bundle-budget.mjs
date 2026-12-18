@@ -1,62 +1,115 @@
 import { gzipSync } from 'node:zlib';
-import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
-const outputDirectory = path.resolve(import.meta.dirname, '../dist/public');
-const budget = 180 * 1024;
-const numberLineBudget = 16 * 1024;
-const html = readFileSync(path.join(outputDirectory, 'index.html'), 'utf8');
+const numberLineFigures = [
+  'common-step',
+  'midpoint',
+  'diagonal-rearrangement',
+  'near-misses',
+  'parity',
+].map((name) => ({
+  name,
+  source: `src/content/number-theory/numbers-on-the-line/instruments/${name}/instrument.tsx`,
+}));
 
-function attribute(tag, name) {
-  return new RegExp(`\\b${name}=["']([^"']+)["']`).exec(tag)?.[1];
-}
-
-function assetFile(reference) {
-  const pathname = new URL(reference, 'https://tessella.invalid').pathname;
-  const marker = pathname.lastIndexOf('/assets/');
-  if (marker < 0) throw new Error(`Unexpected built asset path "${reference}".`);
-  return path.join(outputDirectory, pathname.slice(marker + 1));
-}
-
-const entryFiles = [...html.matchAll(/<(?:script|link)\b[^>]*>/g)]
-  .map(([tag]) => {
-    const isEntry = tag.startsWith('<script')
-      ? attribute(tag, 'type') === 'module'
-      : attribute(tag, 'rel') === 'modulepreload';
-    const reference = attribute(tag, tag.startsWith('<script') ? 'src' : 'href');
-    return isEntry && reference?.endsWith('.js') ? assetFile(reference) : undefined;
-  })
-  .filter((filename) => filename !== undefined);
-if (entryFiles.length === 0) throw new Error('No initial JavaScript entry was found in dist/public/index.html.');
-
-const initialFiles = new Set();
-const visit = (filename) => {
-  if (initialFiles.has(filename)) return;
-  if (!statSync(filename).isFile()) throw new Error(`Missing initial JavaScript asset: ${filename}`);
-  initialFiles.add(filename);
-  const code = readFileSync(filename, 'utf8');
-  for (const [, reference] of code.matchAll(/(?:\bfrom\s*|\bimport\s*)["']([^"']+\.js(?:\?[^"']*)?)["']/g)) {
-    visit(path.resolve(path.dirname(filename), reference));
+export function collectStaticJavaScriptFiles(manifest, entryKey) {
+  const files = new Set();
+  const visited = new Set();
+  const visit = (key) => {
+    if (visited.has(key)) return;
+    const entry = manifest[key];
+    if (!entry || typeof entry !== 'object') {
+      throw new Error(`Build manifest references missing entry "${key}".`);
+    }
+    visited.add(key);
+    if (typeof entry.file === 'string' && entry.file.endsWith('.js')) files.add(entry.file);
+    if (entry.imports !== undefined && !Array.isArray(entry.imports)) {
+      throw new Error(`Build manifest entry "${key}" has malformed imports.`);
+    }
+    for (const dependency of entry.imports ?? []) visit(dependency);
+  };
+  visit(entryKey);
+  if (files.size === 0) {
+    throw new Error(`Build manifest entry "${entryKey}" resolves to no JavaScript files.`);
   }
-};
-for (const filename of entryFiles) visit(filename);
-
-const totalGzip = [...initialFiles].reduce((total, filename) =>
-  total + gzipSync(readFileSync(filename), { level: 9 }).byteLength, 0);
-console.log(`Initial JavaScript: ${totalGzip.toLocaleString()} / ${budget.toLocaleString()} gzip bytes.`);
-if (totalGzip > budget) {
-  throw new Error('Initial JavaScript exceeds the 180 KiB gzip budget.');
+  return files;
 }
 
-const numberLineChunks = readdirSync(path.join(outputDirectory, 'assets'))
-  .filter((filename) => /^number-line-[\w-]+\.js$/.test(filename));
-if (numberLineChunks.length === 0) {
-  throw new Error('Expected lazy Numbers on the Line figure chunks; found none.');
+function findNumberLineEntry(manifest, { name, source }) {
+  const matches = Object.entries(manifest).filter(([key, entry]) => {
+    const modulePath = String(entry.src ?? key).replaceAll('\\', '/');
+    return modulePath.endsWith(source);
+  });
+  if (matches.length !== 1) {
+    throw new Error(`Expected one build-manifest entry for the ${name} figure; found ${matches.length}.`);
+  }
+  const [key, entry] = matches[0];
+  if (entry.isDynamicEntry !== true || typeof entry.file !== 'string' || !entry.file.endsWith('.js')) {
+    throw new Error(`The ${name} figure is not emitted as a lazy JavaScript entry.`);
+  }
+  return [key, entry];
 }
-for (const filename of numberLineChunks) {
-  const file = path.join(outputDirectory, 'assets', filename);
-  if (initialFiles.has(file)) throw new Error(`${filename} is part of the initial JavaScript.`);
-  const gzip = gzipSync(readFileSync(file), { level: 9 }).byteLength;
-  console.log(`${filename}: ${gzip.toLocaleString()} / ${numberLineBudget.toLocaleString()} gzip bytes.`);
-  if (gzip > numberLineBudget) throw new Error(`${filename} exceeds its 16 KiB gzip budget.`);
+
+export function numberLineFigureBundles(manifest, initialFiles) {
+  const ownedEntries = new Map();
+  return numberLineFigures.map((figure) => {
+    const [key, entry] = findNumberLineEntry(manifest, figure);
+    if (initialFiles.has(entry.file)) {
+      throw new Error(`The ${figure.name} figure entry is part of the initial JavaScript.`);
+    }
+    const owner = ownedEntries.get(entry.file);
+    if (owner) {
+      throw new Error(`The ${owner} and ${figure.name} figures share one lazy entry chunk.`);
+    }
+    ownedEntries.set(entry.file, figure.name);
+    const files = [...collectStaticJavaScriptFiles(manifest, key)]
+      .filter((file) => !initialFiles.has(file));
+    if (files.length === 0) {
+      throw new Error(`The ${figure.name} figure has no lazy JavaScript dependencies.`);
+    }
+    return { name: figure.name, files };
+  });
+}
+
+function assetPath(file, outputDirectory) {
+  const resolved = path.resolve(outputDirectory, file);
+  if (!resolved.startsWith(`${outputDirectory}${path.sep}`)) {
+    throw new Error(`Build manifest contains an asset outside the output directory: "${file}".`);
+  }
+  if (!statSync(resolved, { throwIfNoEntry: false })?.isFile()) {
+    throw new Error(`Missing JavaScript asset from build manifest: ${resolved}`);
+  }
+  return resolved;
+}
+
+function gzipSize(files, outputDirectory) {
+  return files.reduce((total, file) =>
+    total + gzipSync(readFileSync(assetPath(file, outputDirectory)), { level: 9 }).byteLength, 0);
+}
+
+function checkBundleBudget() {
+  const outputDirectory = path.resolve(import.meta.dirname, '../dist/public');
+  const manifest = JSON.parse(readFileSync(path.join(outputDirectory, '.vite/manifest.json'), 'utf8'));
+  const initialFiles = collectStaticJavaScriptFiles(manifest, 'index.html');
+  const budget = 180 * 1024;
+  const figureBudget = 16 * 1024;
+  const totalGzip = gzipSize([...initialFiles], outputDirectory);
+  console.log(`Initial JavaScript: ${totalGzip.toLocaleString()} / ${budget.toLocaleString()} gzip bytes.`);
+  if (totalGzip > budget) {
+    throw new Error('Initial JavaScript exceeds the 180 KiB gzip budget.');
+  }
+
+  for (const figure of numberLineFigureBundles(manifest, initialFiles)) {
+    const gzip = gzipSize(figure.files, outputDirectory);
+    console.log(`${figure.name}: ${gzip.toLocaleString()} / ${figureBudget.toLocaleString()} gzip bytes.`);
+    if (gzip > figureBudget) {
+      throw new Error(`The ${figure.name} figure exceeds its 16 KiB gzip budget.`);
+    }
+  }
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  checkBundleBudget();
 }

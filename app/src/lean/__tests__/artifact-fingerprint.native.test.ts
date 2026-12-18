@@ -51,6 +51,26 @@ it('reports missing, stale and modified WGSL artifacts', async () => {
   expect(fingerprint.checkStamp('wgsl')).toMatch(/differ from the build .*hexagonal\.wgsl/);
 });
 
+it('reports missing, stale and modified figure-data artifacts', async () => {
+  const { fingerprint, write } = await scratchRepository();
+  write('proofs/Tessella/Exact/NumberLine.lean', '-- exact figure data\n');
+  write('proofs/Tools/EmitNumberLine.lean', '-- emitter\n');
+  write('scripts/build-figure-data.mjs', '// builder\n');
+  for (const file of fingerprint.requiredFigureFiles) {
+    write(`generated/figure-data/${file}`, '[]\n');
+  }
+
+  expect(fingerprint.checkStamp('figures')).toMatch(/no fingerprint .*npm run build:figures/);
+  fingerprint.writeStamp('figures');
+  expect(fingerprint.checkStamp('figures')).toBeNull();
+
+  write('proofs/Tessella/Exact/NumberLine.lean', '-- changed exact data\n');
+  expect(fingerprint.checkStamp('figures')).toMatch(/stale; inputs changed .*NumberLine\.lean/);
+  fingerprint.writeStamp('figures');
+  write('generated/figure-data/common-step.json', '[{"edited":true}]\n');
+  expect(fingerprint.checkStamp('figures')).toMatch(/differ from the build .*common-step\.json/);
+});
+
 it('reports missing, stale and modified Lean source artifacts', async () => {
   const { fingerprint, write } = await scratchRepository();
   write('app/src/proof/lean-source-modules.json', '{"schemaVersion":1,"modules":[]}');

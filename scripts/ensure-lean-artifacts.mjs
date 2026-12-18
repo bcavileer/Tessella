@@ -8,12 +8,12 @@ const npmCli = process.env.npm_execpath;
 if (!npmCli) throw new Error('Run this script through `npm run ensure:lean-artifacts`.');
 
 const args = new Set(process.argv.slice(2));
-const supportedArgs = new Set(['--all', '--source', '--wasm', '--wgsl']);
+const supportedArgs = new Set(['--all', '--source', '--wasm', '--wgsl', '--figures']);
 for (const arg of args) {
   if (!supportedArgs.has(arg)) throw new Error(`Unknown option ${arg}.`);
 }
 if (args.has('--all') && args.size > 1) {
-  throw new Error('Use --all by itself, or select --wasm, --wgsl, and/or --source.');
+  throw new Error('Use --all by itself, or select --wasm, --wgsl, --figures, and/or --source.');
 }
 
 const selected = [];
@@ -22,7 +22,8 @@ if (args.has('--all')) {
 } else {
   if (args.has('--wasm')) selected.push('wasm');
   if (args.has('--wgsl')) selected.push('wgsl');
-  if (selected.length === 0) selected.push('wasm', 'wgsl');
+  if (args.has('--figures')) selected.push('figures');
+  if (selected.length === 0) selected.push('wasm', 'wgsl', 'figures');
   if (args.has('--source')) selected.push('source');
 }
 

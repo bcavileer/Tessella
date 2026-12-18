@@ -1,7 +1,7 @@
 // Model for the parity figure. Squares, twice-squares and parities of the
 // counts 1–16 are read from the Lean-generated table.
-import { PARITY } from '../number-line-data';
-import type { ParityReading } from '../number-line-data';
+import { PARITY } from './data';
+import type { ParityReading } from '../number-line-types';
 
 export const MIN_COUNT = PARITY[0].count;
 export const MAX_COUNT = PARITY[PARITY.length - 1].count;

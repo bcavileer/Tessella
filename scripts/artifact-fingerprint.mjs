@@ -31,6 +31,13 @@ const periodicNames = [
 ];
 export const requiredWgslFiles = ['hexagonal', ...periodicNames.map((name) => `periodic-${name}`)]
   .flatMap((name) => [`${name}.wgsl`, `${name}.json`]);
+export const requiredFigureFiles = [
+  'common-step.json',
+  'midpoint.json',
+  'diagonal-rearrangement.json',
+  'near-misses.json',
+  'parity.json',
+];
 
 // Directories contribute their `.lean` files, recursively.
 // Stamps use the `.fingerprint` extension so the `*.wgsl` and `*.json` globs in
@@ -56,6 +63,17 @@ export const artifacts = {
     outputDir: 'generated/lean-wgsl',
     outputs: (names) => names.filter((name) => /\.(wgsl|json)$/.test(name)),
     stamp: 'generated/lean-wgsl/lean-wgsl.fingerprint',
+  },
+  figures: {
+    command: 'build:figures',
+    inputs: [
+      'proofs/Tessella/Exact/NumberLine.lean',
+      'proofs/Tools/EmitNumberLine.lean',
+      'scripts/build-figure-data.mjs', ...shared,
+    ],
+    outputDir: 'generated/figure-data',
+    outputs: (names) => names.filter((name) => requiredFigureFiles.includes(name)),
+    stamp: 'generated/figure-data/figures.fingerprint',
   },
   source: {
     command: 'build:lean-source',

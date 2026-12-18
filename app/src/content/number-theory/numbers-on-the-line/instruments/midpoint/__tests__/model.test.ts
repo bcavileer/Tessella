@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { ENDPOINTS, nearestEndpoint, readMidpoint, shiftEndpoint } from '../model';
-import { fractionLabel } from '../../number-line-data';
+import { fractionLabel } from '../../number-line-types';
 
 const indexOf = (label: string) => ENDPOINTS.findIndex((point) => fractionLabel(point) === label);
 

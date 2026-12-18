@@ -17,6 +17,7 @@ const npmRun = (name, args = [], env = process.env) => ({
 
 const checks = [
   npmRun('check'),
+  npmRun('test:bundle-budget'),
   {
     label: 'lake -d proofs build',
     command: 'lake',
@@ -39,6 +40,7 @@ const checks = [
     env: process.env,
   },
   npmRun('build:lean-source'),
+  npmRun('build:figures'),
   npmRun('build:wgsl'),
   npmRun('build:wasm'),
   npmRun('native:audit'),

@@ -26,21 +26,26 @@ Tools/* & Tests/*   (Executables, CI verifiers, lake test driver)
 
 | Library / Directory | Role |
 | --- | --- |
-| `Tessella/Exact/` | Mathlib-free, `Float`-free exact models: `Algebra/` (`QuadraticInt`, `ZPhi`, `Zeta8`, `Zeta10`, `Icosian`), `Tilings/{Periodic,Penrose,AmmannBeenker}`, `Lattices/E8/`, `Brand/Icosahedron.lean`, and generated kernel-checked `Certificates/`. |
-| `Tessella/Native/` | Mathlib-free `Float` conversions, viewport guards, and `@[export]` C entry points under `Tessella.Native.*`, split into per-domain `Tilings/Entry.lean` and `Lattices/Entry.lean` behind umbrella `Entry.lean`. |
-| `Tessella/Proofs/Core/` | Reusable Mathlib foundations: `Algebra/`, `Geometry/{Plane,Polygon,Transformations}`, and `CutAndProject/{WindowTie,Potential}`. |
+| `Tessella/Exact/` | Mathlib-free, `Float`-free exact models: `Algebra/` (`QuadraticInt`, `ZPhi`, `Zeta8`, `Zeta10`, `Icosian`), `Tilings/{Periodic,Penrose,AmmannBeenker}`, `Lattices/E8/`, `Polytopes/Cell600.lean`, `NumberLine.lean`, `Brand/{Icosahedron,Marks/*}`, and generated kernel-checked `Certificates/`. |
+| `Tessella/Native/` | Mathlib-free `Float` conversions, viewport guards, and `@[export]` C entry points under `Tessella.Native.*`, split into per-domain `Tilings/Entry.lean`, `Lattices/Entry.lean` and `Polytopes/Entry.lean` behind umbrella `Entry.lean`. |
+| `Tessella/Proofs/Core/` | Reusable Mathlib foundations: `Algebra/`, `Geometry/{Plane,Polygon,Transformations}`, and `CutAndProject/{WindowTie,Potential}`; plus the number-line theorems in `NumberLine.lean`. |
 | `Tessella/Proofs/Tilings/` | `Periodic/`, `Penrose/{P1,Substitution,ExactBridge,CutAndProject}/`, and `AmmannBeenker/`. |
 | `Tessella/Proofs/Lattices/` | `Coxeter/{Split,H4}` and `E8/{Lattice,Icosians,IcosianUnits,ElserSloane/*}`. |
 | `Tessella/Proofs/Runtime/` | Native correspondence, signed-64-bit bounds, and refusal guards mirroring `Tessella/Native/`. |
-| `Tessella/Proofs/Ledger.lean` | Single source of truth listing all 500 audited headline theorems and their assurance tiers. |
-| `Tools/` | Compiled executables: `CheckFloatBoundary`, `CheckHeadlineAxioms`, `GeneratePeriodicSymmetry`, `EmitLogo`, `EmitWgsl`, `EmitHeadlineTheorems`, `ExportSource` (SubVerso), `BenchNative`. |
-| `Tests/` | `@[test_driver]` suite (`lake test`): `#guard` window tests plus negative fixture tests for `CheckFloatBoundary`. |
+| `Tessella/Proofs/Ledger.lean` | Single source of truth listing every audited headline theorem and its assurance tier. |
+| `Tools/` | Compiled executables: `CheckFloatBoundary`, `CheckHeadlineAxioms`, `GeneratePeriodicSymmetry`, `EmitLogo`, `EmitMarks`, `EmitNumberLine`, `EmitWgsl`, `EmitHeadlineTheorems`, `ExportSource` (SubVerso), `BenchNative`; and the shared helpers `FloatBoundary` and `BrandSvg`. |
+| `Tests/` | `@[test_driver]` suite (`lake test`): `#guard` window tests, negative fixture tests for `CheckFloatBoundary`, and evaluation checks for the number-line definitions. |
 
 ## Assurance tiers
 
 - **Exact model:** a theorem about exact, `Float`-free mathematics (`Tessella.Exact` and `Tessella.Proofs.{Core,Tilings,Lattices}`).
 - **Runtime correspondence:** a theorem that a shipped native generator or export, including its `Float` guards and limits, equals a stated computation (`Tessella.Proofs.Runtime`).
 - **Viewport verified:** no tiling claims this tier—TypeScript planning, `Float` pruning, and GPU/Canvas presentation remain outside Lean and are covered by regression tests rather than formal proofs.
+
+A table emitted from `Tessella.Exact` definitions for a figure (currently
+`emit_number_line`) is an evaluation of those definitions, not a theorem, and
+has no tier of its own. CI builds the figure-data artifact from those
+definitions.
 
 ### Summary of proved vs. unproved boundaries
 
@@ -49,13 +54,14 @@ Tools/* & Tests/*   (Executables, CI verifiers, lake test driver)
   - **Periodic tilings:** all eleven fixed uniform models over `ℤ[√2]` and `ℤ[√3]` (regular tiles, distinct reversed-edge partners, whole-plane coverage with pairwise-disjoint interiors, convex hulls, exhaustive cyclic vertex configurations, vertex-transitive affine symmetries, faithful `D2`/`D4`/`D6`/`C6` point groups, affine composition relations, snub-hexagonal chirality); exact-real parametric truncated-square cover across slider `[0, 1]`.
   - **Penrose P2/P3 & P1:** P2/P3 subdivision coverage, sibling/descendant disjointness, 0.9×radius wheel cover, duplicate-free finite descendants, closed-disk unique same-kind seam partners, `ℤ[ζ₁₀]` ↔ `ℂ` correspondence & exact 36° rotation transport; exact 5D cut-and-project whole-plane coverage & disjointness for every shift including singular tie-breaks; exact P1 common edge length & star turn signs.
   - **Ammann–Beenker:** exact 4D cut-and-project acceptance, bounded integer-box enumeration, infinitesimal tie-breaking, and whole-plane tiling by emitted polygons for every shift.
+  - **Number line:** a real number has a positive common step with 1 exactly when it is a quotient of positive integers; the midpoint of two distinct rationals lies strictly between them; five regions given by linear inequalities (four corner triangles and a central diamond) cover the closed 2-by-2 square with pairwise-disjoint interiors; on integer vertices the tilted square has four sides of squared length 2 meeting at right angles and doubled area 4, and each triangle has doubled area 1 in both arrangements; under `(p, q) ↦ (p + 2q, p + q)` from `(1, 1)`, `p² − 2q²` alternates between −1 and +1, with an exact error formula and convergence to `√2`; `p² = 2q²` forces `p` and `q` even; no positive integers satisfy `p² = 2q²` and no common step measures both 1 and `√2`, both derived from Mathlib's `irrational_sqrt_two`.
   - **Brand mark:** exact `ℤ[φ]` icosahedron/dodecahedron geometry, golden rectangles, five octahedra, outward normals, and oblique-view face visibility (`9` visible, `2` edge-on, `9` hidden).
 - **Proved (Runtime correspondence):**
   - Checked P2/P3 exports match recursive `Float`-box-pruned halves and refuse limit violations; unit-wheel coefficients and `lineMap` intermediates fit signed 64 bits through depth 16.
   - P1 exports render planned tiles with signed-64-bit exact outlines through depth 24.
   - Periodic native guards reject non-finite inputs, bound cell counts to the host limit, and verify signed-64-bit coordinate checks; idealized WGSL quadratic correspondence and hexagonal `i32` safety.
   - Ammann–Beenker multigrid and cut-and-project exports render the exact generated tiles/accepted faces.
-- **Not proved:** Penrose matching rules, infinite aperiodicity, P1 substitution/patch validity, `Float` pruning/viewport completeness/output rounding, truncated-square parametric vertex configs or `c < 1e-9` fallback equivalence, WGSL printer/driver behavior, or Delone property of raw 2D E8 projections.
+- **Not proved:** Penrose matching rules, infinite aperiodicity, P1 substitution/patch validity, `Float` pruning/viewport completeness/output rounding, truncated-square parametric vertex configs or `c < 1e-9` fallback equivalence, WGSL printer/driver behavior, Delone property of raw 2D E8 projections, the lowest-terms parity contradiction for `√2` as a chapter states it, that the rearrangement inequalities describe the emitted triangle data, or any link between the emitted landing table and the common-step theorem.
 
 ## Commands
 
@@ -65,7 +71,7 @@ Run from the repository root (or inside `proofs/` without `-d proofs`):
 sh proofs/get-mathlib-cache.sh                   # fetch prebuilt Mathlib
 nice -n 10 lake -d proofs build                  # all proof libraries
 nice -n 10 lake -d proofs build Tessella.Exact   # Mathlib-free, Float-free core only
-nice -n 10 lake -d proofs exe check_headline_axioms # Float/Mathlib boundary + 500 headline axioms
+nice -n 10 lake -d proofs exe check_headline_axioms # Float/Mathlib boundary + headline-theorem axioms
 nice -n 10 lake -d proofs test                   # #guard window tests + boundary negative fixtures
 ```
 
@@ -82,5 +88,5 @@ nice -n 10 lake -d proofs build Tessella.Exact.Tilings.Periodic.Certificates.Sym
 - `npm run build:wasm` compiles `Tessella.Native` (starting from `Tessella/Native/Entry.lean`) + [`../native`](../native) to `generated/lean-native/tessella-core.wasm`.
 - `npm run build:wgsl` runs `emit_periodic_wgsl` into `generated/lean-wgsl/`.
 - `npm run build:logo` runs `emit_tessella_logo` to regenerate `references/brand/tessella-mark*.svg` and app icons.
-- From the repository root, run `lake -d proofs exe emit_number_line app/src/content/number-theory/numbers-on-the-line/instruments/number-line-data.json` to regenerate the bounded, exact figure data. CI runs the same command with `--check` before the output path.
+- From the repository root, run `npm run build:figures` to generate and fingerprint the exact figure data under `generated/figure-data/`.
 - `npm run build:lean-source` runs `emit_headline_theorems` to serialize the typed entries in `Tessella/Proofs/Ledger.lean`. It publishes Lean modules referenced by the ledger, chapter citations, and proof tiers, using SubVerso highlights and `tessella_source_export` to preserve hover signatures, Verso docstrings, and tactic goal states in `app/public/lean-source/`.
