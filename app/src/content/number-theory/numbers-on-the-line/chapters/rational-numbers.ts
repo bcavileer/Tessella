@@ -24,8 +24,11 @@ export const rationalNumbers: Chapter = {
   sources: [EUCLID_ELEMENTS_X],
   proofBoundary: {
     proved:
-      'No part of the chapter is formalized in Lean. It gives a definition and no theorem, so there is no Exact model result to report.',
+      'Exact model: a positive real number is reached by a whole number of equal steps that also reach 1 exactly when it is a quotient of positive integers. The table of landings the figure reads is evaluated from Lean definitions when the site is built.',
     open:
-      'Runtime correspondence: the figure decides whether a step lands by whole-number arithmetic in the browser, which Lean does not check, and draws with floating-point coordinates. It samples only positive positions up to 2 and steps that fit 1 at most twelve times.',
+      'Runtime correspondence: the browser looks landings up in that table and draws them with floating-point coordinates; the drawing is not checked. The figure samples only positive positions up to 2 and steps that fit 1 at most twelve times.',
+    leanLinks: [
+      { label: 'A common step exists exactly for positive quotients', path: 'Tessella/Proofs/Core/NumberLine.lean', theorem: 'commonStep_iff' },
+    ],
   },
 };

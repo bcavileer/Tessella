@@ -27,6 +27,17 @@ structure HeadlineEntry where
   deriving Repr
 
 @[expose] def entries : Array HeadlineEntry := #[
+  ⟨`Tessella.Proofs.NumberLine.commonStep_iff, `Tessella.Proofs.Core.NumberLine, .exactModel⟩,
+  ⟨`Tessella.Proofs.NumberLine.midpoint_between, `Tessella.Proofs.Core.NumberLine, .exactModel⟩,
+  ⟨`Tessella.Proofs.NumberLine.rearrangement_covers, `Tessella.Proofs.Core.NumberLine, .exactModel⟩,
+  ⟨`Tessella.Proofs.NumberLine.rearrangement_disjoint, `Tessella.Proofs.Core.NumberLine, .exactModel⟩,
+  ⟨`Tessella.Proofs.NumberLine.diagonal_geometry, `Tessella.Proofs.Core.NumberLine, .exactModel⟩,
+  ⟨`Tessella.Proofs.NumberLine.approximation_sign, `Tessella.Proofs.Core.NumberLine, .exactModel⟩,
+  ⟨`Tessella.Proofs.NumberLine.approximation_error, `Tessella.Proofs.Core.NumberLine, .exactModel⟩,
+  ⟨`Tessella.Proofs.NumberLine.approximation_converges, `Tessella.Proofs.Core.NumberLine, .exactModel⟩,
+  ⟨`Tessella.Proofs.NumberLine.even_of_square_eq_twice_square, `Tessella.Proofs.Core.NumberLine, .exactModel⟩,
+  ⟨`Tessella.Proofs.NumberLine.no_common_step, `Tessella.Proofs.Core.NumberLine, .exactModel⟩,
+  ⟨`Tessella.Proofs.NumberLine.no_positive_square_ratio, `Tessella.Proofs.Core.NumberLine, .exactModel⟩,
   ⟨`Tessella.Exact.E8.root_iff, `Tessella.Exact.Lattices.E8.Graph, .exactModel⟩,
   ⟨`Tessella.Exact.E8.integer_roots_count, `Tessella.Exact.Lattices.E8.Roots, .exactModel⟩,
   ⟨`Tessella.Exact.E8.half_integer_roots_count, `Tessella.Exact.Lattices.E8.Roots, .exactModel⟩,

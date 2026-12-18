@@ -140,12 +140,14 @@ describe('source layout', () => {
     const moveChapter = path.join(src, 'content/geometry/periodic/chapters/moves-that-change-nothing.ts');
     expect(staticImportsOf(moveChapter).some((specifier) => specifier.includes('square-grid-symmetry/instrument'))).toBe(false);
     expect(importsOf(moveChapter).some((specifier) => specifier.includes('square-grid-symmetry/instrument'))).toBe(true);
-    const rationalChapter = path.join(
-      src,
-      'content/number-theory/numbers-on-the-line/chapters/rational-numbers.ts',
-    );
-    expect(staticImportsOf(rationalChapter).some((specifier) => specifier.includes('common-step/instrument'))).toBe(false);
-    expect(importsOf(rationalChapter).some((specifier) => specifier.includes('common-step/instrument'))).toBe(true);
+    const numberLineChapters = walk(path.join(src, 'content/number-theory/numbers-on-the-line/chapters'))
+      .filter((file) => file.endsWith('.ts'));
+    expect(numberLineChapters).toHaveLength(5);
+    for (const chapter of numberLineChapters) {
+      const name = path.relative(src, chapter);
+      expect(staticImportsOf(chapter).filter((specifier) => specifier.includes('/instruments/')), name).toEqual([]);
+      expect(importsOf(chapter).some((specifier) => /\/instruments\/[^/]+\/instrument$/.test(specifier)), name).toBe(true);
+    }
     const ledgerConsumers = sources.filter((file) =>
       staticImportsOf(file).some((specifier) => specifier.includes('lean-headline-theorems.json')));
     expect(ledgerConsumers.map((file) => path.relative(src, file))).toEqual(['proof/proof-ledger.ts']);
