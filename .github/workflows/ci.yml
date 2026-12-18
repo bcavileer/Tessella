@@ -8,6 +8,10 @@ on:
 permissions:
   contents: read
 
+# CI builds and publishes the Lean artifacts; it never fetches them.
+env:
+  TESSELLA_ARTIFACT_FETCH: "0"
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -201,6 +205,55 @@ jobs:
         with:
           name: github-pages-${{ github.run_attempt }}
           path: dist/public
+
+  # Publishes the Lean artifacts as bundles keyed by their inputs, so a clone
+  # without Lean can fetch them (scripts/lean-artifact-bundle.mjs).
+  publish-lean-artifacts:
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    needs: test
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    concurrency:
+      group: lean-artifacts
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+      - name: Download the WebAssembly core
+        uses: actions/download-artifact@v8
+        with:
+          name: lean-wasm-core
+          path: generated/lean-native
+      - name: Download periodic WGSL
+        uses: actions/download-artifact@v8
+        with:
+          name: lean-wgsl
+          path: generated/lean-wgsl
+      - name: Download Lean figure data
+        uses: actions/download-artifact@v8
+        with:
+          name: lean-figure-data
+          path: generated/figure-data
+      - name: Download Lean headline ledger
+        uses: actions/download-artifact@v8
+        with:
+          name: lean-ledger
+          path: generated/lean-ledger
+      - name: Download Lean source
+        uses: actions/download-artifact@v8
+        with:
+          name: lean-source
+          path: .
+      - name: Pack bundles
+        run: node scripts/publish-lean-artifacts.mjs pack "$RUNNER_TEMP/lean-bundles"
+      - name: Upload bundles to the lean-artifacts release
+        run: node scripts/publish-lean-artifacts.mjs upload "$RUNNER_TEMP/lean-bundles"
 
   # Deploying in its own job (GitHub's recommended layout) guarantees the
   # Pages artifact is finalized and listable before deploy-pages looks it up.

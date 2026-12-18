@@ -11,7 +11,7 @@ npm run build:wasm   # required by native/Wasm tests when run directly
 npm run build:wgsl   # required by generated periodic WGSL tests when run directly
 npm run build:logo   # regenerate the Lean mark and site icons (see BRAND.md)
 npm run dev          # Ensures current Wasm/WGSL/figure assets, then starts Vite on :5000
-npm run ensure:lean-artifacts # Build missing/stale browser runtime artifacts
+npm run ensure:lean-artifacts # Fetch or build missing/stale browser runtime artifacts
 npm run ensure:lean-artifacts -- --figures # Ensure figure tables before running focused tests
 npm run ensure:lean-artifacts -- --source # Also build searchable proof sources
 npm run check        # TypeScript
@@ -76,6 +76,22 @@ stale assets. The searchable proof sources are optional for development and can
 be included with `npm run ensure:lean-artifacts -- --source`. The build commands
 remain available directly; their inputs are listed in
 [`artifact-fingerprint.mjs`](../scripts/artifact-fingerprint.mjs).
+
+A clone without Lean can use artifacts built by CI. After each push to `main`,
+CI packs every artifact as `<kind>-<key>.tar.gz`, where the key hashes the
+artifact's input hashes, and uploads it to the rolling `lean-artifacts`
+release, keeping the newest 20 of each kind
+([`publish-lean-artifacts.mjs`](../scripts/publish-lean-artifacts.mjs)).
+`npm run ensure:lean-artifacts` and `npm run dev` take each missing or stale
+artifact from the first of: a published bundle whose key matches the local
+sources, a Lake build, or an error naming both remedies. A bundle is installed
+only when it holds nothing but the artifact's outputs and fingerprint, and the
+fingerprint matches the local inputs
+([`lean-artifact-bundle.mjs`](../scripts/lean-artifact-bundle.mjs)). Set
+`TESSELLA_ARTIFACT_FETCH=0` to skip fetching, or `TESSELLA_ARTIFACT_URL` to fetch
+from another base URL. CI turns fetching off: it builds and publishes, and never
+fetches. Bundles exist only for sources that have reached `main`, so local Lean
+edits still need Lake.
 
 The devcontainer performs the full pinned Lean/Mathlib build, warms Lean on
 startup, and then ensures the browser assets and searchable proof sources.
