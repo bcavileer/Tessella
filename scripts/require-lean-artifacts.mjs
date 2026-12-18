@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Fails when a Lean-generated artifact is missing or older than its sources.
 //
-//   node scripts/require-lean-artifacts.mjs [--warn] [wasm] [wgsl] [source]
+//   node scripts/require-lean-artifacts.mjs [--warn] [wasm] [wgsl] [figures] [ledger] [source]
 //
-// With no kinds, checks all three. `--warn` reports problems without failing (used by dev).
-import { artifacts, checkStamp } from './artifact-fingerprint.mjs';
+// With no kinds, checks all artifacts. `--warn` reports problems without failing (used by dev).
+import { artifacts, checkStamp, withArtifactDependencies } from './artifact-fingerprint.mjs';
 
 const args = process.argv.slice(2);
 const warn = args.includes('--warn');
-const kinds = args.filter((arg) => arg !== '--warn');
-const problems = (kinds.length > 0 ? kinds : Object.keys(artifacts))
+const requested = args.filter((arg) => arg !== '--warn');
+const kinds = withArtifactDependencies(requested.length > 0 ? requested : Object.keys(artifacts));
+const problems = kinds
   .map((kind) => checkStamp(kind))
   .filter((problem) => problem !== null);
 for (const problem of problems) console.error(`${warn ? 'warning' : 'error'}: ${problem}`);

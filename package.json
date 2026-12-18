@@ -39,6 +39,7 @@
     "native:audit": "node scripts/audit-native-symbols.mjs",
     "native:leaks": "node scripts/check-native-leaks.mjs",
     "build:wasm": "node scripts/build-lean-wasm.mjs",
+    "build:ledger": "node scripts/build-lean-ledger.mjs",
     "build:lean-source": "node scripts/build-lean-source.mjs",
     "build:figures": "node scripts/build-figure-data.mjs",
     "build:wgsl": "node scripts/build-lean-wgsl.mjs",

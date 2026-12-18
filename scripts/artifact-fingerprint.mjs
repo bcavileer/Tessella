@@ -18,6 +18,7 @@ import {
 } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { deriveLeanSourceManifest } from './lean-source-manifest.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -38,6 +39,7 @@ export const requiredFigureFiles = [
   'near-misses.json',
   'parity.json',
 ];
+export const requiredLedgerFiles = ['headline-theorems.json'];
 
 // Directories contribute their `.lean` files, recursively.
 // Stamps use the `.fingerprint` extension so the `*.wgsl` and `*.json` globs in
@@ -75,16 +77,24 @@ export const artifacts = {
     outputs: (names) => names.filter((name) => requiredFigureFiles.includes(name)),
     stamp: 'generated/figure-data/figures.fingerprint',
   },
+  ledger: {
+    command: 'build:ledger',
+    inputs: [
+      'proofs/Tessella/Proofs/Ledger.lean',
+      'proofs/Tools/EmitHeadlineTheorems.lean',
+      'scripts/build-lean-ledger.mjs', ...shared,
+    ],
+    outputDir: 'generated/lean-ledger',
+    outputs: (names) => names.filter((name) => requiredLedgerFiles.includes(name)),
+    stamp: 'generated/lean-ledger/ledger.fingerprint',
+  },
   source: {
     command: 'build:lean-source',
+    dependencies: ['ledger'],
     inputs: [
-      'app/src/proof/lean-source-modules.json',
-      'app/src/proof/lean-headline-theorems.json',
-      'app/src/proof/tiling-proof-tiers.ts',
-      'app/src/content',
-      'proofs/Tessella/Exact', 'proofs/Tessella/Native',
-      'proofs/Tessella/Proofs', 'proofs/Tools/ExportSource.lean', 'proofs/Tools/EmitHeadlineTheorems.lean',
-      'scripts/build-lean-source.mjs', ...shared,
+      'proofs/Tools/ExportSource.lean',
+      'scripts/build-lean-source.mjs',
+      'scripts/lean-source-manifest.mjs', ...shared,
     ],
     outputDir: 'app/public/lean-source',
     outputs: (names) => names.filter((name) => name.endsWith('.json')),
@@ -98,6 +108,17 @@ function spec(kind) {
   return found;
 }
 
+export function withArtifactDependencies(kinds) {
+  const included = new Set();
+  const include = (kind) => {
+    if (included.has(kind)) return;
+    included.add(kind);
+    for (const dependency of spec(kind).dependencies ?? []) include(dependency);
+  };
+  kinds.forEach(include);
+  return Object.keys(artifacts).filter((kind) => included.has(kind));
+}
+
 const sha256 = (content) => createHash('sha256').update(content).digest('hex');
 const hashFile = (file) => sha256(readFileSync(file));
 
@@ -109,26 +130,17 @@ function leanFiles(directory) {
   });
 }
 
-function chapterTsFiles(directory) {
-  return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
-    const child = path.join(directory, entry.name);
-    if (entry.isDirectory()) return chapterTsFiles(child);
-    return entry.isFile()
-      && entry.name.endsWith('.ts')
-      && !entry.name.endsWith('.test.ts')
-      && path.basename(directory) === 'chapters'
-      ? [child]
-      : [];
-  });
-}
-
 /** Content hash of every input file, keyed by repository-relative POSIX path. */
 export function snapshotInputs(kind) {
   const files = spec(kind).inputs.flatMap((input) => {
     const absolute = path.join(root, input);
     if (!statSync(absolute).isDirectory()) return [absolute];
-    return input === 'app/src/content' ? chapterTsFiles(absolute) : leanFiles(absolute);
+    return leanFiles(absolute);
   });
+  if (kind === 'source') {
+    const { moduleManifest } = deriveLeanSourceManifest(root);
+    files.push(...moduleManifest.modules.map((module) => path.join(root, 'proofs', module.path)));
+  }
   const relative = (file) => path.relative(root, file).split(path.sep).join('/');
   const entries = files.map((file) => [relative(file), hashFile(file)]);
   if (kind === 'wasm') {
@@ -140,6 +152,10 @@ export function snapshotInputs(kind) {
     entries.push([`package-lock.json (${binaryenLockEntry})`, sha256(JSON.stringify([version, integrity]))]);
   }
   return Object.fromEntries(entries.sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)));
+}
+
+export function inputsKey(kind) {
+  return sha256(JSON.stringify(snapshotInputs(kind)));
 }
 
 function snapshotOutputs(kind) {
@@ -180,6 +196,10 @@ function describeChanges(expected, actual) {
 export function checkStamp(kind) {
   const { command, outputDir, stamp } = spec(kind);
   const rebuild = `Run npm run ${command}.`;
+  if (kind === 'source') {
+    const dependencyIssue = checkStamp('ledger');
+    if (dependencyIssue) return `Lean source artifacts require a current headline ledger. ${dependencyIssue}`;
+  }
   const outputs = snapshotOutputs(kind);
   if (Object.keys(outputs).length === 0) return `The Lean ${kind} artifacts in ${outputDir} are missing. ${rebuild}`;
   let recorded;

@@ -1,6 +1,6 @@
 import { SHARED_PATHS } from '@/catalog/routes';
 import { chapterFromPath, instrumentFromPath } from '@/catalog/lookup';
-import sourceManifest from './lean-source-modules.json';
+import { LEAN_SOURCE_MODULES_DATA } from 'virtual:tessella-proof-data';
 
 export interface LeanSourceSegment {
   text: string;
@@ -59,9 +59,6 @@ export interface LeanSourceModule {
   readonly path: string;
 }
 
-export const LEAN_SOURCE_MODULES: readonly LeanSourceModule[] = sourceManifest.modules;
-export const CHAPTER_PROOF_ANCHOR = 'proof-boundary';
-
 const TOKEN_CLASSES = new Set([
   'keyword',
   'delimiter',
@@ -86,6 +83,40 @@ function asRecord(value: unknown): Record<string, unknown> | undefined {
     ? value as Record<string, unknown>
     : undefined;
 }
+
+function isLeanSourceModule(value: unknown): value is LeanSourceModule {
+  const module = asRecord(value);
+  return module !== undefined
+    && typeof module.name === 'string'
+    && /^Tessella(?:\.[A-Za-z0-9_]+)+$/.test(module.name)
+    && typeof module.path === 'string'
+    && module.path === `${module.name.replaceAll('.', '/')}.lean`;
+}
+
+export function parseLeanSourceModules(value: unknown): readonly LeanSourceModule[] {
+  const manifest = asRecord(value);
+  if (manifest?.schemaVersion !== 1 || !Array.isArray(manifest.modules) || manifest.modules.length === 0) {
+    throw new Error('The generated Lean source module list has an invalid format.');
+  }
+  const names = new Set<string>();
+  const paths = new Set<string>();
+  const modules: LeanSourceModule[] = [];
+  for (const value of manifest.modules) {
+    if (!isLeanSourceModule(value)) {
+      throw new Error('The generated Lean source module list contains an invalid entry.');
+    }
+    if (names.has(value.name) || paths.has(value.path)) {
+      throw new Error(`The generated Lean source module list contains a duplicate: ${value.name}`);
+    }
+    names.add(value.name);
+    paths.add(value.path);
+    modules.push(value);
+  }
+  return modules;
+}
+
+export const LEAN_SOURCE_MODULES = parseLeanSourceModules(LEAN_SOURCE_MODULES_DATA);
+export const CHAPTER_PROOF_ANCHOR = 'proof-boundary';
 
 function isOptionalIndex(value: unknown, limit: number): value is number | null | undefined {
   return value === undefined

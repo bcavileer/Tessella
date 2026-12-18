@@ -1,4 +1,4 @@
-import ledger from './lean-headline-theorems.json';
+import { HEADLINE_THEOREMS_DATA } from 'virtual:tessella-proof-data';
 
 export type ProofAssurance = 'exactModel' | 'runtimeCorrespondence';
 
@@ -16,15 +16,49 @@ export interface HeadlineTheoremGroup {
   readonly theorems: readonly HeadlineTheorem[];
 }
 
-function parseAssurance(value: string): ProofAssurance {
-  if (value === 'exactModel' || value === 'runtimeCorrespondence') return value;
-  throw new Error(`Unknown headline theorem assurance tier: ${value}`);
+function asRecord(value: unknown): Record<string, unknown> | undefined {
+  return value !== null && typeof value === 'object' && !Array.isArray(value)
+    ? value as Record<string, unknown>
+    : undefined;
 }
 
-export const HEADLINE_THEOREMS: readonly HeadlineTheorem[] = ledger.theorems.map((theorem) => ({
-  ...theorem,
-  assurance: parseAssurance(theorem.assurance),
-}));
+function isProofAssurance(value: unknown): value is ProofAssurance {
+  return value === 'exactModel' || value === 'runtimeCorrespondence';
+}
+
+export function parseHeadlineTheorems(value: unknown): readonly HeadlineTheorem[] {
+  const ledger = asRecord(value);
+  if (ledger?.schemaVersion !== 1 || !Array.isArray(ledger.theorems) || ledger.theorems.length === 0) {
+    throw new Error('The generated headline theorem ledger has an invalid format.');
+  }
+
+  const seen = new Set<string>();
+  return ledger.theorems.map((value) => {
+    const theorem = asRecord(value);
+    if (
+      theorem === undefined
+      || typeof theorem.name !== 'string'
+      || theorem.name.length === 0
+      || typeof theorem.module !== 'string'
+      || !/^Tessella(?:\.[A-Za-z0-9_]+)+$/.test(theorem.module)
+      || theorem.path !== `${theorem.module.replaceAll('.', '/')}.lean`
+      || !isProofAssurance(theorem.assurance)
+    ) {
+      throw new Error('The generated headline theorem ledger contains an invalid entry.');
+    }
+    const key = `${theorem.module}.${theorem.name}`;
+    if (seen.has(key)) throw new Error(`The generated headline theorem ledger contains a duplicate: ${key}`);
+    seen.add(key);
+    return {
+      name: theorem.name,
+      module: theorem.module,
+      path: `${theorem.module.replaceAll('.', '/')}.lean`,
+      assurance: theorem.assurance,
+    };
+  });
+}
+
+export const HEADLINE_THEOREMS = parseHeadlineTheorems(HEADLINE_THEOREMS_DATA);
 
 export function filterHeadlineTheorems(
   theorems: readonly HeadlineTheorem[],
