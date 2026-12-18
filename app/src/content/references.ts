@@ -216,6 +216,12 @@ export const BEENKER_1982: ChapterSource = {
   url: 'https://pure.tue.nl/ws/files/4269555/253166.pdf',
 };
 
+export const EUCLID_ELEMENTS_X: ChapterSource = {
+  id: 'EUCLID_ELEMENTS_X',
+  citation: 'Euclid. Elements, Book X, Definition 1. Edited by D. E. Joyce, Clark University.',
+  url: 'https://mathcs.clarku.edu/~djoyce/elements/bookX/bookX.html',
+};
+
 export const REFERENCES = {
   DE_BRUIJN_PENROSE_I,
   DE_BRUIJN_PENROSE_II,
@@ -253,6 +259,7 @@ export const REFERENCES = {
   CUNDY_ROLLETT_1951,
   GAL_PASTEUR_2011,
   BEENKER_1982,
+  EUCLID_ELEMENTS_X,
 } as const satisfies Record<string, ChapterSource>;
 
 export type ReferenceId = keyof typeof REFERENCES;

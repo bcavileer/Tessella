@@ -140,12 +140,12 @@ describe('source layout', () => {
     const moveChapter = path.join(src, 'content/geometry/periodic/chapters/moves-that-change-nothing.ts');
     expect(staticImportsOf(moveChapter).some((specifier) => specifier.includes('square-grid-symmetry/instrument'))).toBe(false);
     expect(importsOf(moveChapter).some((specifier) => specifier.includes('square-grid-symmetry/instrument'))).toBe(true);
-    const numberLineChapter = path.join(
+    const rationalChapter = path.join(
       src,
-      'content/number-theory/numbers-on-the-line/chapters/fractions-and-irrational-positions.ts',
+      'content/number-theory/numbers-on-the-line/chapters/rational-numbers.ts',
     );
-    expect(staticImportsOf(numberLineChapter).some((specifier) => specifier.includes('number-line-pilot'))).toBe(false);
-    expect(importsOf(numberLineChapter).some((specifier) => specifier.includes('number-line-pilot'))).toBe(true);
+    expect(staticImportsOf(rationalChapter).some((specifier) => specifier.includes('common-step/instrument'))).toBe(false);
+    expect(importsOf(rationalChapter).some((specifier) => specifier.includes('common-step/instrument'))).toBe(true);
     const ledgerConsumers = sources.filter((file) =>
       staticImportsOf(file).some((specifier) => specifier.includes('lean-headline-theorems.json')));
     expect(ledgerConsumers.map((file) => path.relative(src, file))).toEqual(['proof/proof-ledger.ts']);
