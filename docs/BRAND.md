@@ -1,8 +1,8 @@
 # Tessella brand direction
 
 This concept is for **Tessella, the platform**: an interactive, multi-domain
-mathematical publication and simulation platform. **Book I is the current work
-within Tessella**, not the platform's identity. The mark should therefore feel
+mathematical publication and simulation platform. **Each book is a work within
+Tessella**, not the platform's identity. The mark should therefore feel
 at home across later books and domains, rather than identify Tessella only with
 tilings.
 

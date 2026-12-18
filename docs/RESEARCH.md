@@ -49,7 +49,7 @@ unverified notes:
 - **Two engines for aperiodic tilings.** *Substitution* (inflation and
   deflation by `φ` for Penrose or `1 + √2` for Ammann–Beenker) maps well to
   parallel GPU compute passes such as
-  [`gpu-penrose-compute.ts`](../app/src/tilings/draw/gpu/diagnostics/penrose-compute.ts), but
+  [`diagnostics/penrose-compute.ts`](../app/src/tilings/draw/gpu/diagnostics/penrose-compute.ts), but
   needs careful deduplication of shared edges and vertices. *Cut-and-project*
   (a slab through `ℤ⁵` or `ℤ⁴` at an irrational angle) explains the sharp
   diffraction peaks and allows local queries of a region without inflating

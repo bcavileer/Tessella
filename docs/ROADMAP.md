@@ -1,5 +1,19 @@
 # Tessella roadmap
 
+## Current focus
+
+The default main track is:
+
+1. Bring **Number Theory I · Numbers on the Line** to the standard in the
+   [Author guide](../.github/agents/Author.agent.md), one chapter at a time.
+2. Then take **Geometry I · Periodic Tilings & Symmetry** one chapter at a
+   time, starting with *Clock turns*.
+
+This is a compass, not a lock. Exploratory detours and standalone topics are
+welcome at any time; this section is where the main track resumes afterwards.
+The sections below record what exists and what could come later. They are not
+an order of work.
+
 ## Current foundation
 
 - Tessella uses a four-layer editorial hierarchy (**Series → Book → Part →
@@ -38,8 +52,10 @@
   Ammann–Beenker. The exact fixed periodic models tile the plane; P2/P3 have
   finite-wheel results; exact Ammann–Beenker and 5D Penrose cut-and-project
   models have plane-coverage results. See the [proof boundaries](../proofs/README.md).
-- Chapter 1.1 of *Periodic Tilings & Symmetry* has a custom drafting
-  instrument; pinned chapter figures carry `?figure=<id>` into the Workbench
+- *Moves that change nothing* in *Periodic Tilings & Symmetry* and the five
+  chapters of *Numbers on the Line* have purpose-built instruments. Most other
+  chapters embed the Tiling Workbench with one or two controls; pinned chapter
+  figures carry `?figure=<id>` into the Workbench
   at `/instruments/tiling-workbench?book=<book>&figure=<id>`.
   Instruments have stable top-level slugs and optional book/figure context.
 - Lean generators are compiled through C to WebAssembly and shared by the
@@ -52,18 +68,35 @@
   generator pruning, or GPU behavior. Tests and measurements cover bounded
   cases only. Repository code does not establish deployment state.
 
-## Editorial Series & Inside-Out Expansion
+## How books grow
 
-Upcoming work is split into separate **Series** rather than expanding Book I,
-and every new book grows inside-out from existing Lean 4 modules in `proofs/`:
+A book starts from a reader and a question, as set out in the
+[Author guide](../.github/agents/Author.agent.md); Lean follows where it fits.
+A figure's computed values come from Lean definitions, and a theorem is added
+when its statement is the chapter's claim. New subjects go into their own
+**Series** and are not added to an existing book.
+
+The table maps the Lean foundations that already exist to the mathematics next
+to them. It shows where proofs are close at hand; it is not a list of planned
+books.
 
 | Lean 4 foundation (`proofs/`) | Already proved | Next adjacent mathematics | Target series & MSC2020 |
 | --- | --- | --- | --- |
 | `Periodic/*`, `Core/Transformations` | 11 fixed uniform plane tilings, convex hulls, vertex fans, `D2`/`D4`/`D6`/`C6` point groups, chirality, parametric truncated square | Full 17 wallpaper groups, crystallographic restriction, graph-derived Laves duals; later curved-space reflection groups | **Geometry** (`52C20`, `20H15`, `05C10`, `51M10`) |
-| `Algebra/{Zeta8,Zeta10,QuadraticInt}`, `Penrose/*`, `AmmannBeenker/*` | Exact cyclotomic/quadratic rings, whole-plane 4D/5D cut-and-project covers (including singular tie-breaks), P2/P3 seams & `Int64` bounds | Galois duality, Conway empires via internal-space cylinder intersections, Hat/Spectre monotiles reusing `QuadraticInt 3` | **Geometry**, Book II: *Aperiodic Order* (`52C23`, `11R18`, `37B52`) |
-| `E8/Lattice`, `Icosians`, `IcosianUnits`, `H4Coxeter`, `CoxeterSplit`, `ElserSloane*` | $E_8$ even/unimodular/self-dual lattice, 240 roots & 6,720 edges, order-30 Coxeter orbits, icosian isometry & 600-cell shells, Elser–Sloane 4D Delone set | 600-cell / 24-cell / 120-cell 4D projections, Cohn–Elkies / Viazovska $E_8$ sphere packing, general $A_n/D_n/E_6/E_7/E_8$ Coxeter projections | **Geometry**, Book III (`52C07`, `52C17`, `17B22`, `20F55`, `11R52`, `11H31`, `52B11`) |
+| `Algebra/{Zeta8,Zeta10,QuadraticInt}`, `Penrose/*`, `AmmannBeenker/*` | Exact cyclotomic/quadratic rings, whole-plane 4D/5D cut-and-project covers (including singular tie-breaks), P2/P3 seams & `Int64` bounds | Galois duality, Conway empires via internal-space cylinder intersections, Hat/Spectre monotiles reusing `QuadraticInt 3` | **Geometry II** · *Aperiodic Order* (`52C23`, `11R18`, `37B52`) |
+| `E8/Lattice`, `Icosians`, `IcosianUnits`, `H4Coxeter`, `CoxeterSplit`, `ElserSloane*` | $E_8$ even/unimodular/self-dual lattice, 240 roots & 6,720 edges, order-30 Coxeter orbits, icosian isometry & 600-cell shells, Elser–Sloane 4D Delone set | 600-cell / 24-cell / 120-cell 4D projections, Cohn–Elkies / Viazovska $E_8$ sphere packing, general $A_n/D_n/E_6/E_7/E_8$ Coxeter projections | **Geometry III** · *$E_8$ & Exceptional Symmetry* (`52C07`, `52C17`, `17B22`, `20F55`, `11R52`, `11H31`, `52B11`) |
 | `Periodic/VertexConfig`, `AmmannBeenker/Window`, `Penrose/Window`, `app/src/tilings/draw/gpu/` | Exhaustive vertex incidence, exact $\mathbb{Z}^4$/$\mathbb{Z}^5$ face preimages, portable WGSL/WebGPU pipeline | Generator-owned exact `TilingGraph`, formal CA local rules & blocking words, WebGPU dual-instance criticality, damage-spreading, and Directed Percolation engines | **Differential Equations & Dynamics** (`37B15`, `37B52`, `68Q80`, `05C63`, `82C26`, `03D35`) |
 | `Runtime/*`, `Periodic/Wgsl`, `Tools/CheckFloatBoundary.lean` | Float-free exact boundary gate, signed-64-bit bounds, checked native correspondence | Certified exact-to-Float error envelopes, generalized Lean→WGSL codegen proofs | Cross-cutting **proofs** page (`03B35`, `68V20`) |
+
+### Series · Number Theory (`11`)
+
+Published as **Number Theory I · Numbers on the Line**
+(`/books/numbers-on-the-line`): where fractions sit on the line, why no
+fraction has a next one, and why the diagonal of a unit square is not a
+fraction. Each of its five chapters has its own instrument, reading exact
+values from a Lean-emitted table. The open work is the first leg of the
+[main track](#current-focus): make each figure carry its chapter's argument,
+and bring the prose and proof boundary into line with it.
 
 ### Series · Geometry (`51`, `52`, `53`)
 
@@ -187,8 +220,8 @@ exist. Structured around five mathematical pillars:
 5. **Exact theorems and undecidability (`05C63`, `68Q80`, `03D35`):**
    Moore–Myhill Garden of Eden theorem on amenable graphs and Kari’s 1990
    undecidability of 2D CA reversibility/surjectivity via aperiodic Wang tiles
-   (cross-linked via `03D35` / `52C23` to the Wang-tile chapter in *Tilings &
-   Discrete Geometry*).
+   (cross-linked via `03D35` / `52C23` to *Tiles that compute* in
+   *Aperiodic Order*).
 
 ### Future Geometry · Curved Space & Modular Geometry (`51M10`, `20F55`)
 
@@ -233,8 +266,10 @@ Books have part and chapter routes under `/books/:book`, and
 the current figure catalog pins reproducible tiling states for navigation
 between a chapter and its instruments. Embedded figures expose declared pattern
 controls, reset to their pinned state, and link to the Workbench. Each chapter's
-proof boundary links to cited Lean source modules and to `/proofs`. The open work is to develop
-the remaining chapter content and figure catalog; keep the shared state and
+proof boundary links to cited Lean source modules and to `/proofs`. Most authored chapters still
+embed the Workbench with one or two controls. The open work is to replace those
+embeds, one chapter at a time, with instruments that carry the chapter's
+argument, and to write the four upcoming chapters; keep the shared state and
 proof boundary explicit as those pages grow.
 
 ### Proofs
