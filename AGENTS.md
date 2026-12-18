@@ -1,6 +1,18 @@
 # Agent guidance
 
 - Keep generation separate from drawing.
+- In a figure, computed values, tables, coordinates and dynamic readouts come
+  from Lean, through an emitter that writes a generated, fingerprinted artifact. TypeScript owns
+  controls, interpolation and rendering. Computing such a value in TypeScript
+  needs the user's explicit approval, a unit test, and an honest note in the
+  chapter's proof boundary. Static display text that restates a proved result
+  is exempt.
+- Before writing a component or helper that another figure could use, read
+  `app/src/instrument-kit/README.md`. The kit holds parts, not finished
+  figures. Move code there on its second use; do not copy it. Every kit export
+  needs a caller outside its own tests.
+- The default main track is under "Current focus" in `docs/ROADMAP.md`. It is
+  a compass, not a lock.
 - Tessella covers many areas of mathematics; tilings are only the first. Names,
   routes and site-level navigation must make sense for every subject, so
   anything specific to patterns or tilings belongs inside its series, not in the

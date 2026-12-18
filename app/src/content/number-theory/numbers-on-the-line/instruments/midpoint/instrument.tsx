@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { ENDPOINTS, nearestEndpoint, readMidpoint, shiftEndpoint } from './model';
-import { fractionLabel, fractionValue } from '../number-line-data';
+import { fractionLabel, fractionValue } from '../number-line-types';
 import { FigureBar, SvgLabel, useNarrowStage } from '../figure-parts';
 import { DragHandle } from '@/instrument-kit/motion-overlay';
 import { DraftingStage } from '@/instrument-kit/drafting-stage';

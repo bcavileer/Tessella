@@ -1,7 +1,8 @@
 // Model for the midpoint figure. Endpoints rest on a fixed set of fractions in
 // [0, 1]; their midpoints are read from the Lean-generated table.
-import { MIDPOINT, fractionLabel, fractionValue } from '../number-line-data';
-import type { Fraction } from '../number-line-data';
+import { MIDPOINT } from './data';
+import { fractionLabel, fractionValue } from '../number-line-types';
+import type { Fraction } from '../number-line-types';
 
 export const ENDPOINTS: readonly Fraction[] = MIDPOINT.endpoints;
 

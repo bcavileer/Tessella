@@ -10,6 +10,7 @@ const plugins = () => [react(), katexProsePlugin(import.meta.dirname)];
 
 export default defineConfig({
   test: {
+    globalSetup: ['./app/src/lean/artifact-global-setup.ts'],
     projects: [
       {
         plugins: plugins(),

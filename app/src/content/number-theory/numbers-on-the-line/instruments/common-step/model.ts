@@ -2,7 +2,7 @@
 // line (the distance from 0 to 1). A step that fits 1 and a flag at rest are
 // stored as whole numbers, and exact landings are read from the Lean-generated
 // table rather than computed here.
-import { COMMON_STEP } from '../number-line-data';
+import { COMMON_STEP } from './data';
 
 export const MAX_PIECES = 12;
 export const LINE_END = 2;

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { arrangement, placeTriangle, settle } from '../model';
-import { DIAGONAL } from '../../number-line-data';
+import { DIAGONAL } from '../data';
 import type { Vertex } from '../model';
 
 const sides = (triangle: readonly Vertex[]) =>

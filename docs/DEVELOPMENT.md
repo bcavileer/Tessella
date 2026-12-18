@@ -6,11 +6,13 @@ Node.js 24 and Node.js 26 or newer are also supported.
 ```bash
 npm install
 npm run build:lean-source # generate the in-site, highlighted Lean sources
+npm run build:figures # generate and fingerprint figure tables
 npm run build:wasm   # required by native/Wasm tests when run directly
 npm run build:wgsl   # required by generated periodic WGSL tests when run directly
 npm run build:logo   # regenerate the Lean mark and site icons (see BRAND.md)
-npm run dev          # Ensures current Wasm/WGSL assets, then starts Vite on :5000
+npm run dev          # Ensures current Wasm/WGSL/figure assets, then starts Vite on :5000
 npm run ensure:lean-artifacts # Build missing/stale browser runtime artifacts
+npm run ensure:lean-artifacts -- --figures # Ensure figure tables before running focused tests
 npm run ensure:lean-artifacts -- --source # Also build searchable proof sources
 npm run check        # TypeScript
 npm run test:unit    # pure, no-I/O *.test.ts Vitest project
@@ -22,7 +24,7 @@ npm run test:e2e     # feature-organized Playwright UI tests (e2e/specs/)
 npm run test:e2e:runtime # browser renderer fallback & cell-limit tests (e2e/runtime/)
 npm run test:e2e:gpu # Playwright WebGPU/WebGL2 parity, E8, Penrose, and WGSL specs (e2e/gpu/)
 npm run test:all     # full local verification; reserve for cross-cutting/release changes
-npm run build        # static build + 180 KiB entry and 16 KiB number-line chunk gzip budgets
+npm run build        # static build + 180 KiB entry and 16 KiB per-figure lazy gzip budgets
 ```
 
 `npm run test:all` runs typecheck, Lean proofs and headline-axiom checks,
@@ -44,6 +46,18 @@ is ignored by Git and fingerprinted with the source inputs. Run the command afte
 sources, the ledger, or chapter proof links before starting the dev server or
 building locally. CI caches the verified data and passes it to the Pages build,
 which does not need the Lean toolchain.
+
+Figure data for *Numbers on the Line* is emitted from `Tessella.Exact.NumberLine`
+by [`EmitNumberLine.lean`](../proofs/Tools/EmitNumberLine.lean). It is not
+committed: `npm run build:figures` writes five tables and a fingerprint under
+the ignored `generated/figure-data/` directory. Run it after changing the
+exact definitions or emitter. `npm run dev` and `npm run ensure:lean-artifacts`
+rebuild missing or stale figure tables; CI builds and transfers them to the
+Pages job.
+
+```bash
+npm run build:figures
+```
 
 The generated Wasm core and WGSL are gitignored, so each build also writes a
 fingerprint (`generated/lean-native/tessella-core.fingerprint`,

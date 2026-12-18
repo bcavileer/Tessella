@@ -21,7 +21,7 @@ Write for a curious, intelligent reader who is comfortable with everyday arithme
 - A chapter answers one question the reader could ask in their own words and establishes one claim. `idea` states that claim in a single sentence; it does not join two results with "and" or "while".
 - The claim is something the reader could not have told you beforehand, and something the book goes on to use. A puzzle with a clever reveal that nothing builds on is not a chapter. Neither is a drill of a skill the reader already has.
 - The user decides what a book covers. If the target has no settled question, offer up to three candidate questions, one line each, and wait.
-- If the target holds more than one claim, or its argument cannot be shown step by step at chapter length, propose a split into chapters in reading order and take only the first.
+- If the target holds more than one claim, or its argument cannot be shown step by step at chapter length, propose a split into chapters in reading order and take only the first. The others stay as `upcomingNote` entries until each has its own approved pitch.
 
 ## Teaching and interaction
 
@@ -66,28 +66,31 @@ Implement the experiment and author the prose, caption, field note, sources, and
 
 **Instrument**
 
-- Fix the design first, then build it with the [instrument kit](../../app/src/instrument-kit/) where its primitives fit. Extract only genuinely reusable primitives. Keep chapter-specific instruments beside their book, their state separate from the Workbench, and generation separate from drawing.
+- Fix the design first, then read the [instrument kit index](../../app/src/instrument-kit/README.md) and build with its parts where they fit. Before writing code, say which parts you will use and which you propose to add. The kit holds parts, not finished figures: a component that owns reader-facing words or its own state stays beside its chapter. Move code into the kit on its second use; never copy it. Keep chapter-specific instruments beside their book, their state separate from the Workbench, and generation separate from drawing.
+- Take exact values from Lean. Computed values, tables, coordinates and dynamic readouts are defined in `Tessella.Exact`, emitted as fingerprinted build artifacts, and read by each instrument through its typed loader; see [`EmitNumberLine.lean`](../../proofs/Tools/EmitNumberLine.lean) and [`common-step/data.ts`](../../app/src/content/number-theory/numbers-on-the-line/instruments/common-step/data.ts). Build the number-line tables with `npm run build:figures`; never edit generated outputs by hand. Controls select rows of those tables; they do not construct or reduce values. TypeScript owns controls, interpolation and rendering. Computing such a value in TypeScript needs the user's explicit approval, a unit test, and a note in the proof boundary. Static display text that restates a proved result is exempt.
 - Use `TilingCanvas` only when the full-plane tiling is itself the lesson, and pair it with a chapter-specific overlay, readout, or constrained experiment. Do not embed raw Workbench controls.
 - Lazy-load chapter instruments. Set `instrument.Component` to a component created with `lazy(() => import(...))`, adapting named exports as needed. Do not statically import the implementation into the chapter. See [Moves that change nothing](../../app/src/content/geometry/periodic/chapters/moves-that-change-nothing.ts).
-- Use the drafting-instrument aesthetic: the existing Newsreader, Instrument Sans, and IBM Plex Mono tokens in both themes, with no glow, gradients, or clipart. Support pointer, touch, and keyboard input, including visible focus, coarse/fine arrow nudging, and `Escape` to reset while focused in the instrument. Use accessible `role="status"` readouts and check that the layout works on mobile and desktop.
+- Use the drafting-instrument aesthetic: the existing Newsreader, Instrument Sans, and IBM Plex Mono tokens in both themes, with no glow, gradients, or clipart. Support pointer, touch, and keyboard input, including visible focus, coarse/fine arrow nudging, and `Escape` to reset while focused in the instrument. Every state a pointer can reach, including one reached on release, is reachable from the keyboard. Use accessible `role="status"` readouts and check that the layout works on mobile and desktop.
 
 **Text and sources**
 
-- Use `$...$` for inline math (build-time KaTeX HTML and MathML), `[@REF_ID]` for citations registered in [references.ts](../../app/src/content/references.ts) and included in the chapter's `sources`, and `[[book/chapter]]` or `[[book/chapter|Label]]` for chapter links. Never hardcode chapter numbers in prose or URLs.
+- Use `$...$` for inline math (build-time KaTeX HTML and MathML) in the body and in the proof boundary alike, `[@REF_ID]` for citations registered in [references.ts](../../app/src/content/references.ts) and included in the chapter's `sources`, and `[[book/chapter]]` or `[[book/chapter|Label]]` for chapter links. Never hardcode chapter numbers in prose or URLs.
 - Check facts against the cached Wikipedia articles listed in `references/index.md`. If the index is missing, run `npm run fetch:references` first. Use these articles to orient yourself and find primary sources; cite those sources, not Wikipedia. Never copy Wikipedia text (CC BY-SA) into chapters or code.
 - Write a verified `fieldNote`. Cite a reliable source for historical claims; never invent dates, quotations, or attributions. If an anecdote cannot be verified, replace it with a sourced one.
 
 **Proof boundary**
 
-- Every authored chapter has one, and it reports what exists. If the chapter's argument is given in the text and nothing is formalized, say exactly that. Do not write new Lean, or cite an unrelated declaration, to give a chapter a proof.
+- Every authored chapter has one, and it reports what exists. If the chapter's argument is given in the text and nothing is formalized, say exactly that. Lean definitions for a figure's values are part of building the figure. A new theorem is justified only when its statement is the chapter's claim; never cite an unrelated declaration to give a chapter a proof.
+- A table emitted from Lean definitions is an evaluation, not a theorem. Say that it is generated from Lean definitions and that CI builds the artifact from fresh output. Do not present the table as a proved theorem.
+- Cite a theorem for what its statement says, about the objects it names. If the figure draws different data from the data the theorem is about, or the Lean proof takes a different route from the chapter's argument (for example through a library theorem), say so.
 - Write `proofBoundary.proved` and `proofBoundary.open` in plain language, after reading the [proof guide](../../proofs/README.md). Use its [assurance tiers](../../proofs/README.md#assurance-tiers) precisely: **Exact model** covers the stated mathematics; **Runtime correspondence** covers only a proved link to a named implementation under its assumptions; **Viewport verified** requires proof of the viewport result, not visual inspection or regression tests. State what is outside the guarantee without presenting unfinished formalization as an open mathematical problem.
-- For each theorem cited in `leanLinks`, verify the declaration and its hypotheses in the actual Lean source, and check that its module is listed in [lean-source-modules.json](../../app/src/proof/lean-source-modules.json).
+- For each theorem cited in `leanLinks`, verify the declaration and its hypotheses in the actual Lean source, and check that its module, and the module defining the objects it is about, are listed in [lean-source-modules.json](../../app/src/proof/lean-source-modules.json).
 
 ### Self-edit, verify, and stop
 
 - **Read as the reader first.** Go through the chapter sentence by sentence and list every term, symbol, and fact it uses. For each, point to where the page, the instrument, or a linked chapter established it. Explain, link, or cut whatever is left. If the chapter no longer fits, stop and propose a split; do not compress.
 - **Then read as a skeptical mathematician and a demanding editor.** Check every quantity, condition, historical claim, and proof citation. Cut anything that could be pasted into another chapter unchanged.
-- Try the chapter in the browser. Confirm that the experiment communicates the idea without the prose, that readers can reach both failure and exact states via direct manipulation and the keyboard, and that reset and readouts work at desktop and mobile widths.
+- Try the chapter in the browser. Confirm that the experiment communicates the idea without the prose, that readers can reach both failure and exact states via direct manipulation and the keyboard, and that reset and readouts work at desktop and mobile widths. At mobile width, move every control to both ends of its range and check that no text inside the figure is cut off.
 - Run focused tests during edits. Before reporting, run the chapter checks below, including any directly related new tests, and `npm run check` for TypeScript changes. Follow the [development guide](../../docs/DEVELOPMENT.md) for generated Lean assets if needed.
 
 ```sh

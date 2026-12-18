@@ -1,8 +1,8 @@
 // Model for the diagonal rearrangement. The start and end positions of the four
 // triangles come from the Lean-generated table; in between, each triangle moves
 // rigidly (a rotation about its centre plus a slide) so it keeps its shape.
-import { DIAGONAL } from '../number-line-data';
-import type { GridTriangle } from '../number-line-data';
+import { DIAGONAL } from './data';
+import type { GridTriangle } from '../number-line-types';
 
 export type Vertex = readonly [number, number];
 

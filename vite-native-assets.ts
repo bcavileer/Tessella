@@ -1,7 +1,7 @@
 import { access } from 'node:fs/promises';
 import path from 'node:path';
 import type { Plugin } from 'vite';
-import { requiredWgslFiles } from './scripts/artifact-fingerprint.mjs';
+import { requiredFigureFiles, requiredWgslFiles } from './scripts/artifact-fingerprint.mjs';
 
 export function leanNativeAssetsPlugin(root: string): Plugin {
   const files = [
@@ -9,6 +9,10 @@ export function leanNativeAssetsPlugin(root: string): Plugin {
     ...requiredWgslFiles.map((name) => ({
       file: `generated/lean-wgsl/${name}`,
       command: 'build:wgsl',
+    })),
+    ...requiredFigureFiles.map((name) => ({
+      file: `generated/figure-data/${name}`,
+      command: 'build:figures',
     })),
   ];
   return {

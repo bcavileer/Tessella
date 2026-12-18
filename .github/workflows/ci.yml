@@ -25,12 +25,22 @@ jobs:
       - run: npm ci --no-progress --no-fund
       - name: Typecheck
         run: npm run check
+      - name: Bundle-budget manifest tests
+        run: npm run test:bundle-budget
       - name: Lean proofs
         run: cd proofs && lake build
       - name: Lean headline axioms & Float boundary
         run: lake -d proofs exe check_headline_axioms
-      - name: Check Lean-generated number-line data
-        run: lake -d proofs exe emit_number_line --check app/src/content/number-theory/numbers-on-the-line/instruments/number-line-data.json
+      - name: Build Lean-generated figure data
+        run: npm run build:figures
+      - name: Upload Lean figure data
+        uses: actions/upload-artifact@v7
+        with:
+          name: lean-figure-data
+          path: |
+            generated/figure-data/*.json
+            generated/figure-data/figures.fingerprint
+          if-no-files-found: error
       - name: Lean test suite
         run: lake -d proofs test
       - name: Cache generated Lean source
@@ -152,6 +162,11 @@ jobs:
         with:
           name: lean-wgsl
           path: generated/lean-wgsl
+      - name: Download Lean figure data
+        uses: actions/download-artifact@v8
+        with:
+          name: lean-figure-data
+          path: generated/figure-data
       - name: Download Lean source
         uses: actions/download-artifact@v8
         with:

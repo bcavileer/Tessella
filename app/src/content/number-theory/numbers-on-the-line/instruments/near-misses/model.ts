@@ -1,7 +1,7 @@
 // Model for the near-miss figure: the approximations p/q and the exact
 // differences p² − 2q² are read from the Lean-generated table.
-import { APPROXIMATIONS } from '../number-line-data';
-import type { Approximation } from '../number-line-data';
+import { APPROXIMATIONS } from './data';
+import type { Approximation } from '../number-line-types';
 
 export { APPROXIMATIONS };
 export type { Approximation };

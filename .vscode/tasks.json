@@ -63,6 +63,7 @@
       "dependsOrder": "sequence",
       "dependsOn": [
         "Check: TypeScript",
+        "Lean: Build Figure Data",
         "Test: Unit",
         "Test: Component",
         "Test: Native"
@@ -148,6 +149,11 @@
       "label": "Lean: Build WGSL",
       "type": "shell",
       "command": "npm run build:wgsl"
+    },
+    {
+      "label": "Lean: Build Figure Data",
+      "type": "shell",
+      "command": "npm run build:figures"
     },
     {
       "label": "Lean: Build Source",
