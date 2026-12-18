@@ -1,0 +1,11 @@
+# Committed files written by a generator. Regenerate them; never edit or merge
+# them by hand. GitHub collapses their diffs in review. Generated binaries
+# (icons) are not listed, since they have no text diff.
+
+# Brand, book and series marks (npm run build:logo, emit_tessella_marks)
+references/brand/tessella-mark*.svg linguist-generated=true
+app/public/tessella-mark*.svg linguist-generated=true
+app/public/marks/*.svg linguist-generated=true
+
+# Symmetry witnesses (lake -d proofs exe generate_periodic_symmetry)
+proofs/Tessella/Exact/Tilings/Periodic/Certificates/Symmetry.lean linguist-generated=true
