@@ -1,17 +1,20 @@
 # Running Tessella on Replit
 
 The Replit preview runs the React/Vite site from the repository root. The
-**Project** workflow runs `npm run dev:replit`, which prepares Lean only when
-needed, ensures the required Wasm/WGSL assets are current, and then starts Vite.
-Vite listens on `0.0.0.0:5000`.
+**Project** workflow runs `npm run dev:replit`, which fetches the runtime
+artifact bundles first and prepares Lean only if one is unavailable. It then
+tries to fetch optional proof-source pages and starts Vite. Vite listens on
+`0.0.0.0:5000`.
 
 The pinned Lean toolchain is stored under `.cache/lean-home/.elan` on the
-workspace volume, avoiding the smaller container home. Replit skips the full
-proof build; the `build:wasm` and `build:wgsl` scripts build only what the
-preview requires.
+workspace volume, avoiding the smaller container home. If runtime bundles are
+missing, Replit skips the full proof build and installs only the pinned
+toolchain; the `build:wasm` and `build:wgsl` scripts build what the preview
+requires.
 
-Generated proof-source pages require the full Mathlib setup. In the devcontainer,
-they are ensured after the full Lean build. To generate them manually in Replit,
+Generated proof-source pages require the full Mathlib setup to build. The
+devcontainer ensures them after the full Lean build; Replit can use a published
+bundle when available. To generate them manually in Replit,
 export the Replit Lean home and add its binaries to `PATH`, then run:
 
 ```bash

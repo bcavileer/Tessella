@@ -30,7 +30,12 @@ async function scratchRepository() {
     'scripts/build-figure-data.mjs', 'proofs/lean-toolchain', 'proofs/lakefile.toml',
     'proofs/lake-manifest.json',
   ]) write(file, `-- ${file}\n`);
-  for (const script of ['artifact-fingerprint.mjs', 'lean-source-manifest.mjs', 'lean-artifact-bundle.mjs']) {
+  for (const script of [
+    'artifact-fingerprint.mjs',
+    'lean-source-manifest.mjs',
+    'lean-artifact-bundle.mjs',
+    'ensure-lean-artifacts.mjs',
+  ]) {
     copyFileSync(path.resolve('scripts', script), path.join(root, 'scripts', script));
   }
   const load = async <T>(script: string) => await import(pathToFileURL(path.join(root, 'scripts', script)).href) as T;
@@ -76,6 +81,24 @@ it('reports a miss when no bundle is published for the local inputs', async () =
   const result = await bundle.fetchBundle('figures', { baseUrl });
   expect(result).toMatchObject({ installed: false, reason: expect.stringMatching(/none is published/) });
   expect(read('generated/figure-data/parity.json')).toBe('["parity.json"]\n');
+});
+
+it('fetch-only ensure fails without trying to build missing artifacts', async () => {
+  const { root } = await scratchRepository();
+  removeFigures(root);
+
+  const result = spawnSync(process.execPath, [path.join(root, 'scripts/ensure-lean-artifacts.mjs'), '--figures'], {
+    encoding: 'utf8',
+    env: {
+      ...process.env,
+      npm_execpath: '/unused-npm-cli',
+      TESSELLA_ARTIFACT_FETCH_ONLY: '1',
+      TESSELLA_ARTIFACT_URL: 'http://127.0.0.1:1/releases',
+    },
+  });
+  expect(result.status).toBe(1);
+  expect(result.stdout).toContain('No published figures bundle used');
+  expect(result.stdout).not.toContain('Building figures artifacts');
 });
 
 it('rejects a bundle whose stamp does not match the local inputs', async () => {

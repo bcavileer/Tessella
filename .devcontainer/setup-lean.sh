@@ -15,12 +15,17 @@ on_error() {
 trap on_error ERR
 
 case "$setup_mode" in
-  full|toolchain) ;;
+  full|toolchain|none) ;;
   *)
-    echo "LEAN_SETUP_MODE must be 'full' or 'toolchain' (got '$setup_mode')." >&2
+    echo "LEAN_SETUP_MODE must be 'full', 'toolchain', or 'none' (got '$setup_mode')." >&2
     exit 2
     ;;
 esac
+
+if [ "$setup_mode" = none ]; then
+  echo "Lean setup skipped (fetch-only mode)."
+  exit 0
+fi
 
 export ELAN_HOME="$elan_home"
 export PATH="$ELAN_HOME/bin:$PATH"

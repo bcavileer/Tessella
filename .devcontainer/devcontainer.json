@@ -3,7 +3,8 @@
   "image": "mcr.microsoft.com/devcontainers/javascript-node:26-bookworm",
   "remoteUser": "node",
   "containerEnv": {
-    "ELAN_HOME": "/home/node/.elan"
+    "ELAN_HOME": "/home/node/.elan",
+    "LEAN_SETUP_MODE": "${localEnv:LEAN_SETUP_MODE:full}"
   },
   "remoteEnv": {
     "ELAN_HOME": "${containerEnv:ELAN_HOME}",
@@ -13,7 +14,7 @@
     "source=${devcontainerId}-node_modules,target=${containerWorkspaceFolder}/node_modules,type=volume"
   ],
   "updateContentCommand": "bash .devcontainer/setup-all.sh",
-  "postStartCommand": "bash .devcontainer/warm-lean.sh && npm run ensure:lean-artifacts -- --source",
+  "postStartCommand": "if [ \"$LEAN_SETUP_MODE\" = \"none\" ]; then TESSELLA_ARTIFACT_FETCH_ONLY=1 npm run ensure:lean-artifacts -- --all; else bash .devcontainer/warm-lean.sh && npm run ensure:lean-artifacts -- --source; fi",
   "waitFor": "postStartCommand",
   "forwardPorts": [5000, 8787],
   "portsAttributes": {
