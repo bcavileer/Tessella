@@ -87,7 +87,11 @@ describe('catalog structure', () => {
     ]);
     expect(bookChapters(getBook('aperiodic')!.book).at(-1)?.name).toBe('still-unsolved');
     expect(bookChapters(getBook('numbers-on-the-line')!.book).map(({ name }) => name)).toEqual([
-      'fractions-and-irrational-positions',
+      'rational-numbers',
+      'no-next-fraction',
+      'the-diagonal-of-a-square',
+      'missing-by-one',
+      'no-step-fits-the-diagonal',
     ]);
   });
 

@@ -49,15 +49,14 @@ if (totalGzip > budget) {
 }
 
 const numberLineChunks = readdirSync(path.join(outputDirectory, 'assets'))
-  .filter((filename) => /^number-line-pilot-[\w-]+\.js$/.test(filename));
-if (numberLineChunks.length !== 1) {
-  throw new Error(`Expected one lazy number-line instrument chunk; found ${numberLineChunks.length}.`);
+  .filter((filename) => /^number-line-[\w-]+\.js$/.test(filename));
+if (numberLineChunks.length === 0) {
+  throw new Error('Expected lazy Numbers on the Line figure chunks; found none.');
 }
-const numberLineGzip = gzipSync(
-  readFileSync(path.join(outputDirectory, 'assets', numberLineChunks[0])),
-  { level: 9 },
-).byteLength;
-console.log(`Number-line instrument: ${numberLineGzip.toLocaleString()} / ${numberLineBudget.toLocaleString()} gzip bytes.`);
-if (numberLineGzip > numberLineBudget) {
-  throw new Error('The lazy number-line instrument exceeds its 16 KiB gzip budget.');
+for (const filename of numberLineChunks) {
+  const file = path.join(outputDirectory, 'assets', filename);
+  if (initialFiles.has(file)) throw new Error(`${filename} is part of the initial JavaScript.`);
+  const gzip = gzipSync(readFileSync(file), { level: 9 }).byteLength;
+  console.log(`${filename}: ${gzip.toLocaleString()} / ${numberLineBudget.toLocaleString()} gzip bytes.`);
+  if (gzip > numberLineBudget) throw new Error(`${filename} exceeds its 16 KiB gzip budget.`);
 }
