@@ -7,6 +7,7 @@ import { randomUUID } from "node:crypto";
 import { leanNativeAssetsPlugin } from "./vite-native-assets.ts";
 import { VitePWA } from "vite-plugin-pwa";
 import { katexProsePlugin } from "./vite-katex-prose.ts";
+import { proofDataPlugin } from "./vite-proof-data.ts";
 
 const replitHosts = [
   process.env.REPLIT_DEV_DOMAIN,
@@ -181,7 +182,7 @@ function performanceRecorder() {
 
 export default defineConfig({
   plugins: [
-    react(), katexProsePlugin(import.meta.dirname), benchmarkRecorder(), performanceRecorder(), leanNativeAssetsPlugin(import.meta.dirname),
+    react(), katexProsePlugin(import.meta.dirname), proofDataPlugin(import.meta.dirname), benchmarkRecorder(), performanceRecorder(), leanNativeAssetsPlugin(import.meta.dirname),
     VitePWA({
       registerType: "prompt",
       injectRegister: false,

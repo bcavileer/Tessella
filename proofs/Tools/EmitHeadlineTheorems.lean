@@ -3,7 +3,7 @@ import Tessella.Proofs.Ledger
 
 open Lean Tessella.Proofs.Ledger
 
-def main : IO Unit := do
+def main (args : List String) : IO Unit := do
   if entries.isEmpty then
     throw <| IO.userError "The headline theorem ledger is empty"
   let theorems ← entries.mapM fun entry => do
@@ -17,4 +17,10 @@ def main : IO Unit := do
       ("module", toJson entry.module.toString),
       ("assurance", toJson assurance)
     ]
-  IO.println (Json.arr theorems).compress
+  let output := Json.mkObj [
+    ("schemaVersion", toJson (1 : Nat)),
+    ("theorems", Json.arr theorems)
+  ]
+  match args with
+  | [file] => IO.FS.writeFile file (output.compress ++ "\n")
+  | _ => throw <| IO.userError "Usage: emit_headline_theorems <output-file>"

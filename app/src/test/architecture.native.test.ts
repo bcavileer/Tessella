@@ -148,9 +148,12 @@ describe('source layout', () => {
       expect(staticImportsOf(chapter).filter((specifier) => specifier.includes('/instruments/')), name).toEqual([]);
       expect(importsOf(chapter).some((specifier) => /\/instruments\/[^/]+\/instrument$/.test(specifier)), name).toBe(true);
     }
-    const ledgerConsumers = sources.filter((file) =>
-      staticImportsOf(file).some((specifier) => specifier.includes('lean-headline-theorems.json')));
-    expect(ledgerConsumers.map((file) => path.relative(src, file))).toEqual(['proof/proof-ledger.ts']);
+    const oldLedgerJsonImports = sources.filter((file) =>
+      staticImportsOf(file).some((specifier) =>
+        specifier.includes('lean-headline-theorems.json') || specifier.includes('lean-source-modules.json')));
+    expect(oldLedgerJsonImports).toEqual([]);
+    expect(staticImportsOf(path.join(src, 'proof/proof-ledger.ts'))).toContain('virtual:tessella-proof-data');
+    expect(staticImportsOf(path.join(src, 'proof/lean-source.ts'))).toContain('virtual:tessella-proof-data');
   });
 
   it('limits the worker and scripts to the engine core', () => {

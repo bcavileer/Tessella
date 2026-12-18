@@ -84,7 +84,7 @@ Implement the experiment and author the prose, caption, field note, sources, and
 - A table emitted from Lean definitions is an evaluation, not a theorem. Say that it is generated from Lean definitions and that CI builds the artifact from fresh output. Do not present the table as a proved theorem.
 - Cite a theorem for what its statement says, about the objects it names. If the figure draws different data from the data the theorem is about, or the Lean proof takes a different route from the chapter's argument (for example through a library theorem), say so.
 - Write `proofBoundary.proved` and `proofBoundary.open` in plain language, after reading the [proof guide](../../proofs/README.md). Use its [assurance tiers](../../proofs/README.md#assurance-tiers) precisely: **Exact model** covers the stated mathematics; **Runtime correspondence** covers only a proved link to a named implementation under its assumptions; **Viewport verified** requires proof of the viewport result, not visual inspection or regression tests. State what is outside the guarantee without presenting unfinished formalization as an open mathematical problem.
-- For each theorem cited in `leanLinks`, verify the declaration and its hypotheses in the actual Lean source, and check that its module, and the module defining the objects it is about, are listed in [lean-source-modules.json](../../app/src/proof/lean-source-modules.json).
+- For each theorem cited in `leanLinks`, verify the declaration and its hypotheses in the actual Lean source, and check that its module, and the module defining the objects it is about, are included in the published source list derived from chapter citations, proof tiers, and the headline ledger.
 
 ### Self-edit, verify, and stop
 

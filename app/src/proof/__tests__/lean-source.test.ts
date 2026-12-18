@@ -7,10 +7,24 @@ import {
   leanSourceHref,
   leanSourceReturnHref,
   leanSourceReturnLabel,
+  parseLeanSourceModules,
   splitLeanSourceLines,
 } from '../lean-source';
 
 describe('Lean source data', () => {
+  it('validates the generated module list before exposing routes', () => {
+    const module = { name: 'Tessella.Exact.Sample', path: 'Tessella/Exact/Sample.lean' };
+    expect(parseLeanSourceModules({ schemaVersion: 1, modules: [module] })).toEqual([module]);
+    expect(() => parseLeanSourceModules({
+      schemaVersion: 1,
+      modules: [module, module],
+    })).toThrow(/duplicate/);
+    expect(() => parseLeanSourceModules({
+      schemaVersion: 1,
+      modules: [{ name: 'Tessella.Exact.Sample', path: '../Sample.lean' }],
+    })).toThrow(/invalid entry/);
+  });
+
   it('maps published source files to in-site routes and theorem queries', () => {
     expect(leanSourceHref(
       'Tessella/Proofs/Tilings/AmmannBeenker/Polygon.lean',

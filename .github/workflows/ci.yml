@@ -41,21 +41,33 @@ jobs:
             generated/figure-data/*.json
             generated/figure-data/figures.fingerprint
           if-no-files-found: error
+      - name: Build Lean headline ledger
+        run: npm run build:ledger
+      - name: Upload Lean headline ledger
+        uses: actions/upload-artifact@v7
+        with:
+          name: lean-ledger
+          path: |
+            generated/lean-ledger/headline-theorems.json
+            generated/lean-ledger/ledger.fingerprint
+          if-no-files-found: error
       - name: Lean test suite
         run: lake -d proofs test
+      - name: Compute Lean source cache key
+        id: source-key
+        run: echo "key=$(node scripts/lean-source-cache-key.mjs)" >> "$GITHUB_OUTPUT"
       - name: Cache generated Lean source
         uses: actions/cache@v5
         with:
           path: |
             app/public/lean-source
             generated/lean-source.fingerprint
-          key: lean-source-${{ runner.os }}-${{ hashFiles('app/src/proof/lean-source-modules.json', 'app/src/proof/lean-headline-theorems.json', 'app/src/proof/tiling-proof-tiers.ts', 'app/src/content/**/chapters/*.ts', 'proofs/Tessella/**/*.lean', 'proofs/Tools/ExportSource.lean', 'proofs/Tools/EmitHeadlineTheorems.lean', 'proofs/lean-toolchain', 'proofs/lakefile.toml', 'proofs/lake-manifest.json', 'scripts/build-lean-source.mjs') }}
+          key: lean-source-${{ runner.os }}-${{ steps.source-key.outputs.key }}
           restore-keys: |
             lean-source-${{ runner.os }}-
       - name: Build or restore Lean source
         run: |
           node scripts/require-lean-artifacts.mjs source || npm run build:lean-source
-          git diff --exit-code -- app/src/proof/lean-source-modules.json app/src/proof/lean-headline-theorems.json
       - name: Upload Lean source
         uses: actions/upload-artifact@v7
         with:
@@ -167,6 +179,11 @@ jobs:
         with:
           name: lean-figure-data
           path: generated/figure-data
+      - name: Download Lean headline ledger
+        uses: actions/download-artifact@v8
+        with:
+          name: lean-ledger
+          path: generated/lean-ledger
       - name: Download Lean source
         uses: actions/download-artifact@v8
         with:

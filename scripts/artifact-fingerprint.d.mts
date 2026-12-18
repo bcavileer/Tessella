@@ -1,5 +1,9 @@
-type ArtifactKind = 'wasm' | 'wgsl' | 'figures';
+type ArtifactKind = 'wasm' | 'wgsl' | 'figures' | 'ledger' | 'source';
 export const requiredWgslFiles: readonly string[];
 export const requiredFigureFiles: readonly string[];
-export function checkStamp(kind: ArtifactKind | 'source'): string | null;
-export function writeStamp(kind: ArtifactKind | 'source', inputs?: Record<string, string>): void;
+export const requiredLedgerFiles: readonly string[];
+export function checkStamp(kind: ArtifactKind): string | null;
+export function writeStamp(kind: ArtifactKind, inputs?: Record<string, string>): void;
+export function snapshotInputs(kind: ArtifactKind): Record<string, string>;
+export function inputsKey(kind: ArtifactKind): string;
+export function withArtifactDependencies(kinds: readonly ArtifactKind[]): ArtifactKind[];

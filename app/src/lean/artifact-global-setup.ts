@@ -1,6 +1,8 @@
 import { checkStamp } from '../../../scripts/artifact-fingerprint.mjs';
 
 export default function setup(): void {
-  const issue = checkStamp('figures');
-  if (issue) throw new Error(issue);
+  for (const kind of ['figures', 'ledger'] as const) {
+    const issue = checkStamp(kind);
+    if (issue) throw new Error(issue);
+  }
 }

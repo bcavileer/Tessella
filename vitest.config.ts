@@ -2,11 +2,12 @@ import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 import { katexProsePlugin } from './vite-katex-prose.ts';
+import { proofDataPlugin } from './vite-proof-data.ts';
 
 const alias = {
   '@': path.resolve(import.meta.dirname, 'app', 'src'),
 };
-const plugins = () => [react(), katexProsePlugin(import.meta.dirname)];
+const plugins = () => [react(), katexProsePlugin(import.meta.dirname), proofDataPlugin(import.meta.dirname)];
 
 export default defineConfig({
   test: {

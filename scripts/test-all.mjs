@@ -39,6 +39,7 @@ const checks = [
     cwd: root,
     env: process.env,
   },
+  npmRun('build:ledger'),
   npmRun('build:lean-source'),
   npmRun('build:figures'),
   npmRun('build:wgsl'),

@@ -64,6 +64,7 @@
       "dependsOn": [
         "Check: TypeScript",
         "Lean: Build Figure Data",
+        "Lean: Build Ledger",
         "Test: Unit",
         "Test: Component",
         "Test: Native"
@@ -154,6 +155,11 @@
       "label": "Lean: Build Figure Data",
       "type": "shell",
       "command": "npm run build:figures"
+    },
+    {
+      "label": "Lean: Build Ledger",
+      "type": "shell",
+      "command": "npm run build:ledger"
     },
     {
       "label": "Lean: Build Source",
