@@ -3,22 +3,21 @@ import {
   denominatorForScale,
   formatNumberLinePosition,
   rationalTarget,
-  rationalTicks,
   snapNumberLinePosition,
 } from '../number-line-model';
 
 describe('number-line model', () => {
-  it('reduces rational targets and enumerates unique fraction ticks', () => {
-    expect(rationalTarget(6, -8)).toMatchObject({
-      numerator: -3,
-      denominator: 4,
-      label: '-3/4',
-      value: -0.75,
+  it('keeps a fraction exactly as given and rejects a non-positive denominator', () => {
+    expect(rationalTarget(6, 8)).toMatchObject({
+      id: 'q:6/8',
+      numerator: 6,
+      denominator: 8,
+      label: '6/8',
+      value: 0.75,
     });
-
-    const ticks = rationalTicks(0, 1, 3);
-    expect(ticks.map(({ label }) => label)).toEqual(['0', '1/3', '1/2', '2/3', '1']);
-    expect(new Set(ticks.map(({ id }) => id)).size).toBe(ticks.length);
+    expect(rationalTarget(2, 1).label).toBe('2');
+    expect(() => rationalTarget(3, -4)).toThrow(RangeError);
+    expect(() => rationalTarget(3, 0)).toThrow(RangeError);
   });
 
   it('increases displayed rational detail with zoom and rejects invalid scales', () => {
@@ -26,7 +25,6 @@ describe('number-line model', () => {
     expect(denominatorForScale(240)).toBe(3);
     expect(denominatorForScale(960)).toBe(12);
     expect(() => denominatorForScale(0)).toThrow(RangeError);
-    expect(() => rationalTicks(1, 0, 2)).toThrow(RangeError);
   });
 
   it('snaps only within the screen-space capture distance', () => {
