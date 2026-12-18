@@ -93,12 +93,32 @@ from another base URL. CI turns fetching off: it builds and publishes, and never
 fetches. Bundles exist only for sources that have reached `main`, so local Lean
 edits still need Lake.
 
+For a clone without Lean, install dependencies and fetch all published
+artifacts before starting the site or tests:
+
+```bash
+npm ci
+npm run ensure:lean-artifacts -- --all
+npm run dev
+npm run check
+npm test
+```
+
+If artifacts for the current sources have not been published yet, install Lean
+and rerun the ensure command to build them locally.
+
 The devcontainer performs the full pinned Lean/Mathlib build, warms Lean on
 startup, and then ensures the browser assets and searchable proof sources.
-Replit uses `npm run dev:replit`: it installs only the pinned Lean toolchain if
-missing, skips the full proof build, and lets the dev lifecycle ensure the
-required Wasm/WGSL files. `LEAN_SETUP_MODE=toolchain` selects this lightweight
-provisioning mode; the default `full` mode remains for contributors.
+Set `LEAN_SETUP_MODE=none` in the host environment before opening the container
+to skip Lean installation and use published bundles only; `full` remains the
+default for proof contributors. This mode needs current bundles for all
+artifacts, including searchable proof sources.
+
+Replit uses `npm run dev:replit`: it first fetches the runtime bundles and only
+installs the pinned Lean toolchain if one is missing. It then tries to fetch
+the optional searchable proof-source pages and continues without them if no
+matching bundle exists. `LEAN_SETUP_MODE=toolchain` selects lightweight Lean
+provisioning without the full Mathlib build.
 The Vite dev server allows the exact Replit hostnames from `REPLIT_DEV_DOMAIN`
 and `REPLIT_DOMAINS`; local development retains Vite's default localhost and IP
 allowances.

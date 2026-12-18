@@ -32,6 +32,7 @@ if (args.has('--all')) {
 // Fetching first lets a clone without Lean use the bundles CI publishes from main.
 // TESSELLA_ARTIFACT_FETCH=0 turns it off; TESSELLA_ARTIFACT_URL replaces the release URL.
 const fetchEnabled = process.env.TESSELLA_ARTIFACT_FETCH !== '0';
+const fetchOnly = process.env.TESSELLA_ARTIFACT_FETCH_ONLY === '1';
 const baseUrl = process.env.TESSELLA_ARTIFACT_URL || defaultBaseUrl;
 
 const kinds = withArtifactDependencies(selected);
@@ -52,6 +53,10 @@ for (const kind of kinds) {
     unpublished = fetched.reason ?? 'the fetched bundle is not fresh';
   }
   console.log(`No published ${kind} bundle used: ${unpublished}.`);
+  if (fetchOnly) {
+    process.exitCode = 1;
+    continue;
+  }
   console.log(`Building ${kind} artifacts...`);
   if (!lakeChecked) {
     const lake = spawnSync('lake', ['--version'], { cwd: path.join(root, 'proofs'), stdio: 'ignore' });
