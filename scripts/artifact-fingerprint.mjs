@@ -158,9 +158,9 @@ export function inputsKey(kind) {
   return sha256(JSON.stringify(snapshotInputs(kind)));
 }
 
-function snapshotOutputs(kind) {
+function snapshotOutputs(kind, outputRoot = root) {
   const { outputDir, outputs } = spec(kind);
-  const directory = path.join(root, outputDir);
+  const directory = path.join(outputRoot, outputDir);
   if (!existsSync(directory)) return {};
   return Object.fromEntries(outputs(readdirSync(directory).sort())
     .map((name) => [name, hashFile(path.join(directory, name))]));
@@ -192,19 +192,22 @@ function describeChanges(expected, actual) {
   return changed.length > 5 ? `${shown} and ${changed.length - 5} more` : shown;
 }
 
-/** `null` when the artifact is present and fresh, otherwise why it is not. */
-export function checkStamp(kind) {
+/**
+ * `null` when the artifact is present and fresh, otherwise why it is not.
+ * `outputRoot` checks outputs and stamp staged elsewhere against this repository's inputs.
+ */
+export function checkStamp(kind, { outputRoot = root } = {}) {
   const { command, outputDir, stamp } = spec(kind);
   const rebuild = `Run npm run ${command}.`;
   if (kind === 'source') {
     const dependencyIssue = checkStamp('ledger');
     if (dependencyIssue) return `Lean source artifacts require a current headline ledger. ${dependencyIssue}`;
   }
-  const outputs = snapshotOutputs(kind);
+  const outputs = snapshotOutputs(kind, outputRoot);
   if (Object.keys(outputs).length === 0) return `The Lean ${kind} artifacts in ${outputDir} are missing. ${rebuild}`;
   let recorded;
   try {
-    recorded = JSON.parse(readFileSync(path.join(root, stamp), 'utf8'));
+    recorded = JSON.parse(readFileSync(path.join(outputRoot, stamp), 'utf8'));
   } catch (error) {
     if (error.code === 'ENOENT') return `The Lean ${kind} artifacts have no fingerprint (${stamp}). ${rebuild}`;
     return `The Lean ${kind} fingerprint is unreadable or malformed (${stamp}): ${error.message}. ${rebuild}`;

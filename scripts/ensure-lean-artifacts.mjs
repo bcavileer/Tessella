@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { artifacts, checkStamp, withArtifactDependencies } from './artifact-fingerprint.mjs';
+import { defaultBaseUrl, fetchBundle } from './lean-artifact-bundle.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const npmCli = process.env.npm_execpath;
@@ -28,6 +29,11 @@ if (args.has('--all')) {
   if (selected.length === 0) selected.push('wasm', 'wgsl', 'figures', 'ledger');
 }
 
+// Fetching first lets a clone without Lean use the bundles CI publishes from main.
+// TESSELLA_ARTIFACT_FETCH=0 turns it off; TESSELLA_ARTIFACT_URL replaces the release URL.
+const fetchEnabled = process.env.TESSELLA_ARTIFACT_FETCH !== '0';
+const baseUrl = process.env.TESSELLA_ARTIFACT_URL || defaultBaseUrl;
+
 const kinds = withArtifactDependencies(selected);
 let lakeChecked = false;
 let staleCount = 0;
@@ -35,12 +41,26 @@ for (const kind of kinds) {
   const issue = checkStamp(kind);
   if (issue === null) continue;
   staleCount += 1;
-  console.log(`${issue}\nBuilding ${kind} artifacts...`);
+  console.log(issue);
+  let unpublished = 'fetching is turned off (TESSELLA_ARTIFACT_FETCH=0)';
+  if (fetchEnabled) {
+    const fetched = await fetchBundle(kind, { baseUrl });
+    if (fetched.installed && checkStamp(kind) === null) {
+      console.log(`Fetched ${kind} artifacts published by CI.`);
+      continue;
+    }
+    unpublished = fetched.reason ?? 'the fetched bundle is not fresh';
+  }
+  console.log(`No published ${kind} bundle used: ${unpublished}.`);
+  console.log(`Building ${kind} artifacts...`);
   if (!lakeChecked) {
     const lake = spawnSync('lake', ['--version'], { cwd: path.join(root, 'proofs'), stdio: 'ignore' });
     if (lake.error || lake.status !== 0) {
       throw new Error(
-        'Lean artifacts need rebuilding, but Lake is unavailable. Run .devcontainer/setup-lean.sh first.',
+        `The ${kind} artifacts need rebuilding, no published bundle could be used, ` +
+        'and Lake is unavailable. Either install Lean with ' +
+        '`bash .devcontainer/setup-lean.sh`, or wait for CI on main to publish bundles for these sources; ' +
+        'then run `npm run ensure:lean-artifacts` again.',
         { cause: lake.error },
       );
     }
