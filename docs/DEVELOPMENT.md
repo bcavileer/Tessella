@@ -71,10 +71,11 @@ was changed after its build, or is older than its inputs (`proofs/Tessella/Exact
 `proofs/Tessella/Native`, the Lake toolchain files, the respective build scripts,
 and for Wasm the bridge, shims and pinned Binaryen identity; for WGSL also
 `proofs/Tools/EmitWgsl.lean`). The native Vitest suites fail on a stale core, and
-`npm run dev` checks the Wasm and WGSL fingerprints and rebuilds only missing or
-stale assets. The searchable proof sources are optional for development and can
-be included with `npm run ensure:lean-artifacts -- --source`. The build commands
-remain available directly; their inputs are listed in
+`npm run dev` checks the Wasm and WGSL fingerprints and fetches matching bundles
+or rebuilds only missing or stale assets. The searchable proof sources are
+optional for development and can be included with
+`npm run ensure:lean-artifacts -- --source`. The build commands remain
+available directly; their inputs are listed in
 [`artifact-fingerprint.mjs`](../scripts/artifact-fingerprint.mjs).
 
 A clone without Lean can use artifacts built by CI. After each push to `main`,

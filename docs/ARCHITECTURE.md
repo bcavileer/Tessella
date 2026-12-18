@@ -102,9 +102,13 @@ imports only its own table, so it loads with that lazy figure. TypeScript owns
 controls, interpolation and rendering. Static display text that restates a
 proved result is exempt.
 
-Generated build outputs are ignored and fingerprinted; commit a generated file
-only when something outside its build needs to read it. Never edit generated
-outputs by hand: when an artifact is stale, run its generator.
+Generated output belongs in Git only when it is itself source required by a
+clean build or an intentionally tracked asset. For example, Lean-generated
+symmetry witnesses are imported as proof source and checked by the kernel;
+brand marks and icons remain tracked assets. Browser and runtime build outputs
+are ignored and fingerprinted, then published by CI for clones to fetch with
+`npm run ensure:lean-artifacts`. Never hand-edit generated build artifacts:
+when one is stale, run its generator or fetch a bundle for the current inputs.
 
 Chapter prose uses `$...$` for inline mathematics, `[@REFERENCE_ID]` for
 citations, and `[[book/chapter|optional label]]` for chapter links. Citation

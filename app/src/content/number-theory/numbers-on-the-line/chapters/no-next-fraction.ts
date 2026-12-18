@@ -21,7 +21,7 @@ export const noNextFraction: Chapter = {
     'Density means every interval with distinct rational endpoints contains another rational; it does not mean that rational numbers exhaust the number line.',
   proofBoundary: {
     proved:
-      'Exact model: for rational numbers a < b, the midpoint (a + b)/2 is rational and lies strictly between them. The midpoints shown in the figure are evaluated from the same Lean definition when the site is built.',
+      'Exact model: for rational numbers a < b, the midpoint (a + b)/2 is rational and lies strictly between them. The figure reads midpoint values from a generated table of evaluations of the Lean definition.',
     open:
       'Runtime correspondence: the figure offers only endpoints in [0, 1] with denominators up to 8 and draws with floating-point coordinates, which are not checked. That no rational has an immediate neighbour follows from the theorem but is not stated separately in Lean.',
     leanLinks: [

@@ -24,7 +24,7 @@ export const rationalNumbers: Chapter = {
   sources: [EUCLID_ELEMENTS_X],
   proofBoundary: {
     proved:
-      'Exact model: a positive real number is reached by a whole number of equal steps that also reach 1 exactly when it is a quotient of positive integers. The table of landings the figure reads is evaluated from Lean definitions when the site is built.',
+      'Exact model: a positive real number is reached by a whole number of equal steps that also reach 1 exactly when it is a quotient of positive integers. The figure reads a generated table of evaluations from Lean definitions; the table itself is not a theorem.',
     open:
       'Runtime correspondence: the browser looks landings up in that table and draws them with floating-point coordinates; the drawing is not checked. The figure samples only positive positions up to 2 and steps that fit 1 at most twelve times.',
     leanLinks: [

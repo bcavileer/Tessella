@@ -1,6 +1,7 @@
-# Committed files written by a generator. Regenerate them; never edit or merge
-# them by hand. GitHub collapses their diffs in review. Generated binaries
-# (icons) are not listed, since they have no text diff.
+# Generated files kept in Git for different reasons. These attributes only
+# collapse their diffs in GitHub; they do not check generator output.
+# Brand assets are compared with generated output in CI. Lean symmetry
+# witnesses are proof source whose validity Lean checks on build.
 
 # Brand, book and series marks (npm run build:logo, emit_tessella_marks)
 references/brand/tessella-mark*.svg linguist-generated=true
