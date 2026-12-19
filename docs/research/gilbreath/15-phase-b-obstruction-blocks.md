@@ -66,6 +66,8 @@ column), and D_s the collapse row, the first row with every entry at most 1.
 | 10¹⁰ | 455,052,509 | 177 | 30 | 55 | 2 | 49,829,830 | 328 |
 | 10^10.5 | 1,367,199,809 | 228 | 32 | 21 | 3 | 1,240,079,706 | 400 |
 | 10¹¹ | 4,118,054,811 | 232 | 32 | 21 | 3 | 1,240,079,706 | 416 |
+| 10^11.5 | 12,431,880,458 | 257 | 34 | 11 | 2 | 8,110,713,287 | 462 |
+| 10¹² | 37,607,912,016 | 270 | 36 | 120 | 6 | 21,645,177,053 | 480 |
 
 The rows for 10⁸, 10⁹ and 2 × 10⁹ match guido-91's published table digit for digit.
 guido-91's linear absorption bound B_s(H_s − 1) ≤ s − 1 holds with a wide margin
@@ -82,6 +84,8 @@ C(k) = N_s(k)·2ᵏ/s, where N_s(k) counts the windows of length k inside a stre
 | 5.1 × 10⁷ | 24.10 | 20.34 | 16.31 | 14.49 | 13.51 | 12.87 | 12.40 | 12.12 | 12.04 |
 | 4.6 × 10⁸ | 26.55 | 22.23 | 17.77 | 15.76 | 14.66 | 13.95 | 13.47 | 13.11 | 12.88 |
 | 4.1 × 10⁹ | 28.91 | 24.07 | 19.22 | 17.01 | 15.78 | 14.98 | 14.40 | 13.96 | 13.63 |
+| 1.2 × 10¹⁰ | 30.07 | 24.98 | 19.95 | 17.64 | 16.34 | 15.48 | 14.85 | 14.38 | 14.04 |
+| 3.8 × 10¹⁰ | 31.21 | 25.88 | 20.67 | 18.26 | 16.89 | 15.98 | 15.30 | 14.79 | 14.39 |
 
 For small k the column rises by about 1.2 per tripling of s, so about 1.1·ln s. At large k the
 counts are small and noisy. The 2⁻ᵏ decay in k holds (successive ratios N_s(k+1)/N_s(k) are
@@ -110,6 +114,42 @@ Selected rows over the full range to 10¹¹. "zero" is the longest run of zeros;
 Zero runs reach about 30 within 20 rows and then stay between 28 and 37, before and after the
 collapse. {0, d} stretches peak near rows 10–30 at about 30 for every scale, then shrink as the
 row maximum falls. Neither quantity grows with depth in a way that threatens the hypotheses.
+
+## Extension to 10¹²
+
+`blocks.c` now streams the half-gaps in superblocks of 10⁹ (checked against the whole-array
+version at 2 × 10⁹ with 1 and with 6 superblocks: identical values, ties aside). The run below
+10¹² (37,607,912,016 half-gaps, 512 rows) took 5.1 hours on 20 threads while sharing the machine
+with the c₈ run. Raw output: [`scripts/phase-b/data/blocks-1e12.txt`](scripts/phase-b/data/blocks-1e12.txt).
+
+- H_s = 270 (the gap of 540 after 738,832,927,927) and the collapse row D_s = 480, matching the
+  antidiagonal run ([note 18](18-antidiagonal-completeness.md)), whose deepest row with an entry
+  above 1 is 479.
+- B_s rises from 32 to 36 (row 120, d = 6). The longest {0, d} stretch at any scale in 512 rows
+  is 36.
+- The longest zero run in 512 rows rises from 37 to **43**, at row 511, the last row kept, which
+  is in the {0, 1} regime well past the collapse. The next longest are 41 (row 504) and 40 (rows
+  142, 143, 446, 505). Zero runs grow slowly with height (35 below 10⁹, 37 below 10¹¹, 43
+  below 10¹²), roughly like log of the number of half-gaps, as a random 0/1 row would.
+- The window constant keeps drifting up at about the same rate per tripling (C(1) = 31.2 at
+  s = 3.8 × 10¹⁰).
+
+Selected rows below 10¹²:
+
+| row | row max | zero | c = 1 | c = 2 | c = 3 | c = 4 | c = 5 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 267 | 4 | 12 (2) | 11 (3) | 10 (6) | 11 (10) | 8 (18) |
+| 21 | 228 | 32 | 31 (2) | 32 (3) | 27 (5) | 26 (9) | 28 (23) |
+| 64 | 193 | 35 | 30 (2) | 32 (3) | 27 (7) | 29 (13) | 27 (18) |
+| 128 | 166 | 33 | 25 (2) | 27 (3) | 28 (6) | 24 (11) | 24 (20) |
+| 256 | 106 | 35 | 20 (2) | 16 (3) | 17 (7) | 16 (13) | 15 (20) |
+| 400 | 39 | 34 | 8 (2) | 6 (3) | 6 (5) | 9 (12) | 7 (18) |
+| 450 | 17 | 36 | 3 (2) | 5 (3) | 6 (8) | 4 (16) | 2 (17) |
+| 480 | 1 | 33 | – | – | – | – | – |
+| 511 | 1 | 43 | – | – | – | – | – |
+
+None of this changes the conclusion below: hypotheses (ii) and (iii) hold with large margins
+and the parameter chain is what keeps Theorem 1.6 out of reach.
 
 ## Why Theorem 1.6 does not reach the data
 
@@ -155,9 +195,6 @@ it, but the threshold has not been quantified before as far as we found.
 
 ## Not done
 
-- 10¹²: `blocks.c` now streams the half-gaps in superblocks of 10⁹ (checked against the
-  whole-array version at 2 × 10⁹ with 1 and with 6 superblocks: identical values, ties aside).
-  The 10¹² run is in progress.
 - The antidiagonal completeness check is done to 10¹² ([note 18](18-antidiagonal-completeness.md)).
 
 ## Reproduce

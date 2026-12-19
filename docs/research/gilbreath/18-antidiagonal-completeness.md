@@ -29,7 +29,7 @@ Findings:
    10⁹, about 310 near 10¹⁰ and about 255 near 10¹². The largest truncated antidiagonal sum grows
    from about 13,000 to about 51,000 (the latter right after the gap of 540 at 738,832,927,927).
 4. **σ_n/n is close to 1/2.** Exactly computed at n = 10⁴ … 10⁷ it stays between 0.4988 and
-   0.5021. Almost all of σ_n comes from the deep rows, where every entry is 0 or 1 and about half
+   0.5021, and 0.49999 at n ≈ 3.2 × 10⁷. Almost all of σ_n comes from the deep rows, where every entry is 0 or 1 and about half
    are 1. That is why completeness is easy at large n: the true margin is about n/2, against
    gaps of a few hundred. The real content is at small n and in the truncated margin above.
 
@@ -90,9 +90,10 @@ The deepest row with an entry ≥ 2 below 10¹² is 479 (it was 415 below 10¹¹
 | 1,000,000 | 501,060 | 0.50106 | 146 |
 | 3,162,278 | 1,580,539 | 0.49981 | 161 |
 | 10,000,000 | 5,003,982 | 0.50040 | 174 |
+| 31,622,777 | 15,810,977 | 0.49999 | 247 |
 
 Perez Ibarra and Flores Rodriguez give 0.48 to 0.51 at seven n between 2,458 and 27,994; these
-values extend that to 10⁷ and narrow it. (Runs at n ≈ 3.2 × 10⁷ and 5.1 × 10⁷ are in progress.)
+values extend that to 3.2 × 10⁷ and narrow it. (A run at n = 50,847,532, the 10⁹ endpoint, was stopped unfinished.)
 
 ## What it means
 
@@ -110,7 +111,7 @@ roughly 35 per factor of 10.
 
 ## Not done
 
-- 10¹³ is queued behind the 10¹² obstruction scan (about 8 hours at this rate).
+- 10¹³ was started and stopped (about 8 hours; output only at the end).
 - A proof that σ_n ≥ cn for the primes is out of reach; the Granville-model result has
   σ_n ≥ cn/log n.
 
