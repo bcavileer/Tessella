@@ -112,11 +112,12 @@ Monte Carlo data fit i·cᵢ ≈ 1.68 + 0.231·log₂ i better than a flat 1/i.
 - *Every sign pattern occurs*, at every depth (Lean, `every_sign_pattern_occurs`), so all
   2^(n(n+1)/2) sign cones are full-dimensional and exact methods cannot prune. c₂–c₇ were
   rechecked with a GMP fallback; c₇ is still unpublished (OEIS, kn1026 and Ross stop at
-  c₆ or earlier). c₈ is running (about 650–950 core-hours, so 1.5 to 2 days).
+  c₆ or earlier). c₈ was started but stopped unfinished (1 of 2,000 shards done); it needs about 650–950 core-hours on a machine that can run it to the end.
 - *Decay of cᵢ*: a 30,000-batch Monte Carlo to depth 16,384 shows i·cᵢ along powers of two
   rising faster than a + b log i (4.66 at i = 16,384, the increase per doubling still growing),
   and i = 3·2ᵏ matching i = 2ᵏ, against Ross's digit-sum model.
-- *Phase B to 10¹¹*: in the array of halved gaps, zero runs stay at most 37 and {0, d} stretches
+- *Phase B to 10¹¹ (extended to 10¹²)*: below 10¹² zero runs reach 43 and {0, d} stretches 36,
+  growing slowly with height. Below 10¹¹: zero runs stay at most 37 and {0, d} stretches
   at most 32; guido-91's window constant drifts upward like log s; and Chase–Hunter–Tao Theorem 1.6
   cannot certify anything below about p ≈ 6 × 10¹⁹, because its parameter chain needs
   N ≳ 2·C₁·L·32^M half-gaps.
@@ -182,16 +183,16 @@ Each item names the document with the details.
    Zero runs stay at most 37 and {0, d} stretches at most 32 in the first 512 rows;
    the window constant drifts upward like log s; Theorem 1.6's parameters cannot be
    met below about p ≈ 6 × 10¹⁹. Antidiagonal completeness now checked to 10¹²
-   ([note 18](18-antidiagonal-completeness.md)); `blocks.c` now streams, and its 10¹²
-   run is in progress. Still open: zero runs below row 512 above 10⁹, and sampled
+   ([note 18](18-antidiagonal-completeness.md)); `blocks.c` now streams and has run to
+   10¹²: B_s = 36, longest zero run 43 (row 511), collapse row 480. Still open: zero runs below row 512 above 10⁹, and sampled
    windows out to 4 × 10¹⁸ ([certificate](12-certificate-4e18.md)).
 5. **Phase C.** GMP fallback added; c₂–c₇ rechecked; every sign pattern is
-   realizable, proved in Lean (`every_sign_pattern_occurs`). c₈ is running in
-   resumable shards. OEIS A397880/A395556 still stop at
+   realizable, proved in Lean (`every_sign_pattern_occurs`). c₈ was run in
+   resumable shards but not finished. OEIS A397880/A395556 still stop at
    n = 6, so c₇ is unpublished there; submitting it is the user's call. The first c₈
    attempt overflowed `gil.c`'s 128-bit ray masks (leaf cones with up to 135 rays); the
-   masks are now 512 bits, c₃–c₇ recheck bit-identically, and c₈ restarted (about
-   650–950 core-hours)
+   masks are now 512 bits, c₃–c₇ recheck bit-identically. The restarted c₈ run was
+   stopped with 1 of 2,000 shards done; it needs about 650–950 core-hours elsewhere
    ([Phase C](16-phase-c-constants.md)).
 6. **Phase D.** Dense models simulated ([Phase D: dense models](17-phase-d-dense-models.md)):
    failure starts at linear growth (uniform gaps on {0..cn} near c ≈ 1–1.5; geometric

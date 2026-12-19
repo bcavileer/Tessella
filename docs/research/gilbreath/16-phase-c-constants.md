@@ -83,13 +83,18 @@ was produced. One shard (task 5) finished correctly: 1,746 CPU-seconds for 18.3 
 The masks are now 512 bits, the most rays a node can hold (`MAXR`), so that failure cannot recur.
 With the new build c₃–c₆ and the 80-shard c₇ are bit-identical to before (c₇: 6 min 39 s wall,
 119 CPU-minutes, 0 fallbacks). `run-shards.sh` now keeps a failed shard's stderr and reports
-it. The run restarted at 08:50 UTC, keeping shard 5.
+it. The run restarted at 08:50 UTC, keeping shard 5, and was stopped at 15:10 UTC with no
+further shard finished: it shared the 20 cores with higher-priority Phase B runs, so each
+running shard had received only a fraction of a core. c₈ was not obtained. The one finished
+shard is kept as [`scripts/constants/fast/c8-shard-00005.out`](scripts/constants/fast/c8-shard-00005.out);
+copied into a fresh output directory it is skipped by `run-shards.sh`, so a rerun on a machine
+that can give it about 650–950 core-hours starts from 1,999 shards.
 
 Cost. On sampled subtrees of 65,536 to 1,048,576 leaves the exact build costs a steady 2.0 times
 the floating-point build (43 to 67 µs per leaf against 21 to 33). The exact sums do not slow down
 as the subtree grows. Shard 5 ran at 95 µs per leaf while sharing the machine. That puts
 the whole run at roughly 650 to 950 core-hours, about 1.5 to 2 days on these 20 threads.
-RESULT PENDING. Since the geometry alone is half the cost, a faster exact sum would save at
+Since the geometry alone is half the cost, a faster exact sum would save at
 most a factor of 2.
 
 ## Decay of cᵢ
