@@ -16,10 +16,12 @@ const output = path.join(root, artifacts.figures.outputDir);
 mkdirSync(path.dirname(output), { recursive: true });
 const staging = mkdtempSync(`${output}.tmp-`);
 try {
-  execFileSync('lake', ['-d', 'proofs', 'exe', 'emit_number_line', staging], {
-    cwd: root,
-    stdio: 'inherit',
-  });
+  for (const emitter of ['emit_number_line', 'emit_gilbreath']) {
+    execFileSync('lake', ['-d', 'proofs', 'exe', emitter, staging], {
+      cwd: root,
+      stdio: 'inherit',
+    });
+  }
   const missing = requiredFigureFiles.filter((file) =>
     !statSync(path.join(staging, file), { throwIfNoEntry: false })?.isFile());
   if (missing.length) throw new Error(`Figure-data emitter did not produce: ${missing.join(', ')}`);

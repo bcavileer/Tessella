@@ -27,6 +27,7 @@ async function scratchRepository() {
   const read = (file: string) => readFileSync(path.join(root, file), 'utf8');
   for (const file of [
     'proofs/Tessella/Exact/NumberLine.lean', 'proofs/Tools/EmitNumberLine.lean',
+    'proofs/Tessella/Exact/Gilbreath.lean', 'proofs/Tools/EmitGilbreath.lean',
     'scripts/build-figure-data.mjs', 'proofs/lean-toolchain', 'proofs/lakefile.toml',
     'proofs/lake-manifest.json',
   ]) write(file, `-- ${file}\n`);
