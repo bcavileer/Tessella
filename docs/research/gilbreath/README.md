@@ -103,7 +103,8 @@ independently here and match digit for digit. Every sign pattern through depth
 6 gives a full-dimensional cone, which corrects Ross's data file. A compiled
 rewrite then produced exact **c₇ ≈ 0.491265850785812** (473-digit numerator,
 exponential mass exactly 1, Monte Carlo agrees within 0.53 standard errors) in
-0.64 core-hours. It puts c₈ at about 430 core-hours. kn1026/gilbreath-lab,
+0.64 core-hours. It puts c₈ at about 430 core-hours; real depth-8 shards later measured
+about 650–950 ([Phase C](16-phase-c-constants.md)). kn1026/gilbreath-lab,
 reported to be chasing c₇, stops at c₄ as of 19 Dec 2026 ([Phase C](16-phase-c-constants.md)). Ross's own
 Monte Carlo data fit i·cᵢ ≈ 1.68 + 0.231·log₂ i better than a flat 1/i.
 
@@ -247,3 +248,13 @@ Each item names the document with the details.
   longer fits for i ≥ 256: the curve bends upward ([Phase C](16-phase-c-constants.md)).
 - Links to "the project files" in the exported documents now point at
   [`scripts/`](scripts/).
+- The [faster algorithm](13-faster-constants-algorithm.md) note estimates c₈ at about
+  430 core-hours from sampled subtrees, and its `gil.c` kept ray sets in 128-bit masks.
+  Depth 8 has leaf cones with more than 128 rays (up to 135 seen), which crashed the first
+  c₈ run; the masks are now 512 bits. Measured shards put c₈ at about 650–950 core-hours
+  ([Phase C](16-phase-c-constants.md)).
+- [Phase B to 10¹¹](15-phase-b-obstruction-blocks.md) first gave the longest zero run in
+  512 rows below 10¹¹ as 36. The data say 37 (rows 161, 384, 404, 443); corrected there.
+- The [Phase B data](05-phase-b-data.md) note lists antidiagonal completeness past 10⁹
+  as open. It is now checked to 10¹²
+  ([antidiagonal completeness](18-antidiagonal-completeness.md)).
