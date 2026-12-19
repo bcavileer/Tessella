@@ -7,8 +7,8 @@ open Lean Tessella.Proofs.Ledger
 private def allowedAxioms : List Name :=
   [`propext, `Classical.choice, `Quot.sound]
 
-private def collectDeclAxioms (env : Environment) (decl : Name) : Array Name := Id.run do
-  let mut pending : Array Name := #[decl]
+private def collectDeclAxioms (env : Environment) (decls : Array Name) : Array Name := Id.run do
+  let mut pending := decls
   let mut visited : Std.HashSet Name := {}
   let mut axioms : Array Name := #[]
   while let some name := pending.back? do
@@ -46,6 +46,10 @@ def main : IO Unit := do
       imports := imports.push { module := entry.module }
   let env ← importModules imports {}
   let owner := fun name => env.getModuleIdxFor? name |>.bind (env.header.moduleNames[·]?)
+  let unexpectedAxioms := fun decls =>
+    (collectDeclAxioms env decls).filter fun ax => !allowedAxioms.contains ax
+  -- Share a visited set on the success path; identify the offending theorem on failure.
+  let hasUnexpected := !(unexpectedAxioms (entries.map (·.decl))).isEmpty
   let mut checked := 0
   for entry in entries do
     if (env.find? entry.decl).isNone then
@@ -57,10 +61,10 @@ def main : IO Unit := do
           s!"Headline theorem {entry.decl} belongs to {mod}, not {entry.module}"
     | none =>
       throw <| IO.userError s!"Headline theorem {entry.decl} has no owning module"
-    let axioms := collectDeclAxioms env entry.decl
-    let unexpected := axioms.filter fun ax => !allowedAxioms.contains ax
-    if !unexpected.isEmpty then
-      throw <| IO.userError
-        s!"Non-standard axioms in {entry.decl}: {unexpected.toList}"
+    if hasUnexpected then
+      let unexpected := unexpectedAxioms #[entry.decl]
+      if !unexpected.isEmpty then
+        throw <| IO.userError
+          s!"Non-standard axioms in {entry.decl}: {unexpected.toList}"
     checked := checked + 1
   IO.println s!"Headline axiom audit passed ({checked} theorems across {imports.size} modules; standard axioms only)."
