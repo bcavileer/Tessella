@@ -92,6 +92,7 @@ export const artifacts = {
     command: 'build:lean-source',
     dependencies: ['ledger'],
     inputs: [
+      'proofs/Tessella',
       'proofs/Tools/ExportSource.lean',
       'scripts/build-lean-source.mjs',
       'scripts/lean-source-manifest.mjs', ...shared,
@@ -137,12 +138,12 @@ export function snapshotInputs(kind) {
     if (!statSync(absolute).isDirectory()) return [absolute];
     return leanFiles(absolute);
   });
-  if (kind === 'source') {
-    const { moduleManifest } = deriveLeanSourceManifest(root);
-    files.push(...moduleManifest.modules.map((module) => path.join(root, 'proofs', module.path)));
-  }
   const relative = (file) => path.relative(root, file).split(path.sep).join('/');
   const entries = files.map((file) => [relative(file), hashFile(file)]);
+  if (kind === 'source') {
+    const { moduleManifest } = deriveLeanSourceManifest(root);
+    entries.push(['published Lean module list', sha256(JSON.stringify(moduleManifest))]);
+  }
   if (kind === 'wasm') {
     const lock = JSON.parse(readFileSync(path.join(root, 'package-lock.json'), 'utf8'));
     const { version, integrity } = lock.packages?.[binaryenLockEntry] ?? {};

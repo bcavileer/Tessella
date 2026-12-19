@@ -21,7 +21,7 @@ function isMidpointRows(value: unknown): value is MidpointRow[] {
 }
 
 const emitted = import.meta.glob<string>(
-  '../../../../../../../generated/figure-data/midpoint.json',
+  '@generated/figure-data/midpoint.json',
   { eager: true, query: '?raw', import: 'default' },
 );
 const rows = parseFigureData(Object.values(emitted)[0], 'midpoint', isMidpointRows);

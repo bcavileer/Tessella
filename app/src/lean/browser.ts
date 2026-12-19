@@ -1,4 +1,4 @@
-import wasmUrl from '../../../generated/lean-native/tessella-core.wasm?url';
+import wasmUrl from '@generated/lean-native/tessella-core.wasm?url';
 import { instantiateNativeCore, setNativeCoreLoader } from './core';
 
 export { wasmUrl };

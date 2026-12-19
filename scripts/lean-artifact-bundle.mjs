@@ -29,6 +29,21 @@ const plainName = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 
 export const bundleName = (kind, key) => `${kind}-${key}.tar.gz`;
 
+export function listBundles(directory) {
+  return readdirSync(directory, { withFileTypes: true })
+    .filter((entry) => {
+      const match = bundlePattern.exec(entry.name);
+      return entry.isFile() && match !== null && Object.hasOwn(artifacts, match[1]);
+    })
+    .map(({ name }) => name);
+}
+
+export function prunePackedBundles(directory, current) {
+  for (const name of listBundles(directory)) {
+    if (!current.has(name)) rmSync(path.join(directory, name));
+  }
+}
+
 function tar(args, cwd) {
   const result = spawnSync('tar', args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 });
   if (result.error) throw result.error;
@@ -58,7 +73,7 @@ export function packBundle(kind, directory) {
   const issue = checkStamp(kind);
   if (issue) throw new Error(`Cannot publish stale ${kind} artifacts: ${issue}`);
   mkdirSync(directory, { recursive: true });
-  const bundle = path.join(directory, bundleName(kind, inputsKey(kind)));
+  const bundle = path.resolve(directory, bundleName(kind, inputsKey(kind)));
   tar(['-czf', bundle, '--', ...memberPaths(kind, root)], root);
   return bundle;
 }
@@ -113,23 +128,26 @@ function install(kind, extracted) {
 export async function fetchBundle(kind, { baseUrl = defaultBaseUrl, timeoutMs = 120_000 } = {}) {
   let url;
   try {
-    url = `${baseUrl.replace(/\/+$/, '')}/${bundleName(kind, inputsKey(kind))}`;
+    url = new URL(bundleName(kind, inputsKey(kind)), `${baseUrl.replace(/\/+$/, '')}/`);
   } catch (error) {
     return { installed: false, reason: `its key could not be computed: ${error.message}` };
-  }
-  let body;
-  try {
-    const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
-    if (response.status === 404) return { installed: false, reason: `none is published for these sources (${url})` };
-    if (!response.ok) return { installed: false, reason: `${url} returned HTTP ${response.status}` };
-    body = Buffer.from(await response.arrayBuffer());
-  } catch (error) {
-    return { installed: false, reason: `${url} could not be downloaded: ${error.message}` };
   }
   const staging = path.join(root, '.cache', 'lean-artifacts', randomUUID());
   try {
     mkdirSync(staging, { recursive: true });
-    writeFileSync(path.join(staging, 'bundle.tar.gz'), body);
+    const archive = path.join(staging, 'bundle.tar.gz');
+    try {
+      if (url.protocol === 'file:') {
+        copyFileSync(fileURLToPath(url), archive);
+      } else {
+        const response = await fetch(url, { signal: AbortSignal.timeout(timeoutMs) });
+        if (response.status === 404) return { installed: false, reason: `none is published for these sources (${url})` };
+        if (!response.ok) return { installed: false, reason: `${url} returned HTTP ${response.status}` };
+        writeFileSync(archive, Buffer.from(await response.arrayBuffer()));
+      }
+    } catch (error) {
+      return { installed: false, reason: `${url} could not be read: ${error.message}` };
+    }
     const issue = checkStaged(kind, staging);
     if (issue) return { installed: false, reason: `the bundle at ${url} was rejected: ${issue}` };
     install(kind, path.join(staging, 'files'));

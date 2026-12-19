@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createServer } from 'node:http';
-import { mkdtemp, cp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
+import { mkdtemp, cp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,13 +10,14 @@ import { chromium } from 'playwright';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const fixture = await mkdtemp(path.join(os.tmpdir(), 'tessella-pwa-'));
+const generatedDir = path.join(fixture, 'generated');
 let browser;
 let server;
 
-function build(base) {
-  const result = spawnSync(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), 'build'], {
-    cwd: fixture,
-    env: { ...process.env, BASE_PATH: base },
+function build(base, outDir) {
+  const result = spawnSync(process.execPath, [path.join(root, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', outDir], {
+    cwd: root,
+    env: { ...process.env, BASE_PATH: base, TESSELLA_GENERATED_DIR: generatedDir },
     encoding: 'utf8',
   });
   if (result.status !== 0) throw new Error(`PWA fixture build failed:\n${result.stdout}\n${result.stderr}`);
@@ -41,24 +42,10 @@ async function findAssets(directory) {
 }
 
 try {
-  await Promise.all([
-    cp(path.join(root, 'app'), path.join(fixture, 'app'), { recursive: true }),
-    cp(path.join(root, 'docs'), path.join(fixture, 'docs'), { recursive: true }),
-    cp(path.join(root, 'generated'), path.join(fixture, 'generated'), { recursive: true }),
-    cp(path.join(root, 'scripts', 'artifact-fingerprint.mjs'),
-      path.join(fixture, 'scripts', 'artifact-fingerprint.mjs')),
-    cp(path.join(root, 'vite.config.ts'), path.join(fixture, 'vite.config.ts')),
-    cp(path.join(root, 'vite-katex-prose.ts'), path.join(fixture, 'vite-katex-prose.ts')),
-    cp(path.join(root, 'vite-native-assets.ts'), path.join(fixture, 'vite-native-assets.ts')),
-    cp(path.join(root, 'package.json'), path.join(fixture, 'package.json')),
-    cp(path.join(root, 'postcss.config.js'), path.join(fixture, 'postcss.config.js')),
-    cp(path.join(root, 'tailwind.config.ts'), path.join(fixture, 'tailwind.config.ts')),
-    cp(path.join(root, 'tsconfig.json'), path.join(fixture, 'tsconfig.json')),
-    symlink(path.join(root, 'node_modules'), path.join(fixture, 'node_modules'), 'dir'),
-  ]);
-  const shaderFile = path.join(fixture, 'generated/lean-wgsl/hexagonal.wgsl');
-  const metadataFile = path.join(fixture, 'generated/lean-wgsl/hexagonal.json');
-  const wasmFile = path.join(fixture, 'generated/lean-native/tessella-core.wasm');
+  await cp(path.join(root, 'generated'), generatedDir, { recursive: true });
+  const shaderFile = path.join(generatedDir, 'lean-wgsl/hexagonal.wgsl');
+  const metadataFile = path.join(generatedDir, 'lean-wgsl/hexagonal.json');
+  const wasmFile = path.join(generatedDir, 'lean-native/tessella-core.wasm');
   const shaderA = await readFile(shaderFile);
   const metadataA = await readFile(metadataFile);
   const wasmA = await readFile(wasmFile);
@@ -69,10 +56,10 @@ try {
   const wasmB = Buffer.concat([wasmA, Buffer.from([0, 5, 4, 116, 101, 115, 116])]);
   assert.ok(WebAssembly.validate(wasmB), 'Changed Wasm fixture must remain valid');
   await rm(shaderFile);
-  assert.throws(() => build('/'), /Run npm run build:wgsl/);
+  assert.throws(() => build('/', path.join(fixture, 'missing')), /Run npm run build:wgsl/);
   await writeFile(shaderFile, shaderA);
   await rm(wasmFile);
-  assert.throws(() => build('/'), /Run npm run build:wasm/);
+  assert.throws(() => build('/', path.join(fixture, 'missing')), /Run npm run build:wasm/);
   await writeFile(wasmFile, wasmA);
 
   browser = await chromium.launch(process.env.CHROMIUM_PATH
@@ -82,16 +69,14 @@ try {
     await writeFile(shaderFile, shaderA);
     await writeFile(metadataFile, metadataA);
     await writeFile(wasmFile, wasmA);
-    build(base);
     const first = path.join(fixture, 'first');
-    await cp(path.join(fixture, 'dist/public'), first, { recursive: true, force: true });
+    build(base, first);
     const assetsA = await findAssets(first);
     await writeFile(shaderFile, shaderB);
     await writeFile(metadataFile, JSON.stringify(metadataB));
     await writeFile(wasmFile, wasmB);
-    build(base);
     const second = path.join(fixture, 'second');
-    await cp(path.join(fixture, 'dist/public'), second, { recursive: true, force: true });
+    build(base, second);
     const assetsB = await findAssets(second);
     assert.notEqual(assetsA.wasm, assetsB.wasm);
     assert.notEqual(assetsA.shader, assetsB.shader);

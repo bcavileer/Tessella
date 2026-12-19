@@ -26,7 +26,7 @@ function isDiagonalRows(value: unknown): value is DiagonalRow[] {
 }
 
 const emitted = import.meta.glob<string>(
-  '../../../../../../../generated/figure-data/diagonal-rearrangement.json',
+  '@generated/figure-data/diagonal-rearrangement.json',
   { eager: true, query: '?raw', import: 'default' },
 );
 const [data] = parseFigureData(Object.values(emitted)[0], 'diagonal-rearrangement', isDiagonalRows);

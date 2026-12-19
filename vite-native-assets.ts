@@ -3,19 +3,19 @@ import path from 'node:path';
 import type { Plugin } from 'vite';
 import { requiredFigureFiles, requiredLedgerFiles, requiredWgslFiles } from './scripts/artifact-fingerprint.mjs';
 
-export function leanNativeAssetsPlugin(root: string): Plugin {
+export function leanNativeAssetsPlugin(generatedDir: string): Plugin {
   const files = [
-    { file: 'generated/lean-native/tessella-core.wasm', command: 'build:wasm' },
+    { file: 'lean-native/tessella-core.wasm', command: 'build:wasm' },
     ...requiredWgslFiles.map((name) => ({
-      file: `generated/lean-wgsl/${name}`,
+      file: `lean-wgsl/${name}`,
       command: 'build:wgsl',
     })),
     ...requiredFigureFiles.map((name) => ({
-      file: `generated/figure-data/${name}`,
+      file: `figure-data/${name}`,
       command: 'build:figures',
     })),
     ...requiredLedgerFiles.map((name) => ({
-      file: `generated/lean-ledger/${name}`,
+      file: `lean-ledger/${name}`,
       command: 'build:ledger',
     })),
   ];
@@ -24,10 +24,10 @@ export function leanNativeAssetsPlugin(root: string): Plugin {
     async buildStart() {
       for (const { file, command } of files) {
         try {
-          await access(path.join(root, file));
+          await access(path.join(generatedDir, file));
         } catch (error) {
           if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-            throw new Error(`Missing ${file}. Run npm run ${command}.`, { cause: error });
+            throw new Error(`Missing ${path.join(generatedDir, file)}. Run npm run ${command}.`, { cause: error });
           }
           throw error;
         }

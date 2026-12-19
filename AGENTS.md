@@ -77,6 +77,9 @@ Keep the feedback loop targeted and fail fast:
    full local verification pipeline and requires the Lean and Playwright
    toolchains. CI intentionally keeps its verification steps separate.
 
+Changes to the Vite config, a Vite plugin, or the service worker need both
+`npm run build` and `npm run test:pwa`.
+
 Vitest discovers projects by filename convention in `vitest.config.ts`:
 pure logic files end in `.test.ts`, React component tests end in `.test.tsx`,
 and native/Wasm or filesystem-backed tests end in `.native.test.ts`.

@@ -28,7 +28,7 @@
     "test:watch": "vitest",
     "test:e2e": "playwright test --project=ui",
     "test:e2e:runtime": "playwright test --project=runtime --workers=1",
-    "check:wgsl": "npm run build:wgsl && node scripts/check-wgsl.mjs",
+    "check:wgsl": "npm run ensure:lean-artifacts -- --wgsl && node scripts/check-wgsl.mjs",
     "test:e2e:gpu": "npm run check:wgsl && playwright test --project=gpu --workers=1",
     "test:e2e:wgsl": "npm run check:wgsl && playwright test --project=gpu --workers=1 e2e/gpu/periodic-wgsl.gpu.spec.ts",
     "test:pwa": "node e2e/harnesses/pwa-update.mjs",
@@ -102,5 +102,9 @@
     "vitest": "^5.1.2",
     "wgsl_reflect": "^1.6.0",
     "wrangler": "^4.171.0"
+  },
+  "allowScripts": {
+    "esbuild": false,
+    "workerd": false
   }
 }

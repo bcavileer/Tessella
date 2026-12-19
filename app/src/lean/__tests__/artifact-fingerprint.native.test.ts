@@ -108,7 +108,9 @@ it('reports missing, stale and modified Lean source artifacts', async () => {
   write('app/src/proof/tiling-proof-tiers.ts', "const tier = 'Tessella/Proofs/Tier.lean';\n");
   write('app/src/content/geometry/periodic/chapters/sample.ts', "const citation = 'Tessella/Proofs/Theorem.lean';\n");
   write('app/src/content/geometry/periodic/book.ts', '// book metadata\n');
-  write('proofs/Tessella/Proofs/Theorem.lean', '-- theorem\n');
+  write('proofs/Tessella/Proofs/Theorem.lean', 'import Tessella.Exact.NumberLine\n-- theorem uses midpoint\n');
+  write('proofs/Tessella/Exact/NumberLine.lean', '/-- The midpoint of two numbers. -/\ndef midpoint := 0\n');
+  write('proofs/Tessella/Proofs/New.lean', '-- not yet cited\n');
   write('proofs/Tessella/Proofs/Tier.lean', '-- proof tier\n');
   write('proofs/Tools/ExportSource.lean', '-- exporter\n');
   write('scripts/build-lean-source.mjs', '// generator\n');
@@ -118,20 +120,21 @@ it('reports missing, stale and modified Lean source artifacts', async () => {
   fingerprint.writeStamp('source');
   expect(fingerprint.checkStamp('source')).toBeNull();
 
-  write('proofs/Tessella/Proofs/Theorem.lean', '-- edited theorem\n');
+  write('proofs/Tessella/Proofs/Theorem.lean', 'import Tessella.Exact.NumberLine\n-- edited theorem\n');
   expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*Tessella\/Proofs\/Theorem\.lean/);
   fingerprint.writeStamp('source');
 
   write('app/src/content/geometry/periodic/chapters/sample.ts', "const citation = 'Tessella/Proofs/Theorem.lean'; // prose edit\n");
   expect(fingerprint.checkStamp('source')).toBeNull();
 
-  write('proofs/Tessella/Proofs/Unpublished.lean', '-- unrelated Lean edit\n');
+  write('proofs/Tessella/Exact/NumberLine.lean', '/-- The point halfway between two numbers. -/\ndef midpoint := 0\n');
+  expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*Tessella\/Exact\/NumberLine\.lean/);
+  fingerprint.writeStamp('source');
   write('app/src/content/geometry/periodic/book.ts', '// unrelated book edit\n');
   expect(fingerprint.checkStamp('source')).toBeNull();
 
   write('app/src/content/geometry/periodic/chapters/sample.ts', "const citation = 'Tessella/Proofs/New.lean';\n");
-  write('proofs/Tessella/Proofs/New.lean', '-- newly cited\n');
-  expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*Tessella\/Proofs\/New\.lean/);
+  expect(fingerprint.checkStamp('source')).toMatch(/stale; inputs changed .*published Lean module list/);
   fingerprint.writeStamp('source');
 
   write('app/src/proof/tiling-proof-tiers.ts', "const tier = 'Tessella/Proofs/Tier.lean'; // summary edit\n");

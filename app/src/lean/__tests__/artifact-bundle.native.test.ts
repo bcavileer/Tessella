@@ -83,6 +83,22 @@ it('reports a miss when no bundle is published for the local inputs', async () =
   expect(read('generated/figure-data/parity.json')).toBe('["parity.json"]\n');
 });
 
+it('installs a matching file bundle, but rejects a mislabeled one', async () => {
+  const { root, fingerprint, bundle, write } = await scratchRepository();
+  const directory = path.join(root, 'bundle folder');
+  const packed = bundle.packBundle('figures', directory);
+  const baseUrl = pathToFileURL(directory).href;
+  removeFigures(root);
+
+  await expect(bundle.fetchBundle('figures', { baseUrl })).resolves.toEqual({ installed: true });
+  expect(fingerprint.checkStamp('figures')).toBeNull();
+  write('proofs/Tessella/Exact/NumberLine.lean', '-- edited\n');
+  copyFileSync(packed, path.join(directory, bundle.bundleName('figures', fingerprint.inputsKey('figures'))));
+  await expect(bundle.fetchBundle('figures', { baseUrl })).resolves.toMatchObject({
+    installed: false, reason: expect.stringMatching(/does not match these sources.*NumberLine\.lean/),
+  });
+});
+
 it('fetch-only ensure fails without trying to build missing artifacts', async () => {
   const { root } = await scratchRepository();
   removeFigures(root);
@@ -143,4 +159,18 @@ it('prunes all but the newest bundles of each kind', async () => {
     asset(`source-${key('d')}.tar.gz`, 1), asset('notes.txt', 1),
   ];
   expect(bundle.assetsToPrune(assets, 2).map(({ name }) => name)).toEqual([`wasm-${key('a')}.tar.gz`]);
+});
+
+it('prunes stale packed bundles without removing the current bundle or unrelated files', async () => {
+  const { root, fingerprint, bundle, write } = await scratchRepository();
+  const directory = path.join(root, 'out');
+  const stale = bundle.packBundle('figures', directory);
+  write('proofs/Tessella/Exact/NumberLine.lean', '-- edited\n');
+  fingerprint.writeStamp('figures');
+  const current = bundle.packBundle('figures', directory);
+  write('out/notes.txt', 'keep\n');
+
+  bundle.prunePackedBundles(directory, new Set([path.basename(current)]));
+  expect(existsSync(stale)).toBe(false);
+  expect(readdirSync(directory).sort()).toEqual([path.basename(current), 'notes.txt'].sort());
 });

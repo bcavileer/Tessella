@@ -13,7 +13,7 @@ function isApproximationRows(value: unknown): value is Approximation[] {
 }
 
 const emitted = import.meta.glob<string>(
-  '../../../../../../../generated/figure-data/near-misses.json',
+  '@generated/figure-data/near-misses.json',
   { eager: true, query: '?raw', import: 'default' },
 );
 

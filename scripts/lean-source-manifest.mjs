@@ -1,7 +1,7 @@
 import { accessSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 
-const ledgerPath = 'generated/lean-ledger/headline-theorems.json';
+const ledgerPath = 'lean-ledger/headline-theorems.json';
 
 function chapterFiles(directory) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
@@ -16,7 +16,7 @@ function chapterFiles(directory) {
   });
 }
 
-function parseLedger(value) {
+function parseLedger(value, ledgerFile) {
   if (
     value === null
     || typeof value !== 'object'
@@ -25,7 +25,7 @@ function parseLedger(value) {
     || !Array.isArray(value.theorems)
     || value.theorems.length === 0
   ) {
-    throw new Error(`The generated headline ledger is invalid (${ledgerPath}). Run npm run build:ledger.`);
+    throw new Error(`The generated headline ledger is invalid (${ledgerFile}). Run npm run build:ledger.`);
   }
 
   const names = new Set();
@@ -40,7 +40,7 @@ function parseLedger(value) {
       || !['exactModel', 'runtimeCorrespondence'].includes(theorem.assurance)
       || names.has(`${theorem.module}.${theorem.name}`)
     ) {
-      throw new Error(`The generated headline ledger contains an invalid entry (${ledgerPath}). Run npm run build:ledger.`);
+      throw new Error(`The generated headline ledger contains an invalid entry (${ledgerFile}). Run npm run build:ledger.`);
     }
     names.add(`${theorem.module}.${theorem.name}`);
     return {
@@ -53,10 +53,10 @@ function parseLedger(value) {
 }
 
 /** Derive the browser's proof data and its source files without invoking Lean. */
-export function deriveLeanSourceManifest(root) {
+export function deriveLeanSourceManifest(root, generatedDir = path.join(root, 'generated')) {
   const contentRoot = path.join(root, 'app/src/content');
   const tierFile = path.join(root, 'app/src/proof/tiling-proof-tiers.ts');
-  const ledgerFile = path.join(root, ledgerPath);
+  const ledgerFile = path.join(generatedDir, ledgerPath);
   const citedFiles = [...chapterFiles(contentRoot), tierFile];
   const paths = new Set();
 
@@ -77,11 +77,11 @@ export function deriveLeanSourceManifest(root) {
     ledgerJson = JSON.parse(readFileSync(ledgerFile, 'utf8'));
   } catch (error) {
     if (error.code === 'ENOENT') {
-      throw new Error(`Missing ${ledgerPath}. Run npm run build:ledger.`, { cause: error });
+      throw new Error(`Missing ${ledgerFile}. Run npm run build:ledger.`, { cause: error });
     }
-    throw new Error(`The generated headline ledger is malformed (${ledgerPath}). Run npm run build:ledger.`, { cause: error });
+    throw new Error(`The generated headline ledger is malformed (${ledgerFile}). Run npm run build:ledger.`, { cause: error });
   }
-  const ledger = parseLedger(ledgerJson);
+  const ledger = parseLedger(ledgerJson, ledgerFile);
   for (const theorem of ledger) paths.add(theorem.path);
 
   if (paths.size === 0) {
