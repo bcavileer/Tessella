@@ -8,6 +8,9 @@
 > [learning guide](LEARNING.md); prioritized work lives in the
 > [roadmap](ROADMAP.md).
 
+Topic notes too long for this file live under `docs/research/`, for
+example the [Gilbreath's conjecture notes](research/gilbreath/README.md).
+
 ## Contents
 
 1. [Classification details](#1-classification-details)

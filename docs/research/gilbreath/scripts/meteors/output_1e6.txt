@@ -1,0 +1,102 @@
+N = 1,000,000 primes, largest prime 15,485,863, largest gap 154
+Last row with any meteor cell: 146. Row 147 onward is a 1 then only 0s and 2s.
+Meteor cells: 9,719,972. Meteors (connected pieces): 85,678.
+Meteors launched from row 1: 85,678; starting lower: 0
+Meteors that touch the wall (reach column 1): 0
+
+Row profile: row, meteor cells, first meteor column, max entry off the wall
+     1   913,971         3  154
+     2   810,867         8  148
+     3   733,518        14  146
+     4   723,173        14  144
+     5   627,878        25  144
+     6   592,174        24  142
+     7   516,373        23  140
+     8   498,635        22  140
+     9   394,648        25  140
+    10   380,552        59  140
+    20   147,639       291  122
+    30    58,476       870  112
+    40    37,724      2770  104
+    50    11,923      2763   92
+    60     8,060      5942   78
+    70     3,006     31499   70
+    80     2,508     31526   64
+    90       606     31535   54
+   100       494    103971   44
+   110       151    103961   30
+   120       113    271623   28
+   130        21    325097   16
+   140        10    733576    8
+   143         4    733575    6
+   144         6    733578    6
+   145         1    733577    4
+   146         1    733576    4
+
+Deepest row reached, over all meteors:
+  rows   1-  1:  43,579  (50.86%)
+  rows   2-  2:   6,029  ( 7.04%)
+  rows   3-  4:   4,577  ( 5.34%)
+  rows   5-  9:   7,515  ( 8.77%)
+  rows  10- 19:  10,367  (12.10%)
+  rows  20- 29:   6,534  ( 7.63%)
+  rows  30- 49:   5,386  ( 6.29%)
+  rows  50- 74:   1,440  ( 1.68%)
+  rows  75- 99:     209  ( 0.24%)
+  rows 100-124:      34  ( 0.04%)
+  rows 125-149:       8  ( 0.01%)
+  quantile 0.5: depth 1
+  quantile 0.9: depth 27
+  quantile 0.99: depth 58
+  quantile 0.999: depth 89
+  mean depth 8.57
+
+Depth by the biggest gap in the meteor:
+  biggest gap   4-  9: 32,004 meteors, mean depth   1.11, median   1, max  14
+  biggest gap  10- 19: 24,494 meteors, mean depth   2.71, median   1, max  22
+  biggest gap  20- 39: 12,065 meteors, mean depth  10.15, median  10, max  54
+  biggest gap  40- 59:  9,338 meteors, mean depth  22.65, median  21, max  64
+  biggest gap  60- 79:  5,823 meteors, mean depth  34.07, median  32, max  98
+  biggest gap  80- 99:  1,520 meteors, mean depth  46.39, median  45, max  98
+  biggest gap 100-119:    340 meteors, mean depth  61.85, median  62, max 130
+  biggest gap 120-155:     94 meteors, mean depth  84.93, median  87, max 146
+  corr(biggest gap, depth) = 0.908
+
+Top 20 meteors by depth:
+  depth 146  cells 3,181  launched by  76 gaps, biggest 154 after p=11,113,933 (#733,588); peak value 154; columns 733,483-733,605
+  depth 140  cells 2,826  launched by  39 gaps, biggest 154 after p=15,203,977 (#983,015); peak value 154; columns 982,875-983,053
+  depth 134  cells 2,516  launched by 100 gaps, biggest 140 after p=7,621,259 (#515,910); peak value 140; columns 515,848-515,954
+  depth 130  cells 2,599  launched by  89 gaps, biggest 154 after p=4,652,353 (#325,852); peak value 154; columns 325,799-325,930
+  depth 130  cells 1,864  launched by  25 gaps, biggest 118 after p=4,640,599 (#325,098); peak value 118; columns 325,043-325,101
+  depth 129  cells 3,364  launched by 165 gaps, biggest 120 after p=15,014,557 (#971,579); peak value 120; columns 971,411-971,599
+  depth 126  cells 2,112  launched by  17 gaps, biggest 138 after p=3,826,019 (#271,743); peak value 138; columns 271,618-271,749
+  depth 126  cells 1,669  launched by  36 gaps, biggest 120 after p=15,020,737 (#971,957); peak value 120; columns 971,882-971,960
+  depth 122  cells 2,204  launched by  74 gaps, biggest 132 after p=5,888,741 (#405,705); peak value 132; columns 405,623-405,772
+  depth 119  cells 1,744  launched by  24 gaps, biggest 138 after p=11,501,881 (#757,413); peak value 138; columns 757,296-757,420
+  depth 118  cells 1,769  launched by  23 gaps, biggest 136 after p=6,371,401 (#436,612); peak value 136; columns 436,544-436,619
+  depth 116  cells 1,859  launched by  51 gaps, biggest 138 after p=10,156,049 (#674,302); peak value 138; columns 674,244-674,320
+  depth 115  cells 2,261  launched by  23 gaps, biggest 152 after p=8,421,251 (#566,214); peak value 152; columns 566,129-566,220
+  depth 114  cells 2,061  launched by  88 gaps, biggest 102 after p=11,930,561 (#783,808); peak value 102; columns 783,710-783,902
+  depth 114  cells 1,590  launched by  43 gaps, biggest 122 after p=6,613,631 (#452,051); peak value 122; columns 451,939-452,073
+  depth 112  cells 3,228  launched by 154 gaps, biggest 126 after p=15,429,017 (#996,584); peak value 126; columns 996,412-996,603
+  depth 112  cells 2,069  launched by  87 gaps, biggest 124 after p=6,808,273 (#464,410); peak value 124; columns 464,350-464,471
+  depth 112  cells 1,778  launched by   6 gaps, biggest 138 after p=7,743,233 (#523,609); peak value 138; columns 523,500-523,612
+  depth 112  cells 1,336  launched by  19 gaps, biggest 120 after p=1,895,359 (#141,718); peak value 120; columns 141,668-141,730
+  depth 111  cells 1,841  launched by  52 gaps, biggest 120 after p=8,367,397 (#562,831); peak value 120; columns 562,722-562,854
+
+The 15 biggest gaps and the depth of their meteor:
+  gap 154 after 4,652,353: meteor depth 130, cells 2,599, launched by 89 gaps
+  gap 154 after 11,113,933: meteor depth 146, cells 3,181, launched by 76 gaps
+  gap 154 after 15,203,977: meteor depth 140, cells 2,826, launched by 39 gaps
+  gap 152 after 8,421,251: meteor depth 115, cells 2,261, launched by 23 gaps
+  gap 150 after 13,626,257: meteor depth  82, cells 2,931, launched by 192 gaps
+  gap 148 after 2,010,733: meteor depth 108, cells 1,690, launched by 28 gaps
+  gap 148 after 7,230,331: meteor depth 104, cells 2,587, launched by 128 gaps
+  gap 146 after 6,034,247: meteor depth 110, cells 2,258, launched by 74 gaps
+  gap 144 after 11,981,443: meteor depth  97, cells 1,688, launched by 35 gaps
+  gap 142 after 10,343,761: meteor depth 104, cells 1,551, launched by 25 gaps
+  gap 142 after 14,246,971: meteor depth  85, cells 1,618, launched by 70 gaps
+  gap 140 after 7,621,259: meteor depth 134, cells 2,516, launched by 100 gaps
+  gap 140 after 8,917,523: meteor depth  82, cells 1,007, launched by 29 gaps
+  gap 140 after 10,270,451: meteor depth  98, cells 1,961, launched by 59 gaps
+  gap 140 after 14,518,211: meteor depth  49, cells   842, launched by 49 gaps
