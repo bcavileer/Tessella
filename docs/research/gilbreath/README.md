@@ -5,7 +5,8 @@
 > 19 December 2026. Counts, dates, paper references and reviews of other
 > people's repositories have not been checked by a second reader. Verify a
 > claim against its primary source before it goes into the app, a chapter or a
-> proof claim. Nothing here is built in `app/` or `proofs/` yet; the
+> proof claim. The Lean pilot is now built in `proofs/` (see
+> [Open work](#open-work), item 1); nothing is built in `app/` yet. The
 > [research notes](../../RESEARCH.md) and the [roadmap](../../ROADMAP.md)
 > remain the place for established direction.
 
@@ -35,6 +36,11 @@ they disagree, the later one wins (see [Corrections](#corrections-between-docume
 | 11 | [atlas-lean check](11-atlas-lean-check.md) | atlas-lean's cellular-automata blueprint and Lean vs Phase E |
 | 12 | [4 × 10¹⁸ certificate](12-certificate-4e18.md) | What the finite Lean proof assumes, a re-check, and deep parity-window statistics |
 | 13 | [Faster constants algorithm](13-faster-constants-algorithm.md) | Compiled sign-cone search: exact c₇, c₈ estimate of about 430 core-hours |
+| 14 | [Phase E in Lean](14-phase-e-lean-layer.md) | One-sided automata, Curtis–Hedlund–Lyndon on ℕ, and the Gilbreath map's Kůrka properties, proved |
+| 15 | [Phase B: obstruction blocks to 10¹¹](15-phase-b-obstruction-blocks.md) | Per-row zero runs and {0, d} stretches on the primes; where Theorem 1.6 could first apply |
+| 16 | [Phase C: constants](16-phase-c-constants.md) | Every sign pattern occurs (proved), c₇ rechecked, c₈ run, decay Monte Carlo |
+| 17 | [Phase D: dense models](17-phase-d-dense-models.md) | Uniform, geometric and power-law gap models: where failure starts, and why it is not dominance |
+| 18 | [Antidiagonal completeness to 10¹²](18-antidiagonal-completeness.md) | The admissible window of next gaps is an interval for every odd prime below 10¹²; the criterion proved in Lean |
 
 Scripts and results are in [`scripts/`](scripts/):
 
@@ -44,6 +50,16 @@ Scripts and results are in [`scripts/`](scripts/):
   recomputation of cᵢ), `sample7.py` (sampling and timing), exact c₅ and c₆
   (`d5.txt`, `d6.txt`), and [`fast/`](scripts/constants/fast/) with the C
   program `gil.c` and exact c₇ (`c7.txt`).
+- [`scripts/phase-b/`](scripts/phase-b/): `blocks.c` (exhaustive obstruction-block scan,
+  streamed in 10⁹-gap superblocks), `antidiag.c` (antidiagonal completeness), `sigma.c`
+  (exact antidiagonal sums) and their outputs in `data/`.
+- [`scripts/phase-d/`](scripts/phase-d/): `dense.c` (dense random models), `fit.py`, and
+  the run outputs in `data/`.
+- [`scripts/phase-e/`](scripts/phase-e/): `orphans.py` (Garden-of-Eden words and the
+  entropy of the image).
+- [`scripts/constants/fast/`](scripts/constants/fast/) also has `run-shards.sh` and `sumq.c`
+  for resumable sharded exact runs, and [`scripts/constants/mc/`](scripts/constants/mc/)
+  has `mc.c` (the decay Monte Carlo), `decay.py` and the 30,040-batch output.
 - [`scripts/certificate/`](scripts/certificate/): `analyze.py`, which rebuilds
   the 4 × 10¹⁸ certificate's parity windows from its shard release, and
   `result.json`. The 887 MB shard release itself is not included.
@@ -87,9 +103,34 @@ independently here and match digit for digit. Every sign pattern through depth
 6 gives a full-dimensional cone, which corrects Ross's data file. A compiled
 rewrite then produced exact **c₇ ≈ 0.491265850785812** (473-digit numerator,
 exponential mass exactly 1, Monte Carlo agrees within 0.53 standard errors) in
-0.64 core-hours. It puts c₈ at about 430 core-hours. Another project (kn1026)
-was reported to be chasing c₇, so check before claiming priority. Ross's own
+0.64 core-hours. It puts c₈ at about 430 core-hours. kn1026/gilbreath-lab,
+reported to be chasing c₇, stops at c₄ as of 19 Dec 2026 ([Phase C](16-phase-c-constants.md)). Ross's own
 Monte Carlo data fit i·cᵢ ≈ 1.68 + 0.231·log₂ i better than a flat 1/i.
+
+**New results of 19 December 2026** (notes 14–18):
+
+- *Every sign pattern occurs*, at every depth (Lean, `every_sign_pattern_occurs`), so all
+  2^(n(n+1)/2) sign cones are full-dimensional and exact methods cannot prune. c₂–c₇ were
+  rechecked with a GMP fallback; c₇ is still unpublished (OEIS, kn1026 and Ross stop at
+  c₆ or earlier). c₈ is running (about 650–950 core-hours, so 1.5 to 2 days).
+- *Decay of cᵢ*: a 30,000-batch Monte Carlo to depth 16,384 shows i·cᵢ along powers of two
+  rising faster than a + b log i (4.66 at i = 16,384, the increase per doubling still growing),
+  and i = 3·2ᵏ matching i = 2ᵏ, against Ross's digit-sum model.
+- *Phase B to 10¹¹*: in the array of halved gaps, zero runs stay at most 37 and {0, d} stretches
+  at most 32; guido-91's window constant drifts upward like log s; and Chase–Hunter–Tao Theorem 1.6
+  cannot certify anything below about p ≈ 6 × 10¹⁹, because its parameter chain needs
+  N ≳ 2·C₁·L·32^M half-gaps.
+- *Antidiagonal completeness to 10¹²*: for every odd prime below 10¹² (37,607,912,016
+  antidiagonals), the values of the next half-gap that keep the left diagonal in {0, 1} form the
+  full interval [0, σ_n + 1], a strengthening of Gilbreath's conjecture previously checked to 10⁹.
+  The criterion (Muney's Theorem 20) is proved in Lean (`complete_iff`), with the truncation
+  step (`test_append`). Exact σ_n/n stays within 0.4988–0.5021 for n = 10⁴ … 10⁷.
+- *Phase D*: for dense random gaps, failure starts at linear growth (uniform on {0..cn} between
+  c ≈ 1 and 1.5; geometric with mean cn from c ≈ 0.1), and PR 154's dominance mechanism explains
+  only about 1% of the failures.
+- *Phase E*: Sierpinski via Lucas, agreement with Mathlib's `EquicontinuousAt`, and the image of
+  the Gilbreath map on {0, …, D}^ℕ is a sofic shift of entropy log φ² (D = 2) and log(2 + √3) (D = 3).
+- truth-mines PR 154 builds and its theorem uses only the standard axioms.
 
 **Cellular automata (Phase E).** The Gilbreath map on {0,…,D}^ℕ is positively
 expansive for D = 1 and sensitive but not positively expansive for D ≥ 2. The
@@ -102,37 +143,76 @@ automata, including a proved Curtis–Hedlund–Lyndon theorem on ℤ.
 
 Each item names the document with the details.
 
-1. **Pilot.** Build the Std-only exact module, the six headline theorems, the
-   emitter and the first-million-primes certificate
-   ([Lean plan](02-lean-plan.md)), possibly run under the Prover loop with
-   the signature freeze and whole-project axiom scan landing first
-   ([proof loop](04-proof-loop-prover-plan.md)).
+1. **Pilot: built.** It differs from the [Lean plan](02-lean-plan.md) in one
+   way: the theorems are stated on infinite sequences `a : ℕ → ℕ` (the
+   `val a i j` array from the plan's shared foundation), not on lists, so
+   Phase E can use them as they are. Lists are only for computing, and a bridge
+   lemma (`row_eq_val`) links the two.
+   - `proofs/Tessella/Exact/Gilbreath.lean`: Std-only definitions (`step`,
+     `val`, `diffRow`, `row`, sieve, wall certificate, figure readings).
+   - `proofs/Tessella/Proofs/Core/Gilbreath.lean`: in the ledger, `val_le`,
+     `twoValued_xor` (stated as `if a = b then 0 else d`), `val_parity`,
+     `primes_val_parity`, `wall_invariant`, `gilbreath_of_wall`, `wall_prefix`
+     (the finite wall, proved from the invariant one plus locality) and
+     `wallCertificate_sound`. Supporting lemmas: `val_congr` (locality),
+     `val_add`, `row_eq_val`, `isPrimeB_iff`.
+   - `proofs/Tools/EmitGilbreath.lean` (`emit_gilbreath`, run by
+     `npm run build:figures`): `gilbreath-triangle.json`,
+     `gilbreath-meteor.json`, `gilbreath-depth.json`. It fails if the wall
+     certificate fails. No app code loads these files yet.
+   - `proofs/Tests/Gilbreath.lean` checks the quoted numbers by running them:
+     the millionth prime is 15,485,863; the largest gap is 154, after 4,652,353,
+     at index 325,851; the triangle is a wall at depth 147 and not at depth 146.
+   - Proof boundary: rows 1 to 147 over the first million primes come from an
+     evaluation run by the tests and the emitter, not from a kernel check
+     (`native_decide` would add an axiom the headline audit rejects). Every later row of
+     that triangle follows from `wallCertificate_sound`. The `Array` sieve is
+     checked against `isPrimeB` up to 10⁵ by test; it is not proved to equal
+     `Nat.nth Nat.Prime`.
+   - Phase E's shared foundation is started: `val`, locality and the invariant
+     wall set. Parentage, the parity formula, separation and towers remain.
 2. **Book.** Pilot chapters 1, 2 and 4 of the [proposal](01-book-proposal.md)
    once the Lean module exists. Each chapter still needs its own pitch.
-3. **Phase A.** Reuse Arzeno's or guido-91's formalization instead of
-   rebuilding. Both pin older Lean (v4.32, v4.24) than Tessella's v4.37.0-rc2,
-   and the port is untested.
-4. **Phase B.** Measure the longest zero block and longest {0, d} block per
-   depth on the primes, against Theorem 1.6's hypotheses. No one has published
-   this. Inputs: a forked CPU engine to 10¹²–10¹³, plus sampled windows out to
-   4 × 10¹⁸ from the certificate's shard headers
-   ([Phase B](05-phase-b-data.md), [certificate](12-certificate-4e18.md)).
-5. **Phase C.** Run c₈ (about 430 core-hours, around 7 hours on 64 cores) after
-   adding a GMP fallback for 128-bit determinant overflow in `gil.c`. Submit c₇
-   to OEIS A397880/A395556. Possible lemma: every sign pattern is realizable.
-   Test the decay with larger Monte Carlo runs along powers of two
-   ([constants](09-ross-constants.md), [faster algorithm](13-faster-constants-algorithm.md)).
-6. **Phase D.** Import or port PR 154 as prior work, simulate dense models
-   (uniform on {0..cn}) to see where failure starts, and aim for an explicit
-   δ(ε) on the positive side ([Phase D](10-phase-d-after-pr-154.md)).
-7. **Phase E.** Build a one-sided cellular-automaton layer over Mathlib's
-   symbolic dynamics, port atlas-lean's CHL proof to ℕ, and prove the Kůrka
-   facts above. Offer blocking-word pages to atlas-lean later. That needs a
+3. **Phase A.** Bridge built: `proofs/Tessella/Proofs/Core/GilbreathCHT.lean`
+   restates guido-91's `diffList`, `diffIter`, `arr` and the three hypotheses of
+   Theorem 1.6, and proves they agree with `val` (`arr_prefixList`,
+   `noLongZeroBlock_iff`, `noShallowTwoValuedBlock_iff`). The criterion itself is
+   not ported; both formalizations pin older Lean (v4.32, v4.24).
+4. **Phase B.** Measured to 10¹¹ ([Phase B to 10¹¹](15-phase-b-obstruction-blocks.md)).
+   Zero runs stay at most 37 and {0, d} stretches at most 32 in the first 512 rows;
+   the window constant drifts upward like log s; Theorem 1.6's parameters cannot be
+   met below about p ≈ 6 × 10¹⁹. Antidiagonal completeness now checked to 10¹²
+   ([note 18](18-antidiagonal-completeness.md)); `blocks.c` now streams, and its 10¹²
+   run is in progress. Still open: zero runs below row 512 above 10⁹, and sampled
+   windows out to 4 × 10¹⁸ ([certificate](12-certificate-4e18.md)).
+5. **Phase C.** GMP fallback added; c₂–c₇ rechecked; every sign pattern is
+   realizable, proved in Lean (`every_sign_pattern_occurs`). c₈ is running in
+   resumable shards. OEIS A397880/A395556 still stop at
+   n = 6, so c₇ is unpublished there; submitting it is the user's call. The first c₈
+   attempt overflowed `gil.c`'s 128-bit ray masks (leaf cones with up to 135 rays); the
+   masks are now 512 bits, c₃–c₇ recheck bit-identically, and c₈ restarted (about
+   650–950 core-hours)
+   ([Phase C](16-phase-c-constants.md)).
+6. **Phase D.** Dense models simulated ([Phase D: dense models](17-phase-d-dense-models.md)):
+   failure starts at linear growth (uniform gaps on {0..cn} near c ≈ 1–1.5; geometric
+   gaps fail in rare bursts already at c ≈ 0.06–0.1), and PR 154's dominance mechanism
+   explains only about 1% of failures. Still open: an explicit δ(ε) on the positive
+   side, a failure proof for a dense model, and whether geometric gaps fail for every
+   c > 0 ([Phase D](10-phase-d-after-pr-154.md)).
+7. **Phase E.** First layer built ([Phase E in Lean](14-phase-e-lean-layer.md)):
+   one-sided automata over Mathlib's symbolic dynamics, Curtis–Hedlund–Lyndon on ℕ,
+   rule 102, the parity factor, sensitivity, (non-)expansiveness, surjectivity and
+   its failure for D ≥ 2, `1` blocking on the wall subshift, and the Sierpinski
+   pattern from a single 1 via Lucas's theorem, and agreement of the cylinder
+   notions with Mathlib's `EquicontinuousAt`. Still open: a
+   monoid-general version for upstreaming. Offer blocking-word pages to atlas-lean later. That needs a
    Meta CLA ([Phase E](07-phase-e-cellular-automata.md),
    [atlas-lean check](11-atlas-lean-check.md)).
-8. **Not yet verified here.** Compile truth-mines PR 154 and run
-   `#print axioms` on its theorem. Re-check whether anyone else has formalized
-   Remark 4.5.
+8. **Verified here.** truth-mines PR 154 (commit 4317f62) builds on Lean
+   v4.35.0 and `#print axioms
+   TruthMines.GilbreathConjecture.chase_hunter_tao_linear_threshold_sharpness`
+   lists only `propext`, `Classical.choice` and `Quot.sound`. A web search on
+   19 Dec 2026 found no other formalization of Remark 4.5.
 
 ## Corrections between documents
 
@@ -148,5 +228,21 @@ Each item names the document with the details.
   defines cellular automata as continuous shift-commuting maps, and that
   atlas-lean has blueprint pages only. The [atlas-lean check](11-atlas-lean-check.md)
   corrects both; the gap for one-sided automata and Kůrka's notions stands.
+- The [proposal](01-book-proposal.md) and [Lean plan](02-lean-plan.md) call the
+  {0, d} rule "rule 90". It is rule 102 (centre xor right), as the
+  [Phase E research](07-phase-e-cellular-automata.md) says and
+  [Phase E in Lean](14-phase-e-lean-layer.md) proves.
+- The [Phase E research](07-phase-e-cellular-automata.md) says the Gilbreath map is
+  surjective on {0, …, D}^ℕ. That is false for D ≥ 2: the row `D, 1, D, …` has no
+  preimage ([Phase E in Lean](14-phase-e-lean-layer.md), `gilbreathFin_not_surjective`).
+- The [reading list](03-reading-list.md) quotes
+  guido-91's window constant C ≈ 12–13 as a constant. It drifts upward with s at
+  every window length ([Phase B to 10¹¹](15-phase-b-obstruction-blocks.md)).
+- The [Ross constants](09-ross-constants.md) note offers "every sign pattern is
+  realizable" as a possible lemma. It is now proved for all depths
+  ([Phase C](16-phase-c-constants.md)).
+- The [Ross constants](09-ross-constants.md) note fits Ross's Monte Carlo with
+  i·cᵢ ≈ 1.68 + 0.231·log₂ i. With 30,000 batches to depth 16,384 the log form no
+  longer fits for i ≥ 256: the curve bends upward ([Phase C](16-phase-c-constants.md)).
 - Links to "the project files" in the exported documents now point at
   [`scripts/`](scripts/).

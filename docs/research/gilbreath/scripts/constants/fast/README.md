@@ -12,5 +12,17 @@ symmetry when SYM=1 is set, and sums exactly with GMP.
     ./gil 8 r 22 <seed>                # timing sample: random 22-sign prefix, full subtree below
 
 c7.txt holds the exact c_7 (exponential mass exactly 1, 2301 CPU-seconds).
-Before running c_8, add a GMP fallback in det_exact. It currently exits on
-int128 overflow.
+
+det_exact falls back to Bareiss elimination in GMP when 128-bit arithmetic would
+overflow (FORCE_MPZ=1 uses GMP everywhere, for testing), ray arithmetic is
+overflow-checked, and the output reports DET_FALLBACKS and weighted_leaves (the
+number of full-dimensional sign cones, mirror pairs counted twice). Ray sets are
+512-bit masks (MAXR rays); depth 8 has leaf cones with more than 128 rays.
+
+Resumable sharded runs:
+
+    gcc -O2 -o sumq sumq.c -lgmp
+    ./run-shards.sh ./gilx 8 20 2000 20 c8s   # gilx depth splitLevel ntask jobs outdir
+    ./sumq c8s/shard-*.out                      # exact sum; exits non-zero unless mass is 1
+
+Rerunning run-shards.sh skips finished shards; a failed shard leaves shard-<task>.err.

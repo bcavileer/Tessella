@@ -1,0 +1,7 @@
+n 10000 sigma 5017 sigma/n 0.50170 bitRowsFrom 64 onesInBitPart 4977
+n 31623 sigma 15773 sigma/n 0.49878 bitRowsFrom 86 onesInBitPart 15717
+n 100000 sigma 50065 sigma/n 0.50065 bitRowsFrom 96 onesInBitPart 49996
+n 316228 sigma 158759 sigma/n 0.50204 bitRowsFrom 126 onesInBitPart 158655
+n 1000000 sigma 501060 sigma/n 0.50106 bitRowsFrom 146 onesInBitPart 500755
+n 3162278 sigma 1580539 sigma/n 0.49981 bitRowsFrom 161 onesInBitPart 1580437
+n 10000000 sigma 5003982 sigma/n 0.50040 bitRowsFrom 174 onesInBitPart 5003871

@@ -6,6 +6,7 @@ defaultTargets = [
   "Tessella.Proofs.Tilings",
   "Tessella.Proofs.Lattices",
   "Tessella.Proofs.Runtime",
+  "Tessella.Proofs.Dynamics",
   "Tessella.Proofs.Ledger",
   "check_float_boundary",
 ]
@@ -55,6 +56,11 @@ roots = ["Tessella.Proofs.Runtime"]
 globs = ["Tessella.Proofs.Runtime.+"]
 
 [[lean_lib]]
+name = "Tessella.Proofs.Dynamics"
+roots = ["Tessella.Proofs.Dynamics"]
+globs = ["Tessella.Proofs.Dynamics.+"]
+
+[[lean_lib]]
 name = "Tessella.Proofs.Ledger"
 roots = ["Tessella.Proofs.Ledger"]
 
@@ -75,6 +81,10 @@ root = "Tools.EmitLogo"
 [[lean_exe]]
 name = "emit_number_line"
 root = "Tools.EmitNumberLine"
+
+[[lean_exe]]
+name = "emit_gilbreath"
+root = "Tools.EmitGilbreath"
 
 [[lean_exe]]
 name = "emit_tessella_marks"

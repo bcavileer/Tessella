@@ -57,6 +57,8 @@ it('reports missing, stale and modified figure-data artifacts', async () => {
   const { fingerprint, write } = await scratchRepository();
   write('proofs/Tessella/Exact/NumberLine.lean', '-- exact figure data\n');
   write('proofs/Tools/EmitNumberLine.lean', '-- emitter\n');
+  write('proofs/Tessella/Exact/Gilbreath.lean', '-- exact figure data\n');
+  write('proofs/Tools/EmitGilbreath.lean', '-- emitter\n');
   write('scripts/build-figure-data.mjs', '// builder\n');
   for (const file of fingerprint.requiredFigureFiles) {
     write(`generated/figure-data/${file}`, '[]\n');

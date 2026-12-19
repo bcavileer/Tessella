@@ -1,0 +1,167 @@
+# Phase B: obstruction blocks on the primes to 10¹¹
+
+Measured 19 December 2026 with [`scripts/phase-b/blocks.c`](scripts/phase-b/blocks.c).
+Raw output: [`scripts/phase-b/data/blocks-1e11.txt`](scripts/phase-b/data/blocks-1e11.txt).
+
+## Summary
+
+The Gilbreath array of halved odd-prime gaps (the array Chase–Hunter–Tao use) was
+scanned exhaustively for every odd prime below 10¹¹: 4,118,054,811 half-gaps, 512
+rows, 26 minutes on 20 threads. Per checkpoint it records guido-91's quantities
+H_s, B_s, D_s and window counts N_s(k). For every row it records the row
+maximum, the longest run of zeros, and the longest {0, d} stretch for each dyadic
+scale of d, the quantities in Theorem 1.6 (ii) and (iii). As far as we found, no
+per-row measurement of (ii) and (iii) has been published. Perez Ibarra and Flores
+Rodriguez (arXiv 2612.17568, Remark 11.1(c)) note that these hypotheses "remain
+open" for the primes and give no numbers.
+
+Findings:
+
+1. **guido-91's table is reproduced exactly** at 10⁸, 10⁹ and 2 × 10⁹, and extended to 10¹¹.
+2. **The window constant is not constant.** guido-91's N_s(k) ≈ C·s·2⁻ᵏ with C ≈ 12–13
+   holds near s ≈ 10⁷–10⁸ only. At every fixed k, C(k) = N_s(k)·2ᵏ/s grows slowly
+   with s, roughly linearly in log s. At s = 4.1 × 10⁹ it ranges from 28.9 (k = 1) to 13.3 (k = 20).
+3. **Long zero runs and long {0, d} stretches stay short.** The longest zero run in any
+   of the first 512 rows is 37 (rows 161, 384, 404 and 443). The longest {0, d} stretch at any scale is 32. Both are flat
+   across depth, including rows past the collapse row where every entry is 0 or 1.
+4. **Theorem 1.6 cannot apply at any height computed so far.** Its hypotheses (ii) and (iii)
+   hold with huge margins. The binding constraint is the parameter conditions (1.6)–(1.8),
+   which need N ≳ 2·C₁·L·32^M half-gaps. With the measured L and M and guido-91's C₁ = 17,
+   that is about 10¹⁵ half-gaps at the current maximum gap, and because M grows with
+   the height, the first height where the conditions can hold is near p ≈ 6 × 10¹⁹. That is
+   above the 4 × 10¹⁸ verified range ([note 12](12-certificate-4e18.md)).
+
+## Method
+
+The top row is a_n = (p_{n+1} − p_n)/2 over the odd primes 3, 5, 7, … below X. Cell (i, j)
+depends on a_j, …, a_{j+i}, so the prefix of s half-gaps holds the cells with j + i ≤ s − 1.
+The program sieves the primes itself (segmented, OpenMP), stores the half-gaps as 16-bit
+cells (8 GB for 10¹¹), and advances the triangle in column chunks of 16,384 with a
+4,096-column warm-up overlap, updating each row in place.
+
+Stretch semantics follow guido-91's `laboratorio/twoval.py` and `dens2.py`: a stretch is a
+maximal run of a row with values in {0, d}, d ≥ 2, containing at least one d. The code is an
+independent implementation, not derived from guido-91's.
+
+Checks before any new number:
+
+- A naive full-triangle reference mode (`--reference s R`) agrees with the fast path at
+  s = 78,496 (H = 57, B = 16, D = 94, every window count equal). At s = 9,590 one window
+  count differs by 1: the fast path credits a stretch that straddles the checkpoint in full.
+- Results are identical for chunk widths 300, 5,000 and 100,000.
+- No row ≥ 2 survives at row 511 (the program warns if one does), so 512 rows cover the
+  whole collapse.
+
+## Checkpoints
+
+H_s is the largest half-gap, B_s the longest {0, d} stretch (with its row, d and 1-based
+column), and D_s the collapse row, the first row with every entry at most 1.
+
+| X | s | H_s | B_s | row | d | column | D_s |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 10⁷ | 664,577 | 77 | 22 | 13 | 2 | 241,773 | 134 |
+| 10⁸ | 5,761,453 | 110 | 25 | 30 | 2 | 1,294,032 | 174 |
+| 10⁹ | 50,847,532 | 141 | 30 | 55 | 2 | 49,829,830 | 247 |
+| 2 × 10⁹ | 98,222,285 | 146 | 30 | 55 | 2 | 49,829,830 | 274 |
+| 10¹⁰ | 455,052,509 | 177 | 30 | 55 | 2 | 49,829,830 | 328 |
+| 10^10.5 | 1,367,199,809 | 228 | 32 | 21 | 3 | 1,240,079,706 | 400 |
+| 10¹¹ | 4,118,054,811 | 232 | 32 | 21 | 3 | 1,240,079,706 | 416 |
+
+The rows for 10⁸, 10⁹ and 2 × 10⁹ match guido-91's published table digit for digit.
+guido-91's linear absorption bound B_s(H_s − 1) ≤ s − 1 holds with a wide margin
+(32 × 231 = 7,392 at 10¹¹). D_s/H_s stays between 1.6 and 1.8.
+
+## Window constant
+
+C(k) = N_s(k)·2ᵏ/s, where N_s(k) counts the windows of length k inside a stretch that contain a d:
+
+| s | k = 1 | 2 | 4 | 6 | 8 | 10 | 12 | 14 | 16 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 6.6 × 10⁵ | 18.97 | 16.48 | 13.50 | 12.10 | 11.33 | 10.72 | 10.02 | 9.17 | 8.18 |
+| 5.8 × 10⁶ | 21.56 | 18.41 | 14.90 | 13.32 | 12.51 | 11.96 | 11.49 | 11.46 | 12.14 |
+| 5.1 × 10⁷ | 24.10 | 20.34 | 16.31 | 14.49 | 13.51 | 12.87 | 12.40 | 12.12 | 12.04 |
+| 4.6 × 10⁸ | 26.55 | 22.23 | 17.77 | 15.76 | 14.66 | 13.95 | 13.47 | 13.11 | 12.88 |
+| 4.1 × 10⁹ | 28.91 | 24.07 | 19.22 | 17.01 | 15.78 | 14.98 | 14.40 | 13.96 | 13.63 |
+
+For small k the column rises by about 1.2 per tripling of s, so about 1.1·ln s. At large k the
+counts are small and noisy. The 2⁻ᵏ decay in k holds (successive ratios N_s(k+1)/N_s(k) are
+0.42–0.50), but the prefactor drifts upward, so N_s(k) is better described as
+(a + b log s)·s·2⁻ᵏ than as C·s·2⁻ᵏ. One plausible source is the slow growth of H_s: larger
+gaps open more dyadic scales of d.
+
+## Per-row maxima (Theorem 1.6 (ii) and (iii))
+
+Selected rows over the full range to 10¹¹. "zero" is the longest run of zeros; class c holds
+2^(c−1) < d ≤ 2^c, and each entry is the longest {0, d} stretch at that scale with its d.
+
+| row | row max | zero | c = 1 | c = 2 | c = 3 | c = 4 | c = 5 |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 220 | 4 | 12 (2) | 11 (3) | 10 (6) | 9 (9) | 8 (24) |
+| 5 | 214 | 14 | 20 (2) | 18 (3) | 16 (7) | 15 (10) | 14 (26) |
+| 21 | 198 | 31 | 31 (2) | 32 (3) | 27 (5) | 26 (9) | 24 (27) |
+| 64 | 168 | 29 | 23 (2) | 25 (3) | 27 (5) | 29 (13) | 26 (19) |
+| 128 | 135 | 33 | 20 (2) | 21 (3) | 22 (8) | 19 (10) | 17 (19) |
+| 256 | 74 | 35 | 17 (2) | 14 (4) | 15 (5) | 16 (12) | 11 (21) |
+| 350 | 30 | 33 | 6 (2) | 5 (3) | 6 (8) | 5 (15) | 6 (17) |
+| 400 | 7 | 31 | 1 (2) | 3 (4) | 6 (7) | – | – |
+| 416 | 1 | 33 | – | – | – | – | – |
+| 511 | 1 | 36 | – | – | – | – | – |
+
+Zero runs reach about 30 within 20 rows and then stay between 28 and 37, before and after the
+collapse. {0, d} stretches peak near rows 10–30 at about 30 for every scale, then shrink as the
+row maximum falls. Neither quantity grows with depth in a way that threatens the hypotheses.
+
+## Why Theorem 1.6 does not reach the data
+
+In guido-91's statement (`CHT/Enunciado.lean`, now restated against our sequence triangle in
+`proofs/Tessella/Proofs/Core/GilbreathCHT.lean`) the hypotheses on N half-gaps are:
+
+- (i) every entry ≤ 2^M,
+- (ii) no L consecutive zeros in any row,
+- (iii) no {0, d} block with 2^(M−m) < d ≤ 2^(M−m+1), depth ≤ 2R_{m−1} and length ≥ R_m − 3R_{m−1},
+
+with R₀ ≥ C₁·L·8^M, R_m ≥ 4R_{m−1} and 2R_M + 2 ≤ N − N'.
+
+(iii) asks for blocks of length at least about R₀ ≥ C₁·L·8^M, which is above 10⁸ for any
+admissible parameters. The measured stretches are at most 32. (ii) needs L above the longest
+zero run in every row up to depth N − L. The first 512 rows give L ≥ 37. A second run over
+the primes below 10⁹ with 4,096 rows ([`data/blocks-1e9-r4096.txt`](scripts/phase-b/data/blocks-1e9-r4096.txt),
+9 minutes) shows that zero runs do not grow with depth in the {0, 1} regime: the longest is 35
+(rows 300 and 723), and no row from 1,000 to 4,095 has a run longer than 34 (sampled rows sit at 23–27). Rows deeper than 4,096
+and much longer rows were not measured, so L ≈ 40–70 is a realistic range, not a bound. The parameter chain forces N ≥ 2·4^M·C₁·L·8^M = 2·C₁·L·32^M.
+
+| C₁ | M | L | smallest admissible N |
+| --- | --- | --- | --- |
+| 17 | 8 (H ≤ 256) | 37 | 1.4 × 10¹⁵ |
+| 17 | 10 (H ≤ 1024) | 37 | 1.4 × 10¹⁸ |
+| 100 | 8 | 37 | 8.1 × 10¹⁵ |
+| 100 | 10 | 37 | 8.3 × 10¹⁸ |
+
+Here M must satisfy 2^M ≥ H_s for the prefix itself, and H_s is half the largest gap. From the
+maximal-gap records (Wikipedia's table, OEIS A005250/A002386, read 19 Dec 2026): the first gap
+above 512 is 514 at p = 304,599,508,537, so M = 9 is needed from about 3 × 10¹¹; the first gap
+above 1,024 is 1,132 at p = 1,693,182,318,746,371, so M = 10 from about 1.7 × 10¹⁵; and no gap
+above 2,048 is known (the largest, 1,854, starts at about 1.01 × 10²⁰).
+
+- For M = 9 the chain needs N ≥ 2·17·37·32⁹ ≈ 4.4 × 10¹⁶ half-gaps, that is p ≈ 1.7 × 10¹⁸,
+  but M = 9 stops being enough at 1.7 × 10¹⁵.
+- For M = 10 it needs N ≈ 1.4 × 10¹⁸ half-gaps, that is p ≈ 6 × 10¹⁹, where all known gaps are
+  still below 2,048.
+
+So with C₁ = 17 and L = 37 the conditions first become satisfiable near p ≈ 6 × 10¹⁹ (about
+10²⁰ with L = 64, and about 4 × 10²⁰ with C₁ = 100). The criterion is a structural theorem, not
+a tool that can certify any prefix within reach. That is consistent with how its authors present
+it, but the threshold has not been quantified before as far as we found.
+
+## Not done
+
+- 10¹²: `blocks.c` now streams the half-gaps in superblocks of 10⁹ (checked against the
+  whole-array version at 2 × 10⁹ with 1 and with 6 superblocks: identical values, ties aside).
+  The 10¹² run is in progress.
+- The antidiagonal completeness check is done to 10¹² ([note 18](18-antidiagonal-completeness.md)).
+
+## Reproduce
+
+    gcc -O3 -march=native -fopenmp scripts/phase-b/blocks.c -o blocks -lm
+    ./blocks 100000000000 512 16384 10000000 31622777 100000000 316227766 \
+        1000000000 2000000000 3162277660 10000000000 31622776602 100000000000 > blocks-1e11.txt

@@ -17,6 +17,7 @@ static void tree_add(void){ int l=0; while(occ[l]){ mpq_add(leafN,leafN,tN[l]); 
 #define MAXR 512
 #define MAXNODES 64
 static int sg[MAXNODES], WEIGHT = 1, SYM = 0;
+static long long wleaves = 0; /* sign patterns with a full-dimensional cone, mirror pairs counted twice */
 typedef long long ll;
 typedef __int128 i128;
 
@@ -69,7 +70,18 @@ static long double det_ld(ll (*V)[MAXN]) {
 
 // leaf: triangulate cone given by rays R[0..nr) with incidence, integrate apex form a
 typedef unsigned __int128 u128;
-static Ray *LR; static int LNR; static ll *LA; static unsigned __int128 TIGHT[64]; static int STOKES = 1;
+// Ray sets as 512-bit masks (MAXR): depth 8 has leaf cones with more than 128 rays.
+#define RW 8
+#define MAXLR (64 * RW)
+typedef struct { uint64_t w[RW]; } RS;
+static inline RS rs_and(RS a, RS b){ RS r; for(int i=0;i<RW;i++) r.w[i]=a.w[i]&b.w[i]; return r; }
+static inline int rs_eq(RS a, RS b){ for(int i=0;i<RW;i++) if(a.w[i]!=b.w[i]) return 0; return 1; }
+static inline int rs_pc(RS a){ int c=0; for(int i=0;i<RW;i++) c+=__builtin_popcountll(a.w[i]); return c; }
+static inline int rs_ctz(RS a){ for(int i=0;i<RW;i++) if(a.w[i]) return 64*i+__builtin_ctzll(a.w[i]); return MAXLR; }
+static inline int rs_has(RS a, int i){ return (int)(a.w[i>>6]>>(i&63)&1); }
+static inline void rs_set(RS *a, int i){ a->w[i>>6] |= 1ULL<<(i&63); }
+static inline RS rs_first(int n){ RS r; for(int i=0;i<RW;i++){ int lo=64*i; r.w[i] = n>=lo+64 ? ~0ULL : n<=lo ? 0 : ((1ULL<<(n-lo))-1); } return r; }
+static Ray *LR; static int LNR; static ll *LA; static RS TIGHT[64]; static int STOKES = 1;
 static int simp[MAXN]; static int DD, DROP = -1;
 static long double det_n(long double A[MAXN][MAXN], int n) {
   long double d = 1;
@@ -83,19 +95,41 @@ static long double det_n(long double A[MAXN][MAXN], int n) {
   return d;
 }
 #ifdef EXACT
+/* Bareiss elimination in GMP. Used when the int128 path would overflow. */
+static long DET_FALLBACKS = 0;
+static int det_mpz(ll M0[MAXN][MAXN], int n, mpz_t out) {
+  static mpz_t B[MAXN][MAXN], prev, t; static int init = 0;
+  if (!init) { for (int i=0;i<MAXN;i++) for (int j=0;j<MAXN;j++) mpz_init(B[i][j]); mpz_init(prev); mpz_init(t); init = 1; }
+  for (int i=0;i<n;i++) for (int j=0;j<n;j++) mpz_set_si(B[i][j], M0[i][j]);
+  mpz_set_ui(prev,1); int sign=1;
+  for (int k=0;k<n-1;k++){
+    int p=-1; for(int i=k;i<n;i++) if(mpz_sgn(B[i][k])){p=i;break;}
+    if(p<0){ mpz_set_ui(out,0); return 0; }
+    if(p!=k){ for(int j=0;j<n;j++) mpz_swap(B[p][j],B[k][j]); sign=-sign; }
+    for(int i=k+1;i<n;i++) for(int j=k+1;j<n;j++){
+      mpz_mul(t,B[i][j],B[k][k]); mpz_submul(t,B[i][k],B[k][j]); mpz_divexact(B[i][j],t,prev); }
+    mpz_set(prev,B[k][k]);
+  }
+  mpz_abs(out,B[n-1][n-1]); (void)sign;
+  return 1;
+}
+static int FORCE_MPZ = 0;
 static int det_exact(ll M0[MAXN][MAXN], int n, mpz_t out) {
+  if (FORCE_MPZ) return det_mpz(M0,n,out);
   i128 A[MAXN][MAXN]; for (int i=0;i<n;i++) for(int j=0;j<n;j++) A[i][j]=M0[i][j];
-  i128 prev=1; int sign=1;
+  i128 prev=1;
   for (int k=0;k<n-1;k++){
     int p=-1; for(int i=k;i<n;i++) if(A[i][k]!=0){p=i;break;}
     if(p<0){ mpz_set_ui(out,0); return 0; }
-    if(p!=k){ for(int j=0;j<n;j++){i128 t=A[p][j];A[p][j]=A[k][j];A[k][j]=t;} sign=-sign; }
+    if(p!=k){ for(int j=0;j<n;j++){i128 t=A[p][j];A[p][j]=A[k][j];A[k][j]=t;} }
     for(int i=k+1;i<n;i++) for(int j=k+1;j<n;j++){
-      i128 a,b; if(__builtin_mul_overflow(A[i][j],A[k][k],&a)||__builtin_mul_overflow(A[i][k],A[k][j],&b)){ fprintf(stderr,"det overflow\n"); exit(2);} 
-      A[i][j]=(a-b)/prev; }
+      i128 a,b,c;
+      if(__builtin_mul_overflow(A[i][j],A[k][k],&a)||__builtin_mul_overflow(A[i][k],A[k][j],&b)||__builtin_sub_overflow(a,b,&c)){
+        DET_FALLBACKS++; return det_mpz(M0,n,out); }
+      A[i][j]=c/prev; }
     prev=A[k][k];
   }
-  i128 d=A[n-1][n-1]*sign; if(d<0)d=-d;
+  i128 d=A[n-1][n-1]; if(d<0)d=-d;
   uint64_t hi=(uint64_t)(d>>64), lo=(uint64_t)d; mpz_set_ui(out,hi); mpz_mul_2exp(out,out,64); mpz_add_ui(out,out,lo);
   return 1;
 }
@@ -125,24 +159,22 @@ static void emit(void) {
   long double w = (DROP >= 0) ? 1.0L / N : 1.0L;
   accVol += w * D / P; accNum += w * D / P * sumL; simplices++;
 }
-static int pc128(u128 x){return __builtin_popcountll((uint64_t)x)+__builtin_popcountll((uint64_t)(x>>64));}
-static int ctz128(u128 x){uint64_t lo=(uint64_t)x; return lo?__builtin_ctzll(lo):64+__builtin_ctzll((uint64_t)(x>>64));}
-static void tri(u128 S, int d, int depth) {
-  int cnt = pc128(S);
-  if (cnt == d) { int k = depth; for (int i = 0; i < LNR; i++) if (S >> i & 1) simp[k++] = i; emit(); return; }
-  int r0 = ctz128(S);
-  u128 Ts[64]; int nt = 0;
+static void tri(RS S, int d, int depth) {
+  int cnt = rs_pc(S);
+  if (cnt == d) { int k = depth; for (int i = 0; i < LNR; i++) if (rs_has(S, i)) simp[k++] = i; emit(); return; }
+  int r0 = rs_ctz(S);
+  RS Ts[64]; int nt = 0;
   for (int c = 0; c < M; c++) {
-    u128 T = S & TIGHT[c];
-    if (T == S || pc128(T) < d - 1) continue;
-    int dup = 0; for (int k = 0; k < nt; k++) if (Ts[k] == T) { dup = 1; break; }
+    RS T = rs_and(S, TIGHT[c]);
+    if (rs_eq(T, S) || rs_pc(T) < d - 1) continue;
+    int dup = 0; for (int k = 0; k < nt; k++) if (rs_eq(Ts[k], T)) { dup = 1; break; }
     if (!dup) Ts[nt++] = T;
   }
   for (int a = 0; a < nt; a++) {
-    u128 T = Ts[a];
-    if (T >> r0 & 1) continue;
+    RS T = Ts[a];
+    if (rs_has(T, r0)) continue;
     int facet = 1;
-    for (int b = 0; b < nt; b++) if (b != a && (Ts[b] & T) == T) { facet = 0; break; }
+    for (int b = 0; b < nt; b++) if (b != a && rs_eq(rs_and(Ts[b], T), T)) { facet = 0; break; }
     if (!facet) continue;
     simp[depth] = r0;
     tri(T, d - 1, depth + 1);
@@ -159,26 +191,26 @@ static void leaf(Ray *R, int nr, ll *a) {
 #endif
 }
 static void leaf0(Ray *R, int nr, ll *a) {
-  if (nr > 128) { fprintf(stderr, "too many rays %d\n", nr); exit(1); }
-  LR = R; LNR = nr; LA = a; leaves++;
+  if (nr > MAXLR) { fprintf(stderr, "too many rays %d\n", nr); exit(1); }
+  LR = R; LNR = nr; LA = a; leaves++; wleaves += WEIGHT;
 #ifdef EXACT
   mpq_set_ui(leafN,0,1); mpq_set_ui(leafV,0,1);
 #endif
-  for (int c = 0; c < M; c++) { TIGHT[c] = 0; for (int i = 0; i < nr; i++) if (R[i].inc >> c & 1) TIGHT[c] |= (unsigned __int128)1 << i; }
+  for (int c = 0; c < M; c++) { TIGHT[c] = rs_first(0); for (int i = 0; i < nr; i++) if (R[i].inc >> c & 1) rs_set(&TIGHT[c], i); }
   if (nr > maxRays) maxRays = nr;
-  u128 S = (nr == 128) ? ~(u128)0 : (((u128)1 << nr) - 1);
+  RS S = rs_first(nr);
   if (!STOKES) { DD = N; DROP = -1; tri(S, N, 0); return; }
-  u128 Ts[64]; int cs[64], nt = 0;
+  RS Ts[64]; int cs[64], nt = 0;
   for (int c = 0; c < M; c++) {
-    u128 T = TIGHT[c];
-    if (T == S || pc128(T) < N - 1) continue;
-    int dup = 0; for (int k = 0; k < nt; k++) if (Ts[k] == T) { dup = 1; if (c < N) cs[k] = c; break; }
+    RS T = TIGHT[c];
+    if (rs_eq(T, S) || rs_pc(T) < N - 1) continue;
+    int dup = 0; for (int k = 0; k < nt; k++) if (rs_eq(Ts[k], T)) { dup = 1; if (c < N) cs[k] = c; break; }
     if (!dup) { cs[nt] = c; Ts[nt++] = T; }
   }
   for (int a = 0; a < nt; a++) {
     if (cs[a] >= N) continue;
     int facet = 1;
-    for (int b = 0; b < nt; b++) if (b != a && (Ts[b] & Ts[a]) == Ts[a]) { facet = 0; break; }
+    for (int b = 0; b < nt; b++) if (b != a && rs_eq(rs_and(Ts[b], Ts[a]), Ts[a])) { facet = 0; break; }
     if (!facet) continue;
     DD = N - 1; DROP = cs[a];
     tri(Ts[a], N - 1, 0);
@@ -222,7 +254,10 @@ static void dfs(int k) { // k = index of node to add (0..NODES-1)
     for (int i = 0; i < nr; i++) if (i != p && i != q && (R[i].inc & Z) == Z) { adj = 0; break; }
     if (!adj) continue;
     ll vp = val[p], vq = -val[q]; ll g = 0;
-    for (int j = 0; j < N; j++) { W[nw].v[j] = vp * R[q].v[j] + vq * R[p].v[j]; g = gcdll(g, W[nw].v[j]); }
+    for (int j = 0; j < N; j++) {
+      ll x, y;
+      if (__builtin_mul_overflow(vp, R[q].v[j], &x) || __builtin_mul_overflow(vq, R[p].v[j], &y) || __builtin_add_overflow(x, y, &W[nw].v[j])) { fprintf(stderr, "ray overflow\n"); exit(3); }
+      g = gcdll(g, W[nw].v[j]); }
     for (int j = 0; j < N; j++) W[nw].v[j] /= g;
     W[nw].inc = Z | (1ULL << ci);
     nw++;
@@ -247,6 +282,9 @@ static void dfs(int k) { // k = index of node to add (0..NODES-1)
 int main(int argc, char **argv) {
   DEPTH = atoi(argv[1]); N = DEPTH + 1; NODES = DEPTH * (DEPTH + 1) / 2; M = N + NODES;
   if (getenv("SYM")) SYM = 1;
+#ifdef EXACT
+  if (getenv("FORCE_MPZ")) FORCE_MPZ = 1;
+#endif
   if (argc > 2 && argv[2][0] == 'r') { prefixLen = atoi(argv[3]); srand(atoi(argv[4])); prefixBits = 0; for (int i = 0; i < prefixLen; i++) prefixBits |= (unsigned)(rand() & 1) << i; }
   else if (argc > 2) { splitLevel = atoi(argv[2]); task = atoi(argv[3]); ntask = atoi(argv[4]); }
   if (M > 64) { fprintf(stderr, "M>64\n"); return 1; }
@@ -271,13 +309,14 @@ int main(int argc, char **argv) {
   if (DEPTH == 0) { printf("c_0 = 1\n"); return 0; }
   dfs(0);
   double dt = (double)(clock() - t0) / CLOCKS_PER_SEC;
+  printf("weighted_leaves %lld\n", wleaves);
   printf("depth %d leaves %lld simplices %lld maxRays %lld maxRaySum %lld vol %.18Lf c %.15Lf time %.2fs (%.2f us/leaf)\n",
          DEPTH, leaves, simplices, maxRays, maxSum, accVol, accNum, dt, dt / leaves * 1e6);
 #ifdef EXACT
   mpq_set_ui(leafN,0,1); mpq_set_ui(leafV,0,1);
   for(int i=0;i<64;i++) if(occ[i]){ mpq_add(leafN,leafN,tN[i]); mpq_add(leafV,leafV,tV[i]); }
   double dt2 = (double)(clock() - t0) / CLOCKS_PER_SEC;
-  printf("exact time %.2fs  vol = ", dt2); mpq_out_str(stdout,10,leafV); printf("\nNUM_DIGITS %zu DEN_DIGITS %zu\nc = ", mpz_sizeinbase(mpq_numref(leafN),10), mpz_sizeinbase(mpq_denref(leafN),10)); mpq_out_str(stdout,10,leafN); printf("\n");
+  printf("exact time %.2fs  vol = ", dt2); mpq_out_str(stdout,10,leafV); printf("\nDET_FALLBACKS %ld\nNUM_DIGITS %zu DEN_DIGITS %zu\nc = ", DET_FALLBACKS, mpz_sizeinbase(mpq_numref(leafN),10), mpz_sizeinbase(mpq_denref(leafN),10)); mpq_out_str(stdout,10,leafN); printf("\n");
 #endif
   return 0;
 }

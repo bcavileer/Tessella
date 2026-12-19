@@ -38,6 +38,9 @@ export const requiredFigureFiles = [
   'diagonal-rearrangement.json',
   'near-misses.json',
   'parity.json',
+  'gilbreath-triangle.json',
+  'gilbreath-meteor.json',
+  'gilbreath-depth.json',
 ];
 export const requiredLedgerFiles = ['headline-theorems.json'];
 
@@ -71,6 +74,8 @@ export const artifacts = {
     inputs: [
       'proofs/Tessella/Exact/NumberLine.lean',
       'proofs/Tools/EmitNumberLine.lean',
+      'proofs/Tessella/Exact/Gilbreath.lean',
+      'proofs/Tools/EmitGilbreath.lean',
       'scripts/build-figure-data.mjs', ...shared,
     ],
     outputDir: 'generated/figure-data',

@@ -7,6 +7,13 @@ open Lean Tessella.Proofs.Ledger
 private def allowedAxioms : List Name :=
   [`propext, `Classical.choice, `Quot.sound]
 
+/-- Research modules outside the ledger whose every theorem is audited. -/
+private def researchModules : List Name :=
+  [`Tessella.Proofs.Core.Gilbreath, `Tessella.Proofs.Dynamics.CellularAutomaton,
+   `Tessella.Proofs.Dynamics.Gilbreath, `Tessella.Proofs.Core.GilbreathCHT,
+   `Tessella.Proofs.Core.GilbreathSignPatterns, `Tessella.Proofs.Dynamics.Sierpinski,
+   `Tessella.Proofs.Dynamics.Uniform, `Tessella.Proofs.Core.GilbreathWindow]
+
 private def collectDeclAxioms (env : Environment) (decls : Array Name) : Array Name := Id.run do
   let mut pending := decls
   let mut visited : Std.HashSet Name := {}
@@ -44,6 +51,10 @@ def main : IO Unit := do
     if !seenMods.contains entry.module then
       seenMods := seenMods.insert entry.module
       imports := imports.push { module := entry.module }
+  for mod in researchModules do
+    if !seenMods.contains mod then
+      seenMods := seenMods.insert mod
+      imports := imports.push { module := mod }
   let env ← importModules imports {}
   let owner := fun name => env.getModuleIdxFor? name |>.bind (env.header.moduleNames[·]?)
   let unexpectedAxioms := fun decls =>
@@ -67,4 +78,13 @@ def main : IO Unit := do
         throw <| IO.userError
           s!"Non-standard axioms in {entry.decl}: {unexpected.toList}"
     checked := checked + 1
+  let research := env.constants.toList.filterMap fun (name, info) =>
+    match info, owner name with
+    | .thmInfo _, some mod => if researchModules.contains mod then some name else none
+    | _, _ => none
+  for decl in research do
+    let unexpected := unexpectedAxioms #[decl]
+    if !unexpected.isEmpty then
+      throw <| IO.userError s!"Non-standard axioms in research theorem {decl}: {unexpected.toList}"
+  IO.println s!"Research axiom audit passed ({research.length} theorems in {researchModules.length} modules)."
   IO.println s!"Headline axiom audit passed ({checked} theorems across {imports.size} modules; standard axioms only)."
