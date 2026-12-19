@@ -12,7 +12,7 @@ function isParityRows(value: unknown): value is ParityReading[] {
 }
 
 const emitted = import.meta.glob<string>(
-  '../../../../../../../generated/figure-data/parity.json',
+  '@generated/figure-data/parity.json',
   { eager: true, query: '?raw', import: 'default' },
 );
 

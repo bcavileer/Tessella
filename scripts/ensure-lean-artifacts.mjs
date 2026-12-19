@@ -47,7 +47,7 @@ for (const kind of kinds) {
   if (fetchEnabled) {
     const fetched = await fetchBundle(kind, { baseUrl });
     if (fetched.installed && checkStamp(kind) === null) {
-      console.log(`Fetched ${kind} artifacts published by CI.`);
+      console.log(`Installed ${kind} artifacts from ${baseUrl}.`);
       continue;
     }
     unpublished = fetched.reason ?? 'the fetched bundle is not fresh';

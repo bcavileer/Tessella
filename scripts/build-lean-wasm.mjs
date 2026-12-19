@@ -51,7 +51,8 @@ const LEAN_SOURCE = {
 const args = process.argv.slice(2);
 const flag = (name) => args.includes(name);
 const jobsIndex = args.indexOf('--jobs');
-const JOBS = jobsIndex >= 0 ? Number(args[jobsIndex + 1]) : Math.max(1, os.cpus().length - 2);
+const JOBS = jobsIndex >= 0 ? Number(args[jobsIndex + 1])
+  : Math.max(1, os.availableParallelism() - (process.env.CI ? 0 : 2));
 const VERBOSE = flag('--verbose');
 const NATIVE = flag('--native');
 const M32 = NATIVE && flag('--m32');

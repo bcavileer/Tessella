@@ -17,7 +17,7 @@ function isCommonStepRows(value: unknown): value is CommonStepRow[] {
 }
 
 const emitted = import.meta.glob<string>(
-  '../../../../../../../generated/figure-data/common-step.json',
+  '@generated/figure-data/common-step.json',
   { eager: true, query: '?raw', import: 'default' },
 );
 const rows = parseFigureData(Object.values(emitted)[0], 'common-step', isCommonStepRows);

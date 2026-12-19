@@ -16,7 +16,8 @@
     "resolveJsonModule": true,
     "types": ["node", "vite/client", "vite-plugin-pwa/client", "@webgpu/types"],
     "paths": {
-      "@/*": ["./app/src/*"]
+      "@/*": ["./app/src/*"],
+      "@generated/*": ["./generated/*"]
     }
   }
 }

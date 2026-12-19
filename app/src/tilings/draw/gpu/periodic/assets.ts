@@ -1,16 +1,15 @@
-const shaders = import.meta.glob<string>('../../../../../../generated/lean-wgsl/*.wgsl', {
+const shaders = import.meta.glob<string>('@generated/lean-wgsl/*.wgsl', {
   query: '?raw',
   import: 'default',
 });
-const metadata = import.meta.glob<string>('../../../../../../generated/lean-wgsl/*.json', {
+const metadata = import.meta.glob<string>('@generated/lean-wgsl/*.json', {
   query: '?raw',
   import: 'default',
 });
 
 export async function loadPeriodicAssetPair(name: string): Promise<{ shader: string; metadata: unknown }> {
-  const prefix = `../../../../../../generated/lean-wgsl/${name}`;
-  const loadShader = shaders[`${prefix}.wgsl`];
-  const loadMetadata = metadata[`${prefix}.json`];
+  const loadShader = Object.entries(shaders).find(([file]) => file.endsWith(`/${name}.wgsl`))?.[1];
+  const loadMetadata = Object.entries(metadata).find(([file]) => file.endsWith(`/${name}.json`))?.[1];
   if (!loadShader || !loadMetadata) {
     throw new Error(`Lean-generated ${name} shader assets are unavailable. Run npm run build:wgsl.`);
   }

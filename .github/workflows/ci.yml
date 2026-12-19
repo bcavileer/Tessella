@@ -8,78 +8,110 @@ on:
 permissions:
   contents: read
 
-# CI builds and publishes the Lean artifacts; it never fetches them.
+# CI uses local bundles, never the public release.
 env:
   TESSELLA_ARTIFACT_FETCH: "0"
+  LEAN_BUNDLE_DIR: .cache/lean-bundles
 
 jobs:
-  test:
+  static:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 26
           cache: npm
-      - name: Install Lean and build the proofs
-        run: |
-          bash .devcontainer/setup-lean.sh
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
       - run: npm ci --no-progress --no-fund
       - name: Typecheck
         run: npm run check
       - name: Bundle-budget manifest tests
         run: npm run test:bundle-budget
-      - name: Lean proofs
-        run: cd proofs && lake build
-      - name: Lean headline axioms & Float boundary
-        run: lake -d proofs exe check_headline_axioms
-      - name: Build Lean-generated figure data
-        run: npm run build:figures
-      - name: Upload Lean figure data
-        uses: actions/upload-artifact@v7
+
+  lean:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    outputs:
+      bundle-artifact: lean-bundles-${{ github.run_attempt }}
+    env:
+      TESSELLA_ARTIFACT_FETCH: "1"
+      TESSELLA_ARTIFACT_URL: file://${{ github.workspace }}/.cache/lean-bundles
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
-          name: lean-figure-data
-          path: |
-            generated/figure-data/*.json
-            generated/figure-data/figures.fingerprint
-          if-no-files-found: error
-      - name: Build Lean headline ledger
-        run: npm run build:ledger
-      - name: Upload Lean headline ledger
-        uses: actions/upload-artifact@v7
+          node-version: 26
+          cache: npm
+      - run: npm ci --no-progress --no-fund
+      - name: Restore Lean bundles
+        id: bundles
+        uses: actions/cache/restore@v5
         with:
-          name: lean-ledger
+          path: ${{ env.LEAN_BUNDLE_DIR }}
+          key: lean-bundles-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('proofs/Tessella/**/*.lean', 'proofs/Tools/Emit*.lean', 'proofs/Tools/ExportSource.lean', 'proofs/lean-toolchain', 'proofs/lakefile.toml', 'proofs/lake-manifest.json', 'scripts/artifact-fingerprint.mjs', 'scripts/build-*.mjs', 'scripts/lean-source-manifest.mjs', 'scripts/native-common.mjs', 'native/**', 'package-lock.json', 'app/src/content/**/chapters/*.ts', 'app/src/proof/tiling-proof-tiers.ts') }}
+          restore-keys: lean-bundles-${{ runner.os }}-${{ runner.arch }}-
+      - name: Restore Lake build outputs
+        id: lake
+        uses: actions/cache/restore@v5
+        with:
           path: |
-            generated/lean-ledger/headline-theorems.json
-            generated/lean-ledger/ledger.fingerprint
-          if-no-files-found: error
-      - name: Lean test suite
-        run: lake -d proofs test
-      - name: Compute Lean source cache key
-        id: source-key
-        run: echo "key=$(node scripts/lean-source-cache-key.mjs)" >> "$GITHUB_OUTPUT"
-      - name: Cache generated Lean source
+            proofs/.lake/build/lib
+            proofs/.lake/build/ir
+            proofs/.lake/build/highlighted
+            proofs/.lake/build/highlighted-setup
+          key: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('proofs/lean-toolchain', 'proofs/lakefile.toml', 'proofs/lake-manifest.json') }}-${{ hashFiles('proofs/**/*.lean') }}
+          restore-keys: lake-build-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('proofs/lean-toolchain', 'proofs/lakefile.toml', 'proofs/lake-manifest.json') }}-
+      - name: Install Lean and build the proofs
+        run: |
+          bash .devcontainer/setup-lean.sh
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Try the finished Wasm bundle
+        id: wasm
+        env:
+          TESSELLA_ARTIFACT_FETCH_ONLY: "1"
+        run: |
+          if npm run ensure:lean-artifacts -- --wasm; then
+            echo "reuse=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Cache the WebAssembly toolchain and Lean sources
+        if: steps.wasm.outputs.reuse != 'true'
         uses: actions/cache@v5
         with:
+          path: .cache/native
+          key: native-${{ hashFiles('scripts/build-lean-wasm.mjs', 'proofs/lean-toolchain') }}
+      - name: Build or install Lean artifacts
+        run: npm run ensure:lean-artifacts -- --all
+      - name: Pack Lean bundles
+        run: node scripts/lean-bundles.mjs pack "$LEAN_BUNDLE_DIR"
+      - name: Save Lean bundles
+        if: steps.bundles.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
+          path: ${{ env.LEAN_BUNDLE_DIR }}
+          key: ${{ steps.bundles.outputs.cache-primary-key }}
+      - name: Save Lake build outputs
+        if: steps.lake.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v5
+        with:
           path: |
-            app/public/lean-source
-            generated/lean-source.fingerprint
-          key: lean-source-${{ runner.os }}-${{ steps.source-key.outputs.key }}
-          restore-keys: |
-            lean-source-${{ runner.os }}-
-      - name: Build or restore Lean source
-        run: |
-          node scripts/require-lean-artifacts.mjs source || npm run build:lean-source
-      - name: Upload Lean source
+            proofs/.lake/build/lib
+            proofs/.lake/build/ir
+            proofs/.lake/build/highlighted
+            proofs/.lake/build/highlighted-setup
+          key: ${{ steps.lake.outputs.cache-primary-key }}
+      - name: Upload Lean bundles
         uses: actions/upload-artifact@v7
         with:
-          name: lean-source
-          path: |
-            app/public/lean-source/
-            generated/lean-source.fingerprint
+          name: lean-bundles-${{ github.run_attempt }}
+          path: ${{ env.LEAN_BUNDLE_DIR }}/*.tar.gz
+          include-hidden-files: true
+          compression-level: 0
           if-no-files-found: error
+      - name: Lean headline axioms & Float boundary
+        run: lake -d proofs exe check_headline_axioms
+      - name: Lean test suite
+        run: lake -d proofs test
       - name: Check the Lean-generated brand mark
         run: |
           npm run build:logo
@@ -90,31 +122,30 @@ jobs:
           marks_dir="$(mktemp -d)"
           lake -d proofs exe emit_tessella_marks "$marks_dir"
           diff -ru app/public/marks "$marks_dir"
-      - name: Build periodic WGSL
-        run: npm run build:wgsl
-      - name: Upload periodic WGSL
-        uses: actions/upload-artifact@v7
-        with:
-          name: lean-wgsl
-          path: generated/lean-wgsl/
-          if-no-files-found: error
-      - name: Cache the WebAssembly toolchain and Lean sources
-        uses: actions/cache@v5
-        with:
-          path: .cache/native
-          key: native-${{ hashFiles('scripts/build-lean-wasm.mjs', 'proofs/lean-toolchain') }}
-      - name: Build the WebAssembly core
-        run: npm run build:wasm
-      - name: Upload the WebAssembly core
-        uses: actions/upload-artifact@v7
-        with:
-          name: lean-wasm-core
-          path: |
-            generated/lean-native/tessella-core.wasm
-            generated/lean-native/tessella-core.fingerprint
-          if-no-files-found: error
       - name: Native bridge smoke test
         run: npm run native:smoke
+
+  web:
+    needs: lean
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TESSELLA_ARTIFACT_FETCH: "1"
+      TESSELLA_ARTIFACT_FETCH_ONLY: "1"
+      TESSELLA_ARTIFACT_URL: file://${{ github.workspace }}/.cache/lean-bundles
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: npm ci --no-progress --no-fund
+      - uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.lean.outputs.bundle-artifact }}
+          path: ${{ env.LEAN_BUNDLE_DIR }}
+      - name: Install Lean bundles
+        run: npm run ensure:lean-artifacts -- --all
       - name: Build and check initial bundle budget
         run: npm run build
       - name: Unit, component, and native geometry tests
@@ -156,11 +187,15 @@ jobs:
 
   build-pages:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: test
+    needs: [static, lean, web]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     outputs:
       artifact_name: github-pages-${{ github.run_attempt }}
+    env:
+      TESSELLA_ARTIFACT_FETCH: "1"
+      TESSELLA_ARTIFACT_FETCH_ONLY: "1"
+      TESSELLA_ARTIFACT_URL: file://${{ github.workspace }}/.cache/lean-bundles
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
@@ -168,31 +203,12 @@ jobs:
           node-version: 26
           cache: npm
       - run: npm ci --no-progress --no-fund
-      - name: Download the WebAssembly core
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8
         with:
-          name: lean-wasm-core
-          path: generated/lean-native
-      - name: Download periodic WGSL
-        uses: actions/download-artifact@v8
-        with:
-          name: lean-wgsl
-          path: generated/lean-wgsl
-      - name: Download Lean figure data
-        uses: actions/download-artifact@v8
-        with:
-          name: lean-figure-data
-          path: generated/figure-data
-      - name: Download Lean headline ledger
-        uses: actions/download-artifact@v8
-        with:
-          name: lean-ledger
-          path: generated/lean-ledger
-      - name: Download Lean source
-        uses: actions/download-artifact@v8
-        with:
-          name: lean-source
-          path: .
+          name: ${{ needs.lean.outputs.bundle-artifact }}
+          path: ${{ env.LEAN_BUNDLE_DIR }}
+      - name: Install Lean bundles
+        run: npm run ensure:lean-artifacts -- --all
       - name: Build for GitHub Pages
         run: npm run build
         env:
@@ -210,7 +226,7 @@ jobs:
   # without Lean can fetch them (scripts/lean-artifact-bundle.mjs).
   publish-lean-artifacts:
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-    needs: test
+    needs: [static, lean, web]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -225,35 +241,12 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 26
-      - name: Download the WebAssembly core
-        uses: actions/download-artifact@v8
+      - uses: actions/download-artifact@v8
         with:
-          name: lean-wasm-core
-          path: generated/lean-native
-      - name: Download periodic WGSL
-        uses: actions/download-artifact@v8
-        with:
-          name: lean-wgsl
-          path: generated/lean-wgsl
-      - name: Download Lean figure data
-        uses: actions/download-artifact@v8
-        with:
-          name: lean-figure-data
-          path: generated/figure-data
-      - name: Download Lean headline ledger
-        uses: actions/download-artifact@v8
-        with:
-          name: lean-ledger
-          path: generated/lean-ledger
-      - name: Download Lean source
-        uses: actions/download-artifact@v8
-        with:
-          name: lean-source
-          path: .
-      - name: Pack bundles
-        run: node scripts/publish-lean-artifacts.mjs pack "$RUNNER_TEMP/lean-bundles"
+          name: ${{ needs.lean.outputs.bundle-artifact }}
+          path: ${{ env.LEAN_BUNDLE_DIR }}
       - name: Upload bundles to the lean-artifacts release
-        run: node scripts/publish-lean-artifacts.mjs upload "$RUNNER_TEMP/lean-bundles"
+        run: node scripts/lean-bundles.mjs upload "$LEAN_BUNDLE_DIR"
 
   # Deploying in its own job (GitHub's recommended layout) guarantees the
   # Pages artifact is finalized and listable before deploy-pages looks it up.
