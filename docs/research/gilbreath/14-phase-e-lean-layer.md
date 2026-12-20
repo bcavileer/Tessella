@@ -22,6 +22,7 @@ and is corrected here: the Gilbreath map is **not** surjective on
 | `proofs/Tessella/Proofs/Dynamics/Gilbreath.lean` | The Gilbreath map as an automaton, rule 102, parity, sensitivity, expansiveness, surjectivity, the wall subshift |
 | `proofs/Tessella/Proofs/Dynamics/Uniform.lean` | With a discrete uniformity on the alphabet, cylinder equicontinuity points are exactly Mathlib's `EquicontinuousAt` points of the iterates |
 | `proofs/Tessella/Proofs/Dynamics/Sierpinski.lean` | Lucas's theorem at 2 (`choose_mod_two_eq_one_iff`), and the triangle over a single 1 (`val_single_eq_one_iff`) |
+| `proofs/Tessella/Proofs/Dynamics/GilbreathImage.lean` | The image of the map: the subset automaton, exact word counts and entropy for D = 2 and D = 3 (added 20 Dec) |
 
 The library is `Tessella.Proofs.Dynamics` (in `proofs/lakefile.toml` and the
 default targets). These are research results, not chapter claims, so they are not
@@ -67,6 +68,7 @@ in the headline ledger.
 | `gilbreathFin_not_surjective` (D ≥ 2) | **Not** surjective: a row starting `D, 1, D` has no preimage |
 | `wallSubshift`, `step_mapsTo_wallSet` | `Y = {0,2}^ℕ ∪ 1·{0,2}^ℕ` is a Mathlib `Subshift` (closed, shift-invariant), and the map sends it into itself |
 | `isBlockingOn_wallSet` | On `Y`, the word `1` is blocking at column 0 |
+| `step_sensitiveOn_wallSet`, `step_not_isEquicontinuityPointOn_wallSet` | Relative to `Y` the map is still sensitive (window: columns 0 and 1), so `Y` has no equicontinuity points (added 20 Dec) |
 
 ## Corrections and observations
 
@@ -99,10 +101,19 @@ in the headline ledger.
    the binary digits of q − p are among those of t (`val_single_eq_one_iff`, from
    Mathlib's Lucas congruence via `choose_mod_two_eq_one_iff`, C(n, k) odd iff
    k &&& n = k).
-3. Relative notions on `Y`: whether `Y` has equicontinuity points (note 07 says
-   no; not proved here).
+3. ~~Relative notions on `Y`.~~ Done (20 Dec): `IsEquicontinuityPointOn` and
+   `SensitiveOn` in `CellularAutomaton.lean`, and `step_sensitiveOn_wallSet` in
+   `Gilbreath.lean`. Past the head, a point of `Y` is twice a {0, 1} sequence and the
+   map is twice rule 102 there (`val_one_wall`). So swapping a single 0 and 2 at column
+   n + 1 changes column 1 at time n, by the parity argument on the halves. The map is
+   sensitive relative to `Y` with a window of two columns, and has no equicontinuity
+   points in `Y`, as note 07 argued. The word `1` freezes column 0 and nothing more.
+4. Generalising the alphabet from `ℕ` to an arbitrary left-cancellative monoid, so
+   the definitions sit next to Gangloff's Mathlib file and cover ℤ too. Not planned:
+   upstreaming is not a goal.
+5. The image entropy for D ≥ 4 (7 reachable states for D = 4) is still fitted.
 
-## Garden-of-Eden words (computed, not in Lean)
+## Garden-of-Eden words (computed; D = 2 and D = 3 proved)
 
 [`scripts/phase-e/orphans.py`](scripts/phase-e/orphans.py) counts the image of the
 Gilbreath map on {0, …, D}^ℕ. A word w has a preimage iff some x₀ … x_L in {0, …, D}
@@ -124,8 +135,23 @@ So for every D ≥ 2 the image has strictly smaller entropy than the full shift,
 another way to see non-surjectivity, and the orphans have full density among long words.
 The minimal orphans of length ≤ 5 number 7 (D = 2), 16 (D = 3), 59 (D = 4) and 128 (D = 5).
 For D = 2 they are 212, 2012, 2102, 20012, 20102, 21002 and 21112, all of the form
-2 … 2. `D, 1, D` is always among the shortest (for D = 4, `3, 2, 4` is another). The recurrences are fitted, not proved: the
-subset automaton gives them exactly and could be checked in Lean by `decide` on its
-transfer matrix.
-4. Generalising the alphabet from `ℕ` to an arbitrary left-cancellative monoid, so
-   the definitions sit next to Gangloff's Mathlib file and cover ℤ too.
+2 … 2. `D, 1, D` is always among the shortest (for D = 4, `3, 2, 4` is another).
+
+**Proved in Lean for D = 2 and D = 3** (`GilbreathImage.lean`, 20 Dec). The rows for D ≥ 4
+are still fitted recurrences.
+
+- `hasPreimage_iff_prefix`: a word has a bounded preimage word exactly when it is a prefix
+  of the image of a sequence in {0, …, D}^ℕ. `hasPreimage_iff_ends`: exactly when the
+  subset automaton never reaches the empty set.
+- `imageCount_two`: for D = 2 the number of image words of length n is
+  **F(2n + 3) − 2ⁿ** (Fibonacci numbers; 3, 9, 26, 73, …). The three states {0, 1, 2},
+  {0, 2} and {1} give F(2n + 3) − 2ⁿ, F(2n + 2) and F(2n + 1) words.
+  `tendsto_log_imageCount_two`: log(count)/n → 2 log φ = log φ².
+- `imageCount_three_real`: for D = 3, 3·count = (2 + √3)ⁿ⁺¹ + (2 − √3)ⁿ⁺¹ − 2ⁿ
+  (1, 4, 16, 62, 236, …), with states {0, 1, 2, 3}, {0, 3} and {1, 2}.
+  `tendsto_log_imageCount_three`: log(count)/n → log(2 + √3).
+- A brute-force check by `decide +kernel` confirms 26 image words of length 3 for D = 2
+  and 62 for D = 3.
+
+The entropies are stated as the limit of log(count)/n, the usual definition for a subshift's
+language; Mathlib's topological entropy for the image subshift is not used.

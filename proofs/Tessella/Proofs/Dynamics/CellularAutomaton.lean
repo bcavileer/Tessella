@@ -168,6 +168,26 @@ def IsBlockingOn (f : (ℕ → A) → (ℕ → A)) (Y : Set (ℕ → A)) (w : Li
   0 < m ∧ ∀ x ∈ Y, ∀ y ∈ Y, (∀ k (hk : k < w.length), x k = w[k] ∧ y k = w[k]) →
     ∀ t, ∀ i < m, f^[t] x (p + i) = f^[t] y (p + i)
 
+/-- {lit}`x` is an equicontinuity point of {lit}`f` relative to {lit}`Y`: as
+{lit}`IsEquicontinuityPoint`, comparing only with points of {lit}`Y`. -/
+def IsEquicontinuityPointOn (f : (ℕ → A) → (ℕ → A)) (Y : Set (ℕ → A)) (x : ℕ → A) : Prop :=
+  ∀ m, ∃ n, ∀ y ∈ Y, AgreeOn n x y → ∀ t, AgreeOn m (f^[t] x) (f^[t] y)
+
+/-- {lit}`f` is sensitive relative to {lit}`Y`: as {lit}`Sensitive`, with both points in
+{lit}`Y`. -/
+def SensitiveOn (f : (ℕ → A) → (ℕ → A)) (Y : Set (ℕ → A)) : Prop :=
+  ∃ m, ∀ x ∈ Y, ∀ n, ∃ y ∈ Y, AgreeOn n x y ∧ ∃ t, ¬ AgreeOn m (f^[t] x) (f^[t] y)
+
+/-- A map sensitive relative to {lit}`Y` has no equicontinuity points relative to
+{lit}`Y` in {lit}`Y`. -/
+theorem SensitiveOn.not_isEquicontinuityPointOn {f : (ℕ → A) → (ℕ → A)} {Y : Set (ℕ → A)}
+    (hf : SensitiveOn f Y) {x : ℕ → A} (hx : x ∈ Y) : ¬ IsEquicontinuityPointOn f Y x := by
+  intro he
+  obtain ⟨m, hm⟩ := hf
+  obtain ⟨n, hn⟩ := he m
+  obtain ⟨y, hy, hxy, t, ht⟩ := hm x hx n
+  exact ht (hn y hy hxy t)
+
 /-- A blocking word on the whole space. -/
 def IsBlocking (f : (ℕ → A) → (ℕ → A)) (w : List A) (p m : ℕ) : Prop :=
   IsBlockingOn f Set.univ w p m

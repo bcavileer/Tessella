@@ -1,6 +1,7 @@
 module
 
 public import Tessella.Proofs.Core.Gilbreath
+public import Tessella.Proofs.Core.GilbreathCriterion
 public import Tessella.Proofs.Dynamics.CellularAutomaton
 public import Mathlib.Algebra.CharP.Two
 public import Mathlib.Data.ZMod.Basic
@@ -23,7 +24,9 @@ The Gilbreath map {lit}`G x j = |x j - x (j + 1)|` is the pilot's
 * it is surjective on {lit}`ℕ^ℕ` and on {lit}`{0, 1}^ℕ`, and *not* surjective on
   {lit}`{0, …, D}^ℕ` for {lit}`D ≥ 2`: the word {lit}`D, 1, D` has no preimage;
 * the set of sequences in {lit}`{0, 2}^ℕ ∪ 1·{0, 2}^ℕ` is a subshift invariant
-  under the map, and on it the word {lit}`1` is blocking at column 0.
+  under the map, and on it the word {lit}`1` is blocking at column 0;
+* relative to that subshift the map is still sensitive, with a window of two columns, so it
+  has no equicontinuity points there either.
 -/
 
 @[expose] public section
@@ -379,5 +382,58 @@ theorem isBlockingOn_wallSet : IsBlockingOn step wallSet [1] 0 1 := by
   rw [iterate_step, iterate_step, Nat.add_zero,
     gilbreath_of_wall (r := 0) (And.intro hx1 hx.2) t (Nat.zero_le t),
     gilbreath_of_wall (r := 0) (And.intro hy1 hy.2) t (Nat.zero_le t)]
+
+/-! ## Sensitivity inside the wall subshift
+
+Past the head, points of the wall subshift are twice a {lit}`{0, 1}` sequence, and on those
+the map is twice rule 102. Swapping one later 0 and 2 therefore changes column 1 at a later
+time, by the parity argument applied to the halves. So the map is sensitive even relative to the
+wall subshift, with a window of two columns, and has no equicontinuity points there; the word
+{lit}`1` freezes only column 0. -/
+
+/-- Swap 0 and 2. -/
+def swap02 (v : ℕ) : ℕ := 2 - v
+
+/-- Swapping a later entry keeps a point in the wall subshift. -/
+theorem update_swap02_mem {x : ℕ → ℕ} (hx : x ∈ wallSet) {k : ℕ} (hk : 1 ≤ k) :
+    Function.update x k (swap02 (x k)) ∈ wallSet := by
+  obtain ⟨h0, h⟩ := hx
+  refine ⟨by rwa [Function.update_of_ne (show 0 ≠ k by omega)], fun j hj => ?_⟩
+  by_cases hjk : j = k
+  · subst hjk
+    rw [Function.update_self]
+    unfold swap02
+    rcases h j hj with e | e <;> rw [e] <;> simp
+  · rw [Function.update_of_ne hjk]; exact h j hj
+
+/-- On the wall subshift, column 1 of row {lit}`t` is twice the head of row {lit}`t` over the
+halved entries {lit}`x 1 / 2, x 2 / 2, …`. -/
+theorem val_one_wall {x : ℕ → ℕ} (hx : x ∈ wallSet) (t : ℕ) :
+    val x t 1 = 2 * val (fun j => x (j + 1) / 2) t 0 := by
+  rw [← Tessella.Proofs.GilbreathTowers.val_shift, ← Tessella.Proofs.GilbreathTowers.val_double]
+  congr 2
+  funext j
+  rcases hx.2 (j + 1) (by omega) with e | e <;> rw [e]
+
+/-- The Gilbreath map is sensitive relative to the wall subshift, with the window of
+columns 0 and 1. -/
+theorem step_sensitiveOn_wallSet : SensitiveOn step wallSet := by
+  refine ⟨2, fun x hx n => ?_⟩
+  set y := Function.update x (n + 1) (swap02 (x (n + 1)))
+  have hy : y ∈ wallSet := update_swap02_mem hx (by omega)
+  refine ⟨y, hy, fun i hi => ?_, n, fun h => ?_⟩
+  · simp [y, Function.update_of_ne (show i ≠ n + 1 by omega)]
+  · have h1 := h 1 (by omega)
+    rw [iterate_step, iterate_step, val_one_wall hx, val_one_wall hy] at h1
+    refine val_ne_of_parity_ne (x := fun j => x (j + 1) / 2) (y := fun j => y (j + 1) / 2)
+      (t := n) (p := 0) (fun k hk => ?_) ?_ (by omega)
+    · simp [y, Function.update_of_ne (show k + 1 ≠ n + 1 by omega)]
+    · simp only [Nat.zero_add, y, Function.update_self, swap02]
+      rcases hx.2 (n + 1) (by omega) with e | e <;> rw [e] <;> decide
+
+/-- So the map has no equicontinuity points relative to the wall subshift. -/
+theorem step_not_isEquicontinuityPointOn_wallSet {x : ℕ → ℕ} (hx : x ∈ wallSet) :
+    ¬ IsEquicontinuityPointOn step wallSet x :=
+  step_sensitiveOn_wallSet.not_isEquicontinuityPointOn hx
 
 end Tessella.Dynamics.Gilbreath

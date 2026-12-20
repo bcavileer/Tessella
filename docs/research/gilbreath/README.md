@@ -148,6 +148,9 @@ Monte Carlo data fit i·cᵢ ≈ 1.68 + 0.231·log₂ i better than a flat 1/i.
   only about 1% of the failures.
 - *Phase E*: Sierpinski via Lucas, agreement with Mathlib's `EquicontinuousAt`, and the image of
   the Gilbreath map on {0, …, D}^ℕ is a sofic shift of entropy log φ² (D = 2) and log(2 + √3) (D = 3).
+  Both entropies are now proved in Lean, from exact counts: F(2n + 3) − 2ⁿ image words of
+  length n for D = 2, and ((2 + √3)ⁿ⁺¹ + (2 − √3)ⁿ⁺¹ − 2ⁿ)/3 for D = 3. Relative to the wall
+  subshift the map is still sensitive, so it has no equicontinuity points there either.
 - truth-mines PR 154 builds and its theorem uses only the standard axioms.
 
 **Cellular automata (Phase E).** The Gilbreath map on {0,…,D}^ℕ is positively
@@ -228,10 +231,10 @@ Each item names the document with the details.
    rule 102, the parity factor, sensitivity, (non-)expansiveness, surjectivity and
    its failure for D ≥ 2, `1` blocking on the wall subshift, and the Sierpinski
    pattern from a single 1 via Lucas's theorem, and agreement of the cylinder
-   notions with Mathlib's `EquicontinuousAt`. Still open: a
-   monoid-general version for upstreaming. Offer blocking-word pages to atlas-lean later. That needs a
-   Meta CLA ([Phase E](07-phase-e-cellular-automata.md),
-   [atlas-lean check](11-atlas-lean-check.md)).
+   notions with Mathlib's `EquicontinuousAt`. Added 20 Dec: sensitivity relative to
+   the wall subshift (no equicontinuity points there), and the image's word counts and
+   entropy for D = 2 and D = 3 (`GilbreathImage.lean`). Still open: the image entropy
+   for D ≥ 4. Upstreaming (a monoid-general version, pages for atlas-lean) is not a goal.
 8. **Verified here.** truth-mines PR 154 (commit 4317f62) builds on Lean
    v4.35.0 and `#print axioms
    TruthMines.GilbreathConjecture.chase_hunter_tao_linear_threshold_sharpness`
