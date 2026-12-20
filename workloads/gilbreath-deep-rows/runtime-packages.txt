@@ -1,0 +1,3 @@
+gcc
+libc6-dev
+libgomp1
