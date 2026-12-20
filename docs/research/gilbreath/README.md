@@ -42,6 +42,7 @@ they disagree, the later one wins (see [Corrections](#corrections-between-docume
 | 17 | [Phase D: dense models](17-phase-d-dense-models.md) | Uniform, geometric and power-law gap models: where failure starts, and why it is not dominance |
 | 18 | [Antidiagonal completeness to 10¹²](18-antidiagonal-completeness.md) | The admissible window of next gaps is an interval for every odd prime below 10¹²; the criterion proved in Lean |
 | 19 | [Folds, separation and towers](19-folds-and-towers.md) | Corner folds, the explicit hole, separation, CHT towers and their count in Lean, with provenance from Arzeno's repo |
+| 20 | [The deterministic criterion](20-deterministic-criterion.md) | CHT Theorem 1.6 in Lean with constant 6 (paper 100, guido-91 17), guido-91's list form, and the halved-gap reduction as an equivalence |
 
 Scripts and results are in [`scripts/`](scripts/):
 
@@ -122,7 +123,8 @@ Monte Carlo data fit i·cᵢ ≈ 1.68 + 0.231·log₂ i better than a flat 1/i.
 - *Phase B to 10¹¹ (extended to 10¹²)*: below 10¹² zero runs reach 43 and {0, d} stretches 36,
   growing slowly with height. Below 10¹¹: zero runs stay at most 37 and {0, d} stretches
   at most 32; guido-91's window constant drifts upward like log s; and Chase–Hunter–Tao Theorem 1.6
-  cannot certify anything below about p ≈ 6 × 10¹⁹, because its parameter chain needs
+  cannot certify anything below about p ≈ 6 × 10¹⁹ with guido-91's C₁ = 17, or about
+  2.2 × 10¹⁹ with the C₁ = 6 of note 20, because its parameter chain needs
   N ≳ 2·C₁·L·32^M half-gaps.
 - *Antidiagonal completeness to 10¹²*: for every odd prime below 10¹² (37,607,912,016
   antidiagonals), the values of the next half-gap that keep the left diagonal in {0, 1} form the
@@ -135,6 +137,12 @@ Monte Carlo data fit i·cᵢ ≈ 1.68 + 0.231·log₂ i better than a flat 1/i.
   a(t) ≤ D for t < n and the entry at (n − 1, 0) is at least 2, every a(m) with m < n lies in a
   2-separated set fixed by the entries on one side (`pinned_of_large_bottom`). The tower proofs are
   ported from Arzeno's repository at commit `ea8d7fc`.
+- *The deterministic criterion in Lean* (note 20, 20 December): Chase–Hunter–Tao Theorem 1.6 on
+  `val`, ported from Arzeno's proof, with R₀ ≥ 6·L·8^M in place of the paper's 100 (guido-91: 17).
+  Lemma 5.7 is iterated at most 2^(M−1) times, not 2^M, and the count is no longer rounded up.
+  guido-91's list form follows as a corollary. Gilbreath's conjecture is proved equivalent to
+  every row over the halved gaps starting with 0 or 1 (`gilbreath_iff_halfGap_heads`); guido-91
+  had the forward direction.
 - *Phase D*: for dense random gaps, failure starts at linear growth (uniform on {0..cn} between
   c ≈ 1 and 1.5; geometric with mean cn from c ≈ 0.1), and PR 154's dominance mechanism explains
   only about 1% of the failures.
@@ -189,12 +197,15 @@ Each item names the document with the details.
 3. **Phase A.** Bridge built: `proofs/Tessella/Proofs/Core/GilbreathCHT.lean`
    restates guido-91's `diffList`, `diffIter`, `arr` and the three hypotheses of
    Theorem 1.6, and proves they agree with `val` (`arr_prefixList`,
-   `noLongZeroBlock_iff`, `noShallowTwoValuedBlock_iff`). The criterion itself is
-   not ported; both formalizations pin older Lean (v4.32, v4.24).
+   `noLongZeroBlock_iff`, `noShallowTwoValuedBlock_iff`). The criterion is now
+   ported, from Arzeno's proof, in `GilbreathCriterion.lean` with R₀ ≥ 6·L·8^M, with
+   guido-91's list form as a corollary and the halved-gap reduction as an equivalence
+   ([note 20](20-deterministic-criterion.md)). Still open: a constant below 6, and the
+   probability layer (Theorem 1.2).
 4. **Phase B.** Measured to 10¹¹ ([Phase B to 10¹¹](15-phase-b-obstruction-blocks.md)).
    Zero runs stay at most 37 and {0, d} stretches at most 32 in the first 512 rows;
    the window constant drifts upward like log s; Theorem 1.6's parameters cannot be
-   met below about p ≈ 6 × 10¹⁹. Antidiagonal completeness now checked to 10¹²
+   met below about p ≈ 2.2 × 10¹⁹ (constant 6; 6 × 10¹⁹ with 17). Antidiagonal completeness now checked to 10¹²
    ([note 18](18-antidiagonal-completeness.md)); `blocks.c` now streams and has run to
    10¹²: B_s = 36, longest zero run 43 (row 511), collapse row 480. Still open: zero runs below row 512 above 10⁹, and sampled
    windows out to 4 × 10¹⁸ ([certificate](12-certificate-4e18.md)).

@@ -17,7 +17,8 @@ triangle. Each of the three axioms (i)–(iii) then has a sequence form that
 refers to {lit}`val` only, so a measurement of {lit}`val` on the halved prime gaps
 checks exactly the hypotheses of the formal statement.
 
-The criterion itself is not proved here.
+The criterion itself is proved in {lit}`GilbreathCriterion`, as
+{lit}`deterministic_criterion_seq` and {lit}`deterministic_criterion_list`.
 -/
 
 @[expose] public section

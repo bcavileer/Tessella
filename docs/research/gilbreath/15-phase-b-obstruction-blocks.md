@@ -29,7 +29,8 @@ Findings:
    which need N ≳ 2·C₁·L·32^M half-gaps. With the measured L and M and guido-91's C₁ = 17,
    that is about 10¹⁵ half-gaps at the current maximum gap, and because M grows with
    the height, the first height where the conditions can hold is near p ≈ 6 × 10¹⁹. That is
-   above the 4 × 10¹⁸ verified range ([note 12](12-certificate-4e18.md)).
+   above the 4 × 10¹⁸ verified range ([note 12](12-certificate-4e18.md)). With the constant
+   C₁ = 6 of [note 20](20-deterministic-criterion.md) it is near p ≈ 2.2 × 10¹⁹, still above.
 
 ## Method
 
@@ -172,6 +173,8 @@ and much longer rows were not measured, so L ≈ 40–70 is a realistic range, n
 
 | C₁ | M | L | smallest admissible N |
 | --- | --- | --- | --- |
+| 6 | 9 | 37 | 1.6 × 10¹⁶ |
+| 6 | 10 | 37 | 5.0 × 10¹⁷ |
 | 17 | 8 (H ≤ 256) | 37 | 1.4 × 10¹⁵ |
 | 17 | 10 (H ≤ 1024) | 37 | 1.4 × 10¹⁸ |
 | 100 | 8 | 37 | 8.1 × 10¹⁵ |
@@ -189,8 +192,14 @@ above 2,048 is known (the largest, 1,854, starts at about 1.01 × 10²⁰).
   still below 2,048.
 
 So with C₁ = 17 and L = 37 the conditions first become satisfiable near p ≈ 6 × 10¹⁹ (about
-10²⁰ with L = 64, and about 4 × 10²⁰ with C₁ = 100). The criterion is a structural theorem, not
-a tool that can certify any prefix within reach. That is consistent with how its authors present
+10²⁰ with L = 64, and about 4 × 10²⁰ with C₁ = 100).
+
+With C₁ = 6, proved in [note 20](20-deterministic-criterion.md), M = 9 needs N ≥ 1.6 × 10¹⁶
+half-gaps, p ≈ 6.4 × 10¹⁷, still past the 1.7 × 10¹⁵ where M = 9 stops being enough. M = 10
+needs N ≥ 5.0 × 10¹⁷, p ≈ 2.2 × 10¹⁹ (3.9 × 10¹⁹ with L = 64). The threshold drops by a
+factor of about 3 and stays above the 4 × 10¹⁸ verified range.
+
+The criterion is a structural theorem, not a tool that can certify any prefix within reach. That is consistent with how its authors present
 it, but the threshold has not been quantified before as far as we found.
 
 ## Not done

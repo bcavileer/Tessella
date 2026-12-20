@@ -12,6 +12,11 @@ example : row [2, 3, 7, 8] 1 = [1, 4, 1] ∧ row [2, 3, 7, 8] 2 = [3, 3] := by d
 
 example : isWall [1, 0, 2, 2, 0] ∧ !isWall [1, 0, 3] ∧ !isWall [2, 0] := by decide
 
+/-- The reduction to the halved gaps on the first six primes: the halved gaps of 3, 5, 7, 11, 13
+are 1, 1, 2, 1, and the heads of their triangle are all at most 1, as the heads 1 of the prime
+triangle require. -/
+example : (triangle [1, 1, 2, 1] 4).map (·.head?) = [some 1, some 0, some 1, some 1] := by decide
+
 private def check (ok : Bool) (message : String) : IO Unit :=
   unless ok do throw (IO.userError s!"Gilbreath: {message}")
 
