@@ -41,6 +41,7 @@ they disagree, the later one wins (see [Corrections](#corrections-between-docume
 | 16 | [Phase C: constants](16-phase-c-constants.md) | Every sign pattern occurs (proved), c₇ rechecked, c₈ run, decay Monte Carlo |
 | 17 | [Phase D: dense models](17-phase-d-dense-models.md) | Uniform, geometric and power-law gap models: where failure starts, and why it is not dominance |
 | 18 | [Antidiagonal completeness to 10¹²](18-antidiagonal-completeness.md) | The admissible window of next gaps is an interval for every odd prime below 10¹²; the criterion proved in Lean |
+| 19 | [Folds, separation and towers](19-folds-and-towers.md) | Corner folds, the explicit hole, separation, CHT towers and their count in Lean, with provenance from Arzeno's repo |
 
 Scripts and results are in [`scripts/`](scripts/):
 
@@ -109,7 +110,7 @@ about 650–950 ([Phase C](16-phase-c-constants.md)). kn1026/gilbreath-lab,
 reported to be chasing c₇, stops at c₄ as of 19 Dec 2026 ([Phase C](16-phase-c-constants.md)). Ross's own
 Monte Carlo data fit i·cᵢ ≈ 1.68 + 0.231·log₂ i better than a flat 1/i.
 
-**New results of 19 December 2026** (notes 14–18):
+**New results of 19–20 December 2026** (notes 14–19):
 
 - *Every sign pattern occurs*, at every depth (Lean, `every_sign_pattern_occurs`), so all
   2^(n(n+1)/2) sign cones are full-dimensional and exact methods cannot prune. c₂–c₇ were
@@ -128,6 +129,12 @@ Monte Carlo data fit i·cᵢ ≈ 1.68 + 0.231·log₂ i better than a flat 1/i.
   full interval [0, σ_n + 1], a strengthening of Gilbreath's conjecture previously checked to 10⁹.
   The criterion (Muney's Theorem 20) is proved in Lean (`complete_iff`), with the truncation
   step (`test_append`). Exact σ_n/n stays within 0.4988–0.5021 for n = 10⁴ … 10⁷.
+- *Folds and towers in Lean* (note 19, 20 December): both corner folds in general position, an
+  explicit hole when the completeness test fails, separation, Chase–Hunter–Tao's parentage,
+  towers, large shadow and the count 2^D · C(n + D, D)², all on `val a i j`. Together: if
+  a(t) ≤ D for t < n and the entry at (n − 1, 0) is at least 2, every a(m) with m < n lies in a
+  2-separated set fixed by the entries on one side (`pinned_of_large_bottom`). The tower proofs are
+  ported from Arzeno's repository at commit `ea8d7fc`.
 - *Phase D*: for dense random gaps, failure starts at linear growth (uniform on {0..cn} between
   c ≈ 1 and 1.5; geometric with mean cn from c ≈ 0.1), and PR 154's dominance mechanism explains
   only about 1% of the failures.
@@ -173,7 +180,10 @@ Each item names the document with the details.
      checked against `isPrimeB` up to 10⁵ by test; it is not proved to equal
      `Nat.nth Nat.Prime`.
    - Phase E's shared foundation is started: `val`, locality and the invariant
-     wall set. Parentage, the parity formula, separation and towers remain.
+     wall set. The parity formula is in `Dynamics/Sierpinski.lean`; folds, separation,
+     parentage, towers and the tower count are in `GilbreathFolds.lean`,
+     `GilbreathTowers.lean` and `GilbreathTowerCount.lean`
+     ([note 19](19-folds-and-towers.md)).
 2. **Book.** Pilot chapters 1, 2 and 4 of the [proposal](01-book-proposal.md)
    once the Lean module exists. Each chapter still needs its own pitch.
 3. **Phase A.** Bridge built: `proofs/Tessella/Proofs/Core/GilbreathCHT.lean`
