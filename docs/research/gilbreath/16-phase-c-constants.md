@@ -1,6 +1,6 @@
 # Phase C: realizability, the c₇ recheck, c₈ and the decay of cᵢ
 
-Work of 19 December 2026. Programs: [`scripts/constants/fast/`](scripts/constants/fast/)
+Work of 19 December 2026. Programs: [Gilbreath workload](../../../workloads/gilbreath/)
 (`gil.c`, `run-shards.sh`, `sumq.c`) and [`scripts/constants/mc/mc.c`](scripts/constants/mc/mc.c).
 Lean: `proofs/Tessella/Proofs/Core/GilbreathSignPatterns.lean`.
 

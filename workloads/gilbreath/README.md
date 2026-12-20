@@ -11,7 +11,8 @@ symmetry when SYM=1 is set, and sums exactly with GMP.
     SYM=1 ./gilx 7 14 <task> <ntasks>  # split by subtree at node 14; add up the printed c and vol
     ./gil 8 r 22 <seed>                # timing sample: random 22-sign prefix, full subtree below
 
-c7.txt holds the exact c_7 (exponential mass exactly 1, 2301 CPU-seconds).
+[c7.txt](../../docs/research/gilbreath/scripts/constants/fast/c7.txt) holds the
+exact c_7 (exponential mass exactly 1, 2301 CPU-seconds).
 
 det_exact falls back to Bareiss elimination in GMP when 128-bit arithmetic would
 overflow (FORCE_MPZ=1 uses GMP everywhere, for testing), ray arithmetic is
@@ -26,3 +27,17 @@ Resumable sharded runs:
     ./sumq c8s/shard-*.out                      # exact sum; exits non-zero unless mass is 1
 
 Rerunning run-shards.sh skips finished shards; a failed shard leaves shard-<task>.err.
+
+The AWS image build uses the shared `ops/Dockerfile`. This workload's
+[Makefile](Makefile) installs `gilx` and `sumq`; [build-packages.txt](build-packages.txt)
+and [runtime-packages.txt](runtime-packages.txt) declare the workload-specific Ubuntu
+dependencies. To build locally from the repository root:
+
+    docker buildx build --platform linux/amd64 \
+      --file ops/Dockerfile \
+      --build-context workload=workloads/gilbreath \
+      --tag shard-runner:gilbreath ops/
+
+For AWS Batch setup and image publishing, see the
+[shard runner runbook](../../ops/README.md) and select `gilbreath` when dispatching
+the image build.

@@ -25,7 +25,7 @@ The new program still integrates over every sign cone, but it does the geometry 
 
 **Exact arithmetic.** Determinants are exact with fraction-free elimination in 128-bit integers, with an overflow check. Each simplex adds an exact rational term with GMP. Terms are summed through a binary tree, so the large late additions are rare. The total exponential mass must come out exactly 1, and that serves as the correctness certificate, as before.
 
-Code: [`scripts/constants/fast/gil.c`](scripts/constants/fast/gil.c). Build with `gcc -O2 -march=native -DEXACT gil.c -lgmp`, then run `SYM=1 ./gil 6`.
+Code: [`gil.c`](../../../workloads/gilbreath/gil.c). Build with `gcc -O2 -march=native -DEXACT -o gilx gil.c -lgmp`, then run `SYM=1 ./gilx 6`.
 
 ## Validation
 

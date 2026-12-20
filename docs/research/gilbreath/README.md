@@ -48,8 +48,8 @@ Scripts and results are in [`scripts/`](scripts/):
   first million primes.
 - [`scripts/constants/`](scripts/constants/): `myci.py` (exact sign-cone
   recomputation of cᵢ), `sample7.py` (sampling and timing), exact c₅ and c₆
-  (`d5.txt`, `d6.txt`), and [`fast/`](scripts/constants/fast/) with the C
-  program `gil.c` and exact c₇ (`c7.txt`).
+  (`d5.txt`, `d6.txt`), and [fast-run results](scripts/constants/fast/) including
+  exact c₇ (`c7.txt`).
 - [`scripts/phase-b/`](scripts/phase-b/): `blocks.c` (exhaustive obstruction-block scan,
   streamed in 10⁹-gap superblocks), `antidiag.c` (antidiagonal completeness), `sigma.c`
   (exact antidiagonal sums) and their outputs in `data/`.
@@ -57,9 +57,10 @@ Scripts and results are in [`scripts/`](scripts/):
   the run outputs in `data/`.
 - [`scripts/phase-e/`](scripts/phase-e/): `orphans.py` (Garden-of-Eden words and the
   entropy of the image).
-- [`scripts/constants/fast/`](scripts/constants/fast/) also has `run-shards.sh` and `sumq.c`
-  for resumable sharded exact runs, and [`scripts/constants/mc/`](scripts/constants/mc/)
-  has `mc.c` (the decay Monte Carlo), `decay.py` and the 30,040-batch output.
+- The [Gilbreath workload](../../../workloads/gilbreath/) has `gil.c`,
+  `run-shards.sh`, and `sumq.c` for resumable sharded exact runs.
+  [`scripts/constants/mc/`](scripts/constants/mc/) has `mc.c` (the decay Monte
+  Carlo), `decay.py` and the 30,040-batch output.
 - [`scripts/certificate/`](scripts/certificate/): `analyze.py`, which rebuilds
   the 4 × 10¹⁸ certificate's parity windows from its shard release, and
   `result.json`. The 887 MB shard release itself is not included.
