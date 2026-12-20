@@ -1,9 +1,7 @@
 # Phase B: the admissible window is an interval below 10¹²
 
-Measured 19 December 2026 with [`scripts/phase-b/antidiag.c`](scripts/phase-b/antidiag.c) and
-[`scripts/phase-b/sigma.c`](scripts/phase-b/sigma.c). Raw output is in
-[`scripts/phase-b/data/`](scripts/phase-b/data/) (`antidiag-1e9.txt`, `antidiag-1e10.txt`,
-`antidiag-1e12.txt`, `sigma.txt`). The criterion is proved in Lean in
+Measured 19 December 2026 with [`antidiag.c`](../../../workloads/gilbreath/phase-b/antidiag.c) and
+[`sigma.c`](../../../workloads/gilbreath/phase-b/sigma.c). The criterion is proved in Lean in
 `proofs/Tessella/Proofs/Core/GilbreathWindow.lean`.
 
 ## Summary
@@ -120,8 +118,8 @@ roughly 35 per factor of 10.
 The range scan exits successfully only if it certifies every antidiagonal.
 An invalid truncation or any undecided antidiagonal produces a nonzero exit.
 
-    gcc -O3 -march=native -fopenmp scripts/phase-b/antidiag.c -o antidiag -lm
+    gcc -O3 -march=native -fopenmp workloads/gilbreath/phase-b/antidiag.c -o antidiag -lm
     ./antidiag --reference 1500
     ./antidiag 1000000000000 1024 4000 > antidiag-1e12.txt
-    gcc -O3 -march=native scripts/phase-b/sigma.c -o sigma -lm
+    gcc -O3 -march=native workloads/gilbreath/phase-b/sigma.c -o sigma -lm
     ./sigma 10000 31623 100000 316228 1000000 3162278 10000000

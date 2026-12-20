@@ -1,1 +1,5 @@
+libcdd0t64
 libgmp10
+libgomp1
+python3-numpy
+python3-scipy

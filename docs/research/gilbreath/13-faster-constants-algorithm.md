@@ -25,7 +25,7 @@ The new program still integrates over every sign cone, but it does the geometry 
 
 **Exact arithmetic.** Determinants are exact with fraction-free elimination in 128-bit integers, with an overflow check. Each simplex adds an exact rational term with GMP. Terms are summed through a binary tree, so the large late additions are rare. The total exponential mass must come out exactly 1, and that serves as the correctness certificate, as before.
 
-Code: [`gil.c`](../../../workloads/gilbreath/gil.c). Build with `gcc -O2 -march=native -DEXACT -o gilx gil.c -lgmp`, then run `SYM=1 ./gilx 6`.
+Code: [`gil.c`](../../../workloads/gilbreath/constants/gil.c). From the repository root, build with `gcc -O2 -march=native -DEXACT -o gilx workloads/gilbreath/constants/gil.c -lgmp`, then run `SYM=1 ./gilx 6`.
 
 ## Validation
 
@@ -51,7 +51,7 @@ c₇ is done, and c₈ should take about 450 core-hours. That is roughly 1/450 o
 c_7 \approx 0.491265850785812
 ```
 
-A fresh Monte Carlo run with 2×10⁸ samples gives 0.491293 ± 0.000051, which is 0.53 standard errors from the exact value. The full fraction is in [`scripts/constants/fast/c7.txt`](scripts/constants/fast/c7.txt).
+A fresh Monte Carlo run with 2×10⁸ samples gives 0.491293 ± 0.000051, which is 0.53 standard errors from the exact value.
 
 **c₈, estimated from samples.** I timed 64 random 4,096-cone subtrees at depth 8 (about a million cones in total).
 

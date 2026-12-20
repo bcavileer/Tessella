@@ -95,4 +95,4 @@ The Python prototype step in the [Lean plan](02-lean-plan.md) is effectively don
 - M. M. Ross, [michaelmross/Gilbreath](https://github.com/michaelmross/Gilbreath) (last commit 17 Aug 2026): `src/exact_ci.py`, `data/exact_values.json`, and the Monte Carlo batches in `data/`.
 - OEIS [A397880](https://oeis.org/A397880) and [A395556](https://oeis.org/A395556).
 - T. Tao, [blog post and comments](https://terrytao.wordpress.com/2026/07/11/gilbreaths-conjecture-a-cramer-random-model-and-a-deterministic-analysis/) (11–29 Jul 2026).
-- My verification and timing scripts: [`scripts/constants/`](scripts/constants/).
+- My verification and timing scripts: [`workloads/gilbreath/constants/`](../../../workloads/gilbreath/constants/).

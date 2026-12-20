@@ -46,39 +46,21 @@ they disagree, the later one wins (see [Corrections](#corrections-between-docume
 | 21 | [Can the hypotheses be met?](21-non-vacuity.md) | An explicit 880-entry witness for the hypotheses of the uniform Theorem 1.6, checked by the kernel; how the other research theorems are known not to be vacuous |
 | 22 | [Phase D3: correlated prime models](22-phase-d-correlated-models.md) | Cramér and Granville models against the primes at 10⁹: Hardy–Littlewood correlations fix the gap residues but not the triangle's obstruction statistics; failures only in the first 16 half-gaps |
 
-Scripts and results are in [`scripts/`](scripts/):
+Research programs are in the [Gilbreath workload](../../../workloads/gilbreath/),
+organized by topic: constants, Phase B, Phase D, Phase E, meteors, witnesses,
+and certificate analysis. The executable scanner and exact-constant tools are
+built into the shared workload image; the Python analysis programs and their
+dependencies are included there as well.
 
-- [`scripts/meteors/`](scripts/meteors/): `meteors.py` and its output over the
-  first million primes.
-- [`scripts/constants/`](scripts/constants/): `myci.py` (exact sign-cone
-  recomputation of cᵢ), `sample7.py` (sampling and timing), exact c₅ and c₆
-  (`d5.txt`, `d6.txt`), and [fast-run results](scripts/constants/fast/) including
-  exact c₇ (`c7.txt`).
-- [`scripts/phase-b/`](scripts/phase-b/): `blocks.c` (exhaustive obstruction-block scan,
-  streamed in 10⁹-gap superblocks), `antidiag.c` (antidiagonal completeness), `sigma.c`
-  (exact antidiagonal sums) and their outputs in `data/`.
-- [`scripts/phase-d/`](scripts/phase-d/): `dense.c` (dense random models), `fit.py`, and
-  the run outputs in `data/`.
-- [`scripts/phase-e/`](scripts/phase-e/): `orphans.py` (Garden-of-Eden words and the
-  entropy of the image).
-- The [Gilbreath workload](../../../workloads/gilbreath/) has `gil.c`,
-  `run-shards.sh`, and `sumq.c` for resumable sharded exact runs.
-  [`scripts/constants/mc/`](scripts/constants/mc/) has `mc.c` (the decay Monte
-  Carlo), `decay.py` and the 30,040-batch output.
-- [`scripts/certificate/`](scripts/certificate/): `analyze.py`, which rebuilds
-  the 4 × 10¹⁸ certificate's parity windows from its shard release, and
-  `result.json`. The 887 MB shard release itself is not included.
-
-These scripts are research tools, not part of the build. Figure values in the
-app must still come from Lean, per `AGENTS.md`.
+Figure values in the app must still come from Lean, per `AGENTS.md`.
 
 ## Main findings
 
 **The triangle over the first million primes.** The largest gap is 154. Every
 entry other than the leading 1 is 0, 1 or 2 by row 147: the last row with any
 larger entry is row 146, and row 147 is 1 followed only by 0s and 2s all the
-way across, so the wall lemma settles every later row
-([output](scripts/meteors/output_1e6.txt)). No meteor reached the left wall.
+way across, so the wall lemma settles every later row. No meteor reached the
+left wall.
 
 **The video's 2ᵏ claim is wrong.** Breaking the pattern after the k-th prime
 needs a gap of about k, not 2ᵏ, because a big gap loses about 1 per row (about
@@ -285,7 +267,7 @@ Each item names the document with the details.
   i·cᵢ ≈ 1.68 + 0.231·log₂ i. With 30,000 batches to depth 16,384 the log form no
   longer fits for i ≥ 256: the curve bends upward ([Phase C](16-phase-c-constants.md)).
 - Links to "the project files" in the exported documents now point at
-  [`scripts/`](scripts/).
+  [workload source](../../../workloads/gilbreath/).
 - The [faster algorithm](13-faster-constants-algorithm.md) note estimates c₈ at about
   430 core-hours from sampled subtrees, and its `gil.c` kept ray sets in 128-bit masks.
   Depth 8 has leaf cones with more than 128 rays (up to 135 seen), which crashed the first

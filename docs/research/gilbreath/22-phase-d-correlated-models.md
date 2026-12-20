@@ -1,7 +1,6 @@
 # Phase D3: prime models with Hardy–Littlewood correlations
 
-Run 20 December 2026 with [`scripts/phase-d/models.c`](scripts/phase-d/models.c); raw output in
-[`scripts/phase-d/data/models-1e9.txt`](scripts/phase-d/data/models-1e9.txt). The question:
+Run 20 December 2026 with [`models.c`](../../../workloads/gilbreath/phase-d/models.c). The question:
 do the correlations between prime gaps that the Hardy–Littlewood conjectures predict change
 how the Gilbreath triangle behaves, compared with a model that has independent gaps?
 

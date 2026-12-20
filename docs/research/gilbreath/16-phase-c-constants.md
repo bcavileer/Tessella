@@ -1,7 +1,7 @@
 # Phase C: realizability, the c₇ recheck, c₈ and the decay of cᵢ
 
 Work of 19 December 2026. Programs: [Gilbreath workload](../../../workloads/gilbreath/)
-(`gil.c`, `run-shards.sh`, `sumq.c`) and [`scripts/constants/mc/mc.c`](scripts/constants/mc/mc.c).
+(`gil.c`, `run-shards.sh`, `sumq.c`) and [`mc.c`](../../../workloads/gilbreath/constants/mc/mc.c).
 Lean: `proofs/Tessella/Proofs/Core/GilbreathSignPatterns.lean`.
 
 cᵢ is the expected apex of a depth-i difference triangle over i + 1 independent Exp(1) inputs
@@ -85,10 +85,7 @@ With the new build c₃–c₆ and the 80-shard c₇ are bit-identical to before
 119 CPU-minutes, 0 fallbacks). `run-shards.sh` now keeps a failed shard's stderr and reports
 it. The run restarted at 08:50 UTC, keeping shard 5, and was stopped at 15:10 UTC with no
 further shard finished: it shared the 20 cores with higher-priority Phase B runs, so each
-running shard had received only a fraction of a core. c₈ was not obtained. The one finished
-shard is kept as [`scripts/constants/fast/c8-shard-00005.out`](scripts/constants/fast/c8-shard-00005.out).
-It predates the local runner's configuration record, so start a fresh run rather
-than copying it into the new output directory.
+running shard had received only a fraction of a core. c₈ was not obtained.
 
 Cost. On sampled subtrees of 65,536 to 1,048,576 leaves the exact build costs a steady 2.0 times
 the floating-point build (43 to 67 µs per leaf against 21 to 33). The exact sums do not slow down
@@ -110,9 +107,8 @@ reused batch b's numbers shifted by one. That made the batches nearly identical 
 c₁ ≈ 0.96 with tiny error bars. Seeds are now hashed. `dense.c` (Phase D) had the same pattern
 and was fixed the same way before any run.
 
-Run: D = 16,384, W = 65,536, 30,040 batches (about 15 core-hours). Output:
-[`scripts/constants/mc/mc-d16384-w65536-b30040.txt`](scripts/constants/mc/mc-d16384-w65536-b30040.txt);
-fits by [`decay.py`](scripts/constants/mc/decay.py).
+Run: D = 16,384, W = 65,536, 30,040 batches (about 15 core-hours); fits by
+[`decay.py`](../../../workloads/gilbreath/constants/mc/decay.py).
 
 | i | i·cᵢ | | i | i·cᵢ | | i | i·cᵢ |
 | --- | --- | --- | --- | --- | --- | --- | --- |

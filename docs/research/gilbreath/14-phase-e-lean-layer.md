@@ -122,7 +122,7 @@ in the headline ledger.
 
 ## Garden-of-Eden words (computed; D = 2 and D = 3 proved)
 
-[`scripts/phase-e/orphans.py`](scripts/phase-e/orphans.py) counts the image of the
+[`orphans.py`](../../../workloads/gilbreath/phase-e/orphans.py) counts the image of the
 Gilbreath map on {0, …, D}^ℕ. A word w has a preimage iff some x₀ … x_L in {0, …, D}
 has |xᵢ − xᵢ₊₁| = wᵢ; the set of possible xᵢ evolves deterministically, so the image is a
 sofic shift presented by an automaton on subsets of {0, …, D}. The image-word counts

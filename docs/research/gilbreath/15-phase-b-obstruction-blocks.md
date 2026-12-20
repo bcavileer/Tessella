@@ -1,7 +1,6 @@
 # Phase B: obstruction blocks on the primes to 10¹¹
 
-Measured 19 December 2026 with [`scripts/phase-b/blocks.c`](scripts/phase-b/blocks.c).
-Raw output: [`scripts/phase-b/data/blocks-1e11.txt`](scripts/phase-b/data/blocks-1e11.txt).
+Measured 19 December 2026 with [`blocks.c`](../../../workloads/gilbreath/phase-b/blocks.c).
 
 ## Summary
 
@@ -124,7 +123,7 @@ row maximum falls. Neither quantity grows with depth in a way that threatens the
 `blocks.c` now streams the half-gaps in superblocks of 10⁹ (checked against the whole-array
 version at 2 × 10⁹ with 1 and with 6 superblocks: identical values, ties aside). The run below
 10¹² (37,607,912,016 half-gaps, 512 rows) took 5.1 hours on 20 threads while sharing the machine
-with the c₈ run. Raw output: [`scripts/phase-b/data/blocks-1e12.txt`](scripts/phase-b/data/blocks-1e12.txt).
+with the c₈ run.
 
 - H_s = 270 (the gap of 540 after 738,832,927,927) and the collapse row D_s = 480, matching the
   antidiagonal run ([note 18](18-antidiagonal-completeness.md)), whose deepest row with an entry
@@ -165,9 +164,7 @@ so two bounded runs pushed the depth past 512 above 10⁹, with the same program
 | 4 × 10⁹ | 2,048 | 1.9 × 10⁸ | 204 s | 36 (1,476) | – | 322 |
 | 10¹⁰ | 4,096 | 4.6 × 10⁸ | 936 s | 38 (1,394) | 38 (3,333) | 328 |
 
-Data: [`data/blocks-4e9-r2048.txt`](scripts/phase-b/data/blocks-4e9-r2048.txt),
-[`data/blocks-1e10-r4096.txt`](scripts/phase-b/data/blocks-1e10-r4096.txt). Past the collapse
-row every entry is 0 or 1 and the rows follow rule 102; their longest zero runs stay near the
+Past the collapse row every entry is 0 or 1 and the rows follow rule 102; their longest zero runs stay near the
 values seen in the first 512 rows (35 below 10⁹, 37 below 10¹¹, 43 below 10¹²), and the mean
 over rows 2,048–4,095 of each row's longest run is 28.1 below 10¹⁰. So in this range the longest
 run grows with the width of the row, as for random 0/1 rows (about log₂ of the number of
@@ -190,9 +187,8 @@ with R₀ ≥ C₁·L·8^M, R_m ≥ 4R_{m−1} and 2R_M + 2 ≤ N − N'.
 
 (iii) asks for blocks of length at least about R₀ ≥ C₁·L·8^M, which is above 10⁸ for any
 admissible parameters. The measured stretches are at most 32. (ii) needs L above the longest
-zero run in every row up to depth N − L. The first 512 rows give L ≥ 37. A second run over
-the primes below 10⁹ with 4,096 rows ([`data/blocks-1e9-r4096.txt`](scripts/phase-b/data/blocks-1e9-r4096.txt),
-9 minutes) shows that zero runs do not grow with depth in the {0, 1} regime: the longest is 35
+zero run in every row up to depth N − L. The first 512 rows give L ≥ 37. A second 4,096-row run over the primes below 10⁹ (9 minutes)
+shows that zero runs do not grow with depth in the {0, 1} regime: the longest is 35
 (rows 300 and 723), and no row from 1,000 to 4,095 has a run longer than 34 (sampled rows sit at 23–27). Rows deeper than 4,096
 and much longer rows were not measured, so L ≈ 40–70 is a realistic range, not a bound. The parameter chain forces N ≥ 2·4^M·C₁·L·8^M = 2·C₁·L·32^M.
 
@@ -242,6 +238,6 @@ it, but the threshold has not been quantified before as far as we found.
 
 ## Reproduce
 
-    gcc -O3 -march=native -fopenmp scripts/phase-b/blocks.c -o blocks -lm
+    gcc -O3 -march=native -fopenmp workloads/gilbreath/phase-b/blocks.c -o blocks -lm
     ./blocks 100000000000 512 16384 10000000 31622777 100000000 316227766 \
         1000000000 2000000000 3162277660 10000000000 31622776602 100000000000 > blocks-1e11.txt

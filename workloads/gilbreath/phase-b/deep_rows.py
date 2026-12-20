@@ -1,0 +1,294 @@
+#!/usr/bin/env python3
+"""Validate and merge deep-row scan outputs."""
+
+from __future__ import annotations
+
+import argparse
+import re
+import sys
+from pathlib import Path
+
+
+HEADER_RE = re.compile(
+    r"^# X=(\d+) R=(\d+) half-gaps=(\d+) threads=(\d+)$",
+    re.MULTILINE,
+)
+SHARD_RE = re.compile(r"^# shard=(\d+) shards=(\d+)$", re.MULTILINE)
+STAGES = {
+    "pilot": {
+        "x": 4_000_000_000,
+        "rows": 2048,
+        "half_gaps": 189_961_810,
+        "checkpoints": [1_000_000_000, 2_000_000_000, 4_000_000_000],
+    },
+    "full": {
+        "x": 100_000_000_000,
+        "rows": 4096,
+        "half_gaps": 4_118_054_811,
+        "checkpoints": [
+            10_000_000, 31_622_777, 100_000_000, 316_227_766,
+            1_000_000_000, 2_000_000_000, 3_162_277_660,
+            10_000_000_000, 31_622_776_602, 100_000_000_000,
+        ],
+    },
+    "tiny": {
+        "x": 1_000_000,
+        "rows": 16,
+        "half_gaps": None,
+        "checkpoints": [1_000, 10_000, 100_000, 1_000_000],
+    },
+}
+
+
+def validate_output(stage: str, output: Path) -> None:
+    if stage not in STAGES:
+        raise ValueError(f"unknown stage: {stage}")
+    text = output.read_text(encoding="utf-8")
+    headers = HEADER_RE.findall(text)
+    expected = STAGES[stage]
+    if len(headers) != 1:
+        raise ValueError("output must contain exactly one scanner header")
+    x, rows, half_gaps, threads = map(int, headers[0])
+    if x != expected["x"] or rows != expected["rows"]:
+        raise ValueError(
+            f"header mismatch: got X={x}, R={rows}; "
+            f"expected X={expected['x']}, R={expected['rows']}"
+        )
+    expected_gaps = expected["half_gaps"]
+    if expected_gaps is not None and half_gaps != expected_gaps:
+        raise ValueError(f"header has {half_gaps} half-gaps, expected {expected_gaps}")
+    if half_gaps < 1 or threads < 1:
+        raise ValueError("header half-gap and thread counts must be positive")
+
+    checkpoint_ids = []
+    checkpoint_set = set()
+    checkpoint_prefixes = []
+    window_count_ids = []
+    window_count_set = set()
+    row_numbers = []
+    for line in text.splitlines():
+        fields = line.split()
+        if not fields:
+            continue
+        if fields[0] == "CP":
+            if len(fields) != 9 or not all(value.isdigit() for value in fields[1:]):
+                raise ValueError(f"malformed checkpoint line: {line}")
+            checkpoint_id = int(fields[1])
+            if checkpoint_id in checkpoint_set:
+                raise ValueError(f"duplicate checkpoint: {fields[1]}")
+            checkpoint_set.add(checkpoint_id)
+            checkpoint_ids.append(checkpoint_id)
+            checkpoint_prefixes.append(int(fields[2]))
+        elif fields[0] == "N":
+            if len(fields) != 42 or not all(value.isdigit() for value in fields[1:]):
+                raise ValueError(f"malformed window-count line: {line}")
+            window_count_id = int(fields[1])
+            if window_count_id in window_count_set:
+                raise ValueError(f"duplicate window-count checkpoint: {fields[1]}")
+            window_count_set.add(window_count_id)
+            window_count_ids.append(window_count_id)
+        elif fields[0] == "ROW":
+            if len(fields) != 39 or not all(value.isdigit() for value in fields[1:]):
+                raise ValueError(f"malformed row line: {line[:100]}")
+            row_numbers.append(int(fields[1]))
+    if checkpoint_ids != expected["checkpoints"]:
+        raise ValueError(
+            f"expected checkpoints {expected['checkpoints']}; found {checkpoint_ids}"
+        )
+    if window_count_ids != checkpoint_prefixes:
+        raise ValueError(
+            "window-count checkpoints do not match checkpoint records"
+        )
+    if row_numbers != list(range(expected["rows"])):
+        raise ValueError(
+            f"expected rows 0..{expected['rows'] - 1} in order; "
+            f"found {len(row_numbers)} rows"
+        )
+
+
+def validate_shard(stage: str, output: Path) -> None:
+    validate_output(stage, output)
+    shard_headers = SHARD_RE.findall(output.read_text(encoding="utf-8"))
+    if len(shard_headers) != 1:
+        raise ValueError("shard output must contain exactly one shard header")
+    shard_id, shard_count = map(int, shard_headers[0])
+    if shard_count < 1 or not 0 <= shard_id < shard_count:
+        raise ValueError("shard header has an invalid shard id or count")
+
+
+def merge_shards(stage: str, shards: list[Path], output: Path) -> None:
+    if not shards:
+        raise ValueError("at least one shard output is required")
+    parsed = []
+    shard_count = None
+    for path in shards:
+        validate_shard(stage, path)
+        text = path.read_text(encoding="utf-8")
+        headers = HEADER_RE.findall(text)
+        shard_headers = SHARD_RE.findall(text)
+        if len(headers) != 1 or len(shard_headers) != 1:
+            raise ValueError(f"{path}: expected one scanner header and one shard header")
+        shard_id, count = map(int, shard_headers[0])
+        if not 0 <= shard_id < count:
+            raise ValueError(f"{path}: shard id is outside its declared shard count")
+        if shard_count is None:
+            shard_count = count
+        elif shard_count != count:
+            raise ValueError("shard outputs disagree on shard count")
+
+        cp_records = {}
+        n_records = {}
+        row_records = {}
+        for line in text.splitlines():
+            fields = line.split()
+            if not fields:
+                continue
+            if fields[0] == "CP":
+                if len(fields) != 9 or not all(value.isdigit() for value in fields[1:]):
+                    raise ValueError(f"{path}: malformed checkpoint line: {line}")
+                key = int(fields[1])
+                if key in cp_records:
+                    raise ValueError(f"{path}: duplicate checkpoint {key}")
+                cp_records[key] = fields
+            elif fields[0] == "N":
+                if len(fields) != 42 or not all(value.isdigit() for value in fields[1:]):
+                    raise ValueError(f"{path}: malformed window-count line: {line}")
+                key = int(fields[1])
+                if key in n_records:
+                    raise ValueError(f"{path}: duplicate window-count checkpoint {key}")
+                n_records[key] = fields
+            elif fields[0] == "ROW":
+                if len(fields) != 39 or not all(value.isdigit() for value in fields[1:]):
+                    raise ValueError(f"{path}: malformed row line: {line}")
+                key = int(fields[1])
+                if key in row_records:
+                    raise ValueError(f"{path}: duplicate row {key}")
+                row_records[key] = fields
+        parsed.append({
+            "id": shard_id,
+            "header": tuple(map(int, headers[0])),
+            "cp": cp_records,
+            "n": n_records,
+            "rows": row_records,
+        })
+
+    if shard_count is None:
+        raise ValueError("no shard outputs were provided")
+    by_id = {record["id"]: record for record in parsed}
+    if len(by_id) != len(parsed) or set(by_id) != set(range(shard_count)):
+        raise ValueError("shard outputs must contain each shard id exactly once")
+    first = parsed[0]
+    for record in parsed[1:]:
+        if record["header"][:3] != first["header"][:3]:
+            raise ValueError("shards disagree on X, row count or half-gap count")
+        for key in ("cp", "n", "rows"):
+            if record[key].keys() != first[key].keys():
+                raise ValueError(f"shards disagree on {key} records")
+
+    merged_cp = {}
+    merged_n = {}
+    merged_rows = {}
+    for shard_id in range(shard_count):
+        record = by_id[shard_id]
+        for key, fields in record["cp"].items():
+            current = merged_cp.get(key)
+            if current is None:
+                merged_cp[key] = fields.copy()
+            else:
+                if fields[1:3] != current[1:3]:
+                    raise ValueError(f"shards disagree on checkpoint {key} prefix")
+                current[3] = str(max(int(current[3]), int(fields[3])))
+                if int(fields[4]) > int(current[4]) or (
+                    int(fields[4]) == int(current[4])
+                    and int(fields[4]) > 0
+                    and tuple(map(int, fields[5:8])) < tuple(map(int, current[5:8]))
+                ):
+                    current[4:8] = fields[4:8]
+                current[8] = str(max(int(current[8]), int(fields[8])))
+        for key, fields in record["n"].items():
+            current = merged_n.get(key)
+            if current is None:
+                merged_n[key] = fields.copy()
+            else:
+                for index in range(2, len(fields)):
+                    current[index] = str(int(current[index]) + int(fields[index]))
+        for key, fields in record["rows"].items():
+            current = merged_rows.get(key)
+            if current is None:
+                merged_rows[key] = fields.copy()
+                continue
+            if int(fields[2]) > int(current[2]) or (
+                int(fields[2]) == int(current[2]) and int(fields[2]) > 0
+                and int(fields[3]) < int(current[3])
+            ):
+                current[2:4] = fields[2:4]
+            if int(fields[4]) > int(current[4]) or (
+                int(fields[4]) == int(current[4]) and int(fields[4]) > 0
+                and int(fields[5]) < int(current[5])
+            ):
+                current[4:6] = fields[4:6]
+            for index in range(6, len(fields), 3):
+                old_key = (int(current[index + 1]), int(current[index + 2]))
+                new_key = (int(fields[index + 1]), int(fields[index + 2]))
+                if int(fields[index]) > int(current[index]) or (
+                    int(fields[index]) == int(current[index]) and int(fields[index]) > 0
+                    and new_key < old_key
+                ):
+                    current[index:index + 3] = fields[index:index + 3]
+
+    x, rows, half_gaps, _ = first["header"]
+    threads = sum(record["header"][3] for record in parsed)
+    lines = [
+        f"# X={x} R={rows} half-gaps={half_gaps} threads={threads}",
+        f"# merged-shards={shard_count}",
+        "# checkpoints",
+        "# X s H_s B_s B_row B_d B_col D_s",
+        *(" ".join(merged_cp[key]) for key in sorted(merged_cp)),
+    ]
+    if int(merged_rows[rows - 1][2]) >= 2:
+        lines.append(f"WARNING row {rows - 1} still has entries >= 2: raise R")
+    lines.extend([
+        "# windows N_s(k), k = 1..40, all classes (prefix sums over minimal checkpoint)",
+        *(" ".join(merged_n[key]) for key in sorted(merged_n)),
+        f"# rows (full range): row rowMax rowMaxCol zeroMax zeroMaxCol then per class c=1..11: blk d col",
+        *(" ".join(merged_rows[key]) for key in sorted(merged_rows)),
+    ])
+    output.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    subparsers = parser.add_subparsers(dest="command", required=True)
+
+    validate_parser = subparsers.add_parser("validate-output")
+    validate_parser.add_argument("--stage", choices=STAGES, required=True)
+    validate_parser.add_argument("output", type=Path)
+
+    shard_parser = subparsers.add_parser("validate-shard")
+    shard_parser.add_argument("--stage", choices=STAGES, required=True)
+    shard_parser.add_argument("output", type=Path)
+
+    merge_parser = subparsers.add_parser("merge-shards")
+    merge_parser.add_argument("--stage", choices=STAGES, required=True)
+    merge_parser.add_argument("--output", type=Path, required=True)
+    merge_parser.add_argument("shards", type=Path, nargs="+")
+
+    args = parser.parse_args()
+    try:
+        if args.command == "validate-output":
+            validate_output(args.stage, args.output)
+            print(f"{args.stage} output valid")
+        elif args.command == "validate-shard":
+            validate_shard(args.stage, args.output)
+            print(f"{args.stage} shard output valid")
+        elif args.command == "merge-shards":
+            merge_shards(args.stage, args.shards, args.output)
+            print(f"merged {len(args.shards)} shards to {args.output}")
+    except (OSError, UnicodeDecodeError, ValueError) as exc:
+        print(f"deep_rows: {exc}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

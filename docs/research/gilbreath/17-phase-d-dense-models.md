@@ -1,8 +1,7 @@
 # Phase D: dense random models
 
-Simulations of 19 December 2026 with [`scripts/phase-d/dense.c`](scripts/phase-d/dense.c)
-and [`scripts/phase-d/fit.py`](scripts/phase-d/fit.py). Output files are in
-[`scripts/phase-d/data/`](scripts/phase-d/data/).
+Simulations of 19 December 2026 with [`dense.c`](../../../workloads/gilbreath/phase-d/dense.c)
+and [`fit.py`](../../../workloads/gilbreath/phase-d/fit.py).
 
 ## Question
 
@@ -117,6 +116,6 @@ unif 1. Failures in dense models come from somewhere else.
 
 ## Reproduce
 
-    gcc -O3 -march=native -fopenmp scripts/phase-d/dense.c -o dense -lm
+    gcc -O3 -march=native -fopenmp workloads/gilbreath/phase-d/dense.c -o dense -lm
     ./dense geom 0.1 65536 100 2 > geom_0.1.txt
-    python3 scripts/phase-d/fit.py geom_0.1.txt
+    python3 workloads/gilbreath/phase-d/fit.py geom_0.1.txt

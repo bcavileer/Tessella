@@ -1,22 +1,54 @@
 PREFIX ?= /usr/local
 CC ?= cc
 CFLAGS ?= -O2 -march=x86-64-v3
-LDLIBS ?= -lgmp
 
-all: gilx sumq
+PROGRAMS = gil gilx sumq mc antidiag blocks sigma dense models search search3
 
-gilx: gil.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) -DEXACT $(LDFLAGS) -o $@ $< $(LDLIBS)
+all: $(PROGRAMS)
 
-sumq: sumq.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< $(LDLIBS)
+gil: constants/gil.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $<
+
+gilx: constants/gil.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) -DEXACT $(LDFLAGS) -o $@ $< -lgmp
+
+sumq: constants/sumq.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< -lgmp
+
+mc: constants/mc/mc.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fopenmp $(LDFLAGS) -o $@ $< -lm
+
+antidiag: phase-b/antidiag.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fopenmp $(LDFLAGS) -o $@ $< -lm
+
+blocks: phase-b/blocks.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fopenmp $(LDFLAGS) -o $@ $< -lm
+
+sigma: phase-b/sigma.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< -lm
+
+dense: phase-d/dense.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fopenmp $(LDFLAGS) -o $@ $< -lm
+
+models: phase-d/models.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< -lm
+
+search: witness/search.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $<
+
+search3: witness/search3.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $<
 
 install: all
 	install -d "$(PREFIX)/bin"
-	install -m 0555 gilx "$(PREFIX)/bin/gilx"
-	install -m 0555 sumq "$(PREFIX)/bin/sumq"
+	install -m 0555 $(PROGRAMS) "$(PREFIX)/bin/"
+	install -m 0555 constants/run-shards.sh phase-b/deep-rows.sh "$(PREFIX)/bin/"
+	install -m 0444 \
+		constants/myci.py constants/sample7.py constants/mc/decay.py \
+		phase-b/deep_rows.py phase-d/fit.py phase-e/orphans.py \
+		meteors/meteors.py certificate/analyze.py "$(PREFIX)/bin/"
 
 clean:
-	rm -f gilx sumq
+	rm -f $(PROGRAMS)
 
 .PHONY: all install clean

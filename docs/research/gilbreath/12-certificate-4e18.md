@@ -29,7 +29,7 @@ Two weaker points worth naming. The rank of each of 10,800 neighborhoods matters
 - **Windows:** my own script (not their checker) rebuilt all 7,484,453 parity words from the shards in about 1 minute on one core. None is empty, and the minimum weight is 12, as claimed.
 - **Not re-checked:** the C++ re-sieve of residues (1.7 core-hours), prime ranks, and Sponaugle’s logs. So the residues themselves are taken on trust here.
 
-Script and output: [`scripts/certificate/analyze.py`](scripts/certificate/analyze.py) and [`result.json`](scripts/certificate/result.json).
+Script: [`analyze.py`](../../../workloads/gilbreath/certificate/analyze.py).
 
 ## Deep parity windows look exactly like fair coin flips
 

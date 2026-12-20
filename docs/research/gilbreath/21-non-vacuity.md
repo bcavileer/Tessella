@@ -17,7 +17,7 @@ L = K = 12, N = 880 and N' = 0:
 - (ii) no row of the triangle over the 880 entries holds 12 zeros in a row;
 - (iii) no {0, 2}-valued block of length at least 12, at any depth up to 828.
 
-The sequence was found by a local search ([`scripts/witness/search.c`](scripts/witness/search.c): flip one entry when that does not add a zero run;
+The sequence was found by a local search ([`search.c`](../../../workloads/gilbreath/witness/search.c): flip one entry when that does not add a zero run;
 880 entries from a random start; `search 12 1` prints this one). Its 880 bits are stored as one hexadecimal number. On 0/1
 rows the map is exclusive or, so the check runs on bit operations: the next row is
 `(r ^^^ (r >>> 1)) % 2^(n − 1)`, and a row has no L zeros in a row exactly when the low
@@ -44,7 +44,7 @@ What the witness shows and does not show:
   witness had that defect. For this one parity allows 2, and only the theorem rules it out.
 - With M = 1 and K = 12, hypothesis (iii) forces an odd entry in every window of 12 down to
   row 828, and that kills 2s quickly. A local search over top rows in {0, 1, 2}
-  ([`scripts/witness/search3.c`](scripts/witness/search3.c), four seeds, 60,000 flips each)
+  ([`search3.c`](../../../workloads/gilbreath/witness/search3.c), four seeds, 60,000 flips each)
   never kept a 2 past row 10. A witness where a large entry travels deep would need M ≥ 2,
   that is about 10⁴ entries.
 - For L = 10 the same search left 4 positions ending a zero run of length L within a 200-second run, and for L = 8 it
