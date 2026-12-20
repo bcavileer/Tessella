@@ -514,6 +514,51 @@ theorem tendsto_log_div_of_bounds {x : ℕ → ℝ} {r c₁ c₂ : ℝ} (hr : 0 
   · exact eventually_atTop.2 ⟨1, hl⟩
   · exact eventually_atTop.2 ⟨1, hu⟩
 
+/-! ## Counts from a positive eigenvector
+
+States are indexed by a type {lit}`ι`: {lit}`st i` is the state and {lit}`next i a` the index of
+the state after reading {lit}`a`, or {lit}`none` when that set is empty. A vector {lit}`w` with
+entries in {lit}`[c₁, c₂]` that satisfies the eigenvector equations for {lit}`λ` pins every count
+between {lit}`λ^n w / c₂` and {lit}`λ^n w / c₁`. -/
+
+/-- The sandwich from a positive eigenvector of the subset automaton. -/
+theorem stateCount_bounds_of_eigen {ι : Type*} (D : ℕ) (st : ι → Finset ℕ)
+    (next : ι → ℕ → Option ι) (w : ι → ℝ) {lam c₁ c₂ : ℝ} (hc₁ : 0 < c₁)
+    (hne : ∀ i, (st i).Nonempty)
+    (hnext : ∀ i, ∀ a ∈ range (D + 1), stepSet D (st i) a = (next i a).elim ∅ st)
+    (heig : ∀ i, ∑ a ∈ range (D + 1), (next i a).elim 0 w = lam * w i)
+    (hw : ∀ i, c₁ ≤ w i ∧ w i ≤ c₂) (n : ℕ) (i : ι) :
+    lam ^ n * w i / c₂ ≤ (stateCount D (st i) n : ℝ) ∧
+      (stateCount D (st i) n : ℝ) ≤ lam ^ n * w i / c₁ := by
+  induction n generalizing i with
+  | zero =>
+    obtain ⟨h1, h2⟩ := hw i
+    have hc₂ : 0 < c₂ := by linarith
+    simp only [stateCount_zero, hne i, ↓reduceIte, pow_zero, one_mul, Nat.cast_one]
+    exact ⟨(div_le_one hc₂).2 h2, (le_div_iff₀ hc₁).2 (by linarith)⟩
+  | succ n ih =>
+    have hc₂ : 0 < c₂ := by linarith [hw i]
+    have key : ∀ a ∈ range (D + 1),
+        lam ^ n * (next i a).elim 0 w / c₂ ≤ (stateCount D (stepSet D (st i) a) n : ℝ) ∧
+          (stateCount D (stepSet D (st i) a) n : ℝ) ≤ lam ^ n * (next i a).elim 0 w / c₁ := by
+      intro a ha
+      rw [hnext i a ha]
+      cases next i a with
+      | none => simp [stateCount_empty]
+      | some j => exact ih j
+    rw [stateCount_succ]
+    push_cast
+    constructor
+    · calc lam ^ (n + 1) * w i / c₂
+          = ∑ a ∈ range (D + 1), lam ^ n * (next i a).elim 0 w / c₂ := by
+            rw [← Finset.sum_div, ← Finset.mul_sum, heig i, pow_succ]; ring
+        _ ≤ _ := Finset.sum_le_sum fun a ha => (key a ha).1
+    · calc (∑ a ∈ range (D + 1), (stateCount D (stepSet D (st i) a) n : ℝ))
+          ≤ ∑ a ∈ range (D + 1), lam ^ n * (next i a).elim 0 w / c₁ :=
+            Finset.sum_le_sum fun a ha => (key a ha).2
+        _ = lam ^ (n + 1) * w i / c₁ := by
+            rw [← Finset.sum_div, ← Finset.mul_sum, heig i, pow_succ]; ring
+
 /-! ## The case {lit}`D = 4`
 
 The reachable nonempty states are {lit}`{0, 1, 2, 3, 4}`, {lit}`{0, 1, 3, 4}`, {lit}`{1, 2, 3}`,
@@ -693,5 +738,131 @@ theorem tendsto_log_imageCount_four :
 /-- A brute-force check: 120 of the 125 words of length 3 over {lit}`{0, …, 4}` are image
 words, as the automaton predicts. -/
 example : imageCount 4 3 = 120 := by decide +kernel
+
+/-! ## The case {lit}`D = 5`
+
+The seven reachable nonempty states {lit}`{0, …, 5}`, {lit}`{0, 1, 4, 5}`, {lit}`{0, 5}`,
+{lit}`{2, 3}`, {lit}`{1, 2, 3, 4}`, {lit}`{1, 4}` and {lit}`{0, 2, 3, 5}` form one strongly
+connected block. The characteristic polynomial of its transfer matrix is {lit}`x - 1` times the
+sextic {lit}`x^6 - 13x^5 + 60x^4 - 121x^3 + 106x^2 - 37x + 2`, whose largest root is
+{lit}`λ ≈ 5.458713`. No closed form is used: {lit}`λ` is a root of the sextic in
+{lit}`(5.45871, 5.45872)`, found by the intermediate value theorem, and the eigenvector has
+entries in {lit}`ℚ[λ]`, each checked to lie in {lit}`[1/2, 2]`. -/
+
+/-- The sextic whose largest root is the growth rate for {lit}`D = 5`. -/
+noncomputable def sextic5 (x : ℝ) : ℝ :=
+  x ^ 6 - 13 * x ^ 5 + 60 * x ^ 4 - 121 * x ^ 3 + 106 * x ^ 2 - 37 * x + 2
+
+theorem exists_root_sextic5 : ∃ x : ℝ, 5.45871 < x ∧ x < 5.45872 ∧ sextic5 x = 0 := by
+  have hc : ContinuousOn sextic5 (Set.Icc 5.45871 5.45872) := by
+    unfold sextic5; fun_prop
+  have h0 : (0 : ℝ) ∈ Set.Ioo (sextic5 5.45871) (sextic5 5.45872) := by
+    unfold sextic5; constructor <;> norm_num
+  obtain ⟨x, ⟨hl, hu⟩, hx⟩ := intermediate_value_Ioo (by norm_num) hc h0
+  exact ⟨x, hl, hu, hx⟩
+
+/-- The growth rate for {lit}`D = 5`. -/
+noncomputable def lam5 : ℝ := exists_root_sextic5.choose
+
+theorem lam5_spec : 5.45871 < lam5 ∧ lam5 < 5.45872 ∧ sextic5 lam5 = 0 :=
+  exists_root_sextic5.choose_spec
+
+/-- The states for {lit}`D = 5`. -/
+def st5 : Fin 7 → Finset ℕ :=
+  ![{0, 1, 2, 3, 4, 5}, {0, 1, 4, 5}, {0, 5}, {2, 3}, {1, 2, 3, 4}, {1, 4}, {0, 2, 3, 5}]
+
+/-- The transition table for {lit}`D = 5`, row by state and column by letter. -/
+def tbl5 : List (List (Option (Fin 7))) :=
+  [[some 0, some 0, some 0, some 0, some 1, some 2],
+   [some 1, some 0, some 3, some 4, some 1, some 2],
+   [some 2, some 5, some 3, some 3, some 5, some 2],
+   [some 3, some 4, some 1, some 2, none, none],
+   [some 4, some 0, some 0, some 1, some 2, none],
+   [some 5, some 6, some 3, some 5, some 2, none],
+   [some 6, some 4, some 0, some 6, some 5, some 2]]
+
+/-- The transitions for {lit}`D = 5`. -/
+def next5 (i : Fin 7) (a : ℕ) : Option (Fin 7) := (tbl5.getD i.val []).getD a none
+
+theorem next5_spec : ∀ i, ∀ a ∈ range (5 + 1), stepSet 5 (st5 i) a = (next5 i a).elim ∅ st5 := by
+  decide
+
+/-- The eigenvector for {lit}`D = 5`, in the order of {lit}`st5`. -/
+noncomputable def w5 : Fin 7 → ℝ :=
+  ![-77 / 167 + 256 / 167 * lam5 - 246 / 167 * lam5 ^ 2 + 107 / 334 * lam5 ^ 3
+      - 1 / 334 * lam5 ^ 5,
+    142 / 167 - 2239 / 334 * lam5 + 1293 / 167 * lam5 ^ 2 - 1041 / 334 * lam5 ^ 3
+      + 1 / 2 * lam5 ^ 4 - 9 / 334 * lam5 ^ 5,
+    1,
+    -197 / 167 + 2557 / 334 * lam5 - 4345 / 334 * lam5 ^ 2 + 1346 / 167 * lam5 ^ 3
+      - 2 * lam5 ^ 4 + 28 / 167 * lam5 ^ 5,
+    -168 / 167 + 680 / 167 * lam5 - 810 / 167 * lam5 ^ 2 + 390 / 167 * lam5 ^ 3
+      - 1 / 2 * lam5 ^ 4 + 13 / 334 * lam5 ^ 5,
+    30 / 167 - 1195 / 167 * lam5 + 4345 / 334 * lam5 ^ 2 - 1346 / 167 * lam5 ^ 3
+      + 2 * lam5 ^ 4 - 28 / 167 * lam5 ^ 5,
+    26 / 167 + 211 / 334 * lam5 - 799 / 334 * lam5 ^ 2 + 261 / 334 * lam5 ^ 3
+      - 2 / 167 * lam5 ^ 5]
+
+theorem w5_eigen : ∀ i, ∑ a ∈ range (5 + 1), (next5 i a).elim 0 w5 = lam5 * w5 i := by
+  have hq := lam5_spec.2.2
+  unfold sextic5 at hq
+  intro i
+  fin_cases i <;> simp [Finset.sum_range_succ, next5, tbl5, w5]
+  · linear_combination 1 / 334 * hq
+  · linear_combination 9 / 334 * hq
+  · ring
+  · linear_combination -28 / 167 * hq
+  · linear_combination -13 / 334 * hq
+  · linear_combination 28 / 167 * hq
+  · linear_combination 2 / 167 * hq
+
+/-- Every entry of the eigenvector lies in {lit}`[1/2, 2]`. -/
+theorem w5_bounds : ∀ i, 1 / 2 ≤ w5 i ∧ w5 i ≤ 2 := by
+  obtain ⟨hl, hu, -⟩ := lam5_spec
+  set t := lam5 - 5.45871 with htdef
+  have ht0 : 0 ≤ t := by linarith
+  have ht1 : t ≤ 0.00001 := by linarith
+  have hlam : lam5 = 5.45871 + t := by linarith
+  have h1 : t ≤ 1 := by linarith
+  have p2 := pow_le_of_le_one ht0 h1 (n := 2) (by norm_num)
+  have p3 := pow_le_of_le_one ht0 h1 (n := 3) (by norm_num)
+  have p4 := pow_le_of_le_one ht0 h1 (n := 4) (by norm_num)
+  have p5 := pow_le_of_le_one ht0 h1 (n := 5) (by norm_num)
+  have q2 : 0 ≤ t ^ 2 := by positivity
+  have q3 : 0 ≤ t ^ 3 := by positivity
+  have q4 : 0 ≤ t ^ 4 := by positivity
+  have q5 : 0 ≤ t ^ 5 := by positivity
+  intro i
+  fin_cases i <;> simp only [w5, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
+    Matrix.cons_val] <;> (try rw [hlam]) <;> constructor <;> ring_nf <;> linarith
+
+/-- The counts from the seven states lie between {lit}`λ^n w / 2` and {lit}`2 λ^n w`. -/
+theorem stateCount_five_bounds (n : ℕ) (i : Fin 7) :
+    lam5 ^ n * w5 i / 2 ≤ (stateCount 5 (st5 i) n : ℝ) ∧
+      (stateCount 5 (st5 i) n : ℝ) ≤ lam5 ^ n * w5 i / (1 / 2) :=
+  stateCount_bounds_of_eigen 5 st5 next5 w5 (by norm_num) (by decide) next5_spec w5_eigen
+    w5_bounds n i
+
+/-- The count lies between {lit}`λ^n / 4` and {lit}`4 λ^n`. -/
+theorem imageCount_five_bounds (n : ℕ) :
+    lam5 ^ n / 4 ≤ (imageCount 5 n : ℝ) ∧ (imageCount 5 n : ℝ) ≤ 4 * lam5 ^ n := by
+  rw [imageCount_eq, show range (5 + 1) = st5 0 by decide]
+  obtain ⟨hl, hu⟩ := stateCount_five_bounds n 0
+  obtain ⟨b, b'⟩ := w5_bounds 0
+  have : 0 ≤ lam5 ^ n := pow_nonneg (by linarith [lam5_spec.1]) n
+  constructor <;> nlinarith
+
+/-- The entropy of the image for {lit}`D = 5`: {lit}`log (imageCount 5 n) / n → log λ`, with
+{lit}`λ ≈ 5.458713` a root of {lit}`x^6 - 13x^5 + 60x^4 - 121x^3 + 106x^2 - 37x + 2` (numerically
+its largest), less than {lit}`log 6`. -/
+theorem tendsto_log_imageCount_five :
+    Tendsto (fun n : ℕ => Real.log (imageCount 5 n) / n) atTop (𝓝 (Real.log lam5)) :=
+  tendsto_log_div_of_bounds (c₁ := 1 / 4) (c₂ := 4) (by linarith [lam5_spec.1])
+    (by norm_num) (by norm_num) (fun n => by linarith [(imageCount_five_bounds n).1])
+    (fun n => (imageCount_five_bounds n).2)
+
+/-- A brute-force check: 207 of the 216 words of length 3 over {lit}`{0, …, 5}` are image
+words. -/
+example : imageCount 5 3 = 207 := by decide +kernel
 
 end Tessella.Dynamics.GilbreathImage

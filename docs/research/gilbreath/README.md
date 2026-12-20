@@ -229,7 +229,8 @@ Each item names the document with the details.
    the wall subshift (no equicontinuity points there), and the image's word counts and
    entropy for D = 2 and D = 3 (`GilbreathImage.lean`), and that reduction mod m is a
    factor only for m = 1, 2 (`exists_semiconj_reduceMod_iff`). Still open: the image entropy
-   for D ≥ 5 (D = 4 proved: log λ, λ ≈ 4.39026). Upstreaming (a monoid-general version, pages for atlas-lean) is not a goal.
+   for D ≥ 6 (D = 4 proved: log λ, λ ≈ 4.39026; D = 5 proved: λ ≈ 5.458713, a root of a
+   sextic, through a general eigenvector lemma, `stateCount_bounds_of_eigen`). Upstreaming (a monoid-general version, pages for atlas-lean) is not a goal.
 8. **Verified here.** truth-mines PR 154 (commit 4317f62) builds on Lean
    v4.35.0 and `#print axioms
    TruthMines.GilbreathConjecture.chase_hunter_tao_linear_threshold_sharpness`
