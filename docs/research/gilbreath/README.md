@@ -43,6 +43,8 @@ they disagree, the later one wins (see [Corrections](#corrections-between-docume
 | 18 | [Antidiagonal completeness to 10¹²](18-antidiagonal-completeness.md) | The admissible window of next gaps is an interval for every odd prime below 10¹²; the criterion proved in Lean |
 | 19 | [Folds, separation and towers](19-folds-and-towers.md) | Corner folds, the explicit hole, separation, CHT towers and their count in Lean, with provenance from Arzeno's repo |
 | 20 | [The deterministic criterion](20-deterministic-criterion.md) | CHT Theorem 1.6 in Lean with constant 6 (paper 100, guido-91 17), guido-91's list form, and the halved-gap reduction as an equivalence |
+| 21 | [Can the hypotheses be met?](21-non-vacuity.md) | An explicit 880-entry witness for the hypotheses of the uniform Theorem 1.6, checked by the kernel; how the other research theorems are known not to be vacuous |
+| 22 | [Phase D3: correlated prime models](22-phase-d-correlated-models.md) | Cramér and Granville models against the primes at 10⁹: Hardy–Littlewood correlations fix the gap residues but not the triangle's obstruction statistics; failures only in the first 16 half-gaps |
 
 Scripts and results are in [`scripts/`](scripts/):
 
@@ -233,7 +235,9 @@ Each item names the document with the details.
    gaps fail in rare bursts already at c ≈ 0.06–0.1), and PR 154's dominance mechanism
    explains only about 1% of failures. Still open: an explicit δ(ε) on the positive
    side, a failure proof for a dense model, and whether geometric gaps fail for every
-   c > 0 ([Phase D](10-phase-d-after-pr-154.md)).
+   c > 0 ([Phase D](10-phase-d-after-pr-154.md)). Correlated models (D3): Granville's model
+   matches the primes' gap residues, and zero runs, {0, d} stretches and failures look the
+   same as in Cramér's model ([note 22](22-phase-d-correlated-models.md)).
 7. **Phase E.** First layer built ([Phase E in Lean](14-phase-e-lean-layer.md)):
    one-sided automata over Mathlib's symbolic dynamics, Curtis–Hedlund–Lyndon on ℕ,
    rule 102, the parity factor, sensitivity, (non-)expansiveness, surjectivity and
@@ -241,7 +245,8 @@ Each item names the document with the details.
    pattern from a single 1 via Lucas's theorem, and agreement of the cylinder
    notions with Mathlib's `EquicontinuousAt`. Added 20 Dec: sensitivity relative to
    the wall subshift (no equicontinuity points there), and the image's word counts and
-   entropy for D = 2 and D = 3 (`GilbreathImage.lean`). Still open: the image entropy
+   entropy for D = 2 and D = 3 (`GilbreathImage.lean`), and that reduction mod m is a
+   factor only for m = 1, 2 (`exists_semiconj_reduceMod_iff`). Still open: the image entropy
    for D ≥ 4. Upstreaming (a monoid-general version, pages for atlas-lean) is not a goal.
 8. **Verified here.** truth-mines PR 154 (commit 4317f62) builds on Lean
    v4.35.0 and `#print axioms

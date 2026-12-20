@@ -1365,4 +1365,117 @@ theorem gilbreath_iff_halfGap_heads :
   · intro h i hi
     exact (primes_heads_iff_halfGap i).2 (fun t _ => h t) i hi (by omega)
 
+/-! ## The hypotheses can be met
+
+A check that {lit}`deterministic_criterion_uniform` is not vacuous: an explicit 0/1 sequence of
+length 880 meets every hypothesis with {lit}`M = 1`, {lit}`L = K = 12` and {lit}`N' = 0`. On
+0/1 rows the map is exclusive or, so a row of {lit}`n` entries is stored as the bits of a
+number and the next row is {lit}`(r ^^^ (r >>> 1)) % 2^(n - 1)`. A row has no {lit}`L` zeros in
+a row exactly when the bits of {lit}`r ||| (r >>> 1) ||| … ||| (r >>> (L - 1))` below
+{lit}`n + 1 - L` are all set. The kernel evaluates the check by {lit}`decide +kernel`. -/
+
+/-- {lit}`r ||| (r >>> 1) ||| … ||| (r >>> (k - 1))`. -/
+def orShifts (r : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | k + 1 => (r >>> k) ||| orShifts r k
+
+theorem testBit_orShifts (r k j : ℕ) :
+    (orShifts r k).testBit j = true ↔ ∃ h < k, r.testBit (j + h) = true := by
+  induction k with
+  | zero => simp [orShifts]
+  | succ k ih =>
+    simp only [orShifts, Nat.testBit_or, Nat.testBit_shiftRight, Bool.or_eq_true, ih]
+    constructor
+    · rintro (h | ⟨h, hh, hb⟩)
+      · exact ⟨k, by omega, by rwa [Nat.add_comm]⟩
+      · exact ⟨h, by omega, hb⟩
+    · rintro ⟨h, hh, hb⟩
+      rcases Nat.lt_succ_iff_lt_or_eq.1 hh with hlt | rfl
+      · exact Or.inr ⟨h, hlt, hb⟩
+      · exact Or.inl (by rwa [Nat.add_comm])
+
+/-- The bit check, row by row: {lit}`t` rows starting from a row of {lit}`n` bits {lit}`r`. -/
+def bitsOk (L : ℕ) : ℕ → ℕ → ℕ → Bool
+  | _, _, 0 => true
+  | r, n, t + 1 =>
+    (n < L || (orShifts r L) % 2 ^ (n + 1 - L) == 2 ^ (n + 1 - L) - 1) &&
+      bitsOk L ((r ^^^ (r >>> 1)) % 2 ^ (n - 1)) (n - 1) t
+
+/-- On a 0/1 sequence, a passing bit check rules out {lit}`L` zeros in a row in the rows it
+covers. -/
+theorem bitsOk_sound (e : ℕ → ℕ) (he : ∀ j, e j ≤ 1) (L : ℕ) (hL : 1 ≤ L) :
+    ∀ T t r n, bitsOk L r n T = true →
+      (∀ j < n, r.testBit j = decide (val e t j = 1)) →
+      ∀ s < T, ∀ j, j + s + L ≤ n → ∃ h < L, val e (t + s) (j + h) ≠ 0 := by
+  have h01 : ∀ i j, val e i j ≤ 1 := val_le he
+  intro T
+  induction T with
+  | zero => intro _ _ _ _ _ s hs; omega
+  | succ T ih =>
+    intro t r n hok hr s hs j hj
+    simp only [bitsOk, Bool.and_eq_true, Bool.or_eq_true, decide_eq_true_eq, beq_iff_eq] at hok
+    obtain ⟨hrow, hrest⟩ := hok
+    rcases Nat.eq_zero_or_pos s with rfl | hspos
+    · -- the current row
+      rcases hrow with hlt | hmod
+      · omega
+      have hbit : (orShifts r L).testBit j = true := by
+        have h1 : (orShifts r L % 2 ^ (n + 1 - L)).testBit j = true := by
+          rw [hmod, Nat.testBit_two_pow_sub_one]; simp; omega
+        rw [Nat.testBit_mod_two_pow] at h1
+        simp only [Bool.and_eq_true, decide_eq_true_eq] at h1
+        exact h1.2
+      obtain ⟨h, hh, hb⟩ := (testBit_orShifts r L j).1 hbit
+      refine ⟨h, hh, ?_⟩
+      rw [hr (j + h) (by omega)] at hb
+      simp only [decide_eq_true_eq] at hb
+      simp [hb]
+    · -- later rows: the next row is the exclusive or of neighbours
+      have hr' : ∀ j < n - 1, ((r ^^^ (r >>> 1)) % 2 ^ (n - 1)).testBit j =
+          decide (val e (t + 1) j = 1) := by
+        intro j hj
+        rw [Nat.testBit_mod_two_pow, Nat.testBit_xor, Nat.testBit_shiftRight,
+          hr j (by omega), Nat.add_comm 1 j, hr (j + 1) (by omega), val_succ]
+        rcases (show val e t j = 0 ∨ val e t j = 1 by have := h01 t j; omega) with ha | ha <;>
+          rcases (show val e t (j + 1) = 0 ∨ val e t (j + 1) = 1 by
+            have := h01 t (j + 1); omega) with hb | hb <;>
+          simp [ha, hb, hj, absDiff]
+      have := ih (t + 1) _ (n - 1) hrest hr' (s - 1) (by omega) j (by omega)
+      rwa [show t + 1 + (s - 1) = t + s by omega] at this
+
+/-- The witness: bit {lit}`j` is entry {lit}`j`. -/
+def witnessBits : ℕ := 0x877ba93ebfc3a416c4f85908953923126d746fc34dfa299a51576e1de38a31876f873e712d7ddf206da23d480121ef97167df6d76fc188d27dc91d02209bd072708b02896df78c52009de5e708209d0c9c5caa711cb3eb67d051eaa3a6b7feb91790c2c14abab8956e5d7cc26e3d
+
+/-- The witness as a 0/1 sequence. -/
+def witness (j : ℕ) : ℕ := if witnessBits.testBit j then 1 else 0
+
+theorem witness_bitsOk : bitsOk 12 witnessBits 880 880 = true := by decide +kernel
+
+/-- The hypotheses of {lit}`deterministic_criterion_uniform` are consistent: the 0/1 sequence
+{lit}`witness` meets all of them with {lit}`M = 1`, {lit}`L = K = 12`, {lit}`N = 880` and
+{lit}`N' = 0`. Its entries are 0 and 1, so the conclusion holds for it trivially; the point is
+that hypothesis (ii) can hold on every row of a triangle that long. -/
+theorem uniform_hypotheses_satisfiable :
+    let M := 1; let L := 12; let N := 880; let N' := 0; let K := 12
+    2 ^ M * (2 * L + 1) + M * (6 * L * 8 ^ M + K + 10 * L * 2 ^ M) < N - N' ∧
+    (∀ j < N, val witness 0 j ≤ 2 ^ M) ∧
+    (∀ i j, j + i + L ≤ N → ∃ h < L, val witness i (j + h) ≠ 0) ∧
+    (∀ d i j k, 2 ≤ d → d ≤ 2 ^ M →
+      i ≤ M * (6 * L * 8 ^ M + K + 10 * L * 2 ^ M) → K ≤ k →
+      N' ≤ j → j + i + k ≤ N →
+      ∃ h < k, val witness i (j + h) ≠ 0 ∧ val witness i (j + h) ≠ d) := by
+  intro M L N N' K
+  have hw : ∀ j, witness j ≤ 1 := fun j => by unfold witness; split <;> omega
+  have hii : ∀ i j, j + i + 12 ≤ 880 → ∃ h < 12, val witness i (j + h) ≠ 0 := by
+    intro i j hij
+    have := bitsOk_sound witness hw 12 (by norm_num) 880 0 witnessBits 880 witness_bitsOk
+      (fun j _ => by unfold witness; by_cases h : witnessBits.testBit j <;> simp [h]) i
+      (by omega) j
+      (by omega)
+    simpa using this
+  refine ⟨by norm_num, fun j _ => le_trans (hw j) (by norm_num), hii, ?_⟩
+  intro d i j k hd _ _ hk _ hjk
+  obtain ⟨h, hh, hne⟩ := hii i j (by omega)
+  exact ⟨h, by omega, hne, by have := val_le hw i (j + h); omega⟩
+
 end Tessella.Proofs.GilbreathTowers

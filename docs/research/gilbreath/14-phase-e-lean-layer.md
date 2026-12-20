@@ -57,6 +57,7 @@ in the headline ledger.
 | `gilbreathFin_one_eq_rule102` | On {0, 1} the Gilbreath map *is* rule 102 |
 | `step_twoValued` | On rows `d · x` with `x` in {0, 1}, the map is `d` times rule 102 |
 | `parity_semiconj` | Reduction mod 2 is a factor map onto rule 102 |
+| `exists_semiconj_reduceMod_iff` | Reduction mod m ≥ 1 is a factor of the map only for m = 1, 2: for m ≥ 3 the rows `1, 0, 0, …` and `1, m, 0, …` agree mod m but their images start with 1 and m − 1 |
 | `pascal_iterate`, `parity_val`, `rule102_iterate` | Mod 2, the entry at time `t`, column `p` is `Σₖ C(t, k) x(p + k)` |
 | `val_ne_of_parity_ne` | Separation: rows that agree on columns `p … p + t − 1` and differ in parity at `p + t` differ at time `t`, column `p` |
 | `gilbreathFin_sensitive` (D ≥ 1), `gilbreath_sensitive` (ℕ^ℕ) | Sensitive at every point, with window 1 |
@@ -83,6 +84,12 @@ in the headline ledger.
   `D, 1, D` is a shortest one: every word `a, b` of length 2 has the preimage `a, 0, b`.
 - **Rule 102, not rule 90**, is now a theorem (`gilbreathFin_one_eq_rule102`,
   with the Wolfram numbers computed by `decide`). The pilot's docstrings say this.
+- **Mod 2 is the only modular factor** (`exists_semiconj_reduceMod_iff`). The parity
+  factor does not generalize: reduction mod m commutes with the map, for some map on
+  ZMod m-sequences, exactly when m divides 2. The obstruction is the absolute value:
+  |1 − 0| = 1 but |1 − m| = m − 1 ≡ −1. So the map has no shadow mod any m ≥ 3, and
+  residue information about the gaps beyond their parity (for example half-gaps mod 3)
+  is not carried through the triangle by any modular factor.
 - **The wall and blocking words, exactly.** `isBlockingOn_wallSet` is the
   invariant-set statement. `Tessella.Proofs.Gilbreath.wall_prefix` is its finite
   shadow: a wall of length m holds the head for m rows. `gilbreathFin_not_isBlocking`

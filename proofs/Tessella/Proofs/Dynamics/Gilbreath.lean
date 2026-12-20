@@ -120,6 +120,39 @@ theorem parity_semiconj : Function.Semiconj parity step rule102.global := by
   funext j
   simp [parity, step, rule102_global_apply, cast_absDiff]
 
+/-- Reduction mod {lit}`m` of every entry. -/
+def reduceMod (m : ℕ) (x : ℕ → ℕ) : ℕ → ZMod m := fun j => (x j : ZMod m)
+
+/-- Reduction mod {lit}`m ≥ 1` is a factor of the Gilbreath map exactly when {lit}`m` divides 2:
+some map {lit}`G` on {lit}`ZMod m`-sequences satisfies {lit}`reduceMod m ∘ step = G ∘ reduceMod m`
+if and only if {lit}`m = 1` or {lit}`m = 2`. For {lit}`m ≥ 3` the rows {lit}`1, 0, 0, …` and
+{lit}`1, m, 0, …` agree mod {lit}`m`, but their images start with {lit}`1` and {lit}`m - 1`. So
+mod 2 is the only nontrivial modular shadow of the map. -/
+theorem exists_semiconj_reduceMod_iff {m : ℕ} (hm : m ≠ 0) :
+    (∃ G : (ℕ → ZMod m) → ℕ → ZMod m, Function.Semiconj (reduceMod m) step G) ↔ m ∣ 2 := by
+  constructor
+  · rintro ⟨G, hG⟩
+    let x : ℕ → ℕ := fun j => if j = 0 then 1 else 0
+    let y : ℕ → ℕ := fun j => if j = 0 then 1 else if j = 1 then m else 0
+    have hxy : reduceMod m x = reduceMod m y := by
+      funext j
+      rcases Nat.lt_trichotomy j 1 with h | rfl | h
+      · simp [reduceMod, x, y, show j = 0 by omega]
+      · simp [reduceMod, x, y]
+      · simp [reduceMod, x, y, show j ≠ 0 by omega, show j ≠ 1 by omega]
+    have h0 := congrFun ((hG x).trans ((congrArg G hxy).trans (hG y).symm)) 0
+    simp only [reduceMod] at h0
+    have h1 : step x 0 = 1 := by show absDiff 1 0 = 1; rfl
+    have h2 : step y 0 = m - 1 := by show absDiff 1 m = m - 1; unfold absDiff; split_ifs <;> omega
+    rw [h1, h2, Nat.cast_sub (by omega), ZMod.natCast_self, Nat.cast_one, zero_sub] at h0
+    have h3 : ((2 : ℕ) : ZMod m) = 0 := by
+      rw [show ((2 : ℕ) : ZMod m) = 1 + 1 by push_cast; ring]; nth_rw 1 [h0]; ring
+    exact (ZMod.natCast_eq_zero_iff 2 m).1 h3
+  · intro h
+    rcases (Nat.dvd_prime Nat.prime_two).1 h with rfl | rfl
+    · exact ⟨id, fun _ => Subsingleton.elim _ _⟩
+    · exact ⟨rule102.global, parity_semiconj⟩
+
 /-- Pascal's rule iterated: any array with {lit}`u (t+1) p = u t p + u t (p+1)` is a
 binomial sum of its top row. -/
 theorem pascal_iterate {R : Type*} [CommSemiring R] (u : ℕ → ℕ → R)
