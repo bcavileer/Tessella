@@ -86,9 +86,9 @@ With the new build c₃–c₆ and the 80-shard c₇ are bit-identical to before
 it. The run restarted at 08:50 UTC, keeping shard 5, and was stopped at 15:10 UTC with no
 further shard finished: it shared the 20 cores with higher-priority Phase B runs, so each
 running shard had received only a fraction of a core. c₈ was not obtained. The one finished
-shard is kept as [`scripts/constants/fast/c8-shard-00005.out`](scripts/constants/fast/c8-shard-00005.out);
-copied into a fresh output directory it is skipped by `run-shards.sh`, so a rerun on a machine
-that can give it about 650–950 core-hours starts from 1,999 shards.
+shard is kept as [`scripts/constants/fast/c8-shard-00005.out`](scripts/constants/fast/c8-shard-00005.out).
+It predates the local runner's configuration record, so start a fresh run rather
+than copying it into the new output directory.
 
 Cost. On sampled subtrees of 65,536 to 1,048,576 leaves the exact build costs a steady 2.0 times
 the floating-point build (43 to 67 µs per leaf against 21 to 33). The exact sums do not slow down

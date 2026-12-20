@@ -117,6 +117,9 @@ roughly 35 per factor of 10.
 
 ## Reproduce
 
+The range scan exits successfully only if it certifies every antidiagonal.
+An invalid truncation or any undecided antidiagonal produces a nonzero exit.
+
     gcc -O3 -march=native -fopenmp scripts/phase-b/antidiag.c -o antidiag -lm
     ./antidiag --reference 1500
     ./antidiag 1000000000000 1024 4000 > antidiag-1e12.txt

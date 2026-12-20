@@ -253,6 +253,7 @@ static void dfs(int k) { // k = index of node to add (0..NODES-1)
     int adj = 1;
     for (int i = 0; i < nr; i++) if (i != p && i != q && (R[i].inc & Z) == Z) { adj = 0; break; }
     if (!adj) continue;
+    if (nw == MAXR) { fprintf(stderr, "MAXR\n"); exit(1); }
     ll vp = val[p], vq = -val[q]; ll g = 0;
     for (int j = 0; j < N; j++) {
       ll x, y;
@@ -261,17 +262,16 @@ static void dfs(int k) { // k = index of node to add (0..NODES-1)
     for (int j = 0; j < N; j++) W[nw].v[j] /= g;
     W[nw].inc = Z | (1ULL << ci);
     nw++;
-    if (nw >= MAXR) { fprintf(stderr, "MAXR\n"); exit(1); }
   }
   for (int sgn = 1; sgn >= -1; sgn -= 2) {
     if (k < prefixLen && ((prefixBits >> k & 1) ? -1 : 1) != sgn) continue;
     int *side = sgn > 0 ? pos : neg; int ns = sgn > 0 ? np : nn;
     if (ns == 0) continue; // child lower-dimensional
+    if (ns + nz + nw > MAXR) { fprintf(stderr, "MAXR\n"); exit(1); }
     Ray *C = stackR[k + 1]; int m = 0;
     for (int i = 0; i < ns; i++) C[m++] = R[side[i]];
     for (int i = 0; i < nz; i++) { C[m] = R[zer[i]]; C[m].inc |= 1ULL << ci; m++; }
     for (int i = 0; i < nw; i++) C[m++] = W[i];
-    if (m >= MAXR) { fprintf(stderr, "MAXR\n"); exit(1); }
     stackN[k + 1] = m;
     for (int j = 0; j < N; j++) form[k][j] = sgn * h[j];
     sg[k] = sgn;

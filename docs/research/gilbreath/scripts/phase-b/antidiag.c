@@ -218,7 +218,8 @@ int main(int argc, char **argv) {
   }
   printf("TOTAL checked %lld undecided %lld firstUndecidedP %lld minSlack %lld at %lld rowKmax %d lastBig %d\n",
          (long long)tot.checked, (long long)tot.undecided, (long long)tot.firstUndecidedP, (long long)tot.minSlack, (long long)tot.minSlackP, tot.rowKmax, tot.lastBig);
-  printf("%s\n", (tot.rowKmax <= 1 && tot.undecided == 0) ? "VERDICT every antidiagonal complete" :
+  int certified = tot.rowKmax <= 1 && tot.undecided == 0;
+  printf("%s\n", certified ? "VERDICT every antidiagonal complete" :
                   tot.rowKmax > 1 ? "VERDICT truncation not valid: raise K" : "VERDICT some antidiagonals undecided");
-  return 0;
+  return certified ? 0 : 1;
 }

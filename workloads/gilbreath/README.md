@@ -26,7 +26,12 @@ Resumable sharded runs:
     ./run-shards.sh ./gilx 8 20 2000 20 c8s   # gilx depth splitLevel ntask jobs outdir
     ./sumq c8s/shard-*.out                      # exact sum; exits non-zero unless mass is 1
 
-Rerunning run-shards.sh skips finished shards; a failed shard leaves shard-<task>.err.
+The local runner uses `flock` to prevent simultaneous writers. It saves the
+executable's SHA-256, depth, split level, shard count and arithmetic settings
+in `.run-config` before starting. Rerunning with the same configuration skips
+finished shards; the number of parallel jobs can change. Use a fresh directory
+if the configuration differs or if old shard outputs have no `.run-config`.
+A failed shard leaves `shard-<task>.err`.
 
 The AWS image build uses the shared `ops/Dockerfile`. This workload's
 [Makefile](Makefile) installs `gilx` and `sumq`; [build-packages.txt](build-packages.txt)
