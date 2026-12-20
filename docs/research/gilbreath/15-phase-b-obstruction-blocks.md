@@ -31,6 +31,9 @@ Findings:
    the height, the first height where the conditions can hold is near p ≈ 6 × 10¹⁹. That is
    above the 4 × 10¹⁸ verified range ([note 12](12-certificate-4e18.md)). With the constant
    C₁ = 6 of [note 20](20-deterministic-criterion.md) it is near p ≈ 2.2 × 10¹⁹, still above.
+   Note 20 also proves a form with additive scales, which needs only N ≈ 6·L·M·8^M. Its
+   parameter conditions can be met near p ≈ 10¹³ (M = 9), inside the verified range; see
+   the end of the threshold section below.
 
 ## Method
 
@@ -198,6 +201,15 @@ With C₁ = 6, proved in [note 20](20-deterministic-criterion.md), M = 9 needs N
 half-gaps, p ≈ 6.4 × 10¹⁷, still past the 1.7 × 10¹⁵ where M = 9 stops being enough. M = 10
 needs N ≥ 5.0 × 10¹⁷, p ≈ 2.2 × 10¹⁹ (3.9 × 10¹⁹ with L = 64). The threshold drops by a
 factor of about 3 and stays above the 4 × 10¹⁸ verified range.
+
+The 32^M comes from the paper's geometric scales R_m ≥ 4·R_{m−1}. Note 20's
+`deterministic_criterion_uniform` replaces them with evenly spaced scales and needs only
+N > 2^M(2L + 1) + M·(6·L·8^M + K + 10·L·2^M), with K the forbidden length of {0, d} blocks.
+With M = 9, L = 37 and K = 37 that is N ≈ 2.7 × 10¹¹ half-gaps, p ≈ 7.7 × 10¹² (1.4 × 10¹³
+with L = K = 64), where every half-gap is still at most 512. So the parameter conditions can
+now be met inside the verified range. Hypotheses (ii) and (iii) would still have to hold over
+the whole triangle on about 3 × 10¹¹ entries, which these scans do not reach (512 rows; 4,096
+below 10⁹).
 
 The criterion is a structural theorem, not a tool that can certify any prefix within reach. That is consistent with how its authors present
 it, but the threshold has not been quantified before as far as we found.

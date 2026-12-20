@@ -1,9 +1,9 @@
 # The deterministic criterion in Lean
 
 Written 20 December 2026. One module, `proofs/Tessella/Proofs/Core/GilbreathCriterion.lean`,
-on top of the towers of [note 19](19-folds-and-towers.md). It is in the research axiom audit:
-1,187 theorems in 12 research modules, standard axioms only, with no `sorry` and no
-`native_decide`.
+on top of the towers of [note 19](19-folds-and-towers.md). It is in the research axiom audit
+(standard axioms only, with no `sorry` and no `native_decide`). The additive-scale form was
+added the same day.
 
 ## What is proved
 
@@ -22,6 +22,27 @@ and suppose the first N entries satisfy
 Then the bottom entry `val e (N − 1) 0` is 0 or 1.
 
 The paper states it with R₀ ≥ 100·L·8^M; Arzeno's proof uses 100, guido-91's 17.
+
+**Additive scales**, as `deterministic_criterion_gen`. The geometric condition
+R_m ≥ 4·R_{m−1} is not needed. At scale m the proof looks for a tower inside a subtriangle
+whose side is R_{m−1} in the paper. Any side S_m ≥ 6·L·8^M is enough for the pigeonhole on
+the tower's floors, and the forbidden blocks only need length K_m with room left over. The
+general statement takes three sequences R, S, K with
+
+- S_m ≥ 6·L·8^M and R_{m−1} + S_m + K_m + 10·L·2^M ≤ R_m for 1 ≤ m ≤ M,
+- 2^M·(2L + 1) < N − N' − R_M,
+
+keeps (i) and (ii), and asks (iii) at depth i ≤ R_{m−1} + S_m for blocks of length k ≥ K_m.
+`deterministic_criterion` is now its special case S_m = R_{m−1}, K_m = R_m − 3·R_{m−1}.
+
+`deterministic_criterion_uniform` takes evenly spaced scales. With
+Δ = 6·L·8^M + K + 10·L·2^M, it needs
+
+- 2^M·(2L + 1) + M·Δ < N − N',
+
+(i), (ii), and (iii) in the uniform form: no {0, d} block with 2 ≤ d ≤ 2^M, from column N'
+on, at depth at most M·Δ, of length at least K. So N ≈ 6·L·M·8^M is enough, where the
+geometric chain needs N ≈ 12·L·32^M. The 4^M factor becomes M.
 
 **guido-91's form**, as two corollaries:
 
@@ -80,10 +101,44 @@ The other places the constant appears need only C ≥ 3: the large triangle need
 Lowering it further would need a smaller margin than 5·L·2^M, which comes from the coarse
 monotonicity radius; that was not tried.
 
-**Effect on the threshold.** The parameter chain forces N ≥ 2·C·L·32^M half-gaps. With C = 6
-and L = 37, Theorem 1.6 can first apply to the primes near p ≈ 2.2 × 10¹⁹, against
-6 × 10¹⁹ with C = 17 ([note 15](15-phase-b-obstruction-blocks.md)). That is still above the
-4 × 10¹⁸ verified range.
+**Effect on the threshold.** The paper's geometric chain forces N ≥ 2·C·L·32^M half-gaps. With
+C = 6 and L = 37 it can first apply to the primes near p ≈ 2.2 × 10¹⁹, against 6 × 10¹⁹ with
+C = 17 ([note 15](15-phase-b-obstruction-blocks.md)), above the 4 × 10¹⁸ verified range.
+
+The uniform form needs only N > 2^M(2L + 1) + M·Δ. All half-gaps below 1.69 × 10¹⁵ are at
+most 512, so M = 9 is admissible there:
+
+| M | L | K | smallest N (uniform) | p | geometric chain, C = 6 |
+| --- | --- | --- | --- | --- | --- |
+| 9 | 37 | 37 | 2.7 × 10¹¹ | 7.7 × 10¹² | N = 1.6 × 10¹⁶ (M = 9 not admissible there) |
+| 9 | 44 | 64 | 3.2 × 10¹¹ | 9.2 × 10¹² | |
+| 9 | 64 | 64 | 4.6 × 10¹¹ | 1.4 × 10¹³ | |
+| 8 | 37 | 37 | 3.0 × 10¹⁰ | 7.8 × 10¹¹ | (M = 8 fails: a half-gap of 257 at 3.0 × 10¹¹) |
+
+Here p is the N-th prime, from p_N ≈ N(ln N + ln ln N − 1). So the parameter conditions can
+now be met near p ≈ 10¹³, well inside the verified range, where before they could not be met
+below 2.2 × 10¹⁹.
+
+That does not make the criterion a practical certificate. Its hypotheses (ii) and (iii) still
+have to hold over the whole triangle on N ≈ 3 × 10¹¹ entries, and checking (ii) row by row is
+about N²/2 ≈ 5 × 10²² cell updates. The scans of note 15 cover the first 512 rows, and 4,096
+rows below 10⁹; there zero runs reach 43 and {0, d} stretches 36 below 10¹². That supports
+L ≈ 44–64 and K = 37–64 at this height without establishing them.
+
+**How the max-gap exponent enters.** (i) needs 2^M at least the largest half-gap among the
+first N entries. If the largest gap below x grows like x^θ, then 2^M is about N^θ. The
+geometric chain needs N ≳ 32^M ≈ N^(5θ), so it can apply at every large height only if
+θ < 1/5. The uniform form needs N ≳ M·8^M ≈ N^(3θ)·log N, so θ < 1/3 is enough. What is known
+or conjectured:
+
+- unconditionally θ = 0.525 (Baker–Harman–Pintz, 2001);
+- on the Riemann hypothesis, gaps are O(√x log x) (Cramér, 1920), so θ = 1/2;
+- Cramér's conjecture, gaps O(log² x), gives every θ > 0.
+
+So condition (i) is met at every large height under Cramér's conjecture, and no known theorem,
+conditional on RH or not, is strong enough for either form. Excluding Landau–Siegel zeros
+does not change this: it improves uniformity in arithmetic progressions, not the largest gap.
+Conditions (ii) and (iii) are separate questions that no exponent bound touches.
 
 ## Provenance
 
@@ -115,7 +170,7 @@ restated in `GilbreathCHT.lean`) and the reduction `gilbreath_of_halfGaps`
 `good_huge_right`, constant 17) was not ported: the count above, on top of Arzeno's stronger
 Lemma 5.7 (jp ≤ jp′ rather than |jp′ − jp| ≤ L), gives a smaller constant with less work.
 
-**New here:** the constant 6; the sequence and list corollaries, including the R − 1 shift that
+**New here:** the constant 6; the additive scales (`deterministic_criterion_gen`, `deterministic_criterion_uniform`), which drop the paper's R_m ≥ 4·R_{m−1}; the sequence and list corollaries, including the R − 1 shift that
 covers the column-convention gap; the reduction as an equivalence, row by row; `val_shift` and
 `val_double`.
 

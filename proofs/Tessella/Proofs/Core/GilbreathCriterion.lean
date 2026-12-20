@@ -221,9 +221,8 @@ value {lit}`2^(M - m) < d_star ≤ 2^(M - m + 1)` such that the triangle with to
 {lit}`(R m, j_star)`. -/
 theorem large_triangle (e : ℕ → ℕ) (M L N N' : ℕ) (R : ℕ → ℕ)
     (_hM : 1 ≤ M) (hL : 1 ≤ L) (hN' : N' < N)
-    (hR0 : 6 * L * 8 ^ M ≤ R 0)
-    (hRstep : ∀ m, 1 ≤ m → m ≤ M → 4 * R (m - 1) ≤ R m)
-    (hRM : 2 * R M < N - N')
+    (hRstep : ∀ m, 1 ≤ m → m ≤ M → R (m - 1) ≤ R m)
+    (hbig : 2 ^ M * (2 * L + 1) < N - N' - R M)
     (hle0 : ∀ j < N, val e 0 j ≤ 2 ^ M)
     (hsem0 : ∀ i j, j + i + L ≤ N → ∃ h < L, val e i (j + h) ≠ 0)
     (hfundo : 2 ≤ val e (N - 1) 0) :
@@ -237,28 +236,10 @@ theorem large_triangle (e : ℕ → ℕ) (M L N N' : ℕ) (R : ℕ → ℕ)
     triangle_le e (i₀ := 0) (j₀ := 0) (L := N) (fun h hh => by simpa using hle0 h hh)
   have hsem_all : ∀ i j, InTriangle 0 0 N i j → j + i + L ≤ 0 + 0 + N → ∃ h < L, val e i (j + h) ≠ 0 :=
     fun i j _ hfit => hsem0 i j (by omega)
-  have hRmono : ∀ m, m ≤ M → R 0 ≤ R m := by
-    intro m
-    induction m with
-    | zero => intro _; exact le_refl _
-    | succ m ih =>
-      intro hm
-      have h1 := ih (by omega)
-      have h2 := hRstep (m + 1) (by omega) hm
-      simp only [Nat.add_sub_cancel] at h2
-      omega
   -- at `m = M` the row `J_M` attains a value `≥ 2 > 2^0`
   have hJM_bad : ∃ j, N' ≤ j ∧ j + R M < N ∧ 2 ^ (M - M) < val e (R M) j := by
     set lenM := N - N' - R M
-    have hRM_ge : R 0 ≤ R M := hRmono M (le_refl M)
-    have h2M_le_8M : 2 ^ M ≤ 8 ^ M := Nat.pow_le_pow_left (by norm_num) M
-    have hlenM_big : 2 ^ M * (2 * L + 1) < lenM := by
-      have h1 : 2 * L + 1 ≤ 3 * L := by omega
-      have h2 : 2 ^ M * (2 * L + 1) ≤ 8 ^ M * (3 * L) := Nat.mul_le_mul h2M_le_8M h1
-      have h3 : 8 ^ M * (3 * L) = 3 * (L * 8 ^ M) := by ring
-      have h4 : 6 * L * 8 ^ M = 6 * (L * 8 ^ M) := by ring
-      have hpos : 1 ≤ L * 8 ^ M := Nat.mul_pos hL (Nat.pos_of_ne_zero (by positivity))
-      omega
+    have hlenM_big : 2 ^ M * (2 * L + 1) < lenM := hbig
     set jmid := N' + lenM / 2
     obtain ⟨j'', hnt'', hd'', hdist⟩ :=
       coarse_monotonicity e 0 0 N (2 ^ M) L hL hle_all hsem_all
@@ -970,30 +951,29 @@ theorem goodBlock_small_or_huge (e : ℕ → ℕ) (i_s j_s len_s d_s D_s L M : �
 
 /-! ## The deterministic criterion (CHT Theorem 1.6) -/
 
-/-- CHT Theorem 1.6, the deterministic criterion. Suppose the parameters satisfy
-{lit}`R 0 ≥ 6 * L * 8^M`, {lit}`R m ≥ 4 * R (m - 1)` and {lit}`2 * R M < N - N'`, and the entries
-{lit}`e 0, …, e (N - 1)` satisfy:
+/-- CHT Theorem 1.6 with separate scales. The tower window {lit}`S m` replaces the paper's
+subtriangle of side {lit}`R (m - 1)`, and {lit}`K m` is the length of the forbidden
+{lit}`{0, d}` blocks. Suppose {lit}`S m ≥ 6 * L * 8^M`,
+{lit}`R (m - 1) + S m + K m + 10 * L * 2^M ≤ R m` for {lit}`1 ≤ m ≤ M`,
+{lit}`2^M * (2 * L + 1) < N - N' - R M`, and the entries {lit}`e 0, …, e (N - 1)` satisfy:
 - (i) {lit}`e j ≤ 2^M` for every {lit}`j < N`;
 - (ii) no row of the triangle over them holds {lit}`L` zeros in a row;
-- (iii) no block from column {lit}`N'` on, at depth at most {lit}`2 * R (m - 1)` and of length at
-  least {lit}`R m - 3 * R (m - 1)`, is valued in {lit}`{0, d}` with
-  {lit}`2^(M - m) < d ≤ 2^(M - m + 1)`, for {lit}`1 ≤ m ≤ M`.
+- (iii) no block from column {lit}`N'` on, at depth at most {lit}`R (m - 1) + S m` and of length
+  at least {lit}`K m`, is valued in {lit}`{0, d}` with {lit}`2^(M - m) < d ≤ 2^(M - m + 1)`, for
+  {lit}`1 ≤ m ≤ M`.
 
-Then the bottom entry {lit}`val e (N - 1) 0` is 0 or 1.
-
-The paper requires {lit}`R 0 ≥ 100 * L * 8^M`; Arzeno's proof uses the same constant, and
-guido-91's proves the result with {lit}`17`. The constant {lit}`6` comes from the sharper count in
-{lit}`goodBlock_small_or_huge`. -/
-theorem deterministic_criterion (e : ℕ → ℕ) (M L N N' : ℕ) (R : ℕ → ℕ)
+Then the bottom entry {lit}`val e (N - 1) 0` is 0 or 1. The scales only need to grow
+additively, where the paper's {lit}`R m ≥ 4 * R (m - 1)` makes them grow geometrically. -/
+theorem deterministic_criterion_gen (e : ℕ → ℕ) (M L N N' : ℕ) (R S K : ℕ → ℕ)
     (hM : 1 ≤ M) (hL : 1 ≤ L) (hN' : N' < N)
-    (hR0 : 6 * L * 8 ^ M ≤ R 0)
-    (hRstep : ∀ m, 1 ≤ m → m ≤ M → 4 * R (m - 1) ≤ R m)
-    (hRM : 2 * R M < N - N')
+    (hS : ∀ m, 1 ≤ m → m ≤ M → 6 * L * 8 ^ M ≤ S m)
+    (hstep : ∀ m, 1 ≤ m → m ≤ M → R (m - 1) + S m + K m + 10 * L * 2 ^ M ≤ R m)
+    (hbig : 2 ^ M * (2 * L + 1) < N - N' - R M)
     (h_i : ∀ j < N, val e 0 j ≤ 2 ^ M)
     (h_ii : ∀ i j, j + i + L ≤ N → ∃ h < L, val e i (j + h) ≠ 0)
     (h_iii : ∀ m d i j k,
       1 ≤ m → m ≤ M → 2 ^ (M - m) < d → d ≤ 2 ^ (M - m + 1) →
-      i ≤ 2 * R (m - 1) → R m - 3 * R (m - 1) ≤ k →
+      i ≤ R (m - 1) + S m → K m ≤ k →
       N' ≤ j → j + i + k ≤ N →
       ∃ h < k, val e i (j + h) ≠ 0 ∧ val e i (j + h) ≠ d) :
     val e (N - 1) 0 ≤ 1 := by
@@ -1001,24 +981,14 @@ theorem deterministic_criterion (e : ℕ → ℕ) (M L N N' : ℕ) (R : ℕ → 
   have hfundo : 2 ≤ val e (N - 1) 0 := by omega
   -- 1. Proposition 5.3: a large triangle between rows `R (m - 1)` and `R m`
   obtain ⟨m, j_s, d_s, hm1, hmM, hj_s1, hj_s2, hd_s_gt, hd_s_le, htri_le, hval_fundo⟩ :=
-    large_triangle e M L N N' R hM hL hN' hR0 hRstep hRM h_i h_ii hfundo
+    large_triangle e M L N N' R hM hL hN'
+      (fun m hm hmM => by have := hstep m hm hmM; omega) hbig h_i h_ii hfundo
   set i_s := R (m - 1)
   set len_s := R m - R (m - 1) + 1
   set D_s := 2 ^ (M - m + 1)
-  have hRm_step : 4 * i_s ≤ R m := hRstep m hm1 hmM
-  have hRmono : R 0 ≤ i_s := by
-    have haux : ∀ r, r ≤ M → R 0 ≤ R r := by
-      intro r
-      induction r with
-      | zero => intro _; exact le_refl _
-      | succ r ih =>
-        intro hr
-        have := ih (by omega)
-        have := hRstep (r + 1) (by omega) hr
-        simp only [Nat.add_sub_cancel] at this
-        omega
-    exact haux (m - 1) (by omega)
-  have hi_s_big : 6 * L * 8 ^ M ≤ i_s := le_trans hR0 hRmono
+  set W := S m
+  have hRm_step := hstep m hm1 hmM
+  have hW_big : 6 * L * 8 ^ M ≤ W := hS m hm1 hmM
   have h2ds : D_s < 2 * d_s := by
     have : D_s = 2 * 2 ^ (M - m) := by
       show 2 ^ (M - m + 1) = 2 * 2 ^ (M - m); rw [pow_succ, mul_comm]
@@ -1031,30 +1001,30 @@ theorem deterministic_criterion (e : ℕ → ℕ) (M L N N' : ℕ) (R : ℕ → 
   have hsem_s : ∀ i' j', InTriangle i_s j_s len_s i' j' →
       j' + i' + L ≤ j_s + i_s + len_s → ∃ h < L, val e i' (j' + h) ≠ 0 :=
     fun i' j' _ hfit => h_ii i' j' (by omega)
-  -- 2. a location `p` at depth `2 * i_s` in that triangle with value `d ≥ d_s`
+  -- 2. a location `p` at depth `i_s + W` in that triangle with value `d ≥ d_s`
   have hfundo_eq : i_s + len_s - 1 = R m := by omega
   obtain ⟨jp, hnt_p, hd_p, _⟩ :=
     coarse_monotonicity e i_s j_s len_s D_s L hL htri_le hsem_s
-      (i_s + len_s - 1) j_s d_s (2 * i_s) j_s (by omega)
+      (i_s + len_s - 1) j_s d_s (i_s + W) j_s (by omega)
       (inTriangle_bottom (by omega)) (by rw [hfundo_eq]; exact hval_fundo)
       (by unfold InTriangle; omega) (by omega) (le_refl j_s) (by omega)
-  -- 3. a tower of complexity `D_s` in the subtriangle with top `(i_s, jp) + [i_s + 1]` and bottom `(2 * i_s, jp)`
-  have hsub_in : ∀ i j, InTriangle i_s jp (i_s + 1) i j → InTriangle i_s j_s len_s i j := by
+  -- 3. a tower of complexity `D_s` in the subtriangle with top `(i_s, jp) + [W + 1]` and bottom `(i_s + W, jp)`
+  have hsub_in : ∀ i j, InTriangle i_s jp (W + 1) i j → InTriangle i_s j_s len_s i j := by
     intro i j ⟨a, b, c⟩
     unfold InTriangle
     have := hnt_p.2.1; have := hnt_p.2.2; omega
-  have hfundo_p : 2 ≤ val e (i_s + (i_s + 1) - 1) jp := by
-    rw [show i_s + (i_s + 1) - 1 = 2 * i_s by omega]
+  have hfundo_p : 2 ≤ val e (i_s + (W + 1) - 1) jp := by
+    rw [show i_s + (W + 1) - 1 = i_s + W by omega]
     have : 1 ≤ 2 ^ (M - m) := Nat.one_le_pow _ 2 (by norm_num); omega
   obtain ⟨T, hT_at, hT_d0⟩ :=
-    exists_attained_tower e i_s jp (i_s + 1) D_s (by omega)
+    exists_attained_tower e i_s jp (W + 1) D_s (by omega)
       (fun i j hij => htri_le i j (hsub_in i j hij)) hfundo_p
   -- 4. pigeonhole: some triangle of the tower has side length `> 6 * L * 4^M`
-  have hsum_L : ∑ s : Fin T.k, T.len s = i_s + 1 := Tower.sum_len T
+  have hsum_L : ∑ s : Fin T.k, T.len s = W + 1 := Tower.sum_len T
   have hTk_le : T.k ≤ 2 ^ M := by
     have h1 := Tower.height_le T
     have h2 : d_s ≤ T.d ⟨0, T.hk⟩ := by
-      rw [hT_d0, show i_s + (i_s + 1) - 1 = 2 * i_s by omega]; exact hd_p
+      rw [hT_d0, show i_s + (W + 1) - 1 = i_s + W by omega]; exact hd_p
     omega
   have hex_big : ∃ s : Fin T.k, 6 * L * 4 ^ M < T.len s := by
     by_contra hno
@@ -1074,7 +1044,7 @@ theorem deterministic_criterion (e : ℕ → ℕ) (M L N N' : ℕ) (R : ℕ → 
   -- 5. extend the top of triangle `s` to a good block and apply Lemma 5.8
   have hds_ge : d_s ≤ T.d s := by
     have hmono := T.d_mono.monotone (show (⟨0, T.hk⟩ : Fin T.k) ≤ s by change 0 ≤ s.val; omega)
-    rw [hT_d0, show i_s + (i_s + 1) - 1 = 2 * i_s by omega] at hmono
+    rw [hT_d0, show i_s + (W + 1) - 1 = i_s + W by omega] at hmono
     omega
   obtain ⟨h0, hh0, hd0⟩ := (hT_at s).2
   have hnt_s0 : InTriangle i_s j_s len_s (T.depth s) (T.left s + h0) :=
@@ -1109,21 +1079,10 @@ theorem deterministic_criterion (e : ℕ → ℕ) (M L N N' : ℕ) (R : ℕ → 
     (by rw [hfundo_eq]; exact hval_fundo) (by omega)
     (T.depth s) jB lenB (T.d s) hB).resolve_left (by omega)
   -- 6. contradiction with hypothesis (iii)
-  have hI_s_le_2 : T.depth s ≤ 2 * R (m - 1) := by
+  have hI_s_le_2 : T.depth s ≤ R (m - 1) + S m := by
     obtain ⟨_, _, hc⟩ := T.inside s
     have := T.len_pos s; have := (T.inside s).2.1; omega
-  have h10L2M : 10 * L * 2 ^ M ≤ i_s := by
-    -- `8^M = 2^M * 4^M ≥ 2 * 2^M`, so `6 * L * 8^M ≥ 12 * L * 2^M`
-    have h4 : 2 ≤ 4 ^ M := le_trans (by norm_num) (Nat.pow_le_pow_right (by norm_num) hM :
-      4 ^ 1 ≤ 4 ^ M)
-    have h8 : 8 ^ M = 2 ^ M * 4 ^ M := by rw [← mul_pow]; norm_num
-    have h1 : 12 * (L * 2 ^ M) ≤ 6 * L * 8 ^ M := by
-      calc 12 * (L * 2 ^ M) = 6 * L * (2 ^ M * 2) := by ring
-        _ ≤ 6 * L * (2 ^ M * 4 ^ M) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h4)
-        _ = 6 * L * 8 ^ M := by rw [h8]
-    have h2 : 10 * L * 2 ^ M = 10 * (L * 2 ^ M) := by ring
-    omega
-  have hlenB_ge : R m - 3 * R (m - 1) ≤ lenB := by
+  have hlenB_ge : K m ≤ lenB := by
     have h55 : 5 * L * 2 ^ M + 5 * L * 2 ^ M = 10 * L * 2 ^ M := by ring
     have := hhuge.1; have := hhuge.2; omega
   obtain ⟨_, _, _, ⟨_, hBb, _⟩, hBfit, hBzd, _, _, _⟩ := hB
@@ -1133,14 +1092,6 @@ theorem deterministic_criterion (e : ℕ → ℕ) (M L N N' : ℕ) (R : ℕ → 
   rcases hBzd h hh with h0' | hd'
   · exact hne0 h0'
   · exact hned hd'
-
-/-! ## The criterion in guido-91's form
-
-guido-91's axiom (iii) ({lit}`SeqNoShallowTwoValuedBlock`) counts columns from 1, so a block
-may not end on the last entry of its row; Arzeno's form also covers that position. Applying
-{lit}`deterministic_criterion` to {lit}`R - 1` raises every length threshold by 2, so every block
-Arzeno's form asks about contains a block that guido-91's form rules out. The price is a strict
-inequality on {lit}`R 0`. -/
 
 /-- The scales grow: {lit}`R 0 ≤ R m` for {lit}`m ≤ M`. -/
 theorem scale_ge_zero (R : ℕ → ℕ) (M : ℕ)
@@ -1155,6 +1106,104 @@ theorem scale_ge_zero (R : ℕ → ℕ) (M : ℕ)
     have := ih (by omega)
     simp only [Nat.add_sub_cancel] at *
     omega
+
+/-- CHT Theorem 1.6, the deterministic criterion, in the paper's form. Suppose the parameters
+satisfy {lit}`R 0 ≥ 6 * L * 8^M`, {lit}`R m ≥ 4 * R (m - 1)` and {lit}`2 * R M < N - N'`, and the
+entries {lit}`e 0, …, e (N - 1)` satisfy:
+- (i) {lit}`e j ≤ 2^M` for every {lit}`j < N`;
+- (ii) no row of the triangle over them holds {lit}`L` zeros in a row;
+- (iii) no block from column {lit}`N'` on, at depth at most {lit}`2 * R (m - 1)` and of length at
+  least {lit}`R m - 3 * R (m - 1)`, is valued in {lit}`{0, d}` with
+  {lit}`2^(M - m) < d ≤ 2^(M - m + 1)`, for {lit}`1 ≤ m ≤ M`.
+
+Then the bottom entry {lit}`val e (N - 1) 0` is 0 or 1.
+
+The paper requires {lit}`R 0 ≥ 100 * L * 8^M`; Arzeno's proof uses the same constant, and
+guido-91's proves the result with {lit}`17`. The constant {lit}`6` comes from the sharper count in
+{lit}`goodBlock_small_or_huge`. This is {lit}`deterministic_criterion_gen` with
+{lit}`S m = R (m - 1)` and {lit}`K m = R m - 3 * R (m - 1)`. -/
+theorem deterministic_criterion (e : ℕ → ℕ) (M L N N' : ℕ) (R : ℕ → ℕ)
+    (hM : 1 ≤ M) (hL : 1 ≤ L) (hN' : N' < N)
+    (hR0 : 6 * L * 8 ^ M ≤ R 0)
+    (hRstep : ∀ m, 1 ≤ m → m ≤ M → 4 * R (m - 1) ≤ R m)
+    (hRM : 2 * R M < N - N')
+    (h_i : ∀ j < N, val e 0 j ≤ 2 ^ M)
+    (h_ii : ∀ i j, j + i + L ≤ N → ∃ h < L, val e i (j + h) ≠ 0)
+    (h_iii : ∀ m d i j k,
+      1 ≤ m → m ≤ M → 2 ^ (M - m) < d → d ≤ 2 ^ (M - m + 1) →
+      i ≤ 2 * R (m - 1) → R m - 3 * R (m - 1) ≤ k →
+      N' ≤ j → j + i + k ≤ N →
+      ∃ h < k, val e i (j + h) ≠ 0 ∧ val e i (j + h) ≠ d) :
+    val e (N - 1) 0 ≤ 1 := by
+  have hmono := scale_ge_zero R M hRstep
+  -- `8^M = 2^M * 4^M ≥ 2 * 2^M`, so `6 * L * 8^M ≥ 12 * L * 2^M`
+  have h10 : 10 * L * 2 ^ M + 2 * L * 2 ^ M ≤ 6 * L * 8 ^ M := by
+    have h4 : 2 ≤ 4 ^ M := le_trans (by norm_num) (Nat.pow_le_pow_right (by norm_num) hM :
+      4 ^ 1 ≤ 4 ^ M)
+    have h8 : 8 ^ M = 2 ^ M * 4 ^ M := by rw [← mul_pow]; norm_num
+    calc 10 * L * 2 ^ M + 2 * L * 2 ^ M = 6 * L * (2 ^ M * 2) := by ring
+      _ ≤ 6 * L * (2 ^ M * 4 ^ M) := Nat.mul_le_mul_left _ (Nat.mul_le_mul_left _ h4)
+      _ = 6 * L * 8 ^ M := by rw [h8]
+  have hpos : 1 ≤ L * 2 ^ M := Nat.mul_pos hL (Nat.one_le_two_pow)
+  refine deterministic_criterion_gen e M L N N' R (fun m => R (m - 1))
+    (fun m => R m - 3 * R (m - 1)) hM hL hN'
+    (fun m hm hmM => le_trans hR0 (hmono (m - 1) (by omega)))
+    (fun m hm hmM => ?_) ?_ h_i h_ii
+    (fun m d i j k hm hmM hd1 hd2 hi hk hj hjk =>
+      h_iii m d i j k hm hmM hd1 hd2 (by omega) hk hj hjk)
+  · have := hRstep m hm hmM
+    have := hmono (m - 1) (by omega)
+    have h2 : 10 * L * 2 ^ M = 10 * (L * 2 ^ M) := by ring
+    have h3 : 2 * L * 2 ^ M = 2 * (L * 2 ^ M) := by ring
+    omega
+  · have := hmono M le_rfl
+    have h1 : 2 ^ M * (2 * L + 1) = 2 * (L * 2 ^ M) + 2 ^ M := by ring
+    have h2 : 10 * L * 2 ^ M = 10 * (L * 2 ^ M) := by ring
+    have h3 : 2 * L * 2 ^ M = 2 * (L * 2 ^ M) := by ring
+    have : 2 ^ M ≤ L * 2 ^ M := Nat.le_mul_of_pos_left _ hL
+    omega
+
+/-- CHT Theorem 1.6 with evenly spaced scales. Write {lit}`Δ = 6 * L * 8^M + K + 10 * L * 2^M`.
+Suppose {lit}`2^M * (2 * L + 1) + M * Δ < N - N'`, the entries {lit}`e 0, …, e (N - 1)` are at most
+{lit}`2^M`, no row holds {lit}`L` zeros in a row, and no block from column {lit}`N'` on, at depth
+at most {lit}`M * Δ` and of length at least {lit}`K`, is valued in {lit}`{0, d}` with
+{lit}`2 ≤ d ≤ 2^M`. Then the bottom entry {lit}`val e (N - 1) 0` is 0 or 1.
+
+This is {lit}`deterministic_criterion_gen` with {lit}`R m = m * Δ`, {lit}`S m = 6 * L * 8^M` and
+{lit}`K m = K`. The length {lit}`N` needed is about {lit}`6 * L * M * 8^M`, where the paper's
+geometric scales need about {lit}`12 * L * 32^M`. -/
+theorem deterministic_criterion_uniform (e : ℕ → ℕ) (M L N N' K : ℕ)
+    (hM : 1 ≤ M) (hL : 1 ≤ L) (hN' : N' < N)
+    (hbig : 2 ^ M * (2 * L + 1) + M * (6 * L * 8 ^ M + K + 10 * L * 2 ^ M) < N - N')
+    (h_i : ∀ j < N, val e 0 j ≤ 2 ^ M)
+    (h_ii : ∀ i j, j + i + L ≤ N → ∃ h < L, val e i (j + h) ≠ 0)
+    (h_iii : ∀ d i j k, 2 ≤ d → d ≤ 2 ^ M →
+      i ≤ M * (6 * L * 8 ^ M + K + 10 * L * 2 ^ M) → K ≤ k →
+      N' ≤ j → j + i + k ≤ N →
+      ∃ h < k, val e i (j + h) ≠ 0 ∧ val e i (j + h) ≠ d) :
+    val e (N - 1) 0 ≤ 1 := by
+  set Δ := 6 * L * 8 ^ M + K + 10 * L * 2 ^ M with hΔ
+  have hsucc : ∀ m, 1 ≤ m → (m - 1) * Δ + Δ = m * Δ := fun m hm => by
+    obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+    simp [Nat.add_mul]
+  refine deterministic_criterion_gen e M L N N' (fun m => m * Δ) (fun _ => 6 * L * 8 ^ M)
+    (fun _ => K) hM hL hN' (fun _ _ _ => le_rfl)
+    (fun m hm _ => by have := hsucc m hm; omega) (by omega) h_i h_ii
+    (fun m d i j k hm hmM hd1 hd2 hi hk hj hjk => h_iii d i j k ?_ ?_ ?_ hk hj hjk)
+  · have : 1 ≤ 2 ^ (M - m) := Nat.one_le_two_pow
+    omega
+  · exact le_trans hd2 (Nat.pow_le_pow_right (by norm_num) (by omega))
+  · have h1 := hsucc m hm
+    have h2 : m * Δ ≤ M * Δ := Nat.mul_le_mul_right _ hmM
+    omega
+
+/-! ## The criterion in guido-91's form
+
+guido-91's axiom (iii) ({lit}`SeqNoShallowTwoValuedBlock`) counts columns from 1, so a block
+may not end on the last entry of its row; Arzeno's form also covers that position. Applying
+{lit}`deterministic_criterion` to {lit}`R - 1` raises every length threshold by 2, so every block
+Arzeno's form asks about contains a block that guido-91's form rules out. The price is a strict
+inequality on {lit}`R 0`. -/
 
 /-- CHT Theorem 1.6 with the three axioms in their sequence form
 ({lit}`SeqNoLargeInitialValues`, {lit}`SeqNoLongZeroBlock`, {lit}`SeqNoShallowTwoValuedBlock`,

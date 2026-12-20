@@ -126,6 +126,12 @@ Monte Carlo data fit i·cᵢ ≈ 1.68 + 0.231·log₂ i better than a flat 1/i.
   cannot certify anything below about p ≈ 6 × 10¹⁹ with guido-91's C₁ = 17, or about
   2.2 × 10¹⁹ with the C₁ = 6 of note 20, because its parameter chain needs
   N ≳ 2·C₁·L·32^M half-gaps.
+- *Additive scales in Theorem 1.6*: the paper's R_m ≥ 4·R_{m−1} is not needed. With evenly
+  spaced scales (`deterministic_criterion_uniform`, proved) N ≈ 6·L·M·8^M is enough, so the
+  parameter conditions can be met near p ≈ 10¹³ (M = 9), inside the verified range. Its
+  hypotheses (ii) and (iii) over the whole triangle remain unchecked there. Applying it at
+  every large height needs the largest gap below x to be x^θ with θ < 1/3 (θ < 1/5 for the
+  paper's chain); the best known is θ = 0.525, and 1/2 on RH ([note 20](20-deterministic-criterion.md)).
 - *Antidiagonal completeness to 10¹²*: for every odd prime below 10¹² (37,607,912,016
   antidiagonals), the values of the next half-gap that keep the left diagonal in {0, 1} form the
   full interval [0, σ_n + 1], a strengthening of Gilbreath's conjecture previously checked to 10⁹.
@@ -202,13 +208,15 @@ Each item names the document with the details.
    Theorem 1.6, and proves they agree with `val` (`arr_prefixList`,
    `noLongZeroBlock_iff`, `noShallowTwoValuedBlock_iff`). The criterion is now
    ported, from Arzeno's proof, in `GilbreathCriterion.lean` with R₀ ≥ 6·L·8^M, with
-   guido-91's list form as a corollary and the halved-gap reduction as an equivalence
+   guido-91's list form as a corollary, the halved-gap reduction as an equivalence, and a
+   form with additive scales that drops R_m ≥ 4·R_{m−1}
    ([note 20](20-deterministic-criterion.md)). Still open: a constant below 6, and the
    probability layer (Theorem 1.2).
 4. **Phase B.** Measured to 10¹¹ ([Phase B to 10¹¹](15-phase-b-obstruction-blocks.md)).
    Zero runs stay at most 37 and {0, d} stretches at most 32 in the first 512 rows;
    the window constant drifts upward like log s; Theorem 1.6's parameters cannot be
-   met below about p ≈ 2.2 × 10¹⁹ (constant 6; 6 × 10¹⁹ with 17). Antidiagonal completeness now checked to 10¹²
+   met below about p ≈ 2.2 × 10¹⁹ (constant 6; 6 × 10¹⁹ with 17), or near 10¹³ with the
+   additive scales of note 20. Antidiagonal completeness now checked to 10¹²
    ([note 18](18-antidiagonal-completeness.md)); `blocks.c` now streams and has run to
    10¹²: B_s = 36, longest zero run 43 (row 511), collapse row 480. Still open: zero runs below row 512 above 10⁹, and sampled
    windows out to 4 × 10¹⁸ ([certificate](12-certificate-4e18.md)).
