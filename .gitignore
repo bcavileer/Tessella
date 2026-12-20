@@ -9,6 +9,7 @@ app/public/lean-source/
 vite.config.ts.*
 .wrangler/
 .cache/
+__pycache__/
 
 # Local scratch files and archives
 tmp/

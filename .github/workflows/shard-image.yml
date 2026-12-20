@@ -1,0 +1,86 @@
+name: Build shard runner image
+
+on:
+  workflow_dispatch:
+    inputs:
+      workload:
+        description: Workload directory name under workloads/
+        required: true
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Select workload image
+        id: workload
+        env:
+          WORKLOAD: ${{ inputs.workload }}
+        run: |
+          if [[ ! "$WORKLOAD" =~ ^[a-z0-9][a-z0-9-]{0,62}$ ]]; then
+            echo 'Workload must be a lowercase directory name (letters, digits, hyphens).' >&2
+            exit 1
+          fi
+          workload_dir="workloads/$WORKLOAD"
+          for file in Makefile build-packages.txt runtime-packages.txt; do
+            if [[ ! -f "$workload_dir/$file" ]]; then
+              echo "Missing $workload_dir/$file" >&2
+              exit 1
+            fi
+          done
+          printf 'tag=%s-%s\n' "$WORKLOAD" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+      - name: Configure AWS credentials with OIDC
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION || 'us-east-1' }}
+      - name: Log in to ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
+      - name: Check for an existing immutable commit tag
+        id: existing
+        env:
+          ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+          IMAGE_TAG: ${{ steps.workload.outputs.tag }}
+        run: |
+          set +e
+          digest=$(aws ecr describe-images \
+            --repository-name "$ECR_REPOSITORY" \
+            --image-ids "imageTag=${IMAGE_TAG}" \
+            --query 'imageDetails[0].imageDigest' \
+            --output text 2>describe-error.txt)
+          status=$?
+          set -e
+          if [ "$status" -eq 0 ] && [ "$digest" != "None" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "digest=$digest" >> "$GITHUB_OUTPUT"
+          elif grep -q ImageNotFoundException describe-error.txt; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          else
+            cat describe-error.txt >&2
+            exit 1
+          fi
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and push linux/amd64 image
+        if: steps.existing.outputs.exists != 'true'
+        uses: docker/build-push-action@v6
+        id: build
+        with:
+          context: ops
+          file: ops/Dockerfile
+          build-contexts: |
+            workload=workloads/${{ inputs.workload }}
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.login-ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}:${{ steps.workload.outputs.tag }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+      - name: Record image digest
+        env:
+          IMAGE_DIGEST: ${{ steps.existing.outputs.digest || steps.build.outputs.digest }}
+        run: echo "${{ steps.login-ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}@${IMAGE_DIGEST}"

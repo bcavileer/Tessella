@@ -1,0 +1,373 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  One-time least-privilege foundation for shard campaigns. An administrator
+  deploys it once; operators then change tessella-* stacks only through the
+  TessellaCfnDeploy role, and every role those stacks create is bounded.
+
+Parameters:
+  OperatorGroupName:
+    Type: String
+    Default: TessellaOperators
+  RepositoryName:
+    Type: String
+    Default: shard-runner
+
+Resources:
+  RunRoleBoundary:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: TessellaRunRoleBoundary
+      Description: Ceiling for every role that campaign and image stacks create.
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ShardBuckets
+            Effect: Allow
+            Action:
+              - s3:ListBucket
+              - s3:GetObject
+              - s3:PutObject
+              - s3:AbortMultipartUpload
+            Resource:
+              - !Sub arn:${AWS::Partition}:s3:::tessella-*
+              - !Sub arn:${AWS::Partition}:s3:::tessella-*/*
+          - Sid: EcrLogin
+            Effect: Allow
+            Action: ecr:GetAuthorizationToken
+            Resource: "*"
+          - Sid: PushShardImage
+            Effect: Allow
+            Action:
+              - ecr:BatchCheckLayerAvailability
+              - ecr:CompleteLayerUpload
+              - ecr:InitiateLayerUpload
+              - ecr:PutImage
+              - ecr:UploadLayerPart
+              - ecr:BatchGetImage
+              - ecr:DescribeRepositories
+              - ecr:DescribeImages
+            Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RepositoryName}
+
+  BatchInstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: TessellaBatchInstance
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ec2.amazonaws.com
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/service-role/AmazonEC2ContainerServiceforEC2Role
+        - !Sub arn:${AWS::Partition}:iam::aws:policy/AmazonEC2ContainerRegistryReadOnly
+
+  BatchInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: TessellaBatchInstance
+      Roles:
+        - !Ref BatchInstanceRole
+
+  CfnDeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: TessellaCfnDeploy
+      Description: Used only by CloudFormation to create and delete tessella-* stacks.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: cloudformation.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: DeployTessellaStacksOnly
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # Roles created by stacks must live under /tessella/ and carry the boundary.
+              - Sid: CreateOnlyBoundedRoles
+                Effect: Allow
+                Action:
+                  - iam:CreateRole
+                  - iam:PutRolePolicy
+                  - iam:PutRolePermissionsBoundary
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/tessella/*
+                Condition:
+                  StringEquals:
+                    iam:PermissionsBoundary: !Ref RunRoleBoundary
+              - Sid: ManageBoundedRoles
+                Effect: Allow
+                Action:
+                  - iam:GetRole
+                  - iam:GetRolePolicy
+                  - iam:ListRolePolicies
+                  - iam:ListAttachedRolePolicies
+                  - iam:ListRoleTags
+                  - iam:ListInstanceProfilesForRole
+                  - iam:TagRole
+                  - iam:UntagRole
+                  - iam:UpdateRole
+                  - iam:UpdateRoleDescription
+                  - iam:UpdateAssumeRolePolicy
+                  - iam:DeleteRolePolicy
+                  - iam:DeleteRole
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/tessella/*
+              - Sid: NeverRemoveBoundaries
+                Effect: Deny
+                Action: iam:DeleteRolePermissionsBoundary
+                Resource: "*"
+              - Sid: PassBoundedAndInstanceRoles
+                Effect: Allow
+                Action: iam:PassRole
+                Resource:
+                  - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/tessella/*
+                  - !GetAtt BatchInstanceRole.Arn
+              - Sid: ReadInstanceProfile
+                Effect: Allow
+                Action: iam:GetInstanceProfile
+                Resource: !GetAtt BatchInstanceProfile.Arn
+              - Sid: BatchServiceLinkedRoles
+                Effect: Allow
+                Action: iam:CreateServiceLinkedRole
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/*
+                Condition:
+                  StringEquals:
+                    iam:AWSServiceName:
+                      - batch.amazonaws.com
+                      - ecs.amazonaws.com
+              - Sid: GitHubOidcProviderOnly
+                Effect: Allow
+                Action:
+                  - iam:CreateOpenIDConnectProvider
+                  - iam:GetOpenIDConnectProvider
+                  - iam:DeleteOpenIDConnectProvider
+                  - iam:TagOpenIDConnectProvider
+                  - iam:UntagOpenIDConnectProvider
+                  - iam:ListOpenIDConnectProviderTags
+                  - iam:UpdateOpenIDConnectProviderThumbprint
+                  - iam:AddClientIDToOpenIDConnectProvider
+                  - iam:RemoveClientIDFromOpenIDConnectProvider
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+              - Sid: ShardBuckets
+                Effect: Allow
+                Action:
+                  - s3:CreateBucket
+                  - s3:ListBucket
+                  - s3:GetBucketLocation
+                  - s3:GetBucketPolicy
+                  - s3:GetBucketTagging
+                  - s3:GetBucketVersioning
+                  - s3:GetBucketPublicAccessBlock
+                  - s3:GetEncryptionConfiguration
+                  - s3:PutBucketPublicAccessBlock
+                  - s3:PutEncryptionConfiguration
+                  - s3:PutBucketVersioning
+                  - s3:PutBucketTagging
+                  - s3:PutBucketPolicy
+                  - s3:DeleteBucketPolicy
+                Resource: !Sub arn:${AWS::Partition}:s3:::tessella-*
+              - Sid: DescribeForBatch
+                Effect: Allow
+                Action:
+                  - ec2:DescribeVpcs
+                  - ec2:DescribeSubnets
+                  - ec2:DescribeSecurityGroups
+                  - ec2:DescribeImages
+                  - ec2:DescribeKeyPairs
+                  - ec2:DescribeLaunchTemplates
+                  - ec2:DescribeLaunchTemplateVersions
+                  - ec2:DescribeAccountAttributes
+                  - ecs:DescribeClusters
+                  - batch:DescribeComputeEnvironments
+                  - batch:DescribeJobQueues
+                  - batch:DescribeJobDefinitions
+                Resource: "*"
+              - Sid: ManageTessellaBatch
+                Effect: Allow
+                Action:
+                  - batch:CreateComputeEnvironment
+                  - batch:UpdateComputeEnvironment
+                  - batch:DeleteComputeEnvironment
+                  - batch:CreateJobQueue
+                  - batch:UpdateJobQueue
+                  - batch:DeleteJobQueue
+                  - batch:RegisterJobDefinition
+                  - batch:DeregisterJobDefinition
+                  - batch:TagResource
+                  - batch:UntagResource
+                  - batch:ListTagsForResource
+                Resource:
+                  - !Sub arn:${AWS::Partition}:batch:${AWS::Region}:${AWS::AccountId}:compute-environment/tessella-*
+                  - !Sub arn:${AWS::Partition}:batch:${AWS::Region}:${AWS::AccountId}:job-queue/tessella-*
+                  - !Sub arn:${AWS::Partition}:batch:${AWS::Region}:${AWS::AccountId}:job-definition/tessella-*
+              - Sid: ShardRunnerRepository
+                Effect: Allow
+                Action:
+                  - ecr:CreateRepository
+                  - ecr:DescribeRepositories
+                  - ecr:PutImageScanningConfiguration
+                  - ecr:PutImageTagMutability
+                  - ecr:GetLifecyclePolicy
+                  - ecr:GetRepositoryPolicy
+                  - ecr:ListTagsForResource
+                  - ecr:TagResource
+                  - ecr:UntagResource
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RepositoryName}
+              - Sid: CampaignBudgets
+                Effect: Allow
+                Action:
+                  - budgets:ViewBudget
+                  - budgets:ModifyBudget
+                  - budgets:ListTagsForResource
+                  - budgets:TagResource
+                  - budgets:UntagResource
+                Resource: !Sub arn:${AWS::Partition}:budgets::${AWS::AccountId}:budget/tessella-*
+
+  OperatorPolicy:
+    Type: AWS::IAM::ManagedPolicy
+    Properties:
+      ManagedPolicyName: TessellaOperator
+      Description: Run shard campaigns; change tessella-* stacks only through TessellaCfnDeploy.
+      Groups:
+        - !Ref OperatorGroupName
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: ChangeStacksOnlyThroughDeployRole
+            Effect: Allow
+            Action:
+              - cloudformation:CreateStack
+              - cloudformation:UpdateStack
+              - cloudformation:DeleteStack
+              - cloudformation:CreateChangeSet
+              - cloudformation:ContinueUpdateRollback
+            Resource:
+              - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/tessella-*/*
+              - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/*/*
+            Condition:
+              StringEquals:
+                cloudformation:RoleArn: !GetAtt CfnDeployRole.Arn
+          - Sid: OperateTessellaStacks
+            Effect: Allow
+            Action:
+              - cloudformation:ExecuteChangeSet
+              - cloudformation:DescribeChangeSet
+              - cloudformation:DeleteChangeSet
+              - cloudformation:ListChangeSets
+              - cloudformation:DescribeStacks
+              - cloudformation:DescribeStackEvents
+              - cloudformation:DescribeStackResources
+              - cloudformation:ListStackResources
+              - cloudformation:GetTemplate
+              - cloudformation:CancelUpdateStack
+            Resource:
+              - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:stack/tessella-*/*
+              - !Sub arn:${AWS::Partition}:cloudformation:${AWS::Region}:${AWS::AccountId}:changeSet/*/*
+          - Sid: InspectTemplates
+            Effect: Allow
+            Action:
+              - cloudformation:ValidateTemplate
+              - cloudformation:GetTemplateSummary
+              - cloudformation:ListStacks
+              - cloudformation:ListExports
+            Resource: "*"
+          - Sid: HandOnlyDeployRoleToCloudFormation
+            Effect: Allow
+            Action: iam:PassRole
+            Resource: !GetAtt CfnDeployRole.Arn
+            Condition:
+              StringEquals:
+                iam:PassedToService: cloudformation.amazonaws.com
+          - Sid: CampaignObjects
+            Effect: Allow
+            Action:
+              - s3:GetObject
+              - s3:GetObjectVersion
+              - s3:PutObject
+              - s3:AbortMultipartUpload
+              - s3:DeleteObject
+              - s3:DeleteObjectVersion
+            Resource: !Sub arn:${AWS::Partition}:s3:::tessella-*/*
+          - Sid: CampaignBuckets
+            Effect: Allow
+            Action:
+              - s3:ListBucket
+              - s3:ListBucketVersions
+              - s3:GetBucketLocation
+              - s3:DeleteBucket
+            Resource: !Sub arn:${AWS::Partition}:s3:::tessella-*
+          - Sid: SubmitToTessellaQueues
+            Effect: Allow
+            Action: batch:SubmitJob
+            Resource:
+              - !Sub arn:${AWS::Partition}:batch:${AWS::Region}:${AWS::AccountId}:job-queue/tessella-*
+              - !Sub arn:${AWS::Partition}:batch:${AWS::Region}:${AWS::AccountId}:job-definition/tessella-*
+          # Batch job ARNs carry no queue name, so stopping jobs can't be scoped further.
+          - Sid: StopJobs
+            Effect: Allow
+            Action:
+              - batch:TerminateJob
+              - batch:CancelJob
+            Resource: !Sub arn:${AWS::Partition}:batch:${AWS::Region}:${AWS::AccountId}:job/*
+          - Sid: ReadOnlyLookups
+            Effect: Allow
+            Action:
+              - batch:DescribeJobs
+              - batch:ListJobs
+              - batch:DescribeComputeEnvironments
+              - batch:DescribeJobQueues
+              - batch:DescribeJobDefinitions
+              - ec2:DescribeVpcs
+              - ec2:DescribeSubnets
+              - ec2:DescribeSecurityGroups
+              - ec2:DescribeAvailabilityZones
+              - servicequotas:GetServiceQuota
+              - iam:ListOpenIDConnectProviders
+            Resource: "*"
+          - Sid: ReadShardImages
+            Effect: Allow
+            Action:
+              - ecr:DescribeImages
+              - ecr:DescribeRepositories
+            Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RepositoryName}
+          - Sid: ReadJobLogs
+            Effect: Allow
+            Action:
+              - logs:GetLogEvents
+              - logs:FilterLogEvents
+              - logs:DescribeLogStreams
+            Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/batch/job:*
+          - Sid: ReadIdentityProvidersAndServiceRoles
+            Effect: Allow
+            Action:
+              - iam:GetOpenIDConnectProvider
+              - iam:GetRole
+            Resource:
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/*
+              - !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/*
+          - Sid: SpotServiceLinkedRoles
+            Effect: Allow
+            Action: iam:CreateServiceLinkedRole
+            Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/aws-service-role/*
+            Condition:
+              StringEquals:
+                iam:AWSServiceName:
+                  - spot.amazonaws.com
+                  - spotfleet.amazonaws.com
+
+Outputs:
+  DeployRoleArn:
+    Value: !GetAtt CfnDeployRole.Arn
+    Export:
+      Name: TessellaCfnDeployRoleArn
+  RunRoleBoundaryArn:
+    Value: !Ref RunRoleBoundary
+    Export:
+      Name: TessellaRunRoleBoundaryArn
+  BatchInstanceProfileArn:
+    Value: !GetAtt BatchInstanceProfile.Arn
+    Export:
+      Name: TessellaBatchInstanceProfileArn

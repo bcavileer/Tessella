@@ -1,0 +1,250 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: Per-run AWS Batch EC2 Spot array environment and narrowly scoped S3 access.
+
+Parameters:
+  BucketName:
+    Type: String
+  S3Prefix:
+    Type: String
+    Default: shard-runs
+    AllowedPattern: "^[A-Za-z0-9][A-Za-z0-9._/-]*[A-Za-z0-9]$"
+    Description: Reusable application prefix; does not include the run ID.
+  RunId:
+    Type: String
+    AllowedPattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+  ImageUri:
+    Type: String
+    Description: Prefer an immutable ECR digest URI.
+  ShardCommand:
+    Type: String
+    Description: Trusted shell command template containing {shard_id}.
+  ShardValidateCommand:
+    Type: String
+    Default: ""
+    Description: Optional trusted bash validation snippet; receives output path in SHARD_OUT.
+  ShardCountKey:
+    Type: String
+    Default: weighted_leaves
+    AllowedPattern: "^[A-Za-z_][A-Za-z_0-9]*$"
+  MaxVcpus:
+    Type: Number
+    Default: 256
+    MinValue: 1
+    MaxValue: 10000
+  InstanceTypes:
+    Type: CommaDelimitedList
+    Default: c6i.large,c6a.large,c7i.large,c7a.large,c6i.xlarge,c6a.xlarge,c7i.xlarge,c7a.xlarge
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+  SecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: Security group for workers; the VPC's default group works (workers need egress only).
+  AttemptTimeoutSeconds:
+    Type: Number
+    Default: 0
+    MinValue: 0
+    Description: 0 disables the Batch attempt timeout; any nonzero value must be at least 60 seconds.
+  BudgetUsd:
+    Type: Number
+    Default: 200
+    MinValue: 1
+  AlertEmail:
+    Type: String
+    Default: ""
+
+Conditions:
+  HasAttemptTimeout: !Not [!Equals [!Ref AttemptTimeoutSeconds, "0"]]
+  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+
+Resources:
+  ShardBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      BucketName: !Ref BucketName
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      Tags:
+        - Key: Purpose
+          Value: BatchShardRuns
+
+  EnforceBucketTls:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref ShardBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !Sub arn:${AWS::Partition}:s3:::${BucketName}
+              - !Sub arn:${AWS::Partition}:s3:::${BucketName}/*
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  ShardJobRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Path: /tessella/
+      PermissionsBoundary: !ImportValue TessellaRunRoleBoundaryArn
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: AccessOnlyThisRun
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ListRunObjects
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub arn:${AWS::Partition}:s3:::${BucketName}
+                Condition:
+                  StringLike:
+                    s3:prefix:
+                      - !Sub "${S3Prefix}/${RunId}/*"
+              - Sid: ReadRunObjects
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub arn:${AWS::Partition}:s3:::${BucketName}/${S3Prefix}/${RunId}/*
+              - Sid: WriteShardObjectsOnly
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:AbortMultipartUpload
+                Resource: !Sub arn:${AWS::Partition}:s3:::${BucketName}/${S3Prefix}/${RunId}/shards/*
+
+  ShardComputeEnvironment:
+    Type: AWS::Batch::ComputeEnvironment
+    Properties:
+      ComputeEnvironmentName: !Ref AWS::StackName
+      Type: MANAGED
+      State: ENABLED
+      ComputeResources:
+        Type: SPOT
+        AllocationStrategy: SPOT_CAPACITY_OPTIMIZED
+        MinvCpus: 0
+        MaxvCpus: !Ref MaxVcpus
+        InstanceTypes: !Ref InstanceTypes
+        Subnets: !Ref SubnetIds
+        SecurityGroupIds:
+          - !Ref SecurityGroupId
+        InstanceRole: !ImportValue TessellaBatchInstanceProfileArn
+        Tags:
+          Name: !Sub "${AWS::StackName}-batch-shard"
+          ManagedBy: AWSBatch
+      Tags:
+        Name: !Sub "${AWS::StackName}-spot-compute"
+
+  ShardJobQueue:
+    Type: AWS::Batch::JobQueue
+    Properties:
+      JobQueueName: !Ref AWS::StackName
+      State: ENABLED
+      Priority: 1
+      ComputeEnvironmentOrder:
+        - Order: 1
+          ComputeEnvironment: !Ref ShardComputeEnvironment
+
+  ShardJobDefinition:
+    Type: AWS::Batch::JobDefinition
+    Properties:
+      JobDefinitionName: !Ref AWS::StackName
+      Type: container
+      PlatformCapabilities:
+        - EC2
+      RetryStrategy:
+        Attempts: 4
+        EvaluateOnExit:
+          - Action: EXIT
+            OnExitCode: "1"
+          - Action: RETRY
+            OnExitCode: "2"
+          - Action: RETRY
+            OnReason: "Host EC2*"
+      Timeout: !If
+        - HasAttemptTimeout
+        - AttemptDurationSeconds: !Ref AttemptTimeoutSeconds
+        - !Ref AWS::NoValue
+      ContainerProperties:
+        Image: !Ref ImageUri
+        Vcpus: 1
+        Memory: 1024
+        JobRoleArn: !GetAtt ShardJobRole.Arn
+        Command:
+          - /opt/ops/worker.sh
+        Environment:
+          - Name: S3_BASE
+            Value: !Sub "s3://${BucketName}/${S3Prefix}/${RunId}"
+          - Name: SHARD_CMD
+            Value: !Ref ShardCommand
+          - Name: SHARD_VALIDATE_CMD
+            Value: !Ref ShardValidateCommand
+          - Name: SHARD_LIST
+            Value: ""
+          - Name: SHARD_COUNT_KEY
+            Value: !Ref ShardCountKey
+          - Name: AWS_DEFAULT_REGION
+            Value: !Ref AWS::Region
+        Privileged: false
+      Tags:
+        Name: !Sub "${AWS::StackName}-shard-job"
+
+  CampaignBudget:
+    Type: AWS::Budgets::Budget
+    Condition: HasAlertEmail
+    Properties:
+      Budget:
+        BudgetName: !Sub "${AWS::StackName}-monthly-warning"
+        BudgetLimit:
+          Amount: !Ref BudgetUsd
+          Unit: USD
+        TimeUnit: MONTHLY
+        BudgetType: COST
+      NotificationsWithSubscribers:
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 50
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+        - Notification:
+            NotificationType: ACTUAL
+            ComparisonOperator: GREATER_THAN
+            Threshold: 100
+            ThresholdType: PERCENTAGE
+          Subscribers:
+            - SubscriptionType: EMAIL
+              Address: !Ref AlertEmail
+
+Outputs:
+  Bucket:
+    Value: !Ref ShardBucket
+  S3Base:
+    Value: !Sub "s3://${BucketName}/${S3Prefix}/${RunId}"
+  JobQueue:
+    Value: !Ref ShardJobQueue
+  JobDefinition:
+    Value: !Ref ShardJobDefinition
+  ComputeEnvironment:
+    Value: !Ref ShardComputeEnvironment
