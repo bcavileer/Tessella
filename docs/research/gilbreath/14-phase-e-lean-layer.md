@@ -118,7 +118,7 @@ in the headline ledger.
 4. Generalising the alphabet from `ℕ` to an arbitrary left-cancellative monoid, so
    the definitions sit next to Gangloff's Mathlib file and cover ℤ too. Not planned:
    upstreaming is not a goal.
-5. The image entropy for D ≥ 4 (7 reachable states for D = 4) is still fitted.
+5. The image entropy for D = 4 is now proved (below); D ≥ 5 is still fitted.
 
 ## Garden-of-Eden words (computed; D = 2 and D = 3 proved)
 
@@ -134,7 +134,7 @@ root gives the entropy of the image:
 | 1 | – | x − 2 | log 2 (surjective) | 0.693 |
 | 2 | 3 | (x − 2)(x² − 3x + 1) | log φ² = 0.9624 | 1.0986 |
 | 3 | 3 | (x − 2)(x² − 4x + 1) | log(2 + √3) = 1.3170 | 1.3863 |
-| 4 | 7 | degree 7, largest root 4.390257 | 1.4794 | 1.6094 |
+| 4 | 7 | (x³ − 6x² + 9x − 3)(x⁴ − 7x³ + 13x² − 7x + 1) | log λ = 1.4794, λ = (7 + √5 + √(38 + 14√5))/4 | 1.6094 |
 | 5 | – | degree 6, largest root 5.458713 | 1.6972 | 1.7918 |
 | 6 | – | degree 12, largest root 6.096228 | 1.8077 | 1.9459 |
 
@@ -144,7 +144,7 @@ The minimal orphans of length ≤ 5 number 7 (D = 2), 16 (D = 3), 59 (D = 4) and
 For D = 2 they are 212, 2012, 2102, 20012, 20102, 21002 and 21112, all of the form
 2 … 2. `D, 1, D` is always among the shortest (for D = 4, `3, 2, 4` is another).
 
-**Proved in Lean for D = 2 and D = 3** (`GilbreathImage.lean`, 20 Dec). The rows for D ≥ 4
+**Proved in Lean for D = 2, 3 and 4** (`GilbreathImage.lean`, 20 Dec). The rows for D ≥ 5
 are still fitted recurrences.
 
 - `hasPreimage_iff_prefix`: a word has a bounded preimage word exactly when it is a prefix
@@ -157,8 +157,16 @@ are still fitted recurrences.
 - `imageCount_three_real`: for D = 3, 3·count = (2 + √3)ⁿ⁺¹ + (2 − √3)ⁿ⁺¹ − 2ⁿ
   (1, 4, 16, 62, 236, …), with states {0, 1, 2, 3}, {0, 3} and {1, 2}.
   `tendsto_log_imageCount_three`: log(count)/n → log(2 + √3).
-- A brute-force check by `decide +kernel` confirms 26 image words of length 3 for D = 2
-  and 62 for D = 3.
+- `tendsto_log_imageCount_four`: for D = 4, log(count)/n → log λ with
+  λ = (7 + √5 + √(38 + 14√5))/4 ≈ 4.39026, the largest root of
+  x² − ((7 + √5)/2)·x + 1 (note (7 + √5)/2 = φ² + 2). The seven states split into
+  {0, 1, 2, 3, 4}, {0, 1, 3, 4}, {1, 2, 3}, which feed a closed block {0, 4}, {1, 3}, {2},
+  {0, 2, 4} with polynomial x⁴ − 7x³ + 13x² − 7x + 1. No closed form is needed: an
+  eigenvector for λ with entries in ℤ[λ], all in [1/2, 3] (`w4_eigen`, `w4_bounds`), gives
+  λⁿ/6 ≤ count ≤ 6λⁿ by induction (`imageCount_four_bounds`), and
+  `tendsto_log_div_of_bounds` turns such bounds into the limit.
+- A brute-force check by `decide +kernel` confirms 26 image words of length 3 for D = 2,
+  62 for D = 3 and 120 for D = 4.
 
 The entropies are stated as the limit of log(count)/n, the usual definition for a subshift's
 language; Mathlib's topological entropy for the image subshift is not used.

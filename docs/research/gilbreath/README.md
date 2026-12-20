@@ -220,7 +220,7 @@ Each item names the document with the details.
    met below about p ≈ 2.2 × 10¹⁹ (constant 6; 6 × 10¹⁹ with 17), or near 10¹³ with the
    additive scales of note 20. Antidiagonal completeness now checked to 10¹²
    ([note 18](18-antidiagonal-completeness.md)); `blocks.c` now streams and has run to
-   10¹²: B_s = 36, longest zero run 43 (row 511), collapse row 480. Still open: zero runs below row 512 above 10⁹, and sampled
+   10¹²: B_s = 36, longest zero run 43 (row 511), collapse row 480. A pilot to 10¹⁰ with 4,096 rows (16 min) finds zero runs at most 38, flat in depth (note 15). Still open: 4,096 rows at 10¹¹ (about 2.5 h) and 10¹² (about 21 h, a batch job), and sampled
    windows out to 4 × 10¹⁸ ([certificate](12-certificate-4e18.md)).
 5. **Phase C.** GMP fallback added; c₂–c₇ rechecked; every sign pattern is
    realizable, proved in Lean (`every_sign_pattern_occurs`). c₈ was run in
@@ -247,7 +247,7 @@ Each item names the document with the details.
    the wall subshift (no equicontinuity points there), and the image's word counts and
    entropy for D = 2 and D = 3 (`GilbreathImage.lean`), and that reduction mod m is a
    factor only for m = 1, 2 (`exists_semiconj_reduceMod_iff`). Still open: the image entropy
-   for D ≥ 4. Upstreaming (a monoid-general version, pages for atlas-lean) is not a goal.
+   for D ≥ 5 (D = 4 proved: log λ, λ ≈ 4.39026). Upstreaming (a monoid-general version, pages for atlas-lean) is not a goal.
 8. **Verified here.** truth-mines PR 154 (commit 4317f62) builds on Lean
    v4.35.0 and `#print axioms
    TruthMines.GilbreathConjecture.chase_hunter_tao_linear_threshold_sharpness`

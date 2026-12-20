@@ -31,9 +31,22 @@ What the witness shows and does not show:
 - The hypotheses of the uniform form, and so of `deterministic_criterion_gen`, are consistent.
   In particular (ii) can hold on every row of a triangle on 880 entries with L = 12, which is
   the hypothesis the measurements of note 15 say is hardest to control.
-- The conclusion is trivial for this witness: a 0/1 sequence keeps every entry at most 1. So it
-  does not exercise the proof's main case, where an entry 2 or more would have to reach the
-  bottom.
+- The conclusion is trivial for this witness: a 0/1 sequence keeps every entry at most 1.
+- A second witness, `witness2`, has entries in {0, 1, 2}: 288 of its 880 entries are 2, and a 2
+  survives to row 10 (`witness2_two_at_row_ten`, by `decide +kernel`).
+  `uniform_hypotheses_satisfiable_two` proves it meets the same hypotheses, so here the
+  conclusion is not automatic. The proof uses `val_mod_two` (the array mod 2 is the array of
+  the entries mod 2): the parity bits pass the same bit check, so every window of 12 in every
+  row holds an odd entry. That gives (ii) and (iii) at once, since a {0, 2} block has no odd
+  entry. Its bottom entry is even (`witness2_bottom_even`, computed on the parity bits by
+  `decide +kernel`), so it is 0 or 2. With M = 1 every entry is at most 2, so an odd bottom
+  entry would be 1 and the conclusion would follow from parity alone; an earlier choice of
+  witness had that defect. For this one parity allows 2, and only the theorem rules it out.
+- With M = 1 and K = 12, hypothesis (iii) forces an odd entry in every window of 12 down to
+  row 828, and that kills 2s quickly. A local search over top rows in {0, 1, 2}
+  ([`scripts/witness/search3.c`](scripts/witness/search3.c), four seeds, 60,000 flips each)
+  never kept a 2 past row 10. A witness where a large entry travels deep would need M ≥ 2,
+  that is about 10⁴ entries.
 - For L = 10 the same search left 4 positions ending a zero run of length L within a 200-second run, and for L = 8 it
   left 190, so the smallest L for M = 1 is near 11–12.
 - The paper's geometric form (`deterministic_criterion`, and the `_seq` and `_list`

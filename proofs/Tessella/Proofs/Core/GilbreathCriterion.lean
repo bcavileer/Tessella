@@ -1478,4 +1478,118 @@ theorem uniform_hypotheses_satisfiable :
   obtain ⟨h, hh, hne⟩ := hii i j (by omega)
   exact ⟨h, by omega, hne, by have := val_le hw i (j + h); omega⟩
 
+/-! ### A witness with entries 2
+
+The 0/1 witness makes the conclusion automatic. The second witness has entries in
+{lit}`{0, 1, 2}`, 288 of them equal to 2, and a 2 survives to row 10. Its bottom entry is even, so parity alone
+allows 0 or 2 there and only the theorem rules out 2. Its rows' parities are the
+0/1 array of its parity sequence, which passes the same bit check, so every window of 12 in every
+row holds an odd entry. That gives (ii), and (iii) too: a block valued in {lit}`{0, 2}` has no
+odd entry. -/
+
+/-- The array mod 2 is the array of the entries mod 2. -/
+theorem val_mod_two (e : ℕ → ℕ) (i j : ℕ) : val e i j % 2 = val (fun n => e n % 2) i j := by
+  induction i generalizing j with
+  | zero => rfl
+  | succ i ih =>
+    rw [val_succ, val_succ, ← ih j, ← ih (j + 1), absDiff_eq, absDiff_eq]
+    omega
+
+/-- Bit {lit}`j` set: entry {lit}`j` is 1. -/
+def witness2Odd : ℕ := 0xb09b5564fc4cbc90120821668a3540d20101c7c2400b282a98463a15e00420178e851e31248d0b246e0e2d480126e807100e157229120813115798a2180094b64a0b20c62c81c4620e2d7526a0a4b5088ccb0cf0c430a34d8a006b742003cf14634206d20a3a88a40273004600ea
+
+/-- Bit {lit}`j` set: entry {lit}`j` is 2. -/
+def witness2Two : ℕ := 0x60aa8b0282422889479e9970c29f098eae1029081450c125890480121a00e0617061c8d26204430170d012e841011005d1080c904de0286aa8451d054f23009060c93881763985b1c280880d4048a1733010063a8248200412140904e82043088d9801e5857342d00c24a90f11
+
+/-- The second witness, with entries in {lit}`{0, 1, 2}`. -/
+def witness2 (j : ℕ) : ℕ := if witness2Odd.testBit j then 1 else if witness2Two.testBit j then 2 else 0
+
+theorem witness2_bitsOk : bitsOk 12 witness2Odd 880 880 = true := by decide +kernel
+
+/-- A 2 survives to row 10 of the second witness's triangle. -/
+theorem witness2_two_at_row_ten : val witness2 10 130 = 2 := by decide +kernel
+
+/-- The hypotheses of {lit}`deterministic_criterion_uniform` also hold for {lit}`witness2`, whose
+entries reach 2 (so the conclusion is not automatic), with the same parameters as
+{lit}`uniform_hypotheses_satisfiable`. -/
+theorem uniform_hypotheses_satisfiable_two :
+    let M := 1; let L := 12; let N := 880; let N' := 0; let K := 12
+    2 ^ M * (2 * L + 1) + M * (6 * L * 8 ^ M + K + 10 * L * 2 ^ M) < N - N' ∧
+    (∀ j < N, val witness2 0 j ≤ 2 ^ M) ∧
+    (∀ i j, j + i + L ≤ N → ∃ h < L, val witness2 i (j + h) ≠ 0) ∧
+    (∀ d i j k, 2 ≤ d → d ≤ 2 ^ M →
+      i ≤ M * (6 * L * 8 ^ M + K + 10 * L * 2 ^ M) → K ≤ k →
+      N' ≤ j → j + i + k ≤ N →
+      ∃ h < k, val witness2 i (j + h) ≠ 0 ∧ val witness2 i (j + h) ≠ d) := by
+  intro M L N N' K
+  set p : ℕ → ℕ := fun n => witness2 n % 2
+  have hp : ∀ j, p j ≤ 1 := fun j => by simp only [p]; omega
+  have hodd : ∀ i j, j + i + 12 ≤ 880 → ∃ h < 12, val witness2 i (j + h) % 2 = 1 := by
+    intro i j hij
+    obtain ⟨h, hh, hne⟩ := bitsOk_sound p hp 12 (by norm_num) 880 0 witness2Odd 880
+      witness2_bitsOk (fun j _ => by
+        simp only [p, witness2]
+        by_cases h1 : witness2Odd.testBit j <;> by_cases h2 : witness2Two.testBit j <;>
+          simp [h1, h2]) i (by omega) j (by omega)
+    refine ⟨h, hh, ?_⟩
+    rw [val_mod_two]
+    change val p i (j + h) = 1
+    have := val_le hp i (j + h)
+    rw [Nat.zero_add] at hne
+    omega
+  refine ⟨by norm_num, fun j _ => ?_, fun i j hij => ?_, ?_⟩
+  · show witness2 j ≤ 2 ^ 1
+    unfold witness2; split_ifs <;> norm_num
+  · obtain ⟨h, hh, hodd'⟩ := hodd i j hij
+    exact ⟨h, hh, by omega⟩
+  · intro d i j k hd hd2 _ hk _ hjk
+    have h2 : 2 ^ M = 2 := rfl
+    obtain ⟨h, hh, hodd'⟩ := hodd i j (by omega)
+    exact ⟨h, by omega, by omega, by omega⟩
+
+/-- {lit}`t` rows of the 0/1 array, stored as bits, starting from a row of {lit}`n` bits. -/
+def xorRows : ℕ → ℕ → ℕ → ℕ
+  | r, _, 0 => r
+  | r, n, t + 1 => xorRows ((r ^^^ (r >>> 1)) % 2 ^ (n - 1)) (n - 1) t
+
+/-- On a 0/1 sequence, {lit}`xorRows` computes the rows of the array. -/
+theorem xorRows_testBit (e : ℕ → ℕ) (he : ∀ j, e j ≤ 1) :
+    ∀ t t₀ r n, (∀ j < n, r.testBit j = decide (val e t₀ j = 1)) →
+      ∀ j < n - t, (xorRows r n t).testBit j = decide (val e (t₀ + t) j = 1) := by
+  have h01 : ∀ i j, val e i j ≤ 1 := val_le he
+  intro t
+  induction t with
+  | zero => intro t₀ r n hr j hj; exact hr j (by omega)
+  | succ t ih =>
+    intro t₀ r n hr j hj
+    have hr' : ∀ j < n - 1, ((r ^^^ (r >>> 1)) % 2 ^ (n - 1)).testBit j =
+        decide (val e (t₀ + 1) j = 1) := by
+      intro j hj
+      rw [Nat.testBit_mod_two_pow, Nat.testBit_xor, Nat.testBit_shiftRight,
+        hr j (by omega), Nat.add_comm 1 j, hr (j + 1) (by omega), val_succ]
+      rcases (show val e t₀ j = 0 ∨ val e t₀ j = 1 by have := h01 t₀ j; omega) with ha | ha <;>
+        rcases (show val e t₀ (j + 1) = 0 ∨ val e t₀ (j + 1) = 1 by
+          have := h01 t₀ (j + 1); omega) with hb | hb <;>
+        simp [ha, hb, hj, absDiff]
+    have := ih (t₀ + 1) _ (n - 1) hr' j (by omega)
+    rw [xorRows]
+    rwa [show t₀ + 1 + t = t₀ + (t + 1) by omega] at this
+
+/-- The bottom entry of {lit}`witness2`'s triangle is even, so it is 0 or 2; parity does not
+decide between them, and {lit}`deterministic_criterion_uniform` rules out 2. -/
+theorem witness2_bottom_even : val witness2 879 0 % 2 = 0 := by
+  set p : ℕ → ℕ := fun n => witness2 n % 2
+  have hp : ∀ j, p j ≤ 1 := fun j => by simp only [p]; omega
+  have h := xorRows_testBit p hp 879 0 witness2Odd 880 (fun j _ => by
+      simp only [p, witness2]
+      by_cases h1 : witness2Odd.testBit j <;> by_cases h2 : witness2Two.testBit j <;>
+        simp [h1, h2]) 0 (by norm_num)
+  have hb : (xorRows witness2Odd 880 879).testBit 0 = false := by decide +kernel
+  rw [hb, Nat.zero_add] at h
+  rw [val_mod_two]
+  change val p 879 0 = 0
+  have := val_le hp 879 0
+  have hne : val p 879 0 ≠ 1 := decide_eq_false_iff_not.mp h.symm
+  omega
+
 end Tessella.Proofs.GilbreathTowers

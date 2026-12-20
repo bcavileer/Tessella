@@ -155,6 +155,28 @@ Selected rows below 10¹²:
 None of this changes the conclusion below: hypotheses (ii) and (iii) hold with large margins
 and the parameter chain is what keeps Theorem 1.6 out of reach.
 
+## Deeper rows above 10⁹ (pilot, 20 Dec)
+
+The additive-scale form of Theorem 1.6 (note 20) makes (ii) over every row the open question,
+so two bounded runs pushed the depth past 512 above 10⁹, with the same program:
+
+| X | rows | half-gaps | time | longest zero run (row) | rows ≥ 2,048 | collapse row |
+| --- | --- | --- | --- | --- | --- | --- |
+| 4 × 10⁹ | 2,048 | 1.9 × 10⁸ | 204 s | 36 (1,476) | – | 322 |
+| 10¹⁰ | 4,096 | 4.6 × 10⁸ | 936 s | 38 (1,394) | 38 (3,333) | 328 |
+
+Data: [`data/blocks-4e9-r2048.txt`](scripts/phase-b/data/blocks-4e9-r2048.txt),
+[`data/blocks-1e10-r4096.txt`](scripts/phase-b/data/blocks-1e10-r4096.txt). Past the collapse
+row every entry is 0 or 1 and the rows follow rule 102; their longest zero runs stay near the
+values seen in the first 512 rows (35 below 10⁹, 37 below 10¹¹, 43 below 10¹²), and the mean
+over rows 2,048–4,095 of each row's longest run is 28.1 below 10¹⁰. So in this range the longest
+run grows with the width of the row, as for random 0/1 rows (about log₂ of the number of
+positions), not with depth. B_s stays 30 (row 55, d = 2) at all three heights.
+
+The program runs at about 2 × 10⁹ cells per second on 20 threads. 10¹¹ with 4,096 rows is
+1.7 × 10¹³ cells, about 2.5 hours; 10¹² with 4,096 rows is 1.5 × 10¹⁴ cells, about 21 hours.
+The column ranges are independent, so the second belongs on the batch runner.
+
 ## Why Theorem 1.6 does not reach the data
 
 In guido-91's statement (`CHT/Enunciado.lean`, now restated against our sequence triangle in
