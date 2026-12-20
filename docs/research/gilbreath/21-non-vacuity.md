@@ -45,8 +45,32 @@ What the witness shows and does not show:
 - With M = 1 and K = 12, hypothesis (iii) forces an odd entry in every window of 12 down to
   row 828, and that kills 2s quickly. A local search over top rows in {0, 1, 2}
   ([`search3.c`](../../../workloads/gilbreath/witness/search3.c), four seeds, 60,000 flips each)
-  never kept a 2 past row 10. A witness where a large entry travels deep would need M ≥ 2,
-  that is about 10⁴ entries.
+  never kept a 2 past row 10. A witness where a large entry travels deep needs M ≥ 2.
+- **A witness with M = 2** (`GilbreathWitness.lean`, 20 Dec). `witness3` has 20,597 entries
+  in {0, …, 4}: 10,195 zeros, 10,175 ones, 71 twos, 109 threes and 47 fours.
+  `uniform_hypotheses_satisfiable_four` proves it meets every hypothesis of the uniform form
+  with M = 2, L = K = 24 and N' = 0. N = 20,597 is the smallest length allowed:
+  856L + 2K + 4 = 20,596.
+  - An entry at least 2 survives to row 31 (`witness3_two_at_row_31`: a 2 at column 237), against
+    row 10 for M = 1. The bottom entry is even (`witness3_bottom_even`), so parity leaves 0, 2
+    and 4 open. Applying the theorem settles it: `witness3_bottom` proves the bottom entry is 0,
+    a case parity alone cannot decide.
+  - The proof splits the triangle in three. Every window of 24 in every row holds an odd entry:
+    the parity bits pass `bitsOk`, all 20,597 rows in about 20 seconds of kernel time. That
+    gives (ii), and (iii) for d = 2 and 4. For d = 3 an odd entry might be 3, so two more facts
+    are needed. Entries above 1 occur only in the first 400 columns of row 0
+    (`w3_planes_small`), so everything to the right of column 400 is 0 or 1
+    (`witness3_right_le`). And rows 0 to 32 over the first 456 entries are computed as lists
+    (`topOk`): each window of 24 in rows 0 to 31 holds an entry other than 0 and 3, and row 32
+    has no entry above 1, so no deeper row does either (`witness3_deep_le`).
+  - Found by [`search4.c`](../../../workloads/gilbreath/witness/search4.c) in about a minute. Its
+    parity phase needed 4 flips to clear the 27 zero windows of a random start. It was checked
+    first by brute force on the full triangle
+    ([`verify4.c`](../../../workloads/gilbreath/witness/verify4.c)): longest zero run 23 and longest
+    {0, d} run 23.
+  - A first version computed rows of all 20,597 entries as lists in the kernel. It ran out of
+    memory and took the container down, which is why only the 456-entry prefix is computed as a
+    list.
 - For L = 10 the same search left 4 positions ending a zero run of length L within a 200-second run, and for L = 8 it
   left 190, so the smallest L for M = 1 is near 11–12.
 - The paper's geometric form (`deterministic_criterion`, and the `_seq` and `_list`

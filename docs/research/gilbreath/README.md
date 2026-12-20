@@ -43,7 +43,7 @@ they disagree, the later one wins (see [Corrections](#corrections-between-docume
 | 18 | [Antidiagonal completeness to 10¹²](18-antidiagonal-completeness.md) | The admissible window of next gaps is an interval for every odd prime below 10¹²; the criterion proved in Lean |
 | 19 | [Folds, separation and towers](19-folds-and-towers.md) | Corner folds, the explicit hole, separation, CHT towers and their count in Lean, with provenance from Arzeno's repo |
 | 20 | [The deterministic criterion](20-deterministic-criterion.md) | CHT Theorem 1.6 in Lean with constant 6 (paper 100, guido-91 17), guido-91's list form, and the halved-gap reduction as an equivalence |
-| 21 | [Can the hypotheses be met?](21-non-vacuity.md) | An explicit 880-entry witness for the hypotheses of the uniform Theorem 1.6, checked by the kernel; how the other research theorems are known not to be vacuous |
+| 21 | [Can the hypotheses be met?](21-non-vacuity.md) | Explicit witnesses for the hypotheses of the uniform Theorem 1.6 (880 entries with M = 1; 20,597 entries up to 4 with M = 2), checked by the kernel; how the other research theorems are known not to be vacuous |
 | 22 | [Phase D3: correlated prime models](22-phase-d-correlated-models.md) | Cramér and Granville models against the primes at 10⁹: Hardy–Littlewood correlations fix the gap residues but not the triangle's obstruction statistics; failures only in the first 16 half-gaps |
 
 Research programs are in the [Gilbreath workload](../../../workloads/gilbreath/),
