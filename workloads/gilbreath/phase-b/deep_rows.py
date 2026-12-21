@@ -283,7 +283,8 @@ def main() -> int:
             print(f"{args.stage} shard output valid")
         elif args.command == "merge-shards":
             merge_shards(args.stage, args.shards, args.output)
-            print(f"merged {len(args.shards)} shards to {args.output}")
+            validate_output(args.stage, args.output)
+            print(f"merged {len(args.shards)} shards to {args.output}; {args.stage} output valid")
     except (OSError, UnicodeDecodeError, ValueError) as exc:
         print(f"deep_rows: {exc}", file=sys.stderr)
         return 1

@@ -12,7 +12,8 @@ starting columns. It reads a warm-up and right-hand halo, so rows and runs
 crossing an interval boundary are calculated without gaps or double-counting.
 Each shard emits the usual scanner records plus its shard ID and total count.
 The output validator checks each shard; `deep_rows.py merge-shards` combines
-the additive window counts and takes the maxima across shards. Equal witnesses
+the additive window counts and takes the maxima across shards, then validates
+the merged output. Equal witnesses
 are resolved by a stable row/value/column ordering, independent of thread and
 shard scheduling.
 
@@ -47,25 +48,15 @@ N_SHARDS=24
 MAX_VCPUS=96
 JOB_VCPUS=4
 JOB_MEMORY_MIB=6144
+GATE_CMD='python3 /opt/workload/bin/deep_rows.py merge-shards --stage full --output {result_dir}/merged.txt {outs}'
+SKIP_EXACT_GATES=true
 ```
 
-Create the manifest with that command template and shard count, then submit the
-array with `JOB_VCPUS`, `JOB_MEMORY_MIB`, and `SHARD_VALIDATE_CMD` exported.
-Audit all 24 checksum sidecars with exact-sum gates disabled and use the
-workload merger as the custom gate:
-
-```bash
-python3 -B ops/verify_run.py --s3-base "$S3_BASE" \
-  --manifest "$RUN_DIR/manifest.json" --output-dir "$RUN_DIR/audit" \
-  --skip-exact-gates \
-  --gate-cmd "python3 workloads/gilbreath/phase-b/deep_rows.py merge-shards \
-    --stage full \
-    --output \"$RUN_DIR/merged.txt\" {outs}" \
-  --upload-results
-```
-
-The merge output contains the full 4,096-row summary. Preserve and archive that
-merged output with the audit records (upload it to `$S3_BASE/result/merged.txt`
-after the gate passes).
+Deploy with those `GateCommand`/`SkipExactGates` values, create the manifest
+with the command template and shard count, then submit the array with
+`JOB_VCPUS`, `JOB_MEMORY_MIB`, and `SHARD_VALIDATE_CMD` exported. The finalize
+job audits all 24 checksum sidecars, merges the shards, validates the merged
+output, and publishes it as `$S3_BASE/result/merged.txt`. It contains the full
+4,096-row summary; `fetch_results` downloads it into the ignored run folder.
 The scanner's workload is about `4.1 × 10^9` half-gaps times
 4,096 rows, approximately `1.7 × 10^13` cell updates.
