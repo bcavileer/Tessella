@@ -60,3 +60,6 @@ output, and publishes it as `$S3_BASE/result/merged.txt`. It contains the full
 4,096-row summary; `fetch_results` downloads it into the ignored run folder.
 The scanner's workload is about `4.1 × 10^9` half-gaps times
 4,096 rows, approximately `1.7 × 10^13` cell updates.
+
+The [10¹² plan](e12-plan.md) runs the same scan with the `e12` stage: 96 shards, about
+1.5 × 10¹⁴ cell updates.

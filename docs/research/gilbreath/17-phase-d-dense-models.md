@@ -164,7 +164,10 @@ crude bound that ignores cancellation grows exponentially. Two consequences:
   lie at a return of an earlier dominance event whose excess over the old diagonal is at least
   half the distance travelled, against 0.03–0.4% of random indices; for unif 2 and 4 it is 5–7%.
   Most of the rest presumably come from large values that enter partway down the diagonal, which
-  this count does not see.
+  this count does not see. The split applies to any row (by `val_add`), but the obvious candidate,
+  the largest entry so far of one of rows 0–47, is not it: 51–56% of geometric failures lie at a
+  return of such an entry against 41% of random indices, and almost never with a value above a
+  quarter of that entry. The sources are recent large entries, not record ones.
 
 ## Reading
 

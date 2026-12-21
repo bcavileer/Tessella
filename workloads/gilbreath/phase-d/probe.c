@@ -24,7 +24,10 @@
 //             with r/2 <= k < r), bins of 1/512; NULLREC is the same at every 97th n, as a baseline
 //   ECHO      for n >= 1024: failures, and how many lie at a return of an earlier dominance event
 //             s (a_s above the sum of the old right diagonal, excess e_s) with the binary digits of
-//             s - 1 among those of n - 1 and 2 e_s >= n - s; NULLECHO is the same at every 97th n
+//             s - 1 among those of n - 1 and 2 e_s >= n - s; then how many lie at a return (by
+//             Lucas, in the triangle below row r) of the latest maximum so far of one of rows
+//             r = 0..47, and of those how many with b_n at least a quarter of that maximum;
+//             NULLECHO is the same at every 97th n
 //   AFTER     inject models only: failures after T and seeds failing after T
 //   LASTFAIL  largest failing n over all seeds
 //
@@ -61,7 +64,7 @@ int main(int argc, char **argv) {
   int64_t *ctime = calloc((size_t)K * seeds, 8), *cons = calloc((size_t)K * seeds, 8);
   int64_t *hgap = calloc((size_t)NH * seeds, 8), *hrec = calloc((size_t)NR * seeds, 8);
   int64_t *hnull = calloc((size_t)NR * seeds, 8), *tab = calloc((size_t)40 * seeds, 8);
-  int64_t *last = calloc(seeds, 8), *after = calloc(seeds, 8), *echo = calloc((size_t)4 * seeds, 8);
+  int64_t *last = calloc(seeds, 8), *after = calloc(seeds, 8), *echo = calloc((size_t)8 * seeds, 8);
   #pragma omp parallel for schedule(dynamic, 1)
   for (int sd = 0; sd < seeds; sd++) {
     uint64_t h = seed0 ^ 0x5851f42d4c957f2dULL; splitmix(&h); h ^= (uint64_t)sd * 0xd1342543de82ef95ULL;
@@ -69,6 +72,8 @@ int main(int argc, char **argv) {
     uint64_t *D = calloc(N + 1, 8), *A = calloc(N + 1, 8);
     int64_t *dq = calloc(N + 1, 8), qh = 0, qt = 0, lastRec = 0;
     int64_t *ds = calloc(N + 1, 8), *dx = calloc(N + 1, 8), nd = 0;
+    enum { NROW = 48 }; uint64_t *rows[NROW], rmax[NROW]; int64_t rarg[NROW];
+    for (int r = 0; r < NROW; r++) { rows[r] = calloc(N + 1, 8); rmax[r] = 0; rarg[r] = -1; }
     int prev = 0, pc = 0;
     for (int64_t n = 1; n <= N; n++) {
       double mu = c * n; uint64_t a;
@@ -109,11 +114,23 @@ int main(int argc, char **argv) {
         pc = cont;
         if (n >= 1024) { int q = dm >= 19 ? 19 : (int)dm; tab[sd * 40 + q * 2 + f]++; }
       }
+      // rows 0..NROW-1 of the triangle gain their column n-1-r; track each row's latest maximum
+      for (int r = 0; r < NROW && r < n; r++) {
+        int64_t col = n - 1 - r;
+        uint64_t v = r == 0 ? a : (rows[r - 1][col] > rows[r - 1][col + 1] ? rows[r - 1][col] - rows[r - 1][col + 1]
+                                                                        : rows[r - 1][col + 1] - rows[r - 1][col]);
+        rows[r][col] = v; if (v >= rmax[r]) { rmax[r] = v; rarg[r] = col; }
+      }
       if (n >= 1024 && (f || n % 97 == 0)) {
-        int hit = 0;
+        int hit = 0, rhit = 0, rbig = 0;
         for (int64_t t = 0; t < nd && !hit; t++)
           if (((n - 1) & (ds[t] - 1)) == ds[t] - 1 && 2 * dx[t] >= n - ds[t]) hit = 1;
-        int r = f ? 0 : 2; echo[sd * 4 + r]++; echo[sd * 4 + r + 1] += hit;
+        for (int r = 0; r < NROW && r < n; r++) {
+          int64_t sc = rarg[r], depth = n - 1 - r;
+          if (sc >= 0 && sc <= depth && (sc & depth) == sc) { rhit = 1; if (f && 4 * b >= rmax[r]) rbig = 1; }
+        }
+        int o = f ? 0 : 4;
+        echo[sd * 8 + o]++; echo[sd * 8 + o + 1] += hit; echo[sd * 8 + o + 2] += rhit; echo[sd * 8 + o + 3] += rbig;
       }
       if (n >= 256 && n % 97 == 0 && lastRec) {
         int hb = (int)((double)(n - lastRec) / lastRec * 512); if (hb >= NR) hb = NR - 1; hnull[sd * NR + hb]++;
@@ -132,6 +149,7 @@ int main(int argc, char **argv) {
       prev = f;
     }
     free(D); free(A); free(dq); free(ds); free(dx);
+    for (int r = 0; r < NROW; r++) free(rows[r]);
   }
   printf("# model=%s c=%g N=%lld seeds=%d seed0=%llu E=%g T=%g\n", model, c, (long long)N, seeds, (unsigned long long)seed0, E, T);
   for (int k = 6; k < K; k++) {
@@ -156,9 +174,10 @@ int main(int argc, char **argv) {
     for (int b = 0; b < nb[j]; b++) { int64_t t = 0; for (int sd = 0; sd < seeds; sd++) t += hs[j][sd * nb[j] + b]; printf(" %lld", (long long)t); }
     printf("\n");
   }
-  { int64_t e[4] = {0}; for (int sd = 0; sd < seeds; sd++) for (int k = 0; k < 4; k++) e[k] += echo[sd * 4 + k];
-    printf("ECHO failures %lld at_return %lld\nNULLECHO indices %lld at_return %lld\n",
-           (long long)e[0], (long long)e[1], (long long)e[2], (long long)e[3]); }
+  { int64_t e[8] = {0}; for (int sd = 0; sd < seeds; sd++) for (int k = 0; k < 8; k++) e[k] += echo[sd * 8 + k];
+    printf("ECHO failures %lld at_return %lld at_rowmax_return %lld with_b_ge_max/4 %lld\n",
+           (long long)e[0], (long long)e[1], (long long)e[2], (long long)e[3]);
+    printf("NULLECHO indices %lld at_return %lld at_rowmax_return %lld\n", (long long)e[4], (long long)e[5], (long long)e[6]); }
   if (inject) {
     int64_t af = 0, sa = 0; for (int sd = 0; sd < seeds; sd++) { af += after[sd]; sa += after[sd] > 0; }
     printf("AFTER fails %lld seeds_failing %lld\n", (long long)af, (long long)sa);
