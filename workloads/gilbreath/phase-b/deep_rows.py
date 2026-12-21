@@ -13,7 +13,10 @@ HEADER_RE = re.compile(
     r"^# X=(\d+) R=(\d+) half-gaps=(\d+) threads=(\d+)$",
     re.MULTILINE,
 )
-SHARD_RE = re.compile(r"^# shard=(\d+) shards=(\d+)$", re.MULTILINE)
+SHARD_RE = re.compile(
+    r"^# shard=(\d+) shards=(\d+) columns=(\d+)\.\.(\d+)$",
+    re.MULTILINE,
+)
 STAGES = {
     "pilot": {
         "x": 4_000_000_000,
@@ -117,14 +120,49 @@ def validate_output(stage: str, output: Path) -> None:
         )
 
 
-def validate_shard(stage: str, output: Path) -> None:
+def witness_columns(text: str):
+    """Yield (record, 1-based column) for every positive statistic's witness column."""
+    for line in text.splitlines():
+        fields = line.split()
+        if not fields:
+            continue
+        if fields[0] == "CP" and int(fields[4]) > 0:
+            yield f"checkpoint {fields[1]} stretch", int(fields[7])
+        elif fields[0] == "ROW":
+            row = fields[1]
+            pairs = [(2, 3, "maximum"), (4, 5, "zero run")]
+            pairs += [(index, index + 2, "stretch") for index in range(6, len(fields), 3)]
+            for value, column, kind in pairs:
+                if int(fields[value]) > 0:
+                    yield f"row {row} {kind}", int(fields[column])
+
+
+def validate_shard(stage: str, output: Path) -> tuple[int, int, int, int]:
+    """Validate one shard and return (shard id, shard count, first column, end column).
+
+    A shard owns the 0-based half-gap columns [first, end). Every witness column it reports
+    must lie in that interval, so the declared interval is checked against the payload.
+    """
     validate_output(stage, output)
-    shard_headers = SHARD_RE.findall(output.read_text(encoding="utf-8"))
+    text = output.read_text(encoding="utf-8")
+    shard_headers = SHARD_RE.findall(text)
     if len(shard_headers) != 1:
         raise ValueError("shard output must contain exactly one shard header")
-    shard_id, shard_count = map(int, shard_headers[0])
+    shard_id, shard_count, first, end = map(int, shard_headers[0])
     if shard_count < 1 or not 0 <= shard_id < shard_count:
         raise ValueError("shard header has an invalid shard id or count")
+    half_gaps = int(HEADER_RE.findall(text)[0][2])
+    if not 0 <= first < end <= half_gaps:
+        raise ValueError(
+            f"shard columns {first}..{end} are not a nonempty part of 0..{half_gaps}"
+        )
+    for record, column in witness_columns(text):
+        if not first < column <= end:
+            raise ValueError(
+                f"{record} witness at column {column} lies outside the shard's "
+                f"columns {first + 1}..{end}"
+            )
+    return shard_id, shard_count, first, end
 
 
 def merge_shards(stage: str, shards: list[Path], output: Path) -> None:
@@ -133,15 +171,12 @@ def merge_shards(stage: str, shards: list[Path], output: Path) -> None:
     parsed = []
     shard_count = None
     for path in shards:
-        validate_shard(stage, path)
+        try:
+            shard_id, count, start, end = validate_shard(stage, path)
+        except ValueError as error:
+            raise ValueError(f"{path}: {error}") from error
         text = path.read_text(encoding="utf-8")
         headers = HEADER_RE.findall(text)
-        shard_headers = SHARD_RE.findall(text)
-        if len(headers) != 1 or len(shard_headers) != 1:
-            raise ValueError(f"{path}: expected one scanner header and one shard header")
-        shard_id, count = map(int, shard_headers[0])
-        if not 0 <= shard_id < count:
-            raise ValueError(f"{path}: shard id is outside its declared shard count")
         if shard_count is None:
             shard_count = count
         elif shard_count != count:
@@ -178,6 +213,7 @@ def merge_shards(stage: str, shards: list[Path], output: Path) -> None:
         parsed.append({
             "id": shard_id,
             "header": tuple(map(int, headers[0])),
+            "columns": (start, end),
             "cp": cp_records,
             "n": n_records,
             "rows": row_records,
@@ -195,6 +231,21 @@ def merge_shards(stage: str, shards: list[Path], output: Path) -> None:
         for key in ("cp", "n", "rows"):
             if record[key].keys() != first[key].keys():
                 raise ValueError(f"shards disagree on {key} records")
+    # The shards' owned columns must tile 0 .. half-gaps with no gap or overlap.
+    column = 0
+    for shard_id in range(shard_count):
+        start, end = by_id[shard_id]["columns"]
+        if start != column:
+            raise ValueError(
+                f"shard column ranges must chain: shard {shard_id} starts at {start}, "
+                f"expected {column}"
+            )
+        column = end
+    if column != first["header"][2]:
+        raise ValueError(
+            f"shard column ranges must chain: they end at {column}, "
+            f"expected the half-gap count {first['header'][2]}"
+        )
 
     merged_cp = {}
     merged_n = {}

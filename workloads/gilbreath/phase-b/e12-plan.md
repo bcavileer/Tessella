@@ -3,9 +3,10 @@
 Scan rows 0–4,095 of the triangle of odd-prime half-gaps below 10¹², with the `e12` stage of
 [`deep-rows.sh`](deep-rows.sh) and [`deep_rows.py`](deep_rows.py). It is the 10¹¹ production run
 of the [deep-row guide](README.md) with ten times the width. The image used for c₈ (built from
-`fe60bdb`) predates the `e12` stage, so rebuild and publish the image from `ee11e96` or later
-first, as in section 2 of the [shard runner guide](../../../ops/README.md), and reuse the VPC and
-subnets.
+`fe60bdb`) predates the `e12` stage and the shard column ranges, so rebuild and publish the image
+from a commit whose `blocks` prints `# shard=N shards=M columns=A..B` first, as in section 2 of
+the [shard runner guide](../../../ops/README.md), and reuse the VPC and subnets. An older image
+fails `validate-shard` on its first shard.
 
 ## Values
 
@@ -38,7 +39,10 @@ JOB_MEMORY_MIB` so a later campaign in the same shell does not inherit them.
 
 96 shards instead of the 24 used at 10¹¹ keep each shard near an hour, so a Spot interruption
 costs little; 24 run at a time. `blocks` streams the half-gaps in superblocks of about 10⁹, so
-memory per shard does not grow with X and 6,144 MiB is enough, as at 10¹¹.
+memory per shard does not grow with X and 6,144 MiB is enough, as at 10¹¹. A shard counts the
+primes below its start, below X and below each checkpoint with a prime-counting formula and
+sieves only the ranges it reads, so counting takes about 16 seconds on 4 threads instead of
+sieving all 5,000 ranges (about 3,500 thread-seconds per shard).
 
 ## Expected cost and time
 

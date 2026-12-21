@@ -10,9 +10,25 @@ plus checkpoint statistics. [`blocks.c`](./blocks.c) is workload code.
 `blocks --shard INDEX COUNT ...` assigns each shard a disjoint interval of
 starting columns. It reads a warm-up and right-hand halo, so rows and runs
 crossing an interval boundary are calculated without gaps or double-counting.
-Each shard emits the usual scanner records plus its shard ID and total count.
-The output validator checks each shard; `deep_rows.py merge-shards` combines
-the additive window counts and takes the maxima across shards, then validates
+A shard does not sieve the whole range to find its place. It takes the number
+of odd primes below its first range, below `X` and below each checkpoint from
+the Lucy–Hedgehog prime-counting formula, and sieves only the ranges it reads.
+Before scanning it checks the formula against those sieved counts wherever they
+meet: the formula's anchor plus the sieved ranges must reproduce every
+checkpoint the shard's ranges reach, the total when it holds the last range,
+and zero when it holds the first. Any disagreement prints `count mismatch` and
+exits nonzero, so the shard fails without writing records.
+
+Each shard emits the usual scanner records plus the header
+`# shard=INDEX shards=COUNT columns=A..B`: it owns the 0-based half-gap columns
+`[A, B)`. `deep_rows.py validate-shard` requires `0 <= A < B <= half-gaps` and
+every reported witness column (1-based) to lie in `A+1..B`, so the declared
+interval must agree with the records. `merge-shards` requires shard 0 to start
+at 0, each shard to start where the previous one ends, and the last to end at
+the half-gap count. Shard 0's start needs no formula, so this chain also
+catches a formula error that a single shard's own checks cannot see, such as
+one that shifts its anchor and total equally. The merge then combines
+the additive window counts and takes the maxima across shards, and validates
 the merged output. Equal witnesses
 are resolved by a stable row/value/column ordering, independent of thread and
 shard scheduling.

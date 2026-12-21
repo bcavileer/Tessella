@@ -21,6 +21,12 @@
 // right-hand margin. Shard mode assigns disjoint starting-column intervals with the same
 // halos, so all row and stretch statistics can be merged exactly.
 //
+// The whole scan counts primes by sieving every range. A shard instead takes the total, the
+// checkpoint prefixes and the count below its first range from an exact prime-counting
+// formula, sieves only the ranges it buffers, and stops if formula and sieve disagree where
+// both are known. It prints its owned columns [first, end) so the merge can check that the
+// shards tile 0 .. half-gaps exactly.
+//
 // Build: gcc -O3 -march=native -fopenmp blocks.c -o blocks -lm
 // Run:   ./blocks X R W checkpoint1 checkpoint2 ... > out.txt   (checkpoints ascending, <= X)
 //        ./blocks --shard index count X R W checkpoint1 ... (independent column shard)
@@ -73,6 +79,63 @@ typedef struct { int64_t count, first, last; int64_t cpcount[MAXCP]; } CountCtx;
 static void count_cb(void *v, int64_t p) {
   CountCtx *c = v; if (!c->count) c->first = p; c->last = p; c->count++;
   for (int i = 0; i < ncp; i++) if (p < cpX[i]) c->cpcount[i]++;
+}
+
+// Number of primes <= n (Lucy_Hedgehog): O(n^(3/4)) time, O(sqrt n) memory, integers only.
+static int64_t prime_pi(int64_t n) {
+  if (n < 2) return 0;
+  int64_t r = (int64_t)sqrt((double)n);
+  while (r * r > n) r--;
+  while ((r + 1) * (r + 1) <= n) r++;
+  int64_t *lo = malloc((r + 2) * sizeof(int64_t)), *hi = malloc((r + 2) * sizeof(int64_t));
+  for (int64_t i = 1; i <= r; i++) { lo[i] = i - 1; hi[i] = n / i - 1; }  // lo[v]: count <= v; hi[i]: count <= n / i
+  for (int64_t p = 2; p <= r; p++) {
+    if (lo[p] == lo[p - 1]) continue;
+    int64_t pc = lo[p - 1], q = p * p, end = n / q < r ? n / q : r;
+    for (int64_t i = 1; i <= end; i++) { int64_t d = i * p; hi[i] -= (d <= r ? hi[d] : lo[n / d]) - pc; }
+    for (int64_t i = r; i >= q; i--) lo[i] -= lo[i / p] - pc;
+  }
+  int64_t ans = hi[1];
+  free(lo); free(hi);
+#ifdef PI_FAULT_FROM  // test builds only: one prime too many from this bound on
+  if (n >= PI_FAULT_FROM) ans++;
+#endif
+  return ans;
+}
+static int64_t odd_primes_below(int64_t x) { return x <= 3 ? 0 : prime_pi(x - 1) - 1; }
+
+// Sieve ranges [r * step, (r + 1) * step) clipped to X. Ranges [wlo, whi) are counted, and
+// off[r] (odd primes below range r) is known for wlo <= r <= whi.
+static CountCtx *cc; static int64_t *off; static int NR, wlo, whi; static int64_t step, Xs;
+#define GAPIDX(r) ((r) == 0 ? 0 : off[r] - 1)          // first half-gap produced by range r
+static int64_t range_lo(int r) { int64_t lo = r * step; return lo < Xs ? lo : Xs; }
+static void count_range(int r) {
+  memset(&cc[r], 0, sizeof cc[r]);
+  sieve_range(range_lo(r), range_lo(r + 1), count_cb, &cc[r]);
+}
+static void extend_down(int r) { while (wlo > r) { wlo--; count_range(wlo); off[wlo] = off[wlo + 1] - cc[wlo].count; } }
+static void extend_up(int r) { while (whi < r) { count_range(whi); off[whi + 1] = off[whi] + cc[whi].count; whi++; } }
+
+// A shard's formula counts must agree with its own sieve wherever the sieved ranges reach.
+static int check_counts(int64_t s) {
+  int ok = 1;
+  if (wlo == 0 && off[0] != 0) {
+    fprintf(stderr, "count mismatch: sieve implies %lld odd primes below 0\n", (long long)off[0]); ok = 0;
+  }
+  if (whi == NR && off[NR] != s + 1) {
+    fprintf(stderr, "count mismatch below X: sieve %lld, formula %lld\n", (long long)off[NR], (long long)(s + 1)); ok = 0;
+  }
+  int64_t lo = range_lo(wlo), hi = range_lo(whi);
+  for (int c = 0; c < ncp; c++) {
+    if (cpX[c] < lo || cpX[c] > hi) continue;
+    int64_t n = off[wlo];
+    for (int r = wlo; r < whi; r++) n += cc[r].cpcount[c];
+    if (n - 1 != cpS[c]) {
+      fprintf(stderr, "count mismatch below checkpoint %lld: sieve %lld, formula %lld half-gaps\n",
+              (long long)cpX[c], (long long)(n - 1), (long long)cpS[c]); ok = 0;
+    }
+  }
+  return ok;
 }
 typedef struct { cell *a; int64_t idx; int64_t prev; } FillCtx;
 static void fill_cb(void *v, int64_t p) {
@@ -400,30 +463,41 @@ int main(int argc, char **argv) {
   make_base(X);
   int T = omp_get_max_threads();
   int64_t NR64 = X / 200000000; if (NR64 < 4 * T) NR64 = 4 * T;   // ranges of at most 2e8 values
-  int NR = (int)NR64; int64_t step = (X + NR - 1) / NR;
-  CountCtx *cc = calloc(NR, sizeof(CountCtx));
+  NR = (int)NR64; step = (X + NR - 1) / NR; Xs = X;
+  cc = calloc(NR, sizeof(CountCtx)); off = calloc(NR + 1, sizeof(int64_t));
   double t0 = omp_get_wtime();
-  #pragma omp parallel for schedule(dynamic, 1)
-  for (int r = 0; r < NR; r++) { int64_t lo = r * step, hi = lo + step < X ? lo + step : X; sieve_range(lo, hi, count_cb, &cc[r]); }
-  int64_t nprimes = 0; for (int r = 0; r < NR; r++) nprimes += cc[r].count;
-  for (int c = 0; c < ncp; c++) { int64_t n = 0; for (int r = 0; r < NR; r++) n += cc[r].cpcount[c]; cpS[c] = n - 1; }
-  int64_t s = nprimes - 1;
-  fprintf(stderr, "odd primes below %lld: %lld, half-gaps %lld (count %.1fs)\n", (long long)X, (long long)nprimes, (long long)s, omp_get_wtime() - t0);
-  // Stream the half-gaps in superblocks of consecutive sieve ranges, so memory stays bounded.
-  // A superblock owning ranges [r0, r1) buffers ranges [r0 - 1, r1 + 1): one range of warm-up
-  // before and one of margin after (each range must hold enough half-gaps; checked in run_task).
-  int64_t *off = calloc(NR + 1, sizeof(int64_t));
-  for (int r = 0; r < NR; r++) off[r + 1] = off[r] + cc[r].count;
-  #define GAPIDX(r) ((r) == 0 ? 0 : off[r] - 1)          // first half-gap produced by range r
   int rstart = 0, rstop = NR;
+  int64_t s;
   if (shard_mode) {
     if (shard_count > NR) { fprintf(stderr, "shard count exceeds sieve range count\n"); return 1; }
     rstart = (int)((int64_t)NR * shard_index / shard_count);
     rstop = (int)((int64_t)NR * (shard_index + 1) / shard_count);
-    if (rstart >= rstop || GAPIDX(rstart) >= GAPIDX(rstop)) {
-      fprintf(stderr, "shard owns no half-gaps; reduce the shard count\n"); return 1;
-    }
+    // By formula: odd primes below X, below each checkpoint, and below the first owned range.
+    int64_t q[MAXCP + 2];
+    #pragma omp parallel for schedule(dynamic, 1)
+    for (int i = 0; i < ncp + 2; i++) q[i] = odd_primes_below(i == 0 ? X : i == 1 ? range_lo(rstart) : cpX[i - 2]);
+    s = q[0] - 1;
+    for (int c = 0; c < ncp; c++) cpS[c] = q[c + 2] - 1;
+    off[rstart] = q[1]; wlo = whi = rstart;
+    #pragma omp parallel for schedule(dynamic, 1)
+    for (int r = rstart; r < rstop; r++) count_range(r);
+    for (int r = rstart; r < rstop; r++) off[r + 1] = off[r] + cc[r].count;
+    whi = rstop;
+  } else {
+    #pragma omp parallel for schedule(dynamic, 1)
+    for (int r = 0; r < NR; r++) count_range(r);
+    for (int r = 0; r < NR; r++) off[r + 1] = off[r] + cc[r].count;
+    for (int c = 0; c < ncp; c++) { int64_t n = 0; for (int r = 0; r < NR; r++) n += cc[r].cpcount[c]; cpS[c] = n - 1; }
+    s = off[NR] - 1; wlo = 0; whi = NR;
   }
+  fprintf(stderr, "odd primes below %lld: %lld, half-gaps %lld (count %.1fs)\n", (long long)X, (long long)(s + 1), (long long)s, omp_get_wtime() - t0);
+  // Stream the half-gaps in superblocks of consecutive sieve ranges, so memory stays bounded.
+  // A superblock owning ranges [r0, r1) buffers ranges [r0 - 1, r1 + 1): one range of warm-up
+  // before and one of margin after (each range must hold enough half-gaps; checked in run_task).
+  if (shard_mode && (rstart >= rstop || GAPIDX(rstart) >= GAPIDX(rstop))) {
+    fprintf(stderr, "shard owns no half-gaps; reduce the shard count\n"); return 1;
+  }
+  int64_t own0 = 0, own1 = 0;
   int64_t ntask = 16 * T;
   Stats *ts = malloc(sizeof(Stats) * T);
   for (int t = 0; t < T; t++) stats_init(&ts[t], R);
@@ -440,11 +514,20 @@ int main(int argc, char **argv) {
     int64_t c0 = GAPIDX(r0), c1 = r1 < NR ? GAPIDX(r1) : s;
     int rb0 = r0 > 0 ? r0 - 1 : 0;
     int64_t warm_start = c0 > WARM ? c0 - WARM : 0;
-    while (rb0 > 0 && GAPIDX(rb0) > warm_start) rb0--;
+    extend_down(rb0);
+    while (rb0 > 0 && GAPIDX(rb0) > warm_start) { rb0--; extend_down(rb0); }
     int rb1 = r1 < NR ? r1 + 1 : NR;
     int64_t margin_end = c1 + 65536 + W + R;
     if (margin_end > s) margin_end = s;
-    while (rb1 < NR && GAPIDX(rb1) < margin_end) rb1++;
+    extend_up(rb1);
+    while (rb1 < NR && GAPIDX(rb1) < margin_end) { rb1++; extend_up(rb1); }
+    for (int q = rb0 - 1; q >= 0; q--) { extend_down(q); if (cc[q].count) break; }  // last prime before rb0
+    if (shard_mode) {
+      if (!check_counts(s)) return 2;
+      fprintf(stderr, "shard counts checked: sieved ranges %d..%d of %d (%.1fs)\n",
+              wlo, whi - 1, NR, omp_get_wtime() - t0);
+      own0 = c0; own1 = c1;
+    }
     int64_t abase = GAPIDX(rb0), aend = rb1 < NR ? GAPIDX(rb1) : s;
     size_t needed = (size_t)(aend - abase) + 16;
     if (needed > a_capacity) {
@@ -457,8 +540,7 @@ int main(int argc, char **argv) {
       if (!cc[r].count) continue;
       int64_t prevLast = 0; for (int q = r - 1; q >= 0; q--) if (cc[q].count) { prevLast = cc[q].last; break; }
       FillCtx fc = {a, GAPIDX(r) - abase, prevLast};
-      int64_t lo = r * step, hi = lo + step < X ? lo + step : X;
-      sieve_range(lo, hi, fill_cb, &fc);
+      sieve_range(range_lo(r), range_lo(r + 1), fill_cb, &fc);
     }
     if (c1 <= c0) { fprintf(stderr, "scan range owns no half-gaps\n"); return 2; }
     for (int c = 0; c < ncp; c++) {
@@ -488,7 +570,8 @@ int main(int argc, char **argv) {
   for (int t = 1; t < T; t++) stats_merge(&ts[0], &ts[t], R);
   fprintf(stderr, "analysis done (%.1fs)\n", omp_get_wtime() - t0);
   printf("# X=%lld R=%d half-gaps=%lld threads=%d\n", (long long)X, R, (long long)s, T);
-  if (shard_mode) printf("# shard=%d shards=%d\n", shard_index, shard_count);
+  if (shard_mode) printf("# shard=%d shards=%d columns=%lld..%lld\n", shard_index, shard_count,
+                         (long long)own0, (long long)own1);
   report(&ts[0], s, R);
   return 0;
 }

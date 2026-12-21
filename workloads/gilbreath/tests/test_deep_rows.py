@@ -171,6 +171,72 @@ class DeepRowsTests(unittest.TestCase):
                         self.assertNotEqual(conflict.returncode, 0)
                         self.assertIn("disagree on checkpoint", conflict.stderr)
 
+                        def with_columns(path: Path, name: str, columns: str) -> Path:
+                            text = path.read_text(encoding="utf-8")
+                            rewritten = root / name
+                            rewritten.write_text(
+                                "\n".join(
+                                    line.rsplit(" ", 1)[0] + f" columns={columns}"
+                                    if line.startswith("# shard=") else line
+                                    for line in text.splitlines()
+                                ) + "\n",
+                                encoding="utf-8",
+                            )
+                            return rewritten
+
+                        shard_one_text = shard_paths[1].read_text(encoding="utf-8")
+                        start, end = map(
+                            int,
+                            shard_one_text.split(" columns=", 1)[1].split()[0].split(".."),
+                        )
+                        overlapping = with_columns(
+                            shard_paths[1], "overlapping.out", f"{start - 1}..{end}",
+                        )
+                        overlap = subprocess.run(
+                            [
+                                "python3", str(SCRIPT), "merge-shards", "--stage", "tiny",
+                                "--output", str(root / "overlap.out"),
+                                str(shard_paths[0]), str(overlapping),
+                            ],
+                            capture_output=True,
+                            text=True,
+                        )
+                        self.assertNotEqual(overlap.returncode, 0)
+                        self.assertIn("column ranges must chain", overlap.stderr)
+
+                        narrowed = with_columns(shard_paths[0], "narrowed.out", "0..1")
+                        outside = subprocess.run(
+                            [
+                                "python3", str(SCRIPT), "validate-shard",
+                                "--stage", "tiny", str(narrowed),
+                            ],
+                            capture_output=True,
+                            text=True,
+                        )
+                        self.assertNotEqual(outside.returncode, 0)
+                        self.assertIn("lies outside the shard's columns", outside.stderr)
+
+                        faulty = root / "blocks-pi-fault"
+                        subprocess.run(
+                            [
+                                "gcc", "-O2", "-fopenmp", "-DPI_FAULT_FROM=500000",
+                                str(SOURCE), "-o", str(faulty), "-lm",
+                            ],
+                            check=True,
+                            capture_output=True,
+                            text=True,
+                        )
+                        fault = subprocess.run(
+                            [str(faulty), "--shard", "1", "2", *args],
+                            capture_output=True,
+                            text=True,
+                            env=env,
+                            timeout=30,
+                        )
+                        self.assertNotEqual(fault.returncode, 0)
+                        self.assertIn("count mismatch", fault.stderr)
+                        self.assertNotIn("# shard=", fault.stdout)
+
                     missing = subprocess.run(
                         [
                             "python3", str(SCRIPT), "merge-shards", "--stage", "tiny",
