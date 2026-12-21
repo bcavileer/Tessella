@@ -215,9 +215,12 @@ Each item names the document with the details.
 6. **Phase D.** Dense models simulated ([Phase D: dense models](17-phase-d-dense-models.md)):
    failure starts at linear growth (uniform gaps on {0..cn} near c ≈ 1–1.5; geometric
    gaps fail in rare bursts already at c ≈ 0.06–0.1), and PR 154's dominance mechanism
-   explains only about 1% of failures. Still open: an explicit δ(ε) on the positive
-   side, a failure proof for a dense model, and whether geometric gaps fail for every
-   c > 0 ([Phase D](10-phase-d-after-pr-154.md)). Correlated models (D3): Granville's model
+   explains only about 1% of failures. Bursts are set off by gaps standing out above the
+   recent maximum and need large values deep in the triangle; exponential tails keep
+   producing such gaps at every scale, so geometric gaps very likely fail for every
+   c > 0, with burst probability per dyadic bin roughly 0.6·e^(−0.35/c) (heuristic). Still
+   open: an explicit δ(ε) on the positive side and a failure proof for a dense model
+   ([Phase D](10-phase-d-after-pr-154.md)). Correlated models (D3): Granville's model
    matches the primes' gap residues, and zero runs, {0, d} stretches and failures look the
    same as in Cramér's model ([note 22](22-phase-d-correlated-models.md)).
 7. **Phase E.** First layer built ([Phase E in Lean](14-phase-e-lean-layer.md)):

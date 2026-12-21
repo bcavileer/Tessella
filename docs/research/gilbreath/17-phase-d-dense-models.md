@@ -93,6 +93,46 @@ PR 154's mechanism (a_n beats the whole old right diagonal) accounts for 0.1–1
 every geometric run, under 1% for unif 2 and 4, and at most 10% of the handful of late failures in
 unif 1. Failures in dense models come from somewhere else.
 
+### What triggers a burst
+
+Probes of 21 December, all with the same update rule and failure test. Failing seeds are counted
+in a window after the event studied, with 120–200 seeds.
+
+- **The upper tail does it.** geom(1) redrawn whenever a_n > T·n (geomcap) has, for n ≥ 1024 up to
+  16,384 over 100 seeds, 14,788 failure episodes uncapped, 3,873 at T = 3, 849 at T = 2, 75 at
+  T = 1.5 and none at T = 1 (last failure 655). A continuous exponential behaves like geom.
+- **Not the current gap.** At the start of an episode, a_n/(cn) has the plain exponential
+  distribution, and a burst is no more likely to start just after a local record of the gaps
+  (a_n above every a_k with n/2 ≤ k < n) than at a random index. Bursts are delayed effects.
+- **Deep contamination.** At every n ≥ 1024 the deep half of the new diagonal (depths n/2 to n − 1)
+  either has all entries ≤ 1 or holds entries ≥ 19; values in between are rare. For geom 0.25
+  and 0.5 every failure happens in the second state (1,659 and 6,779 failures, none in the
+  first); for geom 1, 99.6% do. Failures happen in 3–7% of contaminated steps.
+- **One outlier makes a scale-free burst.** On a background with no large gaps (uniform, or
+  geometric capped at 2cn), a single gap a_M = X·M causes failures from M to about (2X − 1)·M
+  (last failure at 1.25M, 2M, 3M for X = 1, 1.5, 2), and the share of seeds that fail does not
+  depend on M (M = 1,024, 4,096, 16,384 give 33/20/8, 85/86/71 and 99/95/92 of 100 for
+  X = 1, 1.5, 2 at uniform c = 0.25). The threshold X₀ grows with the background: about 0.75–1 at
+  capped-geometric c = 0.05–0.1, about 2 at c = 0.25.
+- **On a realistic background the outlier must beat the background's own maximum.** In uncapped
+  geom 0.1, a fixed outlier X·M loses effect as M grows (seeds failing in (M, 3M] out of 160:
+  X = 2 gives 109, 73, 37 and X = 3 gives 150, 133, 83 for M = 1,024, 4,096, 16,384). An outlier
+  set to the maximum of a_k over M/2 ≤ k < M plus Y·cM has an effect independent of M
+  (c = 0.1, Y = 4: 6, 6, 6; c = 0.25: 40–60 at M = 1,024 and 41–47 at 16,384, against a baseline of
+  31–41 from the background itself).
+
+Taken together: a burst needs a gap that stands out by a margin of order cn above the largest
+gaps of the preceding stretch. For geometric gaps the maximum of the gaps in [n/2, n) is about
+cn·ln n and exceeds the previous one by an exponential amount of mean about cn, so such events keep
+occurring at a rate per dyadic bin that does not depend on n. That predicts a per-bin failure
+probability p(c) > 0 for every c > 0, which is what the flat rows of the tables show: from these
+runs p(0.5) ≈ 0.3, p(0.25) ≈ 0.12–0.2, p(0.1) ≈ 0.01–0.03, roughly 0.6·e^(−0.35/c). For uniform
+gaps the maximum is pinned at cn and nothing stands out above it, and the contaminated share falls
+with n (unif 2: 0.10 to 0.02, unif 1.5: 0.06 to 0.008, over bins 256 to 32,768); there failures
+should stop for small c, as observed. This is a heuristic supported by the probes, not a proof:
+the geom 0.25 rows also fit a slow decline (contaminated share 0.22 to 0.05 over the same bins),
+and the range reached cannot tell a constant p(c) from one decaying like 1/log n.
+
 ## Reading
 
 - For natural dense models, failure does start at linear growth. Uniform gaps on {0, …, ⌊cn⌋} show
@@ -103,7 +143,13 @@ unif 1. Failures in dense models come from somewhere else.
 - The mechanism is not dominance, so PR 154's proof idea does not transfer. A proof of failure for
   unif(2), say, needs a different argument.
 - Tails matter as much as the growth rate: geometric gaps, with exponential tails, fail at about a
-  tenth of the c where uniform gaps do (compared by mean gap: 0.1n against about 0.6n).
+  tenth of the c where uniform gaps do (compared by mean gap: 0.1n against about 0.6n). The probes
+  say why: bursts come from gaps that stand out above the recent maximum, which exponential tails
+  keep producing at every scale and bounded ones do not.
+- The likely answer to "does geom(c) fail for every c > 0" is yes, with a per-bin burst
+  probability falling roughly like 0.6·e^(−0.35/c), so that at c = 0.05 bursts would be visible only
+  with thousands of seeds. A proof would have to turn "an outlier of size X·n above the recent
+  maximum causes a failure with probability bounded below" into a statement about the triangle.
 
 ## Limits
 
@@ -119,3 +165,17 @@ unif 1. Failures in dense models come from somewhere else.
     gcc -O3 -march=native -fopenmp workloads/gilbreath/phase-d/dense.c -o dense -lm
     ./dense geom 0.1 65536 100 2 > geom_0.1.txt
     python3 workloads/gilbreath/phase-d/fit.py geom_0.1.txt
+
+The probes in "What triggers a burst" use
+[`probe.c`](../../../workloads/gilbreath/phase-d/probe.c), which adds capped tails, a single
+injected gap and counters for contamination, the deep-half maximum and local records:
+
+    gcc -O3 -march=native -fopenmp workloads/gilbreath/phase-d/probe.c -o probe -lm
+    ./probe geomcap 1 16384 100 7 1.5          # tail removed above 1.5 n
+    ./probe geom 0.5 16384 40 101              # DEEPMAX, ONSETGAP, ONSETREC against NULLREC
+    ./probe unif 2 65536 120 202               # contaminated share per bin
+    ./probe inject 0.25 16384 100 7 1.5 4096   # one gap of 1.5 M at M = 4096
+    ./probe injectu 0.1 49152 160 31 2 16384   # same on an uncapped geometric background
+    ./probe injectr 0.1 49152 160 31 4 16384   # recent maximum plus 4 c M
+
+The injection counts in the text were taken with N = 3M (uncapped and relative) or N = 4M.
