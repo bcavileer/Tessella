@@ -20,6 +20,9 @@ entry causes an entry of at least 2 at column 0 at every such depth where the sm
 most {lit}`V - 2`, for instance at depth {lit}`s + 2^L` when {lit}`s < 2^L`. In random dense
 models the small part at those depths grows roughly like half the depth, which gives the
 trains of delayed failures seen in the simulations.
+
+At each power of two {lit}`2^m > s` the row is again one spike over a background, so the small
+part restarts there ({lit}`smallPart_restart`).
 -/
 
 @[expose] public section
@@ -107,5 +110,61 @@ theorem spike_delayed_failure (β : ℕ → ℕ) (s V L : ℕ) (hs : s < 2 ^ L)
       simp [this]
   rw [val_spike_edge β s V _ hV (by omega) hbits]
   omega
+
+/-- Row {lit}`2^m` of the triangle over a single 1 at column {lit}`s < 2^m` is that row again
+(Lucas: {lit}`C(2^m, k)` is odd only for {lit}`k = 0` and {lit}`k = 2^m`). -/
+theorem val_single_two_pow (s m : ℕ) (hs : s < 2 ^ m) : val (single s) (2 ^ m) = single s := by
+  funext p
+  have hle := val_single_le_one s (2 ^ m) p
+  by_cases hp : p = s
+  · subst hp
+    have : val (single p) (2 ^ m) p = 1 := by
+      rw [val_single_eq_one_iff]; simp
+    simp [this, single]
+  · have hne : val (single s) (2 ^ m) p ≠ 1 := by
+      intro h
+      obtain ⟨h1, -, h3⟩ := (val_single_eq_one_iff _ _ _).1 h
+      have hlt : s - p < 2 ^ m := by omega
+      have hz : (s - p) &&& 2 ^ m = 0 := by
+        apply Nat.eq_of_testBit_eq; intro k
+        rw [Nat.testBit_and, Nat.testBit_two_pow, Nat.zero_testBit]
+        by_cases hk : m = k
+        · subst hk; simp [Nat.testBit_lt_two_pow hlt]
+        · simp [hk]
+      omega
+    simp [single, hp]; omega
+
+/-- The restart. At a depth {lit}`2^m` beyond the spike ({lit}`s < 2^m`) the row is again one
+spike over a background, so the small part starts afresh from that row's small part, with the
+deficit accumulated at the spike, {lit}`smallPart β s (2^m) s`, added on the skeleton. Read
+digit by digit, the small part at a depth {lit}`t` is a sum of such deficits over the binary
+digits of {lit}`t` above {lit}`s`, each taken over a new background. -/
+theorem smallPart_restart (β : ℕ → ℕ) (s m : ℕ) (hs : s < 2 ^ m) :
+    ∀ i j, smallPart β s (2 ^ m + i) j =
+      (if val (single s) i j = 1 then smallPart β s (2 ^ m) s else 0) +
+        smallPart (smallPart β s (2 ^ m)) s i j := by
+  have hsk : ∀ i j, val (single s) (2 ^ m + i) j = val (single s) i j := by
+    intro i j; rw [val_add, val_single_two_pow s m hs]
+  intro i
+  induction i with
+  | zero =>
+    intro j
+    by_cases h : j = s
+    · subst h; simp [smallPart, single]
+    · simp [smallPart, single, h]
+  | succ i ih =>
+    intro j
+    rw [← Nat.add_assoc]
+    simp only [smallPart]
+    rw [hsk i j, hsk i (j + 1), ih j, ih (j + 1)]
+    have hp1 := val_single_le_one s i j
+    have hp2 := val_single_le_one s i (j + 1)
+    have hnext : val (single s) (i + 1) j =
+        absDiff (val (single s) i j) (val (single s) i (j + 1)) := val_succ _ _ _
+    rw [hnext]
+    have e1 : val (single s) i j = 0 ∨ val (single s) i j = 1 := by omega
+    have e2 : val (single s) i (j + 1) = 0 ∨ val (single s) i (j + 1) = 1 := by omega
+    rcases e1 with e1 | e1 <;> rcases e2 with e2 | e2 <;> simp [e1, e2, absDiff] <;>
+      first | omega | (split_ifs <;> omega)
 
 end Tessella.Dynamics.Gilbreath

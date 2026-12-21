@@ -154,8 +154,8 @@ times are.
 What is not proved is how fast the small part grows. On a fair-coin 0/1 background it is about
 half the depth (one spike of V = 2,000 at s = 1,000 gives failures exactly at the returns, with
 values 1,517 at depth 1,000, 982 at 2,024 and 460 at 3,072, close to V − t/2, and none after
-about 2V). Adversarial 0/1 backgrounds found by search reach about 1.3 times the depth, while the
-crude bound that ignores cancellation grows exponentially. Two consequences:
+about 2V). The worst 0/1 background is larger and is treated in "The worst background" below;
+the crude bound that ignores cancellation grows exponentially. Two consequences:
 
 - With a 0/1 background, the first return already needs V above about half of s, which is the size
   of PR 154's dominance event. The echoes are delayed failures caused by a dominance-sized gap,
@@ -168,6 +168,35 @@ crude bound that ignores cancellation grows exponentially. Two consequences:
   the largest entry so far of one of rows 0–47, is not it: 51–56% of geometric failures lie at a
   return of such an entry against 41% of random indices, and almost never with a value above a
   quarter of that entry. The sources are recent large entries, not record ones.
+
+### The worst background
+
+How large can the small part be on a 0/1 background, as a multiple of the depth? A universal
+bound C·t would turn the split into a failure criterion that ignores the background: a spike
+above C·t + 2 would fail at every return up to depth t. The answer is no for C below 2.1, and
+perhaps for any C.
+
+- *Exact maxima.* Over all 0/1 backgrounds and spike positions, the largest small part at depth i
+  is i for i ≤ 11, i + 1 for 12–15, i again for 16–23 and i + 5 for 24–27 (ratio at most 1.21).
+- *Explicit families.* With the spike at k = 2^m and ones at k + 1, 2k − 1, 2k, 3k − 1 and 3k,
+  the small part at depth 3k, column 0, is exactly 5k − 4m for m = 4, …, 12, so the ratio tends to
+  5/3. Annealing from this row returns it unchanged at depths 96 and 192. Searches over rows with
+  ones next to multiples of a block length q find patterns that scale up: about 1.81 at depths
+  7q and 2.05 at 15q (7,879 at depth 3,840), and 2.125 at depth 31·32 (2,108 at depth 992).
+- *Powers of two.* At depths 32 to 256 that are powers of two, no search found a ratio above 1.
+
+The ratio grows with the number of binary ones in the depth, and the reason is a restart, proved
+as `smallPart_restart`: at a power of two 2^m beyond the spike, the row is again one spike over
+a background, so the small part starts afresh from that row's small part, with the deficit
+accumulated at the spike added on the skeleton. The small part at depth t is therefore a sum of
+deficits over the binary digits of t, each taken over a new background. The new backgrounds are
+not 0/1: in the 3k family, row 2k has deficit 2,047 and background entries up to 2,027 (k =
+1,024), and the next k rows add 3,033. Whether the ratio is bounded is open: 1.67, 1.81, 2.05
+and at least 2.125 for two to five binary ones cannot tell slow unbounded growth from a limit
+somewhat above 2.
+
+For failures the relevant quantity is the small part itself, and a zero background gives zero,
+so the worst case matters only for statements that must hold whatever the background.
 
 ### Below half the depth
 
@@ -253,6 +282,14 @@ search for large small parts use [`spike.c`](../../../workloads/gilbreath/phase-
     ./spike 0 1000 2000 8000 1                 # one gap of 2,000 at 1,000 on fair coin bits
     gcc -O2 workloads/gilbreath/phase-d/smallpart.c -o smallpart
     ./smallpart 128 40 9
+
+"The worst background" uses [`spmax.c`](../../../workloads/gilbreath/phase-d/spmax.c) for the
+exact maxima and [`family.c`](../../../workloads/gilbreath/phase-d/family.c) for the families:
+
+    gcc -O3 -fopenmp workloads/gilbreath/phase-d/spmax.c -o spmax
+    ./spmax 27                                 # about 3 minutes on 20 threads
+    gcc -O2 workloads/gilbreath/phase-d/family.c -o family
+    ./family 3072 1024 1025 2047 2048 3071 3072   # 5,080 = 5k − 4 log₂ k
 
 "Below half the depth" uses [`slope.c`](../../../workloads/gilbreath/phase-d/slope.c) and the
 `ROUTEDMAX`/`NULLROUTED` lines and capped runs of `probe`:
