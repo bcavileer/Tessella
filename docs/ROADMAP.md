@@ -223,6 +223,23 @@ exist. Structured around five mathematical pillars:
    (cross-linked via `03D35` / `52C23` to *Tiles that compute* in
    *Aperiodic Order*).
 
+### Future Series · Natural Philosophy
+
+A dedicated **Natural Philosophy**
+series would give physical, optical, and material phenomena a permanent home
+separate from pure geometry and proof foundations. Its central subject is how
+exact geometry, phase behavior, and conservation laws appear in observable
+matter, light, apparatus, and measurement.
+
+Candidate volumes include:
+
+- **Atmospheric & Optical Phenomena:** refraction, caustics, halos,
+  diffraction, and observer and measurement error as structured geometry.
+- **Phases, Boundaries & Matter:** pressure–temperature phase diagrams,
+  metastable states, surface layers, and packing regimes.
+- **Instruments & Measurement:** sampling, quantization, projection artifacts,
+  sensor limits, and the distinction between ideal and experimental models.
+
 ### Future Geometry · Curved Space & Modular Geometry (`51M10`, `20F55`)
 
 Not started. Hyperbolic tessellations, Coxeter reflection groups, Apollonian
