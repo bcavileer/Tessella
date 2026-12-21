@@ -1093,6 +1093,131 @@ theorem deterministic_criterion_gen (e : ℕ → ℕ) (M L N N' : ℕ) (R S K : 
   · exact hne0 h0'
   · exact hned hd'
 
+/-- CHT Theorem 1.6 with scale-dependent windows. At scale {lit}`m` the entries of the large
+triangle are at most {lit}`D = 2^(M - m + 1)`, a tower there has at most {lit}`D/2` floors, and
+Lemma 5.8 applies with {lit}`D` in place of {lit}`2^M`. So the tower window only needs
+{lit}`S m ≥ 3 * L * 8^(M - m + 1)` and the margin is {lit}`10 * L * 2^(M - m + 1)`, both
+shrinking with {lit}`m`. Hypotheses (i)–(iii) are those of {lit}`deterministic_criterion_gen`. -/
+theorem deterministic_criterion_scaled (e : ℕ → ℕ) (M L N N' : ℕ) (R S K : ℕ → ℕ)
+    (hM : 1 ≤ M) (hL : 1 ≤ L) (hN' : N' < N)
+    (hS : ∀ m, 1 ≤ m → m ≤ M → 3 * L * 8 ^ (M - m + 1) ≤ S m)
+    (hstep : ∀ m, 1 ≤ m → m ≤ M → R (m - 1) + S m + K m + 10 * L * 2 ^ (M - m + 1) ≤ R m)
+    (hbig : 2 ^ M * (2 * L + 1) < N - N' - R M)
+    (h_i : ∀ j < N, val e 0 j ≤ 2 ^ M)
+    (h_ii : ∀ i j, j + i + L ≤ N → ∃ h < L, val e i (j + h) ≠ 0)
+    (h_iii : ∀ m d i j k,
+      1 ≤ m → m ≤ M → 2 ^ (M - m) < d → d ≤ 2 ^ (M - m + 1) →
+      i ≤ R (m - 1) + S m → K m ≤ k →
+      N' ≤ j → j + i + k ≤ N →
+      ∃ h < k, val e i (j + h) ≠ 0 ∧ val e i (j + h) ≠ d) :
+    val e (N - 1) 0 ≤ 1 := by
+  by_contra hgt
+  have hfundo : 2 ≤ val e (N - 1) 0 := by omega
+  obtain ⟨m, j_s, d_s, hm1, hmM, hj_s1, hj_s2, hd_s_gt, hd_s_le, htri_le, hval_fundo⟩ :=
+    large_triangle e M L N N' R hM hL hN'
+      (fun m hm hmM => by have := hstep m hm hmM; omega) hbig h_i h_ii hfundo
+  set i_s := R (m - 1)
+  set len_s := R m - R (m - 1) + 1
+  set Y := M - m + 1 with hY
+  set D_s := 2 ^ Y
+  set W := S m
+  have hRm_step : R (m - 1) + W + K m + 10 * L * 2 ^ Y ≤ R m := hstep m hm1 hmM
+  have hW_big : 3 * L * 8 ^ Y ≤ W := hS m hm1 hmM
+  have hY1 : 1 ≤ Y := by omega
+  have hDs2 : D_s = 2 * 2 ^ (M - m) := by
+    show 2 ^ (M - m + 1) = 2 * 2 ^ (M - m); rw [pow_succ, mul_comm]
+  have h2ds : D_s < 2 * d_s := by omega
+  have hdiff_lt : 2 * (D_s - d_s + 1) ≤ 2 ^ Y := by omega
+  have hsem_s : ∀ i' j', InTriangle i_s j_s len_s i' j' →
+      j' + i' + L ≤ j_s + i_s + len_s → ∃ h < L, val e i' (j' + h) ≠ 0 :=
+    fun i' j' _ hfit => h_ii i' j' (by omega)
+  have hfundo_eq : i_s + len_s - 1 = R m := by omega
+  obtain ⟨jp, hnt_p, hd_p, _⟩ :=
+    coarse_monotonicity e i_s j_s len_s D_s L hL htri_le hsem_s
+      (i_s + len_s - 1) j_s d_s (i_s + W) j_s (by omega)
+      (inTriangle_bottom (by omega)) (by rw [hfundo_eq]; exact hval_fundo)
+      (by unfold InTriangle; omega) (by omega) (le_refl j_s) (by omega)
+  have hsub_in : ∀ i j, InTriangle i_s jp (W + 1) i j → InTriangle i_s j_s len_s i j := by
+    intro i j ⟨a, b, c⟩
+    unfold InTriangle
+    have := hnt_p.2.1; have := hnt_p.2.2; omega
+  have hfundo_p : 2 ≤ val e (i_s + (W + 1) - 1) jp := by
+    rw [show i_s + (W + 1) - 1 = i_s + W by omega]
+    have : 1 ≤ 2 ^ (M - m) := Nat.one_le_pow _ 2 (by norm_num); omega
+  obtain ⟨T, hT_at, hT_d0⟩ :=
+    exists_attained_tower e i_s jp (W + 1) D_s (by omega)
+      (fun i j hij => htri_le i j (hsub_in i j hij)) hfundo_p
+  have hsum_L : ∑ s : Fin T.k, T.len s = W + 1 := Tower.sum_len T
+  -- a tower at scale `m` has at most `D_s - d_s + 1 ≤ 2^(M - m)` floors
+  have hTk_le : T.k ≤ 2 ^ (M - m) := by
+    have h1 := Tower.height_le T
+    have h2 : d_s ≤ T.d ⟨0, T.hk⟩ := by
+      rw [hT_d0, show i_s + (W + 1) - 1 = i_s + W by omega]; exact hd_p
+    omega
+  have hex_big : ∃ s : Fin T.k, 6 * L * 4 ^ Y < T.len s := by
+    by_contra hno
+    push Not at hno
+    have hsum_le : ∑ s : Fin T.k, T.len s ≤ T.k * (6 * L * 4 ^ Y) := by
+      calc ∑ s : Fin T.k, T.len s
+          ≤ ∑ _s : Fin T.k, (6 * L * 4 ^ Y) := Finset.sum_le_sum (fun s _ => hno s)
+        _ = T.k * (6 * L * 4 ^ Y) := by simp
+    have hprod : T.k * (6 * L * 4 ^ Y) ≤ 3 * L * 8 ^ Y := by
+      have h8 : 2 ^ Y * 4 ^ Y = 8 ^ Y := by rw [← mul_pow]; norm_num
+      calc T.k * (6 * L * 4 ^ Y)
+          ≤ 2 ^ (M - m) * (6 * L * 4 ^ Y) := Nat.mul_le_mul_right _ hTk_le
+        _ = 3 * L * ((2 * 2 ^ (M - m)) * 4 ^ Y) := by ring
+        _ = 3 * L * 8 ^ Y := by rw [← hDs2, ← h8]
+    omega
+  obtain ⟨s, hs_big⟩ := hex_big
+  have hds_ge : d_s ≤ T.d s := by
+    have hmono := T.d_mono.monotone (show (⟨0, T.hk⟩ : Fin T.k) ≤ s by change 0 ≤ s.val; omega)
+    rw [hT_d0, show i_s + (W + 1) - 1 = i_s + W by omega] at hmono
+    omega
+  obtain ⟨h0, hh0, hd0⟩ := (hT_at s).2
+  have hnt_s0 : InTriangle i_s j_s len_s (T.depth s) (T.left s + h0) :=
+    hsub_in _ _ (by
+      obtain ⟨a, b, c⟩ := T.inside s
+      unfold InTriangle; omega)
+  obtain ⟨jB, lenB, hjB_le, hlenB_gt, hB⟩ :=
+    extend_goodBlock e i_s j_s len_s d_s D_s (T.depth s) (T.left s + h0) (T.d s)
+      hds_ge (T.d_le s) hnt_s0 hd0
+  have hjB_le_topJ : jB ≤ T.left s := by
+    by_contra hgt_j
+    rcases hB.2.2.2.2.2.2.2.1 with hjs | ⟨hn0, hnd⟩
+    · have := (T.inside s).2.1; have := hnt_p.2.1; omega
+    · have := (hT_at s).1 (jB - 1 - T.left s) (by omega)
+      rw [show T.left s + (jB - 1 - T.left s) = jB - 1 by omega] at this
+      rcases this with h0' | hd'
+      · exact hn0 h0'
+      · exact hnd hd'
+  have htop_le_endB : T.left s + T.len s ≤ jB + lenB := by
+    by_contra hlt_e
+    rcases hB.2.2.2.2.2.2.2.2 with hlim | ⟨hn0, hnd⟩
+    · obtain ⟨_, _, hc⟩ := T.inside s; have := hnt_p.2.2; omega
+    · have := (hT_at s).1 (jB + lenB - T.left s) (by omega)
+      rw [show T.left s + (jB + lenB - T.left s) = jB + lenB by omega] at this
+      rcases this with h0' | hd'
+      · exact hn0 h0'
+      · exact hnd hd'
+  have hlenB_big : 6 * L * 4 ^ Y < lenB := by omega
+  have hhuge := (goodBlock_small_or_huge e i_s j_s len_s d_s D_s L Y
+    hL hY1 (by omega) h2ds le_rfl hdiff_lt htri_le hsem_s
+    (by rw [hfundo_eq]; exact hval_fundo) (by omega)
+    (T.depth s) jB lenB (T.d s) hB).resolve_left (by omega)
+  have hI_s_le_2 : T.depth s ≤ R (m - 1) + S m := by
+    obtain ⟨_, _, hc⟩ := T.inside s
+    have := T.len_pos s; have := (T.inside s).2.1; omega
+  have hlenB_ge : K m ≤ lenB := by
+    have h55 : 5 * L * 2 ^ Y + 5 * L * 2 ^ Y = 10 * L * 2 ^ Y := by ring
+    have := hhuge.1; have := hhuge.2; omega
+  obtain ⟨_, _, _, ⟨_, hBb, _⟩, hBfit, hBzd, _, _, _⟩ := hB
+  obtain ⟨h, hh, hne0, hned⟩ := h_iii m (T.d s) (T.depth s) jB lenB
+    hm1 hmM (by omega) (T.d_le s) hI_s_le_2 hlenB_ge
+    (by omega) (by omega)
+  rcases hBzd h hh with h0' | hd'
+  · exact hne0 h0'
+  · exact hned hd'
+
 /-- The scales grow: {lit}`R 0 ≤ R m` for {lit}`m ≤ M`. -/
 theorem scale_ge_zero (R : ℕ → ℕ) (M : ℕ)
     (hRstep : ∀ m, 1 ≤ m → m ≤ M → 4 * R (m - 1) ≤ R m) :
@@ -1195,6 +1320,87 @@ theorem deterministic_criterion_uniform (e : ℕ → ℕ) (M L N N' K : ℕ)
   · exact le_trans hd2 (Nat.pow_le_pow_right (by norm_num) (by omega))
   · have h1 := hsucc m hm
     have h2 : m * Δ ≤ M * Δ := Nat.mul_le_mul_right _ hmM
+    omega
+
+/-- Scales for {lit}`deterministic_criterion_geometric`: scale {lit}`m + 1` adds the window
+{lit}`3 * L * 8^(M - m)`, the block length {lit}`K` and the margin {lit}`10 * L * 2^(M - m)`. -/
+def geoScale (L K M : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | m + 1 => geoScale L K M m + 3 * L * 8 ^ (M - m) + K + 10 * L * 2 ^ (M - m)
+
+/-- The scales in closed form, multiplied by 7. -/
+theorem geoScale_closed (L K M : ℕ) :
+    ∀ m ≤ M, 7 * geoScale L K M m + 24 * L * 8 ^ (M - m) + 140 * L * 2 ^ (M - m) =
+      7 * m * K + 24 * L * 8 ^ M + 140 * L * 2 ^ M := by
+  intro m
+  induction m with
+  | zero => intro _; simp [geoScale]
+  | succ m ih =>
+    intro hm
+    have h := ih (by omega)
+    have e8 : 8 ^ (M - m) = 8 * 8 ^ (M - (m + 1)) := by
+      rw [show M - m = M - (m + 1) + 1 by omega, pow_succ]; ring
+    have e2 : 2 ^ (M - m) = 2 * 2 ^ (M - (m + 1)) := by
+      rw [show M - m = M - (m + 1) + 1 by omega, pow_succ]; ring
+    simp only [geoScale]
+    rw [e8, e2] at h ⊢
+    nlinarith [h]
+
+/-- CHT Theorem 1.6 with geometric windows. Write
+{lit}`Q = M * K + (24 * L * 8^M + 140 * L * 2^M) / 7`. Suppose {lit}`2^M * (2 * L + 1) + Q < N - N'`,
+the entries {lit}`e 0, …, e (N - 1)` are at most {lit}`2^M`, no row holds {lit}`L` zeros in a row,
+and no block from column {lit}`N'` on, at depth at most {lit}`Q` and of length at least {lit}`K`, is
+valued in {lit}`{0, d}` with {lit}`2 ≤ d ≤ 2^M`. Then the bottom entry {lit}`val e (N - 1) 0` is 0
+or 1.
+
+This is {lit}`deterministic_criterion_scaled` with windows {lit}`3 * L * 8^(M - m + 1)`, whose sum
+is less than {lit}`(24 / 7) * L * 8^M`. The length needed is about {lit}`3.43 * L * 8^M + M * K`,
+where {lit}`deterministic_criterion_uniform` needs about {lit}`6 * L * M * 8^M`. -/
+theorem deterministic_criterion_geometric (e : ℕ → ℕ) (M L N N' K : ℕ)
+    (hM : 1 ≤ M) (hL : 1 ≤ L) (hN' : N' < N)
+    (hbig : 2 ^ M * (2 * L + 1) + (M * K + (24 * L * 8 ^ M + 140 * L * 2 ^ M) / 7) < N - N')
+    (h_i : ∀ j < N, val e 0 j ≤ 2 ^ M)
+    (h_ii : ∀ i j, j + i + L ≤ N → ∃ h < L, val e i (j + h) ≠ 0)
+    (h_iii : ∀ d i j k, 2 ≤ d → d ≤ 2 ^ M →
+      i ≤ M * K + (24 * L * 8 ^ M + 140 * L * 2 ^ M) / 7 → K ≤ k →
+      N' ≤ j → j + i + k ≤ N →
+      ∃ h < k, val e i (j + h) ≠ 0 ∧ val e i (j + h) ≠ d) :
+    val e (N - 1) 0 ≤ 1 := by
+  set Q := M * K + (24 * L * 8 ^ M + 140 * L * 2 ^ M) / 7 with hQ
+  -- the scales are increasing and the last one is at most `Q`
+  have hmono : ∀ a b, a ≤ b → geoScale L K M a ≤ geoScale L K M b := by
+    intro a b hab
+    induction b with
+    | zero => rw [show a = 0 by omega]
+    | succ b ih =>
+      rcases Nat.eq_or_lt_of_le hab with h | h
+      · rw [h]
+      · have := ih (by omega); simp only [geoScale]; omega
+  have hlast : geoScale L K M M ≤ Q := by
+    have h := geoScale_closed L K M M le_rfl
+    rw [Nat.sub_self, pow_zero, pow_zero] at h
+    rw [hQ, Nat.le_iff_lt_add_one]
+    have : 7 * geoScale L K M M + 7 * 1 ≤ 7 * (M * K) + (24 * L * 8 ^ M + 140 * L * 2 ^ M) := by
+      have : 7 * M * K = 7 * (M * K) := by ring
+      omega
+    have hdiv := Nat.div_add_mod (24 * L * 8 ^ M + 140 * L * 2 ^ M) 7
+    have hmod := Nat.mod_lt (24 * L * 8 ^ M + 140 * L * 2 ^ M) (show 0 < 7 by norm_num)
+    omega
+  refine deterministic_criterion_scaled e M L N N' (geoScale L K M)
+    (fun m => 3 * L * 8 ^ (M - m + 1)) (fun _ => K) hM hL hN' (fun _ _ _ => le_rfl)
+    (fun m hm hmM => ?_) (by omega) h_i h_ii
+    (fun m d i j k hm hmM hd1 hd2 hi hk hj hjk => h_iii d i j k ?_ ?_ ?_ hk hj hjk)
+  · obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+    rw [show n + 1 - 1 = n by omega, show M - (n + 1) + 1 = M - n by omega]
+    simp only [geoScale]; omega
+  · have : 1 ≤ 2 ^ (M - m) := Nat.one_le_two_pow
+    omega
+  · exact le_trans hd2 (Nat.pow_le_pow_right (by norm_num) (by omega))
+  · obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+    have h1 : geoScale L K M (n + 1) =
+        geoScale L K M n + 3 * L * 8 ^ (M - n) + K + 10 * L * 2 ^ (M - n) := rfl
+    have h2 := hmono (n + 1) M hmM
+    rw [show n + 1 - 1 = n by omega, show M - (n + 1) + 1 = M - n by omega] at hi
     omega
 
 /-! ## The criterion in guido-91's form

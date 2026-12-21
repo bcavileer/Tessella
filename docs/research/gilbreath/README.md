@@ -42,7 +42,7 @@ they disagree, the later one wins (see [Corrections](#corrections-between-docume
 | 17 | [Phase D: dense models](17-phase-d-dense-models.md) | Uniform, geometric and power-law gap models: where failure starts, and why it is not dominance |
 | 18 | [Antidiagonal completeness to 10¹²](18-antidiagonal-completeness.md) | The admissible window of next gaps is an interval for every odd prime below 10¹²; the criterion proved in Lean |
 | 19 | [Folds, separation and towers](19-folds-and-towers.md) | Corner folds, the explicit hole, separation, CHT towers and their count in Lean, with provenance from Arzeno's repo |
-| 20 | [The deterministic criterion](20-deterministic-criterion.md) | CHT Theorem 1.6 in Lean with constant 6 (paper 100, guido-91 17), guido-91's list form, and the halved-gap reduction as an equivalence |
+| 20 | [The deterministic criterion](20-deterministic-criterion.md) | CHT Theorem 1.6 in Lean with constant 6 (paper 100, guido-91 17), windows that shrink with the scale, guido-91's list form, and the halved-gap reduction as an equivalence |
 | 21 | [Can the hypotheses be met?](21-non-vacuity.md) | Explicit witnesses for the hypotheses of the uniform Theorem 1.6 (880 entries with M = 1; 20,597 entries up to 4 with M = 2), checked by the kernel; how the other research theorems are known not to be vacuous |
 | 22 | [Phase D3: correlated prime models](22-phase-d-correlated-models.md) | Cramér and Granville models against the primes at 10⁹: Hardy–Littlewood correlations fix the gap residues but not the triangle's obstruction statistics; failures only in the first 16 half-gaps |
 
@@ -118,6 +118,10 @@ Monte Carlo data fit i·cᵢ ≈ 1.68 + 0.231·log₂ i better than a flat 1/i.
   hypotheses (ii) and (iii) over the whole triangle remain unchecked there. Applying it at
   every large height needs the largest gap below x to be x^θ with θ < 1/3 (θ < 1/5 for the
   paper's chain); the best known is θ = 0.525, and 1/2 on RH ([note 20](20-deterministic-criterion.md)).
+  Since 21 December the windows also shrink with the scale (`deterministic_criterion_geometric`,
+  proved): at scale m the entries are at most 2^(M−m+1), so towers have fewer floors and the
+  window needs only 3·L·8^(M−m+1). Then N ≈ 3.43·L·8^M + M·K is enough, and the parameter
+  conditions can be met near p ≈ 5 × 10¹⁰ (M = 8).
 - *Antidiagonal completeness to 10¹²*: for every odd prime below 10¹² (37,607,912,016
   antidiagonals), the values of the next half-gap that keep the left diagonal in {0, 1} form the
   full interval [0, σ_n + 1], a strengthening of Gilbreath's conjecture previously checked to 10⁹.
@@ -195,14 +199,15 @@ Each item names the document with the details.
    `noLongZeroBlock_iff`, `noShallowTwoValuedBlock_iff`). The criterion is now
    ported, from Arzeno's proof, in `GilbreathCriterion.lean` with R₀ ≥ 6·L·8^M, with
    guido-91's list form as a corollary, the halved-gap reduction as an equivalence, and a
-   form with additive scales that drops R_m ≥ 4·R_{m−1}
-   ([note 20](20-deterministic-criterion.md)). Still open: a constant below 6, and the
-   probability layer (Theorem 1.2).
+   form with additive scales that drops R_m ≥ 4·R_{m−1}, and one with windows that
+   shrink with the scale, which drops the factor M ([note 20](20-deterministic-criterion.md)).
+   Still open: a smaller window constant, and the probability layer (Theorem 1.2).
 4. **Phase B.** Measured to 10¹¹ ([Phase B to 10¹¹](15-phase-b-obstruction-blocks.md)).
    Zero runs stay at most 37 and {0, d} stretches at most 32 in the first 512 rows;
    the window constant drifts upward like log s; Theorem 1.6's parameters cannot be
-   met below about p ≈ 2.2 × 10¹⁹ (constant 6; 6 × 10¹⁹ with 17), or near 10¹³ with the
-   additive scales of note 20. Antidiagonal completeness now checked to 10¹²
+   met below about p ≈ 2.2 × 10¹⁹ (constant 6; 6 × 10¹⁹ with 17), near 10¹³ with the
+   additive scales of note 20, or near 5 × 10¹⁰ with its geometric windows. Antidiagonal
+   completeness now checked to 10¹²
    ([note 18](18-antidiagonal-completeness.md)); `blocks.c` now streams and has run to
    10¹²: B_s = 36, longest zero run 43 (row 511), collapse row 480. A pilot to 10¹⁰ with 4,096 rows (16 min) finds zero runs at most 38, flat in depth (note 15). Still open: 4,096 rows at 10¹¹ (about 2.5 h) and 10¹² (about 21 h, a batch job), and sampled
    windows out to 4 × 10¹⁸ ([certificate](12-certificate-4e18.md)).
