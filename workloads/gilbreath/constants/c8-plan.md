@@ -49,5 +49,5 @@ not a Spot interruption, and retrying will not help.
 
 ## Sanity check
 
-The exact gates are the real check. For a rough independent comparison, the floating-point
-sampler gives c₈ to a few digits in minutes: `workloads/gilbreath/gil 8 r 22 <seed>`.
+The exact gates are the check: volume exactly 1 and the full count of sign cones. No
+independent estimate of c₈ to compare against has been recorded.
