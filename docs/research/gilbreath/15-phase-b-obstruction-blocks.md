@@ -170,9 +170,20 @@ over rows 2,048–4,095 of each row's longest run is 28.1 below 10¹⁰. So in t
 run grows with the width of the row, as for random 0/1 rows (about log₂ of the number of
 positions), not with depth. B_s stays 30 (row 55, d = 2) at all three heights.
 
-The program runs at about 2 × 10⁹ cells per second on 20 threads. 10¹¹ with 4,096 rows is
-1.7 × 10¹³ cells, about 2.5 hours; 10¹² with 4,096 rows is 1.5 × 10¹⁴ cells, about 21 hours.
-The column ranges are independent, so the second belongs on the batch runner.
+## 10¹¹ with 4,096 rows
+
+Primes below 10¹¹ (4,118,054,811 half-gaps), 4,096 rows:
+
+- Longest zero run 41 (row 1,316); 40 in rows 2,048 and deeper (row 3,787). Collapse row 416.
+- Past the collapse row, the mean of each row's longest zero run over rows 2,048–4,095 is
+  31.32 (28.11 below 10¹⁰). Independent fair bits give log₂ n − 1 + γ/ln 2 − 1/2 for a row of
+  n entries: 31.27 and 28.09. The longest run grows with width, about 3.3 per factor of 10,
+  not with depth.
+
+**For Theorem 1.6.** (ii) must hold on every row up to depth N − L. If deeper rows behave
+like random bits, L ≈ 76 at the additive-scale threshold, which with M = 9 and L = K ≈ 76
+sits near p ≈ 1.6 × 10¹³: still far below the verified 4 × 10¹⁸. This is an extrapolation,
+not a measurement.
 
 ## Why Theorem 1.6 does not reach the data
 
