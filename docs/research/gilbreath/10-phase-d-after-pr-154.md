@@ -36,11 +36,32 @@ It is short and, as far as I can check by hand, correct.
 3. **Remark 4.5’s piece-count lemma (old D1).** Still unformalized by anyone, as far as I found, but it no longer improves any bound. It is only worth doing as a short warm-up or for the book’s exposition.
 4. **Reuse.** The file is MIT and self-contained on Mathlib. Tessella can depend on it or port it rather than re-prove it. Its gilbreathEntry is the same function as the plan’s val (0-indexed, absDiff recursion), so a bridge lemma is one line.
 
+## An explicit δ(ε) (added 21 December)
+
+The paper states Theorem 1.3 as "for every ε > 0 there exists δ > 0" and in §4 only takes "δ = δ(ε)
+sufficiently small". Read from the arXiv HTML (v1), the one place δ is constrained is the end of
+the proof: the bound 2^(δn)·(e/δ + e)^(2δn)·(1 − ε/3)^(n − i₀) must decay exponentially. Taking
+logarithms, that holds whenever
+
+    δ·(ln 2 + 2 + 2 ln(1 + 1/δ)) < −ln(1 − ε/3),
+
+and the closed form **δ(ε) = ε / (10 ln(10/ε))** satisfies it for every ε in (0, 1] (checked
+numerically on a grid of ε from 10⁻¹² to 1; at ε = 1/2 it is within 0.1% of the largest δ the
+inequality allows). So an explicit δ(ε) is a short calculation the paper leaves out, not an open
+problem. What is open is the true threshold.
+
+To see the size: a_n uniform on {0, …, ⌊cn⌋} puts at most about half its mass on a 2-separated
+set, so ε ≈ 1/2 and δ ≈ 0.0167. Theorem 1.3 then covers uniform gaps with c up to about 0.017,
+while the simulations in [note 17](17-phase-d-dense-models.md) see no late failures up to c ≈ 0.9
+and recurring failures from c ≈ 1.5, and PR 154 forces failure at slope 1/2 with an adversarial
+model. Neither side of that factor of 50 is a matter of constants alone: the union bound counts
+all towers of length δn, which is far more than occur.
+
 ## Suggested rewrite of Phase D
 
 - **D1 (new):** import or port PR 154’s theorem and record it in the ledger as prior work, with the honest wording “linear order, constant ≤ 1/2”.
 - **D2:** dense models. Start numerically: simulate uniform-on-{0..cn} gaps for a range of c and measure how often and how late the left diagonal leaves {0, 1}. That says whether failure for dense models starts at linear growth at all, before any proof effort.
-- **D3:** explicit δ(ε) on the positive side, which needs Phase A6 (Theorem 1.3) first, or Arzeno’s repo.
+- **D3:** explicit δ(ε) on the positive side, which needs Phase A6 (Theorem 1.3) first, or Arzeno’s repo. Done on paper above: δ(ε) = ε / (10 ln(10/ε)); not formalized.
 
 ## Sources
 

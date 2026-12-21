@@ -28,6 +28,8 @@
 //             Lucas, in the triangle below row r) of the latest maximum so far of one of rows
 //             r = 0..47, and of those how many with b_n at least a quarter of that maximum;
 //             NULLECHO is the same at every 97th n
+//   ROUTEDMAX for n >= 1024: max of a_s / n over s <= n with the binary digits of s - 1 among those
+//             of n - 1, at failures and (NULLROUTED) at every 97th n, bins of 0.05 (last = >= 1.95)
 //   AFTER     inject models only: failures after T and seeds failing after T
 //   LASTFAIL  largest failing n over all seeds
 //
@@ -65,6 +67,7 @@ int main(int argc, char **argv) {
   int64_t *hgap = calloc((size_t)NH * seeds, 8), *hrec = calloc((size_t)NR * seeds, 8);
   int64_t *hnull = calloc((size_t)NR * seeds, 8), *tab = calloc((size_t)40 * seeds, 8);
   int64_t *last = calloc(seeds, 8), *after = calloc(seeds, 8), *echo = calloc((size_t)8 * seeds, 8);
+  int64_t *hroute = calloc((size_t)80 * seeds, 8);
   #pragma omp parallel for schedule(dynamic, 1)
   for (int sd = 0; sd < seeds; sd++) {
     uint64_t h = seed0 ^ 0x5851f42d4c957f2dULL; splitmix(&h); h ^= (uint64_t)sd * 0xd1342543de82ef95ULL;
@@ -131,6 +134,11 @@ int main(int argc, char **argv) {
         }
         int o = f ? 0 : 4;
         echo[sd * 8 + o]++; echo[sd * 8 + o + 1] += hit; echo[sd * 8 + o + 2] += rhit; echo[sd * 8 + o + 3] += rbig;
+        double rr = 0;
+        for (int64_t t = 1; t <= n; t++)
+          if (((n - 1) & (t - 1)) == t - 1 && (double)A[t] / n > rr) rr = (double)A[t] / n;
+        int hb = (int)(rr * 20); if (hb > 39) hb = 39;
+        hroute[sd * 80 + (f ? 0 : 40) + hb]++;
       }
       if (n >= 256 && n % 97 == 0 && lastRec) {
         int hb = (int)((double)(n - lastRec) / lastRec * 512); if (hb >= NR) hb = NR - 1; hnull[sd * NR + hb]++;
@@ -178,6 +186,11 @@ int main(int argc, char **argv) {
     printf("ECHO failures %lld at_return %lld at_rowmax_return %lld with_b_ge_max/4 %lld\n",
            (long long)e[0], (long long)e[1], (long long)e[2], (long long)e[3]);
     printf("NULLECHO indices %lld at_return %lld at_rowmax_return %lld\n", (long long)e[4], (long long)e[5], (long long)e[6]); }
+  for (int o = 0; o < 2; o++) {
+    printf(o ? "NULLROUTED" : "ROUTEDMAX");
+    for (int b = 0; b < 40; b++) { int64_t t = 0; for (int sd = 0; sd < seeds; sd++) t += hroute[sd * 80 + o * 40 + b]; printf(" %lld", (long long)t); }
+    printf("\n");
+  }
   if (inject) {
     int64_t af = 0, sa = 0; for (int sd = 0; sd < seeds; sd++) { af += after[sd]; sa += after[sd] > 0; }
     printf("AFTER fails %lld seeds_failing %lld\n", (long long)af, (long long)sa);

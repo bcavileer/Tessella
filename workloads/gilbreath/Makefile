@@ -2,7 +2,7 @@ PREFIX ?= /usr/local
 CC ?= cc
 CFLAGS ?= -O2 -march=x86-64-v3
 
-PROGRAMS = gil gilx sumq mc antidiag blocks sigma dense probe spike smallpart models search search3
+PROGRAMS = gil gilx sumq mc antidiag blocks sigma dense probe spike smallpart slope models search search3
 
 all: $(PROGRAMS)
 
@@ -37,6 +37,9 @@ spike: phase-d/spike.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $<
 
 smallpart: phase-d/smallpart.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $<
+
+slope: phase-d/slope.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $<
 
 models: phase-d/models.c

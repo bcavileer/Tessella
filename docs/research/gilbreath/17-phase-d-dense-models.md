@@ -169,6 +169,36 @@ crude bound that ignores cancellation grows exponentially. Two consequences:
   return of such an entry against 41% of random indices, and almost never with a value above a
   quarter of that entry. The sources are recent large entries, not record ones.
 
+### Below half the depth
+
+For a lone spike, half the depth looks like a barrier. On every i.i.d. background tried, the mean
+small part at the returns divided by the depth tends to 1/2: fair and biased 0/1 bits (weights
+0.1 and 0.9), {1, 2}, {0, 1, 2}, {0, 1, 2, 3} and {0, 1, 2} with weight 0.1 on 1, all at
+0.50 ± 0.01 by depth 8,192. {0, 2} gives 1, being twice the 0/1 case. So no background in this
+family lets a gap below about half the distance travelled come back as a failure on its own.
+
+The dense failures do get below it, and so need several large gaps at once. In geom 0.1
+(40 seeds, N = 16,384), 42% of the failures at n ≥ 1024 have no earlier gap a_s ≥ 0.45 n among the
+s routed to n (binary digits of s − 1 among those of n − 1), and a few have none above 0.2 n.
+Uniform failures all have a routed gap ≥ 0.8 n.
+
+The largest gap still has to be large. Capping geometric gaps at T·n leaves the following last
+failure up to N = 65,536 (100 seeds):
+
+| cap | c = 0.1 | c = 0.25 |
+| --- | ---: | ---: |
+| 0.5 n | 26 | 24 |
+| 0.6 n | 208 | 40 |
+| 0.7 n | 256 | 29 |
+| 0.8 n | 15,692 | 2,104 |
+| 1.0 n | 15,280 | 17,075 |
+| none | 46,890 | |
+
+So late failures need gaps of about 0.75 n, between PR 154's adversarial 1/2 and the uniform
+threshold. A cap of 0.7 n combined with geometric bulk behaves like Chase–Hunter–Tao's regime as
+far as these runs go. Cooperation among several gaps lowers the size each one needs, but not the
+size of the largest.
+
 ## Reading
 
 - For natural dense models, failure does start at linear growth. Uniform gaps on {0, …, ⌊cn⌋} show
@@ -223,3 +253,11 @@ search for large small parts use [`spike.c`](../../../workloads/gilbreath/phase-
     ./spike 0 1000 2000 8000 1                 # one gap of 2,000 at 1,000 on fair coin bits
     gcc -O2 workloads/gilbreath/phase-d/smallpart.c -o smallpart
     ./smallpart 128 40 9
+
+"Below half the depth" uses [`slope.c`](../../../workloads/gilbreath/phase-d/slope.c) and the
+`ROUTEDMAX`/`NULLROUTED` lines and capped runs of `probe`:
+
+    gcc -O2 workloads/gilbreath/phase-d/slope.c -o slope
+    ./slope "0:0.5,1:0.5" 33 8192 8            # small part / depth per dyadic bin
+    ./probe geom 0.1 16384 40 101              # ROUTEDMAX against NULLROUTED
+    ./probe geomcap 0.1 65536 100 5 7          # cap T c n = 0.7 n

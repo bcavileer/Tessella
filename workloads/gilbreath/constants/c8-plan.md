@@ -49,5 +49,14 @@ not a Spot interruption, and retrying will not help.
 
 ## Sanity check
 
-The exact gates are the check: volume exactly 1 and the full count of sign cones. No
-independent estimate of c₈ to compare against has been recorded.
+The exact gates are the main check: volume exactly 1 and the full count of sign cones. An
+independent Monte Carlo estimate from [`mc.c`](mc/mc.c) (D = 8, W = 65,536, 2,000,000
+batches, seed 8802) gives c₈ = 0.3167935 ± 0.0000021; the same run matches the exact c₂, c₃,
+c₄ and c₇ within 1.5 standard errors. After `fetch_results`, run
+
+```bash
+python3 workloads/gilbreath/constants/check_c8.py "$RUN_DIR/result/summary.json"
+```
+
+It checks all 2,000 shards, both gates, that the fraction is in lowest terms and that it lies
+within 4 standard errors of the estimate, and prints c₈ as a fraction and a decimal.

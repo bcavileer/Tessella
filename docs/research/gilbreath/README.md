@@ -222,11 +222,14 @@ Each item names the document with the details.
    Proved in Lean: one large gap V splits the triangle into a Pascal-mod-2 skeleton
    (entries V minus a small part) and the small part, so it returns to column 0 at every
    depth t with the bits of s among those of t, failing there while V beats the small
-   part by 2. How fast the small part grows (about half the depth on random 0/1
-   backgrounds) is not proved. Still open: an explicit δ(ε) on the positive side and a
-   failure proof for a dense model
-   ([Phase D](10-phase-d-after-pr-154.md)). Correlated models (D3): Granville's model
-   matches the primes' gap residues, and zero runs, {0, d} stretches and failures look the
+   part by 2. How fast the small part grows (half the depth on every i.i.d. background
+   tried) is not proved. Dense failures combine several gaps below that, but capping
+   geometric gaps at 0.7 n removes all failures after n = 256, while 0.8 n does not. An explicit δ(ε) = ε / (10 ln(10/ε)) follows from the
+   last inequality of CHT's proof ([Phase D](10-phase-d-after-pr-154.md)); for uniform
+   gaps that covers slopes up to about 0.017, against no late failures up to 0.9 in the
+   simulations. Still open: the true threshold and a failure proof for a dense model.
+   Correlated models (D3): Granville's model matches the primes' gap residues, and zero
+   runs, {0, d} stretches and failures look the
    same as in Cramér's model ([note 22](22-phase-d-correlated-models.md)).
 7. **Phase E.** First layer built ([Phase E in Lean](14-phase-e-lean-layer.md)):
    one-sided automata over Mathlib's symbolic dynamics, Curtis–Hedlund–Lyndon on ℕ,
