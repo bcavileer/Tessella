@@ -218,8 +218,13 @@ Each item names the document with the details.
    explains only about 1% of failures. Bursts are set off by gaps standing out above the
    recent maximum and need large values deep in the triangle; exponential tails keep
    producing such gaps at every scale, so geometric gaps very likely fail for every
-   c > 0, with burst probability per dyadic bin roughly 0.6·e^(−0.35/c) (heuristic). Still
-   open: an explicit δ(ε) on the positive side and a failure proof for a dense model
+   c > 0, with burst probability per dyadic bin roughly 0.6·e^(−0.35/c) (heuristic).
+   Proved in Lean: one large gap V splits the triangle into a Pascal-mod-2 skeleton
+   (entries V minus a small part) and the small part, so it returns to column 0 at every
+   depth t with the bits of s among those of t, failing there while V beats the small
+   part by 2. How fast the small part grows (about half the depth on random 0/1
+   backgrounds) is not proved. Still open: an explicit δ(ε) on the positive side and a
+   failure proof for a dense model
    ([Phase D](10-phase-d-after-pr-154.md)). Correlated models (D3): Granville's model
    matches the primes' gap residues, and zero runs, {0, d} stretches and failures look the
    same as in Cramér's model ([note 22](22-phase-d-correlated-models.md)).

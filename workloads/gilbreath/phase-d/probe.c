@@ -22,6 +22,9 @@
 //   ONSETGAP  a_n / (c n) at episode onsets, n >= 256, bins of 1/4
 //   ONSETREC  (n - r) / r at episode onsets, n >= 256, r the last local record (a_r above every a_k
 //             with r/2 <= k < r), bins of 1/512; NULLREC is the same at every 97th n, as a baseline
+//   ECHO      for n >= 1024: failures, and how many lie at a return of an earlier dominance event
+//             s (a_s above the sum of the old right diagonal, excess e_s) with the binary digits of
+//             s - 1 among those of n - 1 and 2 e_s >= n - s; NULLECHO is the same at every 97th n
 //   AFTER     inject models only: failures after T and seeds failing after T
 //   LASTFAIL  largest failing n over all seeds
 //
@@ -58,13 +61,14 @@ int main(int argc, char **argv) {
   int64_t *ctime = calloc((size_t)K * seeds, 8), *cons = calloc((size_t)K * seeds, 8);
   int64_t *hgap = calloc((size_t)NH * seeds, 8), *hrec = calloc((size_t)NR * seeds, 8);
   int64_t *hnull = calloc((size_t)NR * seeds, 8), *tab = calloc((size_t)40 * seeds, 8);
-  int64_t *last = calloc(seeds, 8), *after = calloc(seeds, 8);
+  int64_t *last = calloc(seeds, 8), *after = calloc(seeds, 8), *echo = calloc((size_t)4 * seeds, 8);
   #pragma omp parallel for schedule(dynamic, 1)
   for (int sd = 0; sd < seeds; sd++) {
     uint64_t h = seed0 ^ 0x5851f42d4c957f2dULL; splitmix(&h); h ^= (uint64_t)sd * 0xd1342543de82ef95ULL;
     uint64_t st = splitmix(&h); st ^= splitmix(&h) << 1;
     uint64_t *D = calloc(N + 1, 8), *A = calloc(N + 1, 8);
     int64_t *dq = calloc(N + 1, 8), qh = 0, qt = 0, lastRec = 0;
+    int64_t *ds = calloc(N + 1, 8), *dx = calloc(N + 1, 8), nd = 0;
     int prev = 0, pc = 0;
     for (int64_t n = 1; n <= N; n++) {
       double mu = c * n; uint64_t a;
@@ -86,6 +90,9 @@ int main(int argc, char **argv) {
       if (n >= 4 && (qt == qh || a > A[dq[qh]])) lastRec = n;
       while (qt > qh && A[dq[qt - 1]] <= a) qt--;
       dq[qt++] = n;
+      // dominance events: a_n above the sum of the old right diagonal
+      { uint64_t sum = 0; for (int64_t k = 0; k < n - 1; k++) sum += D[k];
+        if (a > sum) { ds[nd] = n; dx[nd] = (int64_t)(a - sum); nd++; } }
       // update the right diagonal
       uint64_t prevOld = D[0], cur = a; int64_t m = n - 1; D[0] = a;
       for (int64_t k = 0; k < m; k++) {
@@ -101,6 +108,12 @@ int main(int argc, char **argv) {
         if (cont) { ctime[sd * K + bn]++; if (!pc) cons[sd * K + bn]++; }
         pc = cont;
         if (n >= 1024) { int q = dm >= 19 ? 19 : (int)dm; tab[sd * 40 + q * 2 + f]++; }
+      }
+      if (n >= 1024 && (f || n % 97 == 0)) {
+        int hit = 0;
+        for (int64_t t = 0; t < nd && !hit; t++)
+          if (((n - 1) & (ds[t] - 1)) == ds[t] - 1 && 2 * dx[t] >= n - ds[t]) hit = 1;
+        int r = f ? 0 : 2; echo[sd * 4 + r]++; echo[sd * 4 + r + 1] += hit;
       }
       if (n >= 256 && n % 97 == 0 && lastRec) {
         int hb = (int)((double)(n - lastRec) / lastRec * 512); if (hb >= NR) hb = NR - 1; hnull[sd * NR + hb]++;
@@ -118,7 +131,7 @@ int main(int argc, char **argv) {
       }
       prev = f;
     }
-    free(D); free(A); free(dq);
+    free(D); free(A); free(dq); free(ds); free(dx);
   }
   printf("# model=%s c=%g N=%lld seeds=%d seed0=%llu E=%g T=%g\n", model, c, (long long)N, seeds, (unsigned long long)seed0, E, T);
   for (int k = 6; k < K; k++) {
@@ -143,6 +156,9 @@ int main(int argc, char **argv) {
     for (int b = 0; b < nb[j]; b++) { int64_t t = 0; for (int sd = 0; sd < seeds; sd++) t += hs[j][sd * nb[j] + b]; printf(" %lld", (long long)t); }
     printf("\n");
   }
+  { int64_t e[4] = {0}; for (int sd = 0; sd < seeds; sd++) for (int k = 0; k < 4; k++) e[k] += echo[sd * 4 + k];
+    printf("ECHO failures %lld at_return %lld\nNULLECHO indices %lld at_return %lld\n",
+           (long long)e[0], (long long)e[1], (long long)e[2], (long long)e[3]); }
   if (inject) {
     int64_t af = 0, sa = 0; for (int sd = 0; sd < seeds; sd++) { af += after[sd]; sa += after[sd] > 0; }
     printf("AFTER fails %lld seeds_failing %lld\n", (long long)af, (long long)sa);

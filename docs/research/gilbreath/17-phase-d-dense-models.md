@@ -133,6 +133,39 @@ should stop for small c, as observed. This is a heuristic supported by the probe
 the geom 0.25 rows also fit a slow decline (contaminated share 0.22 to 0.05 over the same bins),
 and the range reached cannot tell a constant p(c) from one decaying like 1/log n.
 
+### Echoes of one large gap (proved)
+
+Put one large value V at column s of an arbitrary first row β. Then, as long as V is large enough,
+the triangle splits exactly (`val_spike` in
+[`GilbreathSpike.lean`](../../../proofs/Tessella/Proofs/Dynamics/GilbreathSpike.lean)): where
+Pascal's triangle mod 2 over a 1 at column s has a 1, the entry is V minus a "small part", and
+elsewhere it is the small part. The small part does not involve V: it starts from β with 0 at
+column s and takes the absolute difference of the two entries above when they lie on the same side
+of the Pascal skeleton, their sum when they lie on different sides. The proof is one induction,
+using |x − y| = |(V − x) − (V − y)|. The hypothesis is that the small part stays at most V down to
+the depth considered.
+
+At column 0 this gives the echoes: the entry at depth t is V minus the small part whenever the
+binary digits of s are among those of t (Lucas), for instance at t = s + 2^L when s < 2^L
+(`spike_delayed_failure`). So one large gap returns to the left edge again and again, and each
+return is a failure while V exceeds the small part there by 2, whatever the gaps at those later
+times are.
+
+What is not proved is how fast the small part grows. On a fair-coin 0/1 background it is about
+half the depth (one spike of V = 2,000 at s = 1,000 gives failures exactly at the returns, with
+values 1,517 at depth 1,000, 982 at 2,024 and 460 at 3,072, close to V − t/2, and none after
+about 2V). Adversarial 0/1 backgrounds found by search reach about 1.3 times the depth, while the
+crude bound that ignores cancellation grows exponentially. Two consequences:
+
+- With a 0/1 background, the first return already needs V above about half of s, which is the size
+  of PR 154's dominance event. The echoes are delayed failures caused by a dominance-sized gap,
+  not failures caused by smaller ones.
+- In the dense models, 17–20% of geometric failures at n ≥ 1024 (40 seeds, N = 16,384, c = 0.25–1)
+  lie at a return of an earlier dominance event whose excess over the old diagonal is at least
+  half the distance travelled, against 0.03–0.4% of random indices; for unif 2 and 4 it is 5–7%.
+  Most of the rest presumably come from large values that enter partway down the diagonal, which
+  this count does not see.
+
 ## Reading
 
 - For natural dense models, failure does start at linear growth. Uniform gaps on {0, …, ⌊cn⌋} show
@@ -179,3 +212,11 @@ injected gap and counters for contamination, the deep-half maximum and local rec
     ./probe injectr 0.1 49152 160 31 4 16384   # recent maximum plus 4 c M
 
 The injection counts in the text were taken with N = 3M (uncapped and relative) or N = 4M.
+The echo share is the `ECHO` and `NULLECHO` lines of the same program. The spike example and the
+search for large small parts use [`spike.c`](../../../workloads/gilbreath/phase-d/spike.c) and
+[`smallpart.c`](../../../workloads/gilbreath/phase-d/smallpart.c):
+
+    gcc -O2 workloads/gilbreath/phase-d/spike.c -o spike
+    ./spike 0 1000 2000 8000 1                 # one gap of 2,000 at 1,000 on fair coin bits
+    gcc -O2 workloads/gilbreath/phase-d/smallpart.c -o smallpart
+    ./smallpart 128 40 9
