@@ -38,7 +38,7 @@ they disagree, the later one wins (see [Corrections](#corrections-between-docume
 | 13 | [Faster constants algorithm](13-faster-constants-algorithm.md) | Compiled sign-cone search: exact c₇, c₈ estimate of about 430 core-hours |
 | 14 | [Phase E in Lean](14-phase-e-lean-layer.md) | One-sided automata, Curtis–Hedlund–Lyndon on ℕ, and the Gilbreath map's Kůrka properties, proved |
 | 15 | [Phase B: obstruction blocks to 10¹¹](15-phase-b-obstruction-blocks.md) | Per-row zero runs and {0, d} stretches on the primes; where Theorem 1.6 could first apply |
-| 16 | [Phase C: constants](16-phase-c-constants.md) | Every sign pattern occurs (proved), c₇ rechecked, c₈ run, decay Monte Carlo |
+| 16 | [Phase C: constants](16-phase-c-constants.md) | Every sign pattern occurs (proved), c₇ rechecked, exact c₈, decay Monte Carlo |
 | 17 | [Phase D: dense models](17-phase-d-dense-models.md) | Uniform, geometric and power-law gap models: where failure starts, and why it is not dominance |
 | 18 | [Antidiagonal completeness to 10¹²](18-antidiagonal-completeness.md) | The admissible window of next gaps is an interval for every odd prime below 10¹²; the criterion proved in Lean |
 | 19 | [Folds, separation and towers](19-folds-and-towers.md) | Corner folds, the explicit hole, separation, CHT towers and their count in Lean, with provenance from Arzeno's repo |
@@ -100,7 +100,9 @@ Monte Carlo data fit i·cᵢ ≈ 1.68 + 0.231·log₂ i better than a flat 1/i.
 - *Every sign pattern occurs*, at every depth (Lean, `every_sign_pattern_occurs`), so all
   2^(n(n+1)/2) sign cones are full-dimensional and exact methods cannot prune. c₂–c₇ were
   rechecked with a GMP fallback; c₇ is still unpublished (OEIS, kn1026 and Ross stop at
-  c₆ or earlier). c₈ was started but stopped unfinished (1 of 2,000 shards done); it needs about 650–950 core-hours on a machine that can run it to the end.
+  c₆ or earlier). Exact **c₈ ≈ 0.316790805080467** (5,019-digit numerator and denominator,
+  mass exactly 1, 2³⁶ cones, Monte Carlo within 1.3 standard errors; 1,056 core-hours,
+  21 December).
 - *Decay of cᵢ*: a 30,000-batch Monte Carlo to depth 16,384 shows i·cᵢ along powers of two
   rising faster than a + b log i (4.66 at i = 16,384, the increase per doubling still growing),
   and i = 3·2ᵏ matching i = 2ᵏ, against Ross's digit-sum model.
@@ -205,13 +207,10 @@ Each item names the document with the details.
    10¹²: B_s = 36, longest zero run 43 (row 511), collapse row 480. A pilot to 10¹⁰ with 4,096 rows (16 min) finds zero runs at most 38, flat in depth (note 15). Still open: 4,096 rows at 10¹¹ (about 2.5 h) and 10¹² (about 21 h, a batch job), and sampled
    windows out to 4 × 10¹⁸ ([certificate](12-certificate-4e18.md)).
 5. **Phase C.** GMP fallback added; c₂–c₇ rechecked; every sign pattern is
-   realizable, proved in Lean (`every_sign_pattern_occurs`). c₈ was run in
-   resumable shards but not finished. OEIS A397880/A395556 still stop at
-   n = 6, so c₇ is unpublished there; submitting it is the user's call. The first c₈
-   attempt overflowed `gil.c`'s 128-bit ray masks (leaf cones with up to 135 rays); the
-   masks are now 512 bits, c₃–c₇ recheck bit-identically. The restarted c₈ run was
-   stopped with 1 of 2,000 shards done; it needs about 650–950 core-hours elsewhere
-   ([Phase C](16-phase-c-constants.md)).
+   realizable, proved in Lean (`every_sign_pattern_occurs`). Exact c₈ ≈ 0.3167908050805
+   computed in 2,000 shards (1,056 core-hours), with c(6) < c(7) > c(8) following the binary
+   digit sum. OEIS A397880/A395556 still stop at n = 6, so c₇ and c₈ are unpublished there;
+   submitting them is the user's call ([Phase C](16-phase-c-constants.md)).
 6. **Phase D.** Dense models simulated ([Phase D: dense models](17-phase-d-dense-models.md)):
    failure starts at linear growth (uniform gaps on {0..cn} near c ≈ 1–1.5; geometric
    gaps fail in rare bursts already at c ≈ 0.06–0.1), and PR 154's dominance mechanism

@@ -17,6 +17,8 @@ import sys
 from decimal import Decimal, getcontext
 from fractions import Fraction
 
+sys.set_int_max_str_digits(0)  # c₈'s numerator and denominator have about 5,000 digits
+
 N_SHARDS = 2000
 EXPECTED_COUNT = 2 ** 36
 MC_MEAN = 0.3167934853

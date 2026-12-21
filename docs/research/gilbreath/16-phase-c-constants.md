@@ -1,6 +1,6 @@
 # Phase C: realizability, the c₇ recheck, c₈ and the decay of cᵢ
 
-Work of 19 December 2026. Programs: [Gilbreath workload](../../../workloads/gilbreath/)
+Work of 19–21 December 2026. Programs: [Gilbreath workload](../../../workloads/gilbreath/)
 (`gil.c`, `run-shards.sh`, `sumq.c`) and [`mc.c`](../../../workloads/gilbreath/constants/mc/mc.c).
 Lean: `proofs/Tessella/Proofs/Core/GilbreathSignPatterns.lean`.
 
@@ -33,8 +33,8 @@ Consequences:
   piece by piece visits 2^(n(n+1)/2) pieces (up to mirror symmetry).
 
 The exact runs below also count full-dimensional cones (`weighted_leaves`): 8, 64, 1,024,
-32,768, 2,097,152 and 268,435,456 at depths 2–7, which equals 2^(n(n+1)/2) every time, as the
-theorem says.
+32,768, 2,097,152, 268,435,456 and 68,719,476,736 at depths 2–8, which equals 2^(n(n+1)/2)
+every time, as the theorem says.
 
 ## c₂–c₇ rechecked; GMP fallback
 
@@ -59,40 +59,34 @@ depths ≤ 7.
 OEIS A397880 and A395556 (last revised 28–29 July 2026) stop at n = 6. The two other
 public constants projects stop earlier: kn1026/gilbreath-lab's latest commit (1 Aug 2026,
 cf99bf7) is "exact c4 certified", and michaelmross/Gilbreath (17 Aug 2026, 0e64bed) has
-c₄–c₆; neither repository mentions c₇. A web search found no c₇ either. So c₇ is
-unpublished as far as we found (checked 19 Dec 2026). Submitting it is the user's decision.
+c₄–c₆; neither repository mentions c₇. A web search found no c₇ either. So c₇ and c₈ (below)
+are unpublished as far as we found (checked 19 Dec 2026). Submitting them is the user's decision.
 
 ## c₈
 
-Sampling 20 random 24-sign prefixes at depth 8 gives 0.16 s per prefix subtree, so about 750
-core-hours without symmetry and about 420 with it (note 13 estimated 430). The real shards are
-slower; see the status below. The run is split
-into 2,000 round-robin shards at DFS level 20, each written to its own file, so it resumes
-after an interruption: rerun `run-shards.sh` and finished shards are skipped. `sumq` adds the
-exact shard results and checks that the total mass is exactly 1.
+**c₈ = 0.31679080508046709459916010717928110609…**, a fraction whose numerator and
+denominator both have 5,019 digits (computed 21 December 2026). The denominator factors
+completely into primes up to 13,669, beginning 2³⁵·3²⁶·5¹⁵·7¹³·11¹⁰; the numerator has no prime
+factor below 1,000.
 
-    SYM=1 run-shards.sh ./gilx 8 20 2000 20 c8s     # about 1.5 to 2 days on 20 threads
-    ./sumq c8s/shard-*.out
+Checks:
 
-Status. The first attempt (19 Dec 2026, 05:58 UTC) failed: `gil.c` kept each leaf's rays in a
-128-bit mask, and at depth 8 some leaf cones have more than 128 rays (129 to 135 seen). Nine
-shards stopped with "too many rays" after hours of work; they wrote no output, so no wrong number
-was produced. One shard (task 5) finished correctly: 1,746 CPU-seconds for 18.3 million leaves,
-223 million simplices, no GMP fallbacks, a 1,290-digit numerator, 0.12% of the total mass.
+- The 2,000 shards add up to total mass exactly 1, and they count 2³⁶ = 68,719,476,736
+  full-dimensional cones, which is 2^(8·9/2) as the theorem above requires.
+- No determinant needed the GMP fallback; the largest leaf cone had 224 rays (the masks hold 512).
+- An independent Monte Carlo estimate (`mc`, D = 8, W = 65,536, 2,000,000 batches) gives
+  0.3167935 ± 0.0000021, 1.3 standard errors from the exact value. The same run matches the exact
+  c₂, c₃, c₄ and c₇ within 1.5 standard errors.
+- c₈ < c₇, and 8·c₈ = 2.534, next to 16·c₁₆ = 2.602 in the table below.
 
-The masks are now 512 bits, the most rays a node can hold (`MAXR`), so that failure cannot recur.
-With the new build c₃–c₆ and the 80-shard c₇ are bit-identical to before (c₇: 6 min 39 s wall,
-119 CPU-minutes, 0 fallbacks). `run-shards.sh` now keeps a failed shard's stderr and reports
-it. The run restarted at 08:50 UTC, keeping shard 5, and was stopped at 15:10 UTC with no
-further shard finished: it shared the 20 cores with higher-priority Phase B runs, so each
-running shard had received only a fraction of a core. c₈ was not obtained.
+Method. `gil.c` at depth 8 with mirror symmetry (`SYM=1`), split into 2,000 round-robin shards
+at DFS level 20. `sumq` (or the shard runner's merge) adds the exact shard results. The whole
+run took 1,056 core-hours, with each shard taking 19–45 minutes on one core. `gil.c` keeps each
+leaf's rays in a 512-bit mask: at depth 8 some leaf cones have more than 128 rays, so an earlier
+128-bit version stopped with an error and gave no value.
 
-Cost. On sampled subtrees of 65,536 to 1,048,576 leaves the exact build costs a steady 2.0 times
-the floating-point build (43 to 67 µs per leaf against 21 to 33). The exact sums do not slow down
-as the subtree grows. Shard 5 ran at 95 µs per leaf while sharing the machine. That puts
-the whole run at roughly 650 to 950 core-hours, about 1.5 to 2 days on these 20 threads.
-Since the geometry alone is half the cost, a faster exact sum would save at
-most a factor of 2.
+    SYM=1 ./gilx 8 20 <shard> 2000            # one shard; 0 ≤ shard < 2000
+    python3 workloads/gilbreath/constants/check_c8.py summary.json
 
 ## Decay of cᵢ
 
