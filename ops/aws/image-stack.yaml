@@ -12,10 +12,6 @@ Parameters:
   RepositoryId:
     Type: String
     Description: Numeric GitHub repository ID used in the immutable OIDC subject.
-  AllowedRef:
-    Type: String
-    Default: refs/heads/main
-    Description: Exact Git ref allowed to assume the publisher role (for example refs/heads/wip).
   CreateOidcProvider:
     Type: String
     AllowedValues: ["true", "false"]
@@ -44,7 +40,7 @@ Resources:
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Properties:
-      RepositoryName: shard-runner
+      RepositoryName: !ImportValue TessellaImageRepositoryName
       ImageTagMutability: IMMUTABLE
       ImageScanningConfiguration:
         ScanOnPush: true
@@ -56,7 +52,7 @@ Resources:
     Properties:
       Path: /tessella/
       PermissionsBoundary: !ImportValue TessellaRunRoleBoundaryArn
-      Description: Pushes manual shard-runner builds to this ECR repository.
+      Description: Publishes tested shard-runner images from this GitHub repository's branches.
       AssumeRolePolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -70,13 +66,9 @@ Resources:
             Condition:
               StringEquals:
                 token.actions.githubusercontent.com:aud: sts.amazonaws.com
+              StringLike:
                 token.actions.githubusercontent.com:sub: !Sub
-                  - repo:${Owner}@${OwnerId}/${Repo}@${RepoId}:ref:${RefName}
-                  - Owner: !Ref RepositoryOwner
-                    OwnerId: !Ref RepositoryOwnerId
-                    Repo: !Ref RepositoryName
-                    RepoId: !Ref RepositoryId
-                    RefName: !Ref AllowedRef
+                  repo:${RepositoryOwner}@${RepositoryOwnerId}/${RepositoryName}@${RepositoryId}:ref:refs/heads/*
       Policies:
         - PolicyName: PushOnlyToShardRunnerRepository
           PolicyDocument:

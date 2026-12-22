@@ -1,100 +1,73 @@
 AWSTemplateFormatVersion: "2010-09-09"
-Description: Per-run AWS Batch EC2 Spot array environment and narrowly scoped S3 access.
+Description: Per-run AWS Batch environment using the shared Tessella bucket.
 
 Parameters:
-  BucketName:
-    Type: String
-  S3Prefix:
-    Type: String
-    Default: shard-runs
-    AllowedPattern: "^[A-Za-z0-9][A-Za-z0-9._/-]*[A-Za-z0-9]$"
-    Description: Reusable application prefix; does not include the run ID.
   RunId:
     Type: String
-    AllowedPattern: "^[A-Za-z0-9][A-Za-z0-9._-]*$"
+    AllowedPattern: "^[a-z0-9][a-z0-9-]{0,39}$"
   ImageUri:
     Type: String
-    Description: Prefer an immutable ECR digest URI.
+    AllowedPattern: "^\\d+\\.dkr\\.ecr\\.[a-z0-9-]+\\.amazonaws\\.com/.+@sha256:[a-f0-9]{64}$"
   ShardCommand:
     Type: String
-    Description: Trusted shell command template containing {shard_id}.
+    MinLength: 1
+    Description: Trusted command template containing {shard_id}.
   ShardValidateCommand:
     Type: String
-    Default: ""
-    Description: Optional trusted bash validation snippet; receives output path in SHARD_OUT.
-  ShardCountKey:
-    Type: String
-    Default: weighted_leaves
-    AllowedPattern: "^[A-Za-z_][A-Za-z_0-9]*$"
-  MaxVcpus:
+    MinLength: 1
+    Description: Trusted validator command; receives the output path in SHARD_OUT.
+  ShardCount:
     Type: Number
-    Default: 256
     MinValue: 1
     MaxValue: 10000
+  JobVcpus:
+    Type: Number
+    MinValue: 1
+    MaxValue: 256
+  JobMemoryMib:
+    Type: Number
+    MinValue: 512
+  MaxVcpus:
+    Type: Number
+    MinValue: 1
+    MaxValue: 10000
+  CapacityType:
+    Type: String
+    AllowedValues: [SPOT, EC2]
+  Attempts:
+    Type: Number
+    Default: 10
+    MinValue: 1
+    MaxValue: 10
+  AttemptTimeoutSeconds:
+    Type: Number
+    MinValue: 60
   InstanceTypes:
     Type: CommaDelimitedList
-    Default: c6i.large,c6a.large,c7i.large,c7a.large,c6i.xlarge,c6a.xlarge,c7i.xlarge,c7a.xlarge
   SubnetIds:
     Type: List<AWS::EC2::Subnet::Id>
   SecurityGroupId:
     Type: AWS::EC2::SecurityGroup::Id
-    Description: Security group for workers; the VPC's default group works (workers need egress only).
-  AttemptTimeoutSeconds:
+  PreflightCommand:
+    Type: String
+    MinLength: 1
+    Description: Trusted short command whose output must pass the validator.
+  InterruptAfterSeconds:
     Type: Number
     Default: 0
     MinValue: 0
-    Description: 0 disables the Batch attempt timeout; any nonzero value must be at least 60 seconds.
-  BudgetUsd:
-    Type: Number
-    Default: 200
-    MinValue: 1
-  AlertEmail:
-    Type: String
-    Default: ""
 
 Conditions:
-  HasAttemptTimeout: !Not [!Equals [!Ref AttemptTimeoutSeconds, "0"]]
-  HasAlertEmail: !Not [!Equals [!Ref AlertEmail, ""]]
+  IsSpot: !Equals [!Ref CapacityType, SPOT]
 
 Resources:
-  ShardBucket:
-    Type: AWS::S3::Bucket
+  RunLogGroup:
+    Type: AWS::Logs::LogGroup
     DeletionPolicy: Retain
     UpdateReplacePolicy: Retain
     Properties:
-      BucketName: !Ref BucketName
-      PublicAccessBlockConfiguration:
-        BlockPublicAcls: true
-        BlockPublicPolicy: true
-        IgnorePublicAcls: true
-        RestrictPublicBuckets: true
-      BucketEncryption:
-        ServerSideEncryptionConfiguration:
-          - ServerSideEncryptionByDefault:
-              SSEAlgorithm: AES256
-      VersioningConfiguration:
-        Status: Enabled
-      Tags:
-        - Key: Purpose
-          Value: BatchShardRuns
-
-  EnforceBucketTls:
-    Type: AWS::S3::BucketPolicy
-    Properties:
-      Bucket: !Ref ShardBucket
-      PolicyDocument:
-        Version: "2012-10-17"
-        Statement:
-          - Sid: DenyInsecureTransport
-            Effect: Deny
-            Principal: "*"
-            Action: s3:*
-            Resource:
-              - !Sub arn:${AWS::Partition}:s3:::${BucketName}
-              - !Sub arn:${AWS::Partition}:s3:::${BucketName}/*
-            Condition:
-              Bool:
-                aws:SecureTransport: "false"
+      LogGroupName: !Sub "/tessella/runs/${RunId}"
+      RetentionInDays: 90
 
   ShardJobRole:
     Type: AWS::IAM::Role
@@ -116,21 +89,97 @@ Resources:
               - Sid: ListRunObjects
                 Effect: Allow
                 Action: s3:ListBucket
-                Resource: !Sub arn:${AWS::Partition}:s3:::${BucketName}
+                Resource: !Sub
+                  - arn:${AWS::Partition}:s3:::${Bucket}
+                  - Bucket: !ImportValue TessellaSharedBucketName
                 Condition:
                   StringLike:
                     s3:prefix:
-                      - !Sub "${S3Prefix}/${RunId}/*"
+                      - !Sub "runs/${RunId}/*"
+                      - !Sub "rejected/${RunId}/*"
+                      - !Sub "preflight/${RunId}/*"
               - Sid: ReadRunObjects
                 Effect: Allow
                 Action: s3:GetObject
-                Resource: !Sub arn:${AWS::Partition}:s3:::${BucketName}/${S3Prefix}/${RunId}/*
-              - Sid: WriteShardObjectsOnly
+                Resource:
+                  - !Sub
+                    - arn:${AWS::Partition}:s3:::${Bucket}/runs/${RunId}/*
+                    - Bucket: !ImportValue TessellaSharedBucketName
+                  - !Sub
+                    - arn:${AWS::Partition}:s3:::${Bucket}/rejected/${RunId}/*
+                    - Bucket: !ImportValue TessellaSharedBucketName
+                  - !Sub
+                    - arn:${AWS::Partition}:s3:::${Bucket}/preflight/${RunId}/*
+                    - Bucket: !ImportValue TessellaSharedBucketName
+              - Sid: WriteShardObjects
                 Effect: Allow
                 Action:
                   - s3:PutObject
                   - s3:AbortMultipartUpload
-                Resource: !Sub arn:${AWS::Partition}:s3:::${BucketName}/${S3Prefix}/${RunId}/shards/*
+                Resource: !Sub
+                  - arn:${AWS::Partition}:s3:::${Bucket}/runs/${RunId}/shards/*
+                  - Bucket: !ImportValue TessellaSharedBucketName
+              - Sid: WriteRejectedObjects
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:AbortMultipartUpload
+                Resource: !Sub
+                  - arn:${AWS::Partition}:s3:::${Bucket}/rejected/${RunId}/*
+                  - Bucket: !ImportValue TessellaSharedBucketName
+              - Sid: WritePreflightObjects
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:AbortMultipartUpload
+                Resource: !Sub
+                  - arn:${AWS::Partition}:s3:::${Bucket}/preflight/${RunId}/shards/*
+                  - Bucket: !ImportValue TessellaSharedBucketName
+
+  FinalizeJobRole:
+    Type: AWS::IAM::Role
+    Properties:
+      Path: /tessella/
+      PermissionsBoundary: !ImportValue TessellaRunRoleBoundaryArn
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal:
+              Service: ecs-tasks.amazonaws.com
+            Action: sts:AssumeRole
+      Policies:
+        - PolicyName: AuditThisRun
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Sid: ListRunObjects
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub
+                  - arn:${AWS::Partition}:s3:::${Bucket}
+                  - Bucket: !ImportValue TessellaSharedBucketName
+                Condition:
+                  StringLike:
+                    s3:prefix: !Sub "runs/${RunId}/*"
+              - Sid: ReadRunObjects
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub
+                  - arn:${AWS::Partition}:s3:::${Bucket}/runs/${RunId}/*
+                  - Bucket: !ImportValue TessellaSharedBucketName
+              - Sid: WriteAuditObjects
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:AbortMultipartUpload
+                Resource:
+                  - !Sub
+                    - arn:${AWS::Partition}:s3:::${Bucket}/runs/${RunId}/result/*
+                    - Bucket: !ImportValue TessellaSharedBucketName
+                  - !Sub
+                    - arn:${AWS::Partition}:s3:::${Bucket}/runs/${RunId}/retries/*
+                    - Bucket: !ImportValue TessellaSharedBucketName
 
   ShardComputeEnvironment:
     Type: AWS::Batch::ComputeEnvironment
@@ -139,8 +188,11 @@ Resources:
       Type: MANAGED
       State: ENABLED
       ComputeResources:
-        Type: SPOT
-        AllocationStrategy: SPOT_CAPACITY_OPTIMIZED
+        Type: !Ref CapacityType
+        AllocationStrategy: !If
+          - IsSpot
+          - SPOT_PRICE_CAPACITY_OPTIMIZED
+          - BEST_FIT_PROGRESSIVE
         MinvCpus: 0
         MaxvCpus: !Ref MaxVcpus
         InstanceTypes: !Ref InstanceTypes
@@ -151,8 +203,10 @@ Resources:
         Tags:
           Name: !Sub "${AWS::StackName}-batch-shard"
           ManagedBy: AWSBatch
+          TessellaRun: !Ref RunId
       Tags:
-        Name: !Sub "${AWS::StackName}-spot-compute"
+        Name: !Sub "${AWS::StackName}-compute"
+        TessellaRun: !Ref RunId
 
   ShardJobQueue:
     Type: AWS::Batch::JobQueue
@@ -167,84 +221,176 @@ Resources:
   ShardJobDefinition:
     Type: AWS::Batch::JobDefinition
     Properties:
-      JobDefinitionName: !Ref AWS::StackName
+      JobDefinitionName: !Sub "${AWS::StackName}-shard"
       Type: container
       PlatformCapabilities:
         - EC2
       RetryStrategy:
-        Attempts: 4
+        Attempts: !Ref Attempts
         EvaluateOnExit:
-          - Action: EXIT
-            OnExitCode: "1"
           - Action: RETRY
             OnExitCode: "2"
           - Action: RETRY
             OnReason: "Host EC2*"
-      Timeout: !If
-        - HasAttemptTimeout
-        - AttemptDurationSeconds: !Ref AttemptTimeoutSeconds
-        - !Ref AWS::NoValue
+          - Action: EXIT
+            OnReason: "*"
+      Timeout:
+        AttemptDurationSeconds: !Ref AttemptTimeoutSeconds
       ContainerProperties:
         Image: !Ref ImageUri
-        Vcpus: 1
-        Memory: 1024
+        ResourceRequirements:
+          - Type: VCPU
+            Value: !Ref JobVcpus
+          - Type: MEMORY
+            Value: !Ref JobMemoryMib
         JobRoleArn: !GetAtt ShardJobRole.Arn
         Command:
           - /opt/ops/worker.sh
         Environment:
+          - Name: RUN_ID
+            Value: !Ref RunId
+          - Name: SHARD_COUNT
+            Value: !Ref ShardCount
           - Name: S3_BASE
-            Value: !Sub "s3://${BucketName}/${S3Prefix}/${RunId}"
+            Value: !Sub
+              - "s3://${Bucket}/runs/${RunId}"
+              - Bucket: !ImportValue TessellaSharedBucketName
           - Name: SHARD_CMD
             Value: !Ref ShardCommand
           - Name: SHARD_VALIDATE_CMD
             Value: !Ref ShardValidateCommand
           - Name: SHARD_LIST
             Value: ""
-          - Name: SHARD_COUNT_KEY
-            Value: !Ref ShardCountKey
+          - Name: JOB_VCPUS
+            Value: !Ref JobVcpus
+          - Name: JOB_MEMORY_MIB
+            Value: !Ref JobMemoryMib
+          - Name: CAPACITY_TYPE
+            Value: !Ref CapacityType
+          - Name: SHARD_INTERRUPT_AFTER_SECONDS
+            Value: !Ref InterruptAfterSeconds
           - Name: AWS_DEFAULT_REGION
             Value: !Ref AWS::Region
+        LogConfiguration:
+          LogDriver: awslogs
+          Options:
+            awslogs-group: !Ref RunLogGroup
+            awslogs-region: !Ref AWS::Region
+            awslogs-stream-prefix: shard
         Privileged: false
       Tags:
         Name: !Sub "${AWS::StackName}-shard-job"
+        TessellaRun: !Ref RunId
 
-  CampaignBudget:
-    Type: AWS::Budgets::Budget
-    Condition: HasAlertEmail
+  PreflightJobDefinition:
+    Type: AWS::Batch::JobDefinition
     Properties:
-      Budget:
-        BudgetName: !Sub "${AWS::StackName}-monthly-warning"
-        BudgetLimit:
-          Amount: !Ref BudgetUsd
-          Unit: USD
-        TimeUnit: MONTHLY
-        BudgetType: COST
-      NotificationsWithSubscribers:
-        - Notification:
-            NotificationType: ACTUAL
-            ComparisonOperator: GREATER_THAN
-            Threshold: 50
-            ThresholdType: PERCENTAGE
-          Subscribers:
-            - SubscriptionType: EMAIL
-              Address: !Ref AlertEmail
-        - Notification:
-            NotificationType: ACTUAL
-            ComparisonOperator: GREATER_THAN
-            Threshold: 100
-            ThresholdType: PERCENTAGE
-          Subscribers:
-            - SubscriptionType: EMAIL
-              Address: !Ref AlertEmail
+      JobDefinitionName: !Sub "${AWS::StackName}-preflight"
+      Type: container
+      PlatformCapabilities:
+        - EC2
+      RetryStrategy:
+        Attempts: 1
+        EvaluateOnExit:
+          - Action: EXIT
+            OnReason: "*"
+      Timeout:
+        AttemptDurationSeconds: !Ref AttemptTimeoutSeconds
+      ContainerProperties:
+        Image: !Ref ImageUri
+        ResourceRequirements:
+          - Type: VCPU
+            Value: !Ref JobVcpus
+          - Type: MEMORY
+            Value: !Ref JobMemoryMib
+        JobRoleArn: !GetAtt ShardJobRole.Arn
+        Command:
+          - /opt/ops/worker.sh
+        Environment:
+          - Name: RUN_ID
+            Value: !Ref RunId
+          - Name: S3_BASE
+            Value: !Sub
+              - "s3://${Bucket}/preflight/${RunId}"
+              - Bucket: !ImportValue TessellaSharedBucketName
+          - Name: SHARD_ID
+            Value: "0"
+          - Name: SHARD_CMD
+            Value: !Ref PreflightCommand
+          - Name: SHARD_VALIDATE_CMD
+            Value: !Ref ShardValidateCommand
+          - Name: JOB_VCPUS
+            Value: !Ref JobVcpus
+          - Name: JOB_MEMORY_MIB
+            Value: !Ref JobMemoryMib
+          - Name: CAPACITY_TYPE
+            Value: !Ref CapacityType
+          - Name: AWS_DEFAULT_REGION
+            Value: !Ref AWS::Region
+        LogConfiguration:
+          LogDriver: awslogs
+          Options:
+            awslogs-group: !Ref RunLogGroup
+            awslogs-region: !Ref AWS::Region
+            awslogs-stream-prefix: preflight
+        Privileged: false
+      Tags:
+        Name: !Sub "${AWS::StackName}-preflight-job"
+        TessellaRun: !Ref RunId
+
+  FinalizeJobDefinition:
+    Type: AWS::Batch::JobDefinition
+    Properties:
+      JobDefinitionName: !Sub "${AWS::StackName}-finalize"
+      Type: container
+      PlatformCapabilities:
+        - EC2
+      RetryStrategy:
+        Attempts: 1
+        EvaluateOnExit:
+          - Action: EXIT
+            OnReason: "*"
+      Timeout:
+        AttemptDurationSeconds: !Ref AttemptTimeoutSeconds
+      ContainerProperties:
+        Image: !Ref ImageUri
+        ResourceRequirements:
+          - Type: VCPU
+            Value: "1"
+          - Type: MEMORY
+            Value: "2048"
+        JobRoleArn: !GetAtt FinalizeJobRole.Arn
+        Command:
+          - python3
+          - /opt/ops/verify_run.py
+        Environment:
+          - Name: RUN_ID
+            Value: !Ref RunId
+          - Name: S3_BASE
+            Value: !Sub
+              - "s3://${Bucket}/runs/${RunId}"
+              - Bucket: !ImportValue TessellaSharedBucketName
+          - Name: AWS_DEFAULT_REGION
+            Value: !Ref AWS::Region
+        LogConfiguration:
+          LogDriver: awslogs
+          Options:
+            awslogs-group: !Ref RunLogGroup
+            awslogs-region: !Ref AWS::Region
+            awslogs-stream-prefix: finalize
+        Privileged: false
+      Tags:
+        Name: !Sub "${AWS::StackName}-finalize-job"
+        TessellaRun: !Ref RunId
 
 Outputs:
-  Bucket:
-    Value: !Ref ShardBucket
-  S3Base:
-    Value: !Sub "s3://${BucketName}/${S3Prefix}/${RunId}"
   JobQueue:
     Value: !Ref ShardJobQueue
   JobDefinition:
     Value: !Ref ShardJobDefinition
+  PreflightJobDefinition:
+    Value: !Ref PreflightJobDefinition
+  FinalizeJobDefinition:
+    Value: !Ref FinalizeJobDefinition
   ComputeEnvironment:
     Value: !Ref ShardComputeEnvironment

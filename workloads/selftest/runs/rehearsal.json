@@ -1,0 +1,16 @@
+{
+  "workload": "selftest",
+  "shard_count": 4,
+  "command": "selftest-shard {shard_id} {shard_count} 1000000 30",
+  "validator": "selftest-validate \"$SHARD_OUT\"",
+  "gate": "selftest-gate {shard_count} 1000000 {result_dir} {outs}",
+  "preflight_command": "selftest-shard {shard_id} 1 10",
+  "vcpus": 2,
+  "memory_mib": 3072,
+  "max_vcpus": 8,
+  "capacity_type": "SPOT",
+  "attempts": 3,
+  "attempt_timeout_seconds": 600,
+  "instance_types": ["c5.large", "c6i.large", "m5.large", "m6i.large"],
+  "interrupt_after_seconds": 10
+}

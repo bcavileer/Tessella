@@ -1,39 +1,96 @@
 name: Build shard runner image
 
+# Publish tested images on main pushes and on manual runs from any branch.
+
 on:
+  push:
+    branches: [main]
+    paths:
+      - ops/**
+      - workloads/**
+      - .github/workflows/shard-image.yml
   workflow_dispatch:
     inputs:
       workload:
-        description: Workload directory name under workloads/
-        required: true
+        description: Workload directory name under workloads/ (empty for all)
+        required: false
         type: string
 
 permissions:
   contents: read
-  id-token: write
 
 jobs:
-  build:
+  workloads:
     runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.list.outputs.names }}
     steps:
       - uses: actions/checkout@v7
-      - name: Select workload image
-        id: workload
+      - name: List workloads with a rehearsal profile
+        id: list
         env:
           WORKLOAD: ${{ inputs.workload }}
         run: |
-          if [[ ! "$WORKLOAD" =~ ^[a-z0-9][a-z0-9-]{0,62}$ ]]; then
-            echo 'Workload must be a lowercase directory name (letters, digits, hyphens).' >&2
-            exit 1
-          fi
-          workload_dir="workloads/$WORKLOAD"
-          for file in Makefile build-packages.txt runtime-packages.txt; do
-            if [[ ! -f "$workload_dir/$file" ]]; then
-              echo "Missing $workload_dir/$file" >&2
+          if [[ -n "$WORKLOAD" ]]; then
+            if [[ ! "$WORKLOAD" =~ ^[a-z0-9][a-z0-9-]{0,62}$ ]]; then
+              echo 'Workload must be a lowercase directory name.' >&2
               exit 1
             fi
+            names=("$WORKLOAD")
+          else
+            names=()
+            for profile in workloads/*/runs/rehearsal.json; do
+              names+=("$(basename "$(dirname "$(dirname "$profile")")")")
+            done
+          fi
+          for name in "${names[@]}"; do
+            for file in Makefile build-packages.txt runtime-packages.txt runs/rehearsal.json; do
+              [[ -f "workloads/$name/$file" ]] || { echo "Missing workloads/$name/$file" >&2; exit 1; }
+            done
           done
-          printf 'tag=%s-%s\n' "$WORKLOAD" "$GITHUB_SHA" >> "$GITHUB_OUTPUT"
+          printf 'names=%s\n' "$(printf '%s\n' "${names[@]}" | jq -Rnc '[inputs]')" >>"$GITHUB_OUTPUT"
+
+  build:
+    needs: workloads
+    runs-on: ubuntu-latest
+    if: github.ref_type == 'branch'
+    permissions:
+      contents: read
+      id-token: write
+    concurrency:
+      group: shard-image-${{ matrix.workload }}-${{ github.sha }}
+      cancel-in-progress: false
+    strategy:
+      fail-fast: false
+      matrix:
+        workload: ${{ fromJSON(needs.workloads.outputs.names) }}
+    env:
+      LOCAL_IMAGE: tessella-ci:${{ matrix.workload }}
+      ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
+      IMAGE_TAG: ${{ matrix.workload }}-${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/setup-buildx-action@v3
+      - name: Build and load the image
+        uses: docker/build-push-action@v6
+        with:
+          context: ops
+          file: ops/Dockerfile
+          build-contexts: |
+            workload=workloads/${{ matrix.workload }}
+          platforms: linux/amd64
+          load: true
+          tags: ${{ env.LOCAL_IMAGE }}
+          build-args: |
+            GIT_SHA=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.workload }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.workload }}
+      - name: Test the operator tools
+        run: |
+          python3 -m unittest ops.tests.test_ops
+          ops/tests/test_worker.sh
+      - name: Rehearse the image
+        run: ops/rehearse.sh "${{ matrix.workload }}" rehearsal --image "$LOCAL_IMAGE"
       - name: Configure AWS credentials with OIDC
         uses: aws-actions/configure-aws-credentials@v4
         with:
@@ -44,9 +101,6 @@ jobs:
         uses: aws-actions/amazon-ecr-login@v2
       - name: Check for an existing immutable commit tag
         id: existing
-        env:
-          ECR_REPOSITORY: ${{ vars.ECR_REPOSITORY }}
-          IMAGE_TAG: ${{ steps.workload.outputs.tag }}
         run: |
           set +e
           digest=$(aws ecr describe-images \
@@ -65,22 +119,28 @@ jobs:
             cat describe-error.txt >&2
             exit 1
           fi
-      - uses: docker/setup-buildx-action@v3
-      - name: Build and push linux/amd64 image
+      - name: Push the tested image
         if: steps.existing.outputs.exists != 'true'
-        uses: docker/build-push-action@v6
-        id: build
-        with:
-          context: ops
-          file: ops/Dockerfile
-          build-contexts: |
-            workload=workloads/${{ inputs.workload }}
-          platforms: linux/amd64
-          push: true
-          tags: ${{ steps.login-ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}:${{ steps.workload.outputs.tag }}
-          build-args: |
-            GIT_SHA=${{ github.sha }}
+        env:
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+        run: |
+          image="${REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG}"
+          docker image tag "$LOCAL_IMAGE" "$image"
+          docker image push "$image"
       - name: Record image digest
         env:
-          IMAGE_DIGEST: ${{ steps.existing.outputs.digest || steps.build.outputs.digest }}
-        run: echo "${{ steps.login-ecr.outputs.registry }}/${{ vars.ECR_REPOSITORY }}@${IMAGE_DIGEST}"
+          REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          IMAGE_DIGEST: ${{ steps.existing.outputs.digest }}
+        run: |
+          if [[ -z "$IMAGE_DIGEST" ]]; then
+            IMAGE_DIGEST=$(aws ecr describe-images \
+              --repository-name "$ECR_REPOSITORY" \
+              --image-ids "imageTag=${IMAGE_TAG}" \
+              --query 'imageDetails[0].imageDigest' \
+              --output text)
+          fi
+          if [[ ! "$IMAGE_DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]; then
+            echo "Invalid image digest for ${ECR_REPOSITORY}:${IMAGE_TAG}: $IMAGE_DIGEST" >&2
+            exit 1
+          fi
+          echo "${REGISTRY}/${ECR_REPOSITORY}@${IMAGE_DIGEST}"
