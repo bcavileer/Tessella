@@ -223,6 +223,18 @@ exist. Structured around five mathematical pillars:
    (cross-linked via `03D35` / `52C23` to *Tiles that compute* in
    *Aperiodic Order*).
 
+### Future Algebra · Finite Symmetry and the Monster (`20D05`, `20D08`)
+
+Permutations that preserve a triangle, then develop composition, subgroups,
+and finite simple groups before reaching the sporadic groups and the Monster.
+The prime-factor analogy is a useful doorway, not an identification:
+composition factors are simple quotient groups, and a finite group need not
+be their direct product.
+
+Possible later directions include representations of sporadic groups
+(`20C34`) and the connection between modular forms and finite simple groups
+(`11F22`, including monstrous moonshine).
+
 ### Future Geometry · Curved Space & Modular Geometry (`51M10`, `20F55`)
 
 Not started. Hyperbolic tessellations, Coxeter reflection groups, Apollonian
