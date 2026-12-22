@@ -2,6 +2,9 @@
   "name": "Tessella",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:26-bookworm",
   "remoteUser": "node",
+  "features": {
+    "ghcr.io/devcontainers/features/docker-in-docker:2": {}
+  },
   "containerEnv": {
     "ELAN_HOME": "/home/node/.elan",
     "LEAN_SETUP_MODE": "${localEnv:LEAN_SETUP_MODE:full}"

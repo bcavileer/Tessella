@@ -4,14 +4,6 @@ Description: >-
   deploys it once; operators then change tessella-* stacks only through the
   TessellaCfnDeploy role, and every role those stacks create is bounded.
 
-Parameters:
-  OperatorGroupName:
-    Type: String
-    Default: TessellaOperators
-  RepositoryName:
-    Type: String
-    Default: shard-runner
-
 Resources:
   RunRoleBoundary:
     Type: AWS::IAM::ManagedPolicy
@@ -29,8 +21,8 @@ Resources:
               - s3:PutObject
               - s3:AbortMultipartUpload
             Resource:
-              - !Sub arn:${AWS::Partition}:s3:::tessella-*
-              - !Sub arn:${AWS::Partition}:s3:::tessella-*/*
+              - !GetAtt SharedBucket.Arn
+              - !Sub "${SharedBucket.Arn}/*"
           - Sid: EcrLogin
             Effect: Allow
             Action: ecr:GetAuthorizationToken
@@ -46,7 +38,133 @@ Resources:
               - ecr:BatchGetImage
               - ecr:DescribeRepositories
               - ecr:DescribeImages
-            Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RepositoryName}
+            Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/shard-runner
+
+  SharedBucket:
+    Type: AWS::S3::Bucket
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      VersioningConfiguration:
+        Status: Enabled
+      LifecycleConfiguration:
+        Rules:
+          - Id: ExpireRejectedObjects
+            Status: Enabled
+            Prefix: rejected/
+            ExpirationInDays: 14
+          - Id: ExpireNoncurrentVersionsAndAbandonedUploads
+            Status: Enabled
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 30
+            AbortIncompleteMultipartUpload:
+              DaysAfterInitiation: 7
+      Tags:
+        - Key: Purpose
+          Value: BatchShardRuns
+
+  EnforceSharedBucketTls:
+    Type: AWS::S3::BucketPolicy
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      Bucket: !Ref SharedBucket
+      PolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Sid: DenyInsecureTransport
+            Effect: Deny
+            Principal: "*"
+            Action: s3:*
+            Resource:
+              - !GetAtt SharedBucket.Arn
+              - !Sub "${SharedBucket.Arn}/*"
+            Condition:
+              Bool:
+                aws:SecureTransport: "false"
+
+  TessellaEventsLogGroup:
+    Type: AWS::Logs::LogGroup
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      LogGroupName: !Sub
+        - /tessella/events/${StackId}
+        - StackId: !Select [2, !Split ["/", !Ref AWS::StackId]]
+      RetentionInDays: 90
+
+  TessellaEventsLogResourcePolicy:
+    Type: AWS::Logs::ResourcePolicy
+    Properties:
+      PolicyName: TessellaEventBridgeToLogs
+      PolicyDocument: !Sub |
+        {
+          "Version": "2012-10-17",
+          "Statement": [{
+            "Effect": "Allow",
+            "Principal": {"Service": ["events.amazonaws.com", "delivery.logs.amazonaws.com"]},
+            "Action": ["logs:CreateLogStream", "logs:PutLogEvents"],
+            "Resource": "${TessellaEventsLogGroup.Arn}"
+          }]
+        }
+
+  SpotInterruptionEvents:
+    Type: AWS::Events::Rule
+    DependsOn: TessellaEventsLogResourcePolicy
+    Properties:
+      Description: Record Spot interruption warnings for Tessella runs.
+      EventPattern:
+        source:
+          - aws.ec2
+        detail-type:
+          - EC2 Spot Instance Interruption Warning
+      State: ENABLED
+      Targets:
+        - Arn: !GetAtt TessellaEventsLogGroup.LogGroupArn
+          Id: TessellaEventsLog
+
+  InstanceTerminationEvents:
+    Type: AWS::Events::Rule
+    DependsOn: TessellaEventsLogResourcePolicy
+    Properties:
+      Description: Record EC2 instance state changes for Tessella run diagnosis.
+      EventPattern:
+        source:
+          - aws.ec2
+        detail-type:
+          - EC2 Instance State-change Notification
+        detail:
+          state:
+            - shutting-down
+            - terminated
+      State: ENABLED
+      Targets:
+        - Arn: !GetAtt TessellaEventsLogGroup.LogGroupArn
+          Id: TessellaEventsLog
+
+  BatchJobStateEvents:
+    Type: AWS::Events::Rule
+    DependsOn: TessellaEventsLogResourcePolicy
+    Properties:
+      Description: Record AWS Batch job state changes for Tessella runs.
+      EventPattern:
+        source:
+          - aws.batch
+        detail-type:
+          - Batch Job State Change
+      State: ENABLED
+      Targets:
+        - Arn: !GetAtt TessellaEventsLogGroup.LogGroupArn
+          Id: TessellaEventsLog
 
   BatchInstanceRole:
     Type: AWS::IAM::Role
@@ -151,24 +269,17 @@ Resources:
                   - iam:AddClientIDToOpenIDConnectProvider
                   - iam:RemoveClientIDFromOpenIDConnectProvider
                 Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
-              - Sid: ShardBuckets
+              - Sid: ManageTessellaRunLogs
                 Effect: Allow
                 Action:
-                  - s3:CreateBucket
-                  - s3:ListBucket
-                  - s3:GetBucketLocation
-                  - s3:GetBucketPolicy
-                  - s3:GetBucketTagging
-                  - s3:GetBucketVersioning
-                  - s3:GetBucketPublicAccessBlock
-                  - s3:GetEncryptionConfiguration
-                  - s3:PutBucketPublicAccessBlock
-                  - s3:PutEncryptionConfiguration
-                  - s3:PutBucketVersioning
-                  - s3:PutBucketTagging
-                  - s3:PutBucketPolicy
-                  - s3:DeleteBucketPolicy
-                Resource: !Sub arn:${AWS::Partition}:s3:::tessella-*
+                  - logs:CreateLogGroup
+                  - logs:DeleteLogGroup
+                  - logs:DescribeLogGroups
+                  - logs:PutRetentionPolicy
+                  - logs:DeleteRetentionPolicy
+                  - logs:TagResource
+                  - logs:UntagResource
+                Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/tessella/*
               - Sid: DescribeForBatch
                 Effect: Allow
                 Action:
@@ -215,16 +326,7 @@ Resources:
                   - ecr:ListTagsForResource
                   - ecr:TagResource
                   - ecr:UntagResource
-                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RepositoryName}
-              - Sid: CampaignBudgets
-                Effect: Allow
-                Action:
-                  - budgets:ViewBudget
-                  - budgets:ModifyBudget
-                  - budgets:ListTagsForResource
-                  - budgets:TagResource
-                  - budgets:UntagResource
-                Resource: !Sub arn:${AWS::Partition}:budgets::${AWS::AccountId}:budget/tessella-*
+                Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/shard-runner
 
   OperatorPolicy:
     Type: AWS::IAM::ManagedPolicy
@@ -232,7 +334,7 @@ Resources:
       ManagedPolicyName: TessellaOperator
       Description: Run shard campaigns; change tessella-* stacks only through TessellaCfnDeploy.
       Groups:
-        - !Ref OperatorGroupName
+        - TessellaOperators
       PolicyDocument:
         Version: "2012-10-17"
         Statement:
@@ -290,7 +392,7 @@ Resources:
               - s3:AbortMultipartUpload
               - s3:DeleteObject
               - s3:DeleteObjectVersion
-            Resource: !Sub arn:${AWS::Partition}:s3:::tessella-*/*
+            Resource: !Sub "${SharedBucket.Arn}/*"
           - Sid: CampaignBuckets
             Effect: Allow
             Action:
@@ -298,7 +400,7 @@ Resources:
               - s3:ListBucketVersions
               - s3:GetBucketLocation
               - s3:DeleteBucket
-            Resource: !Sub arn:${AWS::Partition}:s3:::tessella-*
+            Resource: !GetAtt SharedBucket.Arn
           - Sid: SubmitToTessellaQueues
             Effect: Allow
             Action: batch:SubmitJob
@@ -324,22 +426,41 @@ Resources:
               - ec2:DescribeSubnets
               - ec2:DescribeSecurityGroups
               - ec2:DescribeAvailabilityZones
+              - ec2:DescribeInstances
+              - ec2:DescribeInstanceTypes
+              - ec2:DescribeSpotInstanceRequests
+              - ec2:DescribeSpotPriceHistory
+              - ecs:DescribeContainerInstances
               - servicequotas:GetServiceQuota
               - iam:ListOpenIDConnectProviders
             Resource: "*"
           - Sid: ReadShardImages
             Effect: Allow
             Action:
+              - ecr:BatchGetImage
               - ecr:DescribeImages
               - ecr:DescribeRepositories
-            Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/${RepositoryName}
+              - ecr:GetDownloadUrlForLayer
+            Resource: !Sub arn:${AWS::Partition}:ecr:${AWS::Region}:${AWS::AccountId}:repository/shard-runner
+          - Sid: EcrLogin
+            Effect: Allow
+            Action: ecr:GetAuthorizationToken
+            Resource: "*"
           - Sid: ReadJobLogs
             Effect: Allow
             Action:
               - logs:GetLogEvents
               - logs:FilterLogEvents
               - logs:DescribeLogStreams
-            Resource: !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/batch/job:*
+            Resource:
+              - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/batch/job:*
+              - !Sub arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/tessella/*
+          - Sid: ReadTessellaCost
+            Effect: Allow
+            Action:
+              - ce:GetCostAndUsage
+              - ce:GetTags
+            Resource: "*"
           - Sid: ReadIdentityProvidersAndServiceRoles
             Effect: Allow
             Action:
@@ -371,3 +492,15 @@ Outputs:
     Value: !GetAtt BatchInstanceProfile.Arn
     Export:
       Name: TessellaBatchInstanceProfileArn
+  SharedBucketName:
+    Value: !Ref SharedBucket
+    Export:
+      Name: TessellaSharedBucketName
+  ImageRepositoryName:
+    Value: shard-runner
+    Export:
+      Name: TessellaImageRepositoryName
+  EventsLogGroupName:
+    Value: !Ref TessellaEventsLogGroup
+    Export:
+      Name: TessellaEventsLogGroupName

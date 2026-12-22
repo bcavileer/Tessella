@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""Check one selftest shard: a range line and the exact sum of that range."""
+
+import re
+import sys
+
+
+def check(text: str) -> str | None:
+    match = re.fullmatch(r"range (\d+) (\d+)\nsum (\d+)\n", text)
+    if not match:
+        return "output is not exactly 'range START END' and 'sum N'"
+    start, end, total = map(int, match.groups())
+    if end <= start:
+        return f"empty range {start}..{end}"
+    expected = (start + end - 1) * (end - start) // 2
+    if total != expected:
+        return f"sum {total} != {expected} for range {start}..{end}"
+    return None
+
+
+def main() -> int:
+    if len(sys.argv) != 2:
+        print("usage: selftest-validate OUTPUT", file=sys.stderr)
+        return 2
+    with open(sys.argv[1], encoding="utf-8") as stream:
+        problem = check(stream.read())
+    if problem:
+        print(f"selftest-validate: {problem}", file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

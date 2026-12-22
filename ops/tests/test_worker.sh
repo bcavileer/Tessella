@@ -1,123 +1,103 @@
 #!/usr/bin/env bash
+# Worker behaviour against S3Mock. Needs docker and the aws CLI.
 set -Eeuo pipefail
 
 root=$(cd "$(dirname "$0")/../.." && pwd)
 worker="$root/ops/worker.sh"
+bucket=tessella-worker-test
+# shellcheck source=s3mock.sh
+source "$root/ops/tests/s3mock.sh"
+s3mock_start "$bucket"
 temp=$(mktemp -d)
-trap 'rm -rf "$temp"' EXIT
-mkdir -p "$temp/bin" "$temp/s3"
-export FAKE_S3_ROOT="$temp/s3"
-export PATH="$temp/bin:$PATH"
+trap 'rm -rf "$temp"; s3mock_stop' EXIT
 
-cat >"$temp/bin/aws" <<'PY'
-#!/usr/bin/env python3
-import os
-from pathlib import Path
-import shutil
-import sys
+base="s3://$bucket/runs/t"
+failures=0
 
-args = sys.argv[1:]
-root = Path(os.environ["FAKE_S3_ROOT"])
-
-def local_path(uri):
-    return root / uri.removeprefix("s3://")
-
-if os.environ.get("FAIL_AWS_LIST") and args[:2] == ["s3api", "list-objects-v2"]:
-    print("An error occurred (403) when calling ListObjectsV2", file=sys.stderr)
-    raise SystemExit(1)
-if args[:2] == ["s3api", "list-objects-v2"]:
-    bucket = args[args.index("--bucket") + 1]
-    key = args[args.index("--prefix") + 1]
-    if (root / bucket / key).exists():
-        print(key)
-    else:
-        print("None")
-    raise SystemExit(0)
-if args[:2] == ["s3", "cp"]:
-    source, destination = args[2], args[3]
-    if os.environ.get("FAIL_AWS_UPLOAD") and source != "-" and not source.startswith("s3://"):
-        print("simulated upload failure", file=sys.stderr)
-        raise SystemExit(1)
-    src = local_path(source) if source.startswith("s3://") else Path(source)
-    dst = local_path(destination) if destination.startswith("s3://") else Path(destination)
-    if source == "-":
-        sys.stdout.write(src.read_text())
-    elif destination == "-":
-        sys.stdout.write(src.read_text())
-    elif source.startswith("s3://") and not src.exists():
-        print("missing object", file=sys.stderr)
-        raise SystemExit(1)
-    else:
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dst)
-    raise SystemExit(0)
-print("unsupported fake aws command: " + repr(args), file=sys.stderr)
-raise SystemExit(2)
-PY
-chmod +x "$temp/bin/aws"
-
-run_worker() {
-  local base=$1
-  shift
-  env S3_BASE="s3://bucket/$base" \
-    SHARD_CMD="printf 'depth 8 leaves 1 simplices 1 maxRays 129 maxRaySum 140 time 1s\\nweighted_leaves 1\\nexact time 1s vol = 1/1\\nc = 3/7\\n' # {shard_id}" \
-    BUILD_SHA=test "$@" bash "$worker"
+fail() {
+  echo "not ok: $*" >&2
+  failures=$((failures + 1))
 }
 
-# Custom count keys are accepted, as are whole-number GMP rational outputs.
-env S3_BASE=s3://bucket/prefix/custom SHARD_ID=0 SHARD_COUNT_KEY=custom_count \
-  SHARD_CMD="printf 'custom_count 2\\nexact time 1s vol = 1\\nc = 3\\n' # {shard_id}" \
-  PATH="$PATH" bash "$worker" >/dev/null
-test -s "$FAKE_S3_ROOT/bucket/prefix/custom/shards/shard-00000.out"
+# run_worker <expected exit> <label> [VAR=value...]
+run_worker() {
+  local want=$1 label=$2 got=0
+  shift 2
+  env S3_BASE="$base" RUN_ID=t BUILD_SHA=build-1 \
+    SHARD_CMD="printf 'ok %s\n' {shard_id}; echo progress >&2" \
+    SHARD_VALIDATE_CMD="grep -qx 'ok [0-9]*' \"\$SHARD_OUT\"" \
+    AWS_BATCH_JOB_ARRAY_INDEX=0 AWS_BATCH_JOB_ATTEMPT=1 AWS_BATCH_JOB_ID=job \
+    "$@" bash "$worker" >"$temp/$label.log" 2>&1 || got=$?
+  if [[ $got == "$want" ]]; then
+    echo "ok: $label"
+  else
+    fail "$label exited $got, expected $want"
+    sed 's/^/  | /' "$temp/$label.log" >&2
+  fi
+}
 
-run_worker prefix/run SHARD_ID=7 >/dev/null
-test -s "$FAKE_S3_ROOT/bucket/prefix/run/shards/shard-00007.out"
-test -s "$FAKE_S3_ROOT/bucket/prefix/run/shards/shard-00007.log"
-test -s "$FAKE_S3_ROOT/bucket/prefix/run/shards/shard-00007.sha256"
+fetch() {
+  aws s3 cp "$1" - --only-show-errors 2>/dev/null
+}
 
-# An intact remote shard must skip execution, even if the command would fail.
-env S3_BASE=s3://bucket/prefix/run SHARD_ID=7 SHARD_CMD='exit 9 # {shard_id}' PATH="$PATH" bash "$worker" |
-  grep -q 'already verified'
+exists() {
+  aws s3api head-object --bucket "$bucket" --key "${1#s3://"$bucket"/}" >/dev/null 2>&1
+}
 
-# A checksum-valid but malformed result must be recomputed, not treated as complete.
-out="$FAKE_S3_ROOT/bucket/prefix/run/shards/shard-00007.out"
-sha="$FAKE_S3_ROOT/bucket/prefix/run/shards/shard-00007.sha256"
-printf 'weighted_leaves 1\nexact time 1s vol = 1/1 trailing\nc = 3/7\n' >"$out"
-sha256sum "$out" >"$sha"
-run_worker prefix/run SHARD_ID=7 >/dev/null
-! grep -q 'trailing' "$out"
-sed -i 's/vol = 1\/1/vol = 1\/0/' "$out"
-sha256sum "$out" >"$sha"
-run_worker prefix/run SHARD_ID=7 >/dev/null
-grep -q 'vol = 1/1$' "$out"
+headers() {
+  fetch "$base/shards/shard-00000.log" | grep -c '^# shard=' || true
+}
 
-set +e
-run_worker prefix/forced SHARD_ID=3 FAIL_SHARDS=3 >/dev/null 2>&1
-forced_status=$?
-set -e
-test "$forced_status" -eq 1
-test -s "$FAKE_S3_ROOT/bucket/prefix/forced/shards/shard-00003.log"
-run_worker prefix/forced SHARD_ID=3 >/dev/null
-test "$(grep -c '^# shard=' "$FAKE_S3_ROOT/bucket/prefix/forced/shards/shard-00003.log")" -eq 2
+run_worker 0 success
+[[ $(fetch "$base/shards/shard-00000.out") == "ok 0" ]] || fail "success output"
+fetch "$base/shards/shard-00000.meta.json" | grep -q '"build_sha": "build-1"' \
+  || fail "success metadata"
+fetch "$base/shards/shard-00000.log" | grep -q '^progress$' || fail "stderr reaches the log"
+grep -q '^# shard=0 attempt=1' "$temp/success.log" || fail "header reaches the container log"
 
-printf '7\n' >"$FAKE_S3_ROOT/bucket/prefix/retry-list.txt"
-env S3_BASE=s3://bucket/prefix/retry-run SHARD_LIST=s3://bucket/prefix/retry-list.txt \
-  AWS_BATCH_JOB_ARRAY_INDEX=0 \
-  SHARD_CMD="printf 'depth 8 leaves 1 simplices 1 maxRays 129 maxRaySum 140 time 1s\\nweighted_leaves 1\\nexact time 1s vol = 1/1\\nc = 3/7\\n' # {shard_id}" \
-  PATH="$PATH" bash "$worker" >/dev/null
-test -s "$FAKE_S3_ROOT/bucket/prefix/retry-run/shards/shard-00007.out"
+run_worker 0 skip
+grep -q 'already verified' "$temp/skip.log" || fail "verified shard was recomputed"
+[[ $(headers) == 1 ]] || fail "skip appended an attempt header"
 
-set +e
-env S3_BASE=s3://bucket/prefix/fail SHARD_ID=1 SHARD_CMD='true # {shard_id}' \
-  FAIL_AWS_LIST=1 PATH="$PATH" bash "$worker" >/dev/null 2>&1
-infra_status=$?
-set -e
-test "$infra_status" -eq 2
+run_worker 0 new-build BUILD_SHA=build-2 AWS_BATCH_JOB_ATTEMPT=2
+grep -q 'already verified' "$temp/new-build.log" && fail "shard from another build was skipped"
+fetch "$base/shards/shard-00000.meta.json" | grep -q '"build_sha": "build-2"' \
+  || fail "rerun metadata"
+[[ $(headers) == 2 ]] || fail "rerun did not keep the earlier attempt's log"
 
-set +e
-env S3_BASE=s3://bucket/prefix/upload-fail SHARD_ID=2 \
-  SHARD_CMD="printf 'depth 8 leaves 1 simplices 1 maxRays 129 maxRaySum 140 time 1s\\nweighted_leaves 1\\nexact time 1s vol = 1/1\\nc = 3/7\\n' # {shard_id}" \
-  FAIL_AWS_UPLOAD=1 PATH="$PATH" bash "$worker" >/dev/null 2>&1
-upload_status=$?
-set -e
-test "$upload_status" -eq 2
+run_worker 1 command-failure AWS_BATCH_JOB_ARRAY_INDEX=1 SHARD_CMD='echo partial {shard_id}; exit 4'
+exists "s3://$bucket/rejected/t/runs/shard-00001.job.attempt-1.out" \
+  || fail "failed command's output was not preserved"
+exists "$base/shards/shard-00001.out" && fail "failed command published output"
+
+run_worker 1 validator-failure AWS_BATCH_JOB_ARRAY_INDEX=2 SHARD_CMD='echo bad {shard_id}'
+exists "s3://$bucket/rejected/t/runs/shard-00002.job.attempt-1.out" \
+  || fail "rejected output was not preserved"
+exists "$base/shards/shard-00002.out" && fail "rejected output was published"
+
+run_worker 3 config-error SHARD_CMD='echo no placeholder'
+run_worker 3 unknown-build BUILD_SHA=unknown
+run_worker 2 upload-failure AWS_BATCH_JOB_ARRAY_INDEX=3 FAKE_AWS_FAIL=s3.upload
+run_worker 2 list-failure AWS_BATCH_JOB_ARRAY_INDEX=3 FAKE_AWS_FAIL=s3api.list-objects-v2
+
+run_worker 2 interrupted AWS_BATCH_JOB_ARRAY_INDEX=4 SHARD_INTERRUPT_AFTER_SECONDS=1 \
+  SHARD_CMD='sleep 5; echo ok {shard_id}'
+exists "s3://$bucket/rejected/t/runs/shard-00004.job.attempt-1.out" \
+  || fail "interrupted output was not preserved"
+run_worker 0 after-interruption AWS_BATCH_JOB_ARRAY_INDEX=4 AWS_BATCH_JOB_ATTEMPT=2 \
+  SHARD_INTERRUPT_AFTER_SECONDS=1 SHARD_CMD='sleep 2; echo ok {shard_id}'
+
+printf '7\n5\n' >"$temp/list"
+aws s3 cp "$temp/list" "$base/retries/list.txt" --only-show-errors
+run_worker 0 shard-list AWS_BATCH_JOB_ARRAY_INDEX=1 SHARD_LIST="$base/retries/list.txt"
+[[ $(fetch "$base/shards/shard-00005.out") == "ok 5" ]] || fail "SHARD_LIST picked the wrong shard"
+run_worker 3 shard-list-short AWS_BATCH_JOB_ARRAY_INDEX=2 SHARD_LIST="$base/retries/list.txt"
+
+run_worker 0 preflight SHARD_ID=0 S3_BASE="s3://$bucket/preflight/t"
+exists "s3://$bucket/preflight/t/shards/shard-00000.out" || fail "preflight output"
+
+if (( failures )); then
+  echo "$failures worker checks failed" >&2
+  exit 1
+fi
+echo "worker checks passed"
