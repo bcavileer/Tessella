@@ -37,7 +37,7 @@ they disagree, the later one wins (see [Corrections](#corrections-between-docume
 | 12 | [4 × 10¹⁸ certificate](12-certificate-4e18.md) | What the finite Lean proof assumes, a re-check, and deep parity-window statistics |
 | 13 | [Faster constants algorithm](13-faster-constants-algorithm.md) | Compiled sign-cone search: exact c₇, c₈ estimate of about 430 core-hours |
 | 14 | [Phase E in Lean](14-phase-e-lean-layer.md) | One-sided automata, Curtis–Hedlund–Lyndon on ℕ, and the Gilbreath map's Kůrka properties, proved |
-| 15 | [Phase B: obstruction blocks to 10¹¹](15-phase-b-obstruction-blocks.md) | Per-row zero runs and {0, d} stretches on the primes; where Theorem 1.6 could first apply |
+| 15 | [Phase B: obstruction blocks to 10¹²](15-phase-b-obstruction-blocks.md) | Per-row zero runs and {0, d} stretches on the primes; where Theorem 1.6 could first apply |
 | 16 | [Phase C: constants](16-phase-c-constants.md) | Every sign pattern occurs (proved), c₇ rechecked, exact c₈, decay Monte Carlo |
 | 17 | [Phase D: dense models](17-phase-d-dense-models.md) | Uniform, geometric and power-law gap models: where failure starts, and why it is not dominance |
 | 18 | [Antidiagonal completeness to 10¹²](18-antidiagonal-completeness.md) | The admissible window of next gaps is an interval for every odd prime below 10¹²; the criterion proved in Lean |
@@ -106,8 +106,9 @@ Monte Carlo data fit i·cᵢ ≈ 1.68 + 0.231·log₂ i better than a flat 1/i.
 - *Decay of cᵢ*: a 30,000-batch Monte Carlo to depth 16,384 shows i·cᵢ along powers of two
   rising faster than a + b log i (4.66 at i = 16,384, the increase per doubling still growing),
   and i = 3·2ᵏ matching i = 2ᵏ, against Ross's digit-sum model.
-- *Phase B to 10¹¹ (extended to 10¹²)*: below 10¹² zero runs reach 43 and {0, d} stretches 36,
-  growing slowly with height. Below 10¹¹: zero runs stay at most 37 and {0, d} stretches
+- *Phase B to 10¹²*: in 4,096 rows below 10¹² the longest zero run is 44 (row 2,577),
+  {0, d} stretches reach 36, and every row above 480 is 0/1. The rows look like fair random
+  bits: mean longest run 34.29 against 34.46 predicted. Below 10¹¹: zero runs stay at most 37 and {0, d} stretches
   at most 32; guido-91's window constant drifts upward like log s; and Chase–Hunter–Tao Theorem 1.6
   cannot certify anything below about p ≈ 6 × 10¹⁹ with guido-91's C₁ = 17, or about
   2.2 × 10¹⁹ with the C₁ = 6 of note 20, because its parameter chain needs
@@ -202,14 +203,15 @@ Each item names the document with the details.
    form with additive scales that drops R_m ≥ 4·R_{m−1}, and one with windows that
    shrink with the scale, which drops the factor M ([note 20](20-deterministic-criterion.md)).
    Still open: a smaller window constant, and the probability layer (Theorem 1.2).
-4. **Phase B.** Measured to 10¹¹ ([Phase B to 10¹¹](15-phase-b-obstruction-blocks.md)).
-   Zero runs stay at most 37 and {0, d} stretches at most 32 in the first 512 rows;
+4. **Phase B.** Measured to 10¹² ([Phase B to 10¹²](15-phase-b-obstruction-blocks.md)).
+   Below 10¹¹ zero runs stay at most 37 and {0, d} stretches at most 32 in the first 512 rows;
    the window constant drifts upward like log s; Theorem 1.6's parameters cannot be
    met below about p ≈ 2.2 × 10¹⁹ (constant 6; 6 × 10¹⁹ with 17), near 10¹³ with the
    additive scales of note 20, or near 5 × 10¹⁰ with its geometric windows. Antidiagonal
    completeness now checked to 10¹²
    ([note 18](18-antidiagonal-completeness.md)); `blocks.c` now streams and has run to
-   10¹²: B_s = 36, longest zero run 43 (row 511), collapse row 480. A pilot to 10¹⁰ with 4,096 rows (16 min) finds zero runs at most 38, flat in depth (note 15). Still open: 4,096 rows at 10¹¹ (about 2.5 h) and 10¹² (about 21 h, a batch job), and sampled
+   10¹² with 4,096 rows: B_s = 36, longest zero run 44 (row 2,577), collapse row 480, row
+   statistics matching fair bits (note 15). Still open: sampled
    windows out to 4 × 10¹⁸ ([certificate](12-certificate-4e18.md)).
 5. **Phase C.** GMP fallback added; c₂–c₇ rechecked; every sign pattern is
    realizable, proved in Lean (`every_sign_pattern_occurs`). Exact c₈ ≈ 0.3167908050805

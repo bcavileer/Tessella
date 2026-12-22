@@ -1,6 +1,6 @@
-# Phase B: obstruction blocks on the primes to 10¹¹
+# Phase B: obstruction blocks on the primes to 10¹²
 
-Measured 19 December 2026 with [`blocks.c`](../../../workloads/gilbreath/phase-b/blocks.c).
+Measured 19–22 December 2026 with [`blocks.c`](../../../workloads/gilbreath/phase-b/blocks.c).
 
 ## Summary
 
@@ -30,9 +30,13 @@ Findings:
    the height, the first height where the conditions can hold is near p ≈ 6 × 10¹⁹. That is
    above the 4 × 10¹⁸ verified range ([note 12](12-certificate-4e18.md)). With the constant
    C₁ = 6 of [note 20](20-deterministic-criterion.md) it is near p ≈ 2.2 × 10¹⁹, still above.
-   Note 20 also proves a form with additive scales, which needs only N ≈ 6·L·M·8^M. Its
-   parameter conditions can be met near p ≈ 10¹³ (M = 9), inside the verified range; see
+   Note 20 also proves a form with additive scales, which needs only N ≈ 6·L·M·8^M, and one
+   with geometric windows, which needs N ≈ 3.43·L·8^M + M·K. Their parameter conditions can
+   be met near p ≈ 10¹³ (M = 9) and near p ≈ 5 × 10¹⁰ (M = 8), inside the verified range; see
    the end of the threshold section below.
+5. **To 10¹² with 4,096 rows** the longest zero run in any row is 44, and past the collapse row
+   the rows' longest runs match independent fair bits of the same width (mean 34.29 against
+   34.46 predicted).
 
 ## Method
 
@@ -180,10 +184,34 @@ Primes below 10¹¹ (4,118,054,811 half-gaps), 4,096 rows:
   n entries: 31.27 and 28.09. The longest run grows with width, about 3.3 per factor of 10,
   not with depth.
 
-**For Theorem 1.6.** (ii) must hold on every row up to depth N − L. If deeper rows behave
-like random bits, L ≈ 76 at the additive-scale threshold, which with M = 9 and L = K ≈ 76
-sits near p ≈ 1.6 × 10¹³: still far below the verified 4 × 10¹⁸. This is an extrapolation,
-not a measurement.
+## 10¹² with 4,096 rows (22 Dec)
+
+Primes below 10¹² (37,607,912,016 half-gaps), 4,096 rows, run as 96 shards on AWS Batch with
+the `e12` stage ([plan](../../../workloads/gilbreath/phase-b/e12-plan.md)). Four shards first
+produced by a build without the window-count fix were rerun; the merge of the 96 fixed shards
+was recomputed independently and is identical. Every checkpoint up to 10¹¹ and the 10¹¹ window
+counts equal the 10¹¹ run, and rows 0–511 equal the 512-row run below 10¹².
+
+- H_s = 270, B_s = 36 (row 120, d = 6), collapse row D_s = 480 (the last row with an entry
+  above 1 is 479).
+- Longest zero run in 4,096 rows: **44** (row 2,577), then 43 (rows 511, 1,062 and 2,578). By
+  depth band, the mean of each row's longest run is 33.9 (rows 0–511), 34.5, 34.3, 34.3 and
+  34.3 (rows 512–1,023, 1,024–2,047, 2,048–3,071 and 3,072–4,095), against 31.2–31.4 below
+  10¹¹.
+- Past the collapse the rows still look like independent fair bits of their width: the mean
+  over rows 2,048–4,095 is 34.29, against 34.46 predicted for 3.76 × 10¹⁰ entries, and the
+  maximum over those 2,048 rows, 44, is at the low end of the 44–46 predicted. The longest run
+  grows by about 3 per factor of 10 in width and not with depth.
+
+The window-count fix changed the intermediate N_s(k) lines by 9 to 85 windows each; the window
+constants in the table above are unchanged to two decimals.
+
+**For Theorem 1.6.** (ii) must hold on every row up to depth N − L. If deeper rows behave like
+random bits, the longest run over R rows of width n is about log₂(n·R), so L ≈ 62–64 at the
+geometric-window threshold of note 20 (M = 8, N ≈ 2–4 × 10⁹, p ≈ 5–9 × 10¹⁰), and with
+L = K = 64 that threshold is N ≈ 3.7 × 10⁹, p ≈ 8.9 × 10¹⁰. That height is inside the range
+scanned here, but only 4,096 of its roughly 3.7 × 10⁹ rows were measured. This is an
+extrapolation, not a measurement.
 
 ## Why Theorem 1.6 does not reach the data
 
@@ -237,8 +265,11 @@ N > 2^M(2L + 1) + M·(6·L·8^M + K + 10·L·2^M), with K the forbidden length o
 With M = 9, L = 37 and K = 37 that is N ≈ 2.7 × 10¹¹ half-gaps, p ≈ 7.7 × 10¹² (1.4 × 10¹³
 with L = K = 64), where every half-gap is still at most 512. So the parameter conditions can
 now be met inside the verified range. Hypotheses (ii) and (iii) would still have to hold over
-the whole triangle on about 3 × 10¹¹ entries, which these scans do not reach (512 rows; 4,096
-below 10⁹).
+the whole triangle on about 3 × 10¹¹ entries, which these scans do not reach (4,096 rows).
+Note 20's geometric windows (`deterministic_criterion_geometric`) lower this to
+N > 2^M(2L + 1) + M·K + (24·L·8^M + 140·L·2^M)/7: with M = 8 and L = K = 37 that is
+N ≈ 2.1 × 10⁹, p ≈ 5.0 × 10¹⁰, where every half-gap is at most 256, so M = 8 is admissible. The
+whole triangle there has about 2 × 10¹⁸ cells, of which the 4,096-row scans cover about 10⁻⁵.
 
 The criterion is a structural theorem, not a tool that can certify any prefix within reach. That is consistent with how its authors present
 it, but the threshold has not been quantified before as far as we found.
@@ -252,3 +283,7 @@ it, but the threshold has not been quantified before as far as we found.
     gcc -O3 -march=native -fopenmp workloads/gilbreath/phase-b/blocks.c -o blocks -lm
     ./blocks 100000000000 512 16384 10000000 31622777 100000000 316227766 \
         1000000000 2000000000 3162277660 10000000000 31622776602 100000000000 > blocks-1e11.txt
+
+The 4,096-row runs use the stages of [`deep-rows.sh`](../../../workloads/gilbreath/phase-b/deep-rows.sh)
+(`full` for 10¹¹, `e12` for 10¹²) on the shard runner, as in
+[the 10¹² plan](../../../workloads/gilbreath/phase-b/e12-plan.md).
