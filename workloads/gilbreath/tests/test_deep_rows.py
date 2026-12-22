@@ -167,17 +167,18 @@ class DeepRowsTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
             )
-            result = subprocess.run(
-                [str(binary), str(x), str(rows), "64", *(str(cp) for cp in checkpoints)],
-                check=True,
-                capture_output=True,
-                text=True,
-                env=os.environ | {"OMP_NUM_THREADS": "1"},
-                timeout=30,
-            )
-        self.assertEqual(parse_records(result.stdout, "CP"), expected_cp)
-        self.assertEqual(parse_records(result.stdout, "N"), expected_windows)
-        self.assertEqual(parse_records(result.stdout, "ROW"), expected_rows)
+            for threads in ("1", "4"):
+                result = subprocess.run(
+                    [str(binary), str(x), str(rows), "64", *(str(cp) for cp in checkpoints)],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    env=os.environ | {"OMP_NUM_THREADS": threads},
+                    timeout=30,
+                )
+                self.assertEqual(parse_records(result.stdout, "CP"), expected_cp)
+                self.assertEqual(parse_records(result.stdout, "N"), expected_windows)
+                self.assertEqual(parse_records(result.stdout, "ROW"), expected_rows)
 
     def test_checkpoint_window_counts_match_brute_force_across_boundaries(self) -> None:
         if not shutil.which("gcc"):

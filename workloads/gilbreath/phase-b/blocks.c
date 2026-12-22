@@ -107,7 +107,7 @@ static int64_t odd_primes_below(int64_t x) { return x <= 3 ? 0 : prime_pi(x - 1)
 // Sieve ranges [r * step, (r + 1) * step) clipped to X. Ranges [wlo, whi) are counted, and
 // off[r] (odd primes below range r) is known for wlo <= r <= whi.
 static CountCtx *cc; static int64_t *off; static int NR, wlo, whi; static int64_t step, Xs;
-#define GAPIDX(r) ((r) == 0 ? 0 : off[r] - 1)          // first half-gap produced by range r
+#define GAPIDX(r) (off[r] > 0 ? off[r] - 1 : 0)         // first half-gap produced by range r
 static int64_t range_lo(int r) { int64_t lo = r * step; return lo < Xs ? lo : Xs; }
 static void count_range(int r) {
   memset(&cc[r], 0, sizeof cc[r]);
