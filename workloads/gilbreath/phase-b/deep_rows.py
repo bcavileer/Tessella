@@ -310,7 +310,7 @@ def merge_shards(stage: str, shards: list[Path], output: Path) -> None:
     if int(merged_rows[rows - 1][2]) >= 2:
         lines.append(f"WARNING row {rows - 1} still has entries >= 2: raise R")
     lines.extend([
-        "# windows N_s(k), k = 1..40, all classes (prefix sums over minimal checkpoint)",
+        "# windows N_s(k), k = 1..40, all classes (prefix sums of checkpoint deltas)",
         *(" ".join(merged_n[key]) for key in sorted(merged_n)),
         f"# rows (full range): row rowMax rowMaxCol zeroMax zeroMaxCol then per class c=1..11: blk d col",
         *(" ".join(merged_rows[key]) for key in sorted(merged_rows)),

@@ -179,13 +179,35 @@ typedef struct {
   int64_t lastNZ;     // column of last nonzero entry
   int curV;           // value of current group (0: none)
   int64_t lo, f;      // stretch start, first d
-  int counted, cp;    // stretch counted by this task; its minimal checkpoint
+  int counted, cp, hcp; // counted stretch; initial checkpoint and current histogram bin
 } RowState;
 
 static inline void hist_add(int64_t *H, int cp, int cls, int64_t len) {
   if (cp < 0 || len <= 0) return;
   if (len >= LMAX) len = LMAX - 1;
   H[((size_t)cp * NCLS + cls) * LMAX + len]++;
+}
+
+static inline void hist_update(int64_t *H, int cp, int cls, int64_t len, int delta) {
+  if (cp < 0 || cp >= ncp || len <= 0) return;
+  if (len >= LMAX) len = LMAX - 1;
+  H[((size_t)cp * NCLS + cls) * LMAX + len] += delta;
+}
+
+static void advance_group_prefixes(Stats *st, RowState *rs, int k, int64_t reach) {
+  if (rs->curV < 2 || !rs->counted) return;
+  int cls = dclass(rs->curV);
+  while (rs->hcp >= 0) {
+    int64_t lim = cpS[rs->hcp] - 1 - k;
+    if (lim >= reach) break;
+    int64_t length = lim - rs->lo + 1;
+    int64_t trailing_zeros = lim - rs->lastNZ;
+    hist_update(st->HL, rs->hcp, cls, length, 1);
+    hist_update(st->HG, rs->hcp, cls, trailing_zeros, 1);
+    hist_update(st->HL, rs->hcp + 1, cls, length, -1);
+    hist_update(st->HG, rs->hcp + 1, cls, trailing_zeros, -1);
+    rs->hcp = rs->hcp + 1 < ncp ? rs->hcp + 1 : -1;
+  }
 }
 
 static int witness_precedes(int row, int d, int64_t col, int old_row, int old_d, int64_t old_col) {
@@ -196,10 +218,11 @@ static int witness_precedes(int row, int d, int64_t col, int old_row, int old_d,
 
 static void close_group(Stats *st, RowState *rs, int k, int64_t hi, int64_t endGap) {
   if (rs->curV < 2 || !rs->counted) return;
+  advance_group_prefixes(st, rs, k, hi);
   int d = rs->curV, cls = dclass(d);
   int64_t L = hi - rs->lo + 1;
-  hist_add(st->HG, rs->cp, cls, endGap);
-  hist_add(st->HL, rs->cp, cls, L);
+  hist_add(st->HG, rs->hcp, cls, endGap);
+  hist_add(st->HL, rs->hcp, cls, L);
   int bi = k * NCLS + cls;
   if (L > st->blkMax[bi] || (L == st->blkMax[bi] && L > 0 &&
       witness_precedes(k, d, rs->lo, k, st->blkMaxD[bi], st->blkMaxCol[bi]))) {
@@ -243,13 +266,17 @@ static void scan_row(Stats *st, RowState *rs, int k, const cell *v, int64_t base
       st->zeroMax[k] = (int)z; st->zeroMaxCol[k] = zs;
     }
     if (x == rs->curV) {
-      if (rs->counted) hist_add(st->HG, rs->cp, dclass(x), z);
+      if (rs->counted) {
+        advance_group_prefixes(st, rs, k, j);
+        hist_add(st->HG, rs->hcp, dclass(x), z);
+      }
     } else {
       close_group(st, rs, k, j - 1, z);
       rs->curV = x; rs->lo = rs->lastNZ + 1; rs->f = j;
       rs->counted = (x >= 2 && rs->lo >= c0 && rs->lo < c1);
       rs->cp = rs->counted ? min_cp(j, k) : -1;
-      if (rs->counted) hist_add(st->HG, rs->cp, dclass(x), z);
+      rs->hcp = rs->cp;
+      if (rs->counted) hist_add(st->HG, rs->hcp, dclass(x), z);
     }
     rs->lastNZ = j;
   }
@@ -279,7 +306,10 @@ static void run_task(Stats *st, const cell *a, int64_t abase, int64_t aend, int6
                      int64_t c0, int64_t c1, cell *buf, RowState *rs) {
   int64_t ws = c0 > WARM ? c0 - WARM : 0;
   if (ws < abase) { fprintf(stderr, "warm-up before buffer start\n"); exit(2); }
-  for (int k = 0; k < R; k++) { rs[k].lastNZ = ws - 1; rs[k].curV = 0; rs[k].counted = 0; rs[k].cp = -1; }
+  for (int k = 0; k < R; k++) {
+    rs[k].lastNZ = ws - 1; rs[k].curV = 0; rs[k].counted = 0;
+    rs[k].cp = -1; rs[k].hcp = -1;
+  }
   int done = 0;
   for (int64_t cs = ws; cs < s && !done; cs += W) {
     int64_t n = W + R; if (cs + n > s) n = s - cs;
@@ -364,7 +394,7 @@ static void report(const Stats *st, int64_t s, int R) {
     printf("CP %lld %lld %d %d %d %d %lld %d\n", (long long)cpX[c], (long long)cpS[c], H, B, Br, Bd, (long long)Bc + 1, D);
   }
   if (st->firstBig[R - 1] != INT64_MAX) printf("WARNING row %d still has entries >= 2: raise R\n", R - 1);
-  printf("# windows N_s(k), k = 1..40, all classes (prefix sums over minimal checkpoint)\n");
+  printf("# windows N_s(k), k = 1..40, all classes (prefix sums of checkpoint deltas)\n");
   static int64_t cumL[NCLS][LMAX], cumG[NCLS][LMAX];
   memset(cumL, 0, sizeof cumL); memset(cumG, 0, sizeof cumG);
   for (int c = 0; c < ncp; c++) {

@@ -4,6 +4,9 @@
 of odd-prime half-gaps below `X`; each later row is formed by adjacent absolute
 differences. The scanner records per-row maxima, zero runs and `{0, d}` spans,
 plus checkpoint statistics. [`blocks.c`](./blocks.c) is workload code.
+Each `N_s(k)` line counts windows in the row prefixes ending at that
+checkpoint; a `{0, d}` stretch that crosses a prefix boundary is clipped
+there rather than counted through its later end.
 
 ## Shard and merge contract
 

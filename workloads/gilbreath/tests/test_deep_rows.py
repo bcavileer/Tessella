@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import math
 import os
 from pathlib import Path
 import shutil
@@ -13,8 +14,202 @@ WORKLOAD = Path(__file__).resolve().parents[1]
 SCRIPT = WORKLOAD / "phase-b/deep_rows.py"
 SOURCE = WORKLOAD / "phase-b/blocks.c"
 
+def brute_force_records(
+    x: int, rows: int, checkpoints: list[int],
+) -> tuple[list[tuple[int, ...]], list[tuple[int, ...]], list[tuple[int, ...]]]:
+    sieve = bytearray(b"\x01") * x
+    sieve[:2] = b"\x00\x00"
+    for prime in range(2, math.isqrt(x) + 1):
+        if sieve[prime]:
+            sieve[prime * prime :: prime] = b"\x00" * len(range(prime * prime, x, prime))
+    primes = [prime for prime in range(3, x) if sieve[prime]]
+    gaps = [(right - left) // 2 for left, right in zip(primes, primes[1:])]
+    triangle = [gaps]
+    for _ in range(1, rows):
+        previous = triangle[-1]
+        triangle.append([abs(left - right) for left, right in zip(previous, previous[1:])])
+
+    row_records = []
+    for row, values in enumerate(triangle):
+        row_max = max(values, default=0)
+        row_max_col = values.index(row_max) if values else 0
+        zero_runs = []
+        index = 0
+        while index < len(values):
+            if values[index] != 0:
+                index += 1
+                continue
+            start = index
+            while index < len(values) and values[index] == 0:
+                index += 1
+            zero_runs.append((index - start, start))
+        zero_max, zero_max_col = max(zero_runs, key=lambda run: (run[0], -run[1]), default=(0, 0))
+        blocks = {cls: (0, 0, 0) for cls in range(1, 12)}
+        nonzero = [index for index, value in enumerate(values) if value]
+        group_start = 0
+        while group_start < len(nonzero):
+            value = values[nonzero[group_start]]
+            group_end = group_start
+            while (
+                group_end + 1 < len(nonzero)
+                and values[nonzero[group_end + 1]] == value
+            ):
+                group_end += 1
+            if value >= 2:
+                lo = nonzero[group_start - 1] + 1 if group_start else 0
+                hi = (
+                    nonzero[group_end + 1] - 1
+                    if group_end + 1 < len(nonzero)
+                    else len(values) - 1
+                )
+                cls = (value - 1).bit_length()
+                length = hi - lo + 1
+                old_length, old_value, old_col = blocks[cls]
+                if length > old_length or (
+                    length == old_length and length > 0 and (value, lo) < (old_value, old_col)
+                ):
+                    blocks[cls] = (length, value, lo)
+            group_start = group_end + 1
+        row_record = [row, row_max, row_max_col + 1, zero_max, zero_max_col + 1]
+        for cls in range(1, 12):
+            length, value, col = blocks[cls]
+            row_record.extend((length, value, col + 1))
+        row_records.append(tuple(row_record))
+
+    checkpoint_records = []
+    window_records = []
+    for checkpoint in checkpoints:
+        prefix = sum(prime < checkpoint for prime in primes) - 1
+        best = (0, 0, 0, 0)
+        deepest = 0
+        counts = [0] * 40
+        for row, values in enumerate(triangle):
+            values = values[: max(0, prefix - row)]
+            if any(value >= 2 for value in values):
+                deepest = row + 1
+            nonzero = [index for index, value in enumerate(values) if value]
+            group_start = 0
+            while group_start < len(nonzero):
+                value = values[nonzero[group_start]]
+                group_end = group_start
+                while (
+                    group_end + 1 < len(nonzero)
+                    and values[nonzero[group_end + 1]] == value
+                ):
+                    group_end += 1
+                if value >= 2:
+                    first = nonzero[group_start]
+                    last = nonzero[group_end]
+                    lo = nonzero[group_start - 1] + 1 if group_start else 0
+                    hi = (
+                        nonzero[group_end + 1] - 1
+                        if group_end + 1 < len(nonzero)
+                        else len(values) - 1
+                    )
+                    zero_gaps = [first - lo]
+                    zero_gaps.extend(
+                        right - left - 1
+                        for left, right in zip(
+                            nonzero[group_start : group_end + 1],
+                            nonzero[group_start + 1 : group_end + 1],
+                        )
+                    )
+                    zero_gaps.append(hi - last)
+                    length = hi - lo + 1
+                    if length > best[0] or (
+                        length == best[0] and length > 0 and (row, value, lo) < best[1:]
+                    ):
+                        best = (length, row, value, lo)
+                    for k in range(1, min(40, length) + 1):
+                        counts[k - 1] += length - k + 1 - sum(
+                            max(0, gap - k + 1) for gap in zero_gaps
+                        )
+                group_start = group_end + 1
+        checkpoint_records.append(
+            (checkpoint, prefix, max(gaps[:max(0, prefix)], default=0), best[0],
+             best[1], best[2], best[3] + 1, deepest)
+        )
+        window_records.append((prefix, *counts))
+    return checkpoint_records, window_records, row_records
+
+
+def parse_records(output: str, tag: str) -> list[tuple[int, ...]]:
+    return [
+        tuple(map(int, line.split()[1:]))
+        for line in output.splitlines()
+        if line.startswith(f"{tag} ")
+    ]
+
 
 class DeepRowsTests(unittest.TestCase):
+    def test_empty_and_exact_window_cutoffs(self) -> None:
+        if not shutil.which("gcc"):
+            self.skipTest("gcc is required for the scanner integration test")
+        x, rows = 41, 2
+        checkpoints = [3, 5, 7, 37, 41]
+        expected_cp, expected_windows, expected_rows = brute_force_records(
+            x, rows, checkpoints,
+        )
+        self.assertEqual(
+            [(record[1], record[2]) for record in expected_cp],
+            [(-1, 0), (0, 0), (1, 1), (9, 3), (10, 3)],
+        )
+        self.assertEqual(
+            [record[2] for record in expected_windows],
+            [0, 0, 0, 0, 1],
+        )
+
+        with tempfile.TemporaryDirectory() as temp:
+            binary = Path(temp) / "blocks"
+            subprocess.run(
+                ["gcc", "-O2", "-fopenmp", str(SOURCE), "-o", str(binary), "-lm"],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            result = subprocess.run(
+                [str(binary), str(x), str(rows), "64", *(str(cp) for cp in checkpoints)],
+                check=True,
+                capture_output=True,
+                text=True,
+                env=os.environ | {"OMP_NUM_THREADS": "1"},
+                timeout=30,
+            )
+        self.assertEqual(parse_records(result.stdout, "CP"), expected_cp)
+        self.assertEqual(parse_records(result.stdout, "N"), expected_windows)
+        self.assertEqual(parse_records(result.stdout, "ROW"), expected_rows)
+
+    def test_checkpoint_window_counts_match_brute_force_across_boundaries(self) -> None:
+        if not shutil.which("gcc"):
+            self.skipTest("gcc is required for the scanner integration test")
+        with tempfile.TemporaryDirectory() as temp:
+            binary = Path(temp) / "blocks"
+            subprocess.run(
+                ["gcc", "-O2", "-fopenmp", str(SOURCE), "-o", str(binary), "-lm"],
+                check=True,
+                capture_output=True,
+                text=True,
+            )
+            x, rows = 100_000, 60
+            checkpoints = [500, 520, 540, 560, 600, 1_000, 5_000, 20_000, 50_000, x]
+            expected_cp, expected_windows, expected_rows = brute_force_records(
+                x, rows, checkpoints,
+            )
+            args = [str(x), str(rows), "16384", *(str(cp) for cp in checkpoints)]
+            for threads, width in (("1", "16384"), ("4", "64"), ("2", "512")):
+                args[2] = width
+                result = subprocess.run(
+                    [str(binary), *args],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                    env=os.environ | {"OMP_NUM_THREADS": threads},
+                    timeout=30,
+                )
+                self.assertEqual(parse_records(result.stdout, "CP"), expected_cp)
+                self.assertEqual(parse_records(result.stdout, "N"), expected_windows)
+                self.assertEqual(parse_records(result.stdout, "ROW"), expected_rows)
+
     def test_shards_merge_to_single_scan_across_thread_counts(self) -> None:
         if not shutil.which("gcc"):
             self.skipTest("gcc is required for the scanner integration test")
@@ -31,6 +226,9 @@ class DeepRowsTests(unittest.TestCase):
                 text=True,
             )
             args = ["1000000", "16", "16384", "1000", "10000", "100000", "1000000"]
+            expected_cp, expected_windows, expected_rows = brute_force_records(
+                1_000_000, 16, [1_000, 10_000, 100_000, 1_000_000],
+            )
             canonical_records = None
             for threads in ("1", "2"):
                 env = os.environ | {"OMP_NUM_THREADS": threads}
@@ -42,6 +240,9 @@ class DeepRowsTests(unittest.TestCase):
                     env=env,
                     timeout=30,
                 ).stdout
+                self.assertEqual(parse_records(single, "CP"), expected_cp)
+                self.assertEqual(parse_records(single, "N"), expected_windows)
+                self.assertEqual(parse_records(single, "ROW"), expected_rows)
                 records = "\n".join(
                     line for line in single.splitlines() if not line.startswith("#")
                 )
@@ -92,6 +293,10 @@ class DeepRowsTests(unittest.TestCase):
                         if not line.startswith("#")
                     )
                     self.assertEqual(merged_records, records)
+                    merged_output = merged.read_text(encoding="utf-8")
+                    self.assertEqual(parse_records(merged_output, "CP"), expected_cp)
+                    self.assertEqual(parse_records(merged_output, "N"), expected_windows)
+                    self.assertEqual(parse_records(merged_output, "ROW"), expected_rows)
 
                     if threads == "1" and shard_count == 2:
                         malformed = root / "malformed.out"

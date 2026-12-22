@@ -63,8 +63,9 @@ has the `e12` header, 37,607,912,016 half-gaps, 4,096 `ROW` lines and all twelve
 
 Nothing below is needed to launch; it is checked after `fetch_results`. Every checkpoint and
 window-count line up to 10¹¹ must equal the 10¹¹ production run's `merged.txt` (not in the
-repository: copy it next to the new result, or bring the new result to where it is), and rows
-0–511 at 10¹² must equal the local 512-row run of 19 Dec (longest zero run 43 at row 511,
-longest {0, d} stretch 36). Only the row or d named for tied stretches may differ. The
-random-bits model predicts a mean longest zero run near 34.5 for rows 2,048–4,095 and a
-maximum around 44–46.
+repository: copy it next to the new result, or bring the new result to where it is). The window
+counts must be computed for each checkpoint-truncated prefix, including when a `{0, d}` stretch
+continues beyond that prefix. Rows 0–511 at 10¹² must equal the local 512-row run of 19 Dec
+(longest zero run 43 at row 511, longest {0, d} stretch 36). Only the row or d named for tied
+stretches may differ. The random-bits model predicts a mean longest zero run near 34.5 for rows
+2,048–4,095 and a maximum around 44–46.
