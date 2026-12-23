@@ -233,7 +233,7 @@ Each item names the document with the details.
    (entries V minus a small part) and the small part, so it returns to column 0 at every
    depth t with the bits of s among those of t, failing there while V beats the small
    part by 2. How fast the small part grows (half the depth on every i.i.d. background
-   tried) is not proved; on the worst 0/1 background it reaches more than 2.1 times the depth,
+   tried) is not proved; on the worst 0/1 background it reaches more than 3.2 times the depth (23 Dec, annealing at depth 2,016),
    growing with the binary digits of the depth through a proved restart at each power of two
    (`smallPart_restart`). Dense failures combine several gaps below that, but capping
    geometric gaps at 0.7 n removes all failures after n = 256, while 0.8 n does not. An

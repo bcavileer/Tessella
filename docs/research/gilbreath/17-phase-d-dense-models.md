@@ -173,7 +173,7 @@ the crude bound that ignores cancellation grows exponentially. Two consequences:
 
 How large can the small part be on a 0/1 background, as a multiple of the depth? A universal
 bound C·t would turn the split into a failure criterion that ignores the background: a spike
-above C·t + 2 would fail at every return up to depth t. The answer is no for C below 2.1, and
+above C·t + 2 would fail at every return up to depth t. The answer is no for C below 3.2, and
 perhaps for any C.
 
 - *Exact maxima.* Over all 0/1 backgrounds and spike positions, the largest small part at depth i
@@ -183,6 +183,22 @@ perhaps for any C.
   5/3. Annealing from this row returns it unchanged at depths 96 and 192. Searches over rows with
   ones next to multiples of a block length q find patterns that scale up: about 1.81 at depths
   7q and 2.05 at 15q (7,879 at depth 3,840), and 2.125 at depth 31·32 (2,108 at depth 992).
+- *Annealing on the same grid* (23 December, ones only at cq − 1, cq, cq + 1, depth (2^m − 1)·q,
+  each record re-evaluated by `family.c`) gives larger lower bounds:
+
+  | depth | binary ones | q | small part | ratio |
+  | ---: | ---: | ---: | ---: | ---: |
+  | 248 | 5 | 8 | 537 | 2.17 |
+  | 480 | 4 | 32 | 1,114 | 2.32 |
+  | 496 | 5 | 16 | 1,318 | 2.66 |
+  | 1,008 | 6 | 16 | 2,949 | 2.93 |
+  | 2,016 | 6 | 32 | 6,450 | 3.20 |
+  | 4,064 | 7 | 32 | 12,682 | 3.12 |
+
+  The ratio keeps climbing, by about 0.3–0.6 per binary one up to six. The search itself stops
+  converging beyond depth 2,000 or so (q = 8 finds 2.23 at depth 1,016 and 1.50 at 2,040,
+  although its grid contains the q = 16 patterns), so the seven-ones row is a weak bound, not
+  a sign of a plateau. The records show no visible regularity.
 - *Powers of two.* At depths 32 to 256 that are powers of two, no search found a ratio above 1.
 
 The ratio grows with the number of binary ones in the depth, and the reason is a restart, proved
@@ -191,9 +207,10 @@ a background, so the small part starts afresh from that row's small part, with t
 accumulated at the spike added on the skeleton. The small part at depth t is therefore a sum of
 deficits over the binary digits of t, each taken over a new background. The new backgrounds are
 not 0/1: in the 3k family, row 2k has deficit 2,047 and background entries up to 2,027 (k =
-1,024), and the next k rows add 3,033. Whether the ratio is bounded is open: 1.67, 1.81, 2.05
-and at least 2.125 for two to five binary ones cannot tell slow unbounded growth from a limit
-somewhat above 2.
+1,024), and the next k rows add 3,033. Whether the ratio is bounded is open. The lower bounds
+now reach 3.20, and they grow steadily with the number of binary ones of the depth, which
+points to unbounded growth (perhaps like log t), but no construction proves it and no upper
+bound better than exponential is known.
 
 For failures the relevant quantity is the small part itself, and a zero background gives zero,
 so the worst case matters only for statements that must hold whatever the background.
@@ -290,6 +307,13 @@ exact maxima and [`family.c`](../../../workloads/gilbreath/phase-d/family.c) for
     ./spmax 27                                 # about 3 minutes on 20 threads
     gcc -O2 workloads/gilbreath/phase-d/family.c -o family
     ./family 3072 1024 1025 2047 2048 3071 3072   # 5,080 = 5k − 4 log₂ k
+
+and [`structsearch.c`](../../../workloads/gilbreath/phase-d/structsearch.c) for the annealing
+records (iterations 4,000,000 / (D/16 + 1), doubled above depth 2,016; pass the printed spike
+column and ones to `family` to re-check):
+
+    gcc -O3 -march=native -fopenmp workloads/gilbreath/phase-d/structsearch.c -o structsearch -lm
+    ./structsearch 2016 32 40 31496            # 6,450, ratio 3.20, about 2 minutes on 20 threads
 
 "Below half the depth" uses [`slope.c`](../../../workloads/gilbreath/phase-d/slope.c) and the
 `ROUTEDMAX`/`NULLROUTED` lines and capped runs of `probe`:
