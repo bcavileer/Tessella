@@ -62,6 +62,12 @@ Resources:
             Status: Enabled
             Prefix: rejected/
             ExpirationInDays: 14
+          - Id: ExpireCheckpoints
+            Status: Enabled
+            Prefix: checkpoints/
+            ExpirationInDays: 14
+            NoncurrentVersionExpiration:
+              NoncurrentDays: 1
           - Id: ExpireNoncurrentVersionsAndAbandonedUploads
             Status: Enabled
             NoncurrentVersionExpiration:

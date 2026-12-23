@@ -49,6 +49,7 @@ PROFILE_FIELDS: dict[str, type | tuple[type, ...]] = {
     "attempt_timeout_seconds": int,
     "instance_types": list,
     "interrupt_after_seconds": int,
+    "checkpoint_seconds": int,
 }
 
 
@@ -66,6 +67,7 @@ def load_profile(path: Path) -> dict[str, Any]:
         raise OpsError(f"cannot read profile {path}: {error}") from error
     if not isinstance(profile, dict):
         raise OpsError("profile must be a JSON object")
+    profile.setdefault("checkpoint_seconds", 0)
     missing = sorted(set(PROFILE_FIELDS) - set(profile))
     unknown = sorted(set(profile) - set(PROFILE_FIELDS))
     if missing or unknown:
@@ -89,6 +91,7 @@ def load_profile(path: Path) -> dict[str, Any]:
         "capacity_type": profile["capacity_type"] in {"SPOT", "EC2"},
         "attempts": 1 <= profile["attempts"] <= 10,
         "attempt_timeout_seconds": profile["attempt_timeout_seconds"] >= 60,
+        "checkpoint_seconds": profile["checkpoint_seconds"] >= 0,
         "instance_types": bool(profile["instance_types"])
         and all(isinstance(t, str) and t for t in profile["instance_types"]),
         "interrupt_after_seconds": profile["interrupt_after_seconds"] >= 0,
@@ -96,6 +99,9 @@ def load_profile(path: Path) -> dict[str, Any]:
     bad = [key for key, ok in checks.items() if not ok]
     if bad:
         raise OpsError(f"profile fields out of range: {', '.join(bad)}")
+    for key in ("interrupt_after_seconds", "checkpoint_seconds"):
+        if profile[key] > profile["attempt_timeout_seconds"] // 2:
+            raise OpsError(f"{key} must be at most half of attempt_timeout_seconds")
     count = str(profile["shard_count"])
     for key in ("command", "gate", "preflight_command"):
         profile[key] = profile[key].replace("{shard_count}", count)
@@ -162,6 +168,7 @@ def stack_parameters(manifest: dict[str, Any]) -> list[str]:
         "AttemptTimeoutSeconds": manifest["attempt_timeout_seconds"],
         "InstanceTypes": ",".join(manifest["instance_types"]),
         "InterruptAfterSeconds": manifest["interrupt_after_seconds"],
+        "CheckpointSeconds": manifest["checkpoint_seconds"],
     }
     return [f"{key}={value}" for key, value in values.items()]
 
@@ -171,6 +178,111 @@ def parse_shard_list(text: str) -> list[int]:
     if not all(line.isdecimal() for line in shards):
         raise OpsError("shard list contains something other than shard numbers")
     return [int(line) for line in shards]
+
+
+def checkpoint_key(run: str, shard: int, build_sha: str, command: str) -> str:
+    """Object key bound to one run, shard, image build and resolved command."""
+    identity = hashlib.sha256(
+        build_sha.encode("utf-8") + b"\0" + command.encode("utf-8")
+    ).hexdigest()[:16]
+    return f"checkpoints/{run}/shard-{shard:05d}.{identity}.ckpt"
+
+
+def checkpoint_object_state(bucket: str, key: str) -> dict[str, Any]:
+    """Return live checkpoint size, preserving lookup failures as unknown."""
+    try:
+        result = subprocess.run(
+            ["aws", "s3api", "head-object", "--bucket", bucket, "--key", key,
+             "--query", "ContentLength", "--output", "text"],
+            capture_output=True, text=True, check=False,
+        )
+    except OSError as error:
+        return {"state": "unknown", "reason": str(error)}
+    if result.returncode == 0:
+        try:
+            return {"state": "present", "bytes": int(result.stdout.strip())}
+        except ValueError:
+            return {"state": "unknown", "reason": "S3 returned an invalid content length"}
+    error = result.stderr.strip()
+    if any(token in error.lower() for token in ("404", "not found", "nosuchkey")):
+        return {"state": "missing"}
+    return {"state": "unknown", "reason": error or "S3 lookup failed"}
+
+
+def checkpoint_states(bucket: str, run: str, keys: list[str]) -> dict[str, dict[str, Any]]:
+    """Read one run-scoped S3 listing for the requested current checkpoint states."""
+    try:
+        reply = aws_json(
+            "s3api", "list-objects-v2", "--bucket", bucket,
+            "--prefix", f"checkpoints/{run}/",
+        )
+    except OpsError as error:
+        return {key: {"state": "unknown", "reason": str(error)} for key in keys}
+    found = {
+        item["Key"]: item.get("Size")
+        for item in reply.get("Contents", [])
+        if isinstance(item.get("Key"), str)
+    }
+    states = {}
+    for key in keys:
+        if key not in found:
+            states[key] = {"state": "missing"}
+        elif not isinstance(found[key], int) or found[key] < 0:
+            states[key] = {"state": "unknown", "reason": "S3 returned an invalid object size"}
+        else:
+            states[key] = {"state": "present", "bytes": found[key]}
+    return states
+
+
+def checkpoint_decision(
+    bucket: str,
+    run: str,
+    shard: int,
+    manifest: dict[str, Any],
+    job: dict[str, Any] | None,
+    object_state: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Whether the current checkpoint is safe to resume from on manual retry."""
+    command = manifest["command"].replace("{shard_id}", str(shard))
+    key = checkpoint_key(run, shard, manifest["build_sha"], command)
+    state = object_state if object_state is not None else checkpoint_object_state(bucket, key)
+    result = {"shard": shard, "key": key, **state, "blocked": False}
+    if state["state"] == "unknown":
+        result.update(blocked=True, reason=f"cannot verify checkpoint state: {state['reason']}")
+    elif state["state"] == "present" and state["bytes"] > 0:
+        attempts = (job or {}).get("attempts", [])
+        reason = (
+            (attempts[-1].get("statusReason", "") if attempts else "")
+            or (job or {}).get("statusReason", "")
+        )
+        if "Host EC2" in reason:
+            result["reason"] = "last Batch attempt lost its host; checkpoint can resume"
+        elif attempts:
+            result.update(
+                blocked=True,
+                reason=f"checkpoint has {state['bytes']} bytes but last Batch outcome "
+                f"was not a host loss ({reason or 'no host-loss reason'})",
+            )
+        else:
+            result.update(
+                blocked=True,
+                reason=f"checkpoint has {state['bytes']} bytes but the last Batch outcome "
+                "is unknown; clearing this key loses saved progress",
+            )
+    return result
+
+
+def latest_shard_jobs(submissions: list[dict[str, Any]]) -> dict[int, str]:
+    """Map each shard to the job ID from its newest shard/retry submission."""
+    latest: dict[int, tuple[str, str]] = {}
+    for submission in sorted(submissions, key=lambda item: item["submitted_at"]):
+        if submission["kind"] not in {"shards", "retry"}:
+            continue
+        shards = submission["shards"]
+        for index, shard in enumerate(shards):
+            job_id = submission["job_id"] if len(shards) == 1 else f"{submission['job_id']}:{index}"
+            latest[shard] = submission["submitted_at"], job_id
+    return {shard: job_id for shard, (_, job_id) in latest.items()}
 
 
 def status_rows(
@@ -484,6 +596,7 @@ def latest_audit(bucket: str, run: str) -> str:
 def retry(args: argparse.Namespace) -> None:
     check_run_id(args.run)
     bucket = export_value("TessellaSharedBucketName")
+    manifest = read_manifest(bucket, args.run)
     audit_id = args.audit or latest_audit(bucket, args.run)
     summary = json.loads(s3_read(f"{run_base(bucket, args.run)}/result/audits/{audit_id}/summary.json"))
     shard_list = summary["retry_list"]
@@ -491,6 +604,38 @@ def retry(args: argparse.Namespace) -> None:
     if not shards:
         print(f"audit {audit_id} has nothing to retry")
         return
+    if manifest.get("checkpoint_seconds", 0) > 0:
+        submissions = load_submissions(bucket, args.run)
+        shard_jobs = latest_shard_jobs(submissions)
+        job_ids = sorted({shard_jobs[shard] for shard in shards if shard in shard_jobs})
+        jobs = describe_jobs(job_ids)
+        keys = [
+            checkpoint_key(
+                args.run, shard, manifest["build_sha"],
+                manifest["command"].replace("{shard_id}", str(shard)),
+            )
+            for shard in shards
+        ]
+        states = checkpoint_states(bucket, args.run, keys)
+        blocks = [
+            checkpoint_decision(
+                bucket, args.run, shard, manifest,
+                jobs.get(shard_jobs.get(shard, "")),
+                states[checkpoint_key(
+                    args.run, shard, manifest["build_sha"],
+                    manifest["command"].replace("{shard_id}", str(shard)),
+                )],
+            )
+            for shard in shards
+        ]
+        blocked = [item for item in blocks if item["blocked"]]
+        if blocked:
+            details = "; ".join(
+                f"shard-{item['shard']:05d}: {item['reason']} "
+                f"(s3://{bucket}/{item['key']})"
+                for item in blocked
+            )
+            raise OpsError(f"retry blocked by unsafe checkpoints: {details}")
     outputs = stack_outputs(args.run)
     job = submit_job(f"{args.run}-retry", outputs["JobQueue"], outputs["JobDefinition"],
                      len(shards), shard_list)
@@ -580,6 +725,36 @@ def status(args: argparse.Namespace) -> None:
                 arn = attempt.get("container", {}).get("containerInstanceArn")
                 if arn in causes:
                     print(f"    {causes[arn]}")
+    if args.why:
+        manifest = read_manifest(bucket, args.run)
+        if manifest.get("checkpoint_seconds", 0) > 0:
+            shard_jobs = latest_shard_jobs(submissions)
+            shard_ids = sorted(shard_jobs)
+            keys = [
+                checkpoint_key(
+                    args.run, shard, manifest["build_sha"],
+                    manifest["command"].replace("{shard_id}", str(shard)),
+                )
+                for shard in shard_ids
+            ]
+            states = checkpoint_states(bucket, args.run, keys)
+            for shard, key in zip(shard_ids, keys):
+                job_id = shard_jobs[shard]
+                decision = checkpoint_decision(
+                    bucket, args.run, shard, manifest, jobs.get(job_id), states[key],
+                )
+                if decision["state"] == "missing" or (
+                    decision["state"] == "present" and decision["bytes"] == 0
+                ):
+                    continue
+                state = (
+                    f"{decision['bytes']} bytes"
+                    if decision["state"] == "present"
+                    else "state unknown"
+                )
+                reason = decision.get("reason", "")
+                print(f"    checkpoint shard-{shard:05d}: {state}; {reason} "
+                      f"(s3://{bucket}/{decision['key']})".rstrip())
 
 
 def fetch(args: argparse.Namespace) -> None:

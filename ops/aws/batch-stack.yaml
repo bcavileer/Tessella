@@ -56,6 +56,10 @@ Parameters:
     Type: Number
     Default: 0
     MinValue: 0
+  CheckpointSeconds:
+    Type: Number
+    Default: 0
+    MinValue: 0
 
 Conditions:
   IsSpot: !Equals [!Ref CapacityType, SPOT]
@@ -98,6 +102,7 @@ Resources:
                       - !Sub "runs/${RunId}/*"
                       - !Sub "rejected/${RunId}/*"
                       - !Sub "preflight/${RunId}/*"
+                      - !Sub "checkpoints/${RunId}/*"
               - Sid: ReadRunObjects
                 Effect: Allow
                 Action: s3:GetObject
@@ -110,6 +115,9 @@ Resources:
                     - Bucket: !ImportValue TessellaSharedBucketName
                   - !Sub
                     - arn:${AWS::Partition}:s3:::${Bucket}/preflight/${RunId}/*
+                    - Bucket: !ImportValue TessellaSharedBucketName
+                  - !Sub
+                    - arn:${AWS::Partition}:s3:::${Bucket}/checkpoints/${RunId}/*
                     - Bucket: !ImportValue TessellaSharedBucketName
               - Sid: WriteShardObjects
                 Effect: Allow
@@ -126,6 +134,14 @@ Resources:
                   - s3:AbortMultipartUpload
                 Resource: !Sub
                   - arn:${AWS::Partition}:s3:::${Bucket}/rejected/${RunId}/*
+                  - Bucket: !ImportValue TessellaSharedBucketName
+              - Sid: WriteCheckpoints
+                Effect: Allow
+                Action:
+                  - s3:PutObject
+                  - s3:AbortMultipartUpload
+                Resource: !Sub
+                  - arn:${AWS::Partition}:s3:::${Bucket}/checkpoints/${RunId}/*
                   - Bucket: !ImportValue TessellaSharedBucketName
               - Sid: WritePreflightObjects
                 Effect: Allow
@@ -230,6 +246,8 @@ Resources:
         EvaluateOnExit:
           - Action: RETRY
             OnExitCode: "2"
+          - Action: EXIT
+            OnExitCode: "4"
           - Action: RETRY
             OnReason: "Host EC2*"
           - Action: EXIT
@@ -269,6 +287,8 @@ Resources:
             Value: !Ref CapacityType
           - Name: SHARD_INTERRUPT_AFTER_SECONDS
             Value: !Ref InterruptAfterSeconds
+          - Name: SHARD_CHECKPOINT_SECONDS
+            Value: !Ref CheckpointSeconds
           - Name: AWS_DEFAULT_REGION
             Value: !Ref AWS::Region
         LogConfiguration:
