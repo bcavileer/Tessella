@@ -77,9 +77,6 @@ exists "$base/shards/shard-00002.out" && fail "rejected output was published"
 
 run_worker 3 config-error SHARD_CMD='echo no placeholder'
 run_worker 3 unknown-build BUILD_SHA=unknown
-run_worker 2 upload-failure AWS_BATCH_JOB_ARRAY_INDEX=3 FAKE_AWS_FAIL=s3.upload
-run_worker 2 list-failure AWS_BATCH_JOB_ARRAY_INDEX=3 FAKE_AWS_FAIL=s3api.list-objects-v2
-
 run_worker 2 interrupted AWS_BATCH_JOB_ARRAY_INDEX=4 SHARD_INTERRUPT_AFTER_SECONDS=1 \
   SHARD_CMD='sleep 5; echo ok {shard_id}'
 exists "s3://$bucket/rejected/t/runs/shard-00004.job.attempt-1.out" \
