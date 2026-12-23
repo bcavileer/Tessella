@@ -3,18 +3,24 @@
 from __future__ import annotations
 
 import argparse
+import contextlib
+import io
 import shlex
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+from collections.abc import Callable
 from pathlib import Path
 
 WORKLOAD = Path(__file__).resolve().parents[1]
 ROOT = WORKLOAD.parents[1]
 sys.path.insert(0, str(ROOT / "ops"))
+sys.path.insert(0, str(WORKLOAD / "phase-b"))
+import deep_rows  # noqa: E402
 import run as ops  # noqa: E402  (main's ops/run.py)
+import verify_run  # noqa: E402  (main's ops/verify_run.py)
 
 # Published prime counts (OEIS A006880); a deep-row scan below X has pi(X) - 2 half-gaps.
 PI = {10**6: 78_498, 10**9: 50_847_534, 10**12: 37_607_912_018}
@@ -23,6 +29,11 @@ INSTANCE_TYPES = {
     "c5.large": (2, 4096), "c6i.large": (2, 4096), "m5.large": (2, 8192), "m6i.large": (2, 8192),
     "c5.xlarge": (4, 8192), "c6i.xlarge": (4, 8192),
     "m5.xlarge": (4, 16384), "m6i.xlarge": (4, 16384),
+}
+# The argument parser of each program a validator or gate may run. A profile naming any other
+# program fails, so a new gate must register its own parser here.
+PARSERS: dict[str, Callable[[], argparse.ArgumentParser]] = {
+    "deep_rows.py": deep_rows.build_parser,
 }
 
 
@@ -36,15 +47,28 @@ def blocks_arguments(command: str) -> tuple[int, int, int, int, list[int]]:
     return threads, count, x, rows, [int(value) for value in words[8:]]
 
 
-def scan_arguments(command: str) -> argparse.Namespace:
-    words = shlex.split(command)
-    parser = argparse.ArgumentParser()
-    for name in ("--x", "--rows", "--half-gaps"):
-        parser.add_argument(name, type=int)
-    parser.add_argument("--checkpoints")
-    parser.add_argument("--output")
-    args, _ = parser.parse_known_args(words[2:])
-    return args
+def parse_with_program_parser(argv: list[str]) -> argparse.Namespace:
+    """Parse argv with its program's own parser, which marks the required arguments."""
+    program = Path(argv[0]).name
+    if program not in PARSERS:
+        raise AssertionError(f"no registered argument parser for {program!r}")
+    stderr = io.StringIO()
+    try:
+        with contextlib.redirect_stderr(stderr):
+            return PARSERS[program]().parse_args(argv[1:])
+    except SystemExit:
+        raise AssertionError(f"{shlex.join(argv)}: {stderr.getvalue().strip()}") from None
+
+
+def gate_arguments(gate: str, shard_count: int) -> argparse.Namespace:
+    """The gate's arguments, expanded as the audit expands them for a full run."""
+    outputs = [Path(f"shard-{shard:05d}.out") for shard in range(shard_count)]
+    return parse_with_program_parser(
+        verify_run.gate_argv(gate, outputs, Path("result")))
+
+
+def validator_arguments(validator: str) -> argparse.Namespace:
+    return parse_with_program_parser(shlex.split(validator))
 
 
 class ProfileTests(unittest.TestCase):
@@ -62,14 +86,32 @@ class ProfileTests(unittest.TestCase):
                     profile["preflight_command"])
                 self.assertEqual((p_threads, p_x, p_rows, p_checkpoints),
                                  (threads, x, rows, checkpoints))
-                for key in ("validator", "gate"):
-                    scan = scan_arguments(profile[key])
+                gate = gate_arguments(profile["gate"], count)
+                validator = validator_arguments(profile["validator"])
+                self.assertEqual(gate.command, "merge-shards")
+                self.assertEqual(validator.command, "validate-shard")
+                self.assertEqual(len(gate.shards), count)
+                for key, scan in (("validator", validator), ("gate", gate)):
                     self.assertEqual((scan.x, scan.rows), (x, rows), key)
-                    self.assertEqual(scan.checkpoints, ",".join(map(str, checkpoints)), key)
+                    self.assertEqual(scan.checkpoints, tuple(checkpoints), key)
                     self.assertEqual(scan.half_gaps, PI[x] - 2, key)
                 types = {name: INSTANCE_TYPES[name] for name in profile["instance_types"]}
                 self.assertEqual(
                     ops.instance_fit(profile["vcpus"], profile["memory_mib"], types), [])
+
+    def test_gate_check_rejects_missing_misspelled_and_unregistered_arguments(self) -> None:
+        good = ("deep_rows.py merge-shards --x 1000000 --rows 8 --checkpoints 1000000 "
+                "--half-gaps 78496 --output {result_dir}/merged.txt {outs}")
+        self.assertEqual(gate_arguments(good, 2).command, "merge-shards")
+        bad = {
+            "missing --output": good.replace(" --output {result_dir}/merged.txt", ""),
+            "missing --x": good.replace("--x 1000000 ", ""),
+            "misspelled --rows": good.replace("--rows", "--rwos"),
+            "unregistered program": good.replace("deep_rows.py", "other-gate"),
+        }
+        for label, gate in bad.items():
+            with self.subTest(label), self.assertRaises(AssertionError):
+                gate_arguments(gate, 2)
 
 
 class InstallTests(unittest.TestCase):

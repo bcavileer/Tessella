@@ -325,8 +325,8 @@ def scan_from(args: argparse.Namespace) -> Scan:
     return Scan(args.x, args.rows, args.checkpoints, args.half_gaps)
 
 
-def main() -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(prog="deep_rows.py", description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     validate_parser = subparsers.add_parser("validate-output")
@@ -341,8 +341,11 @@ def main() -> int:
     add_scan_arguments(merge_parser)
     merge_parser.add_argument("--output", type=Path, required=True)
     merge_parser.add_argument("shards", type=Path, nargs="+")
+    return parser
 
-    args = parser.parse_args()
+
+def main() -> int:
+    args = build_parser().parse_args()
     try:
         scan = scan_from(args)
         if args.command == "validate-output":
