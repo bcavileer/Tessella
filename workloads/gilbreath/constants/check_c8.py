@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Check a finished c8 run from the shard runner's summary.json and print c8.
 
+This reads the audit summary of the shard runner that ran c8 on 21 December 2026, whose
+built-in exact gates main's runner no longer has.
+
 Checks: every shard ok, both exact gates (total volume exactly 1, weighted count
 exactly 2^36), the fraction is in lowest terms, and c8 agrees with the Monte Carlo
 estimate from mc.c (D = 8, W = 65536, 2,000,000 batches, seed 8802:

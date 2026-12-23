@@ -1,0 +1,16 @@
+{
+  "workload": "gilbreath",
+  "shard_count": 4,
+  "command": "OMP_NUM_THREADS=2 blocks --shard {shard_id} {shard_count} 1000000000 512 16384 10000000 100000000 1000000000",
+  "validator": "deep_rows.py validate-shard --x 1000000000 --rows 512 --checkpoints 10000000,100000000,1000000000 --half-gaps 50847532 \"$SHARD_OUT\"",
+  "gate": "deep_rows.py merge-shards --x 1000000000 --rows 512 --checkpoints 10000000,100000000,1000000000 --half-gaps 50847532 --output {result_dir}/merged.txt {outs}",
+  "preflight_command": "OMP_NUM_THREADS=2 blocks --shard {shard_id} 8 1000000000 512 16384 10000000 100000000 1000000000",
+  "vcpus": 2,
+  "memory_mib": 3072,
+  "max_vcpus": 8,
+  "capacity_type": "SPOT",
+  "attempts": 3,
+  "attempt_timeout_seconds": 600,
+  "instance_types": ["c5.large", "c6i.large", "m5.large", "m6i.large"],
+  "interrupt_after_seconds": 10
+}

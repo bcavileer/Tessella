@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import math
 import os
 from pathlib import Path
 import shutil
@@ -8,137 +7,14 @@ import subprocess
 import tempfile
 import unittest
 
+from reference import brute_force_records, parse_records
 
-ROOT = Path(__file__).resolve().parents[3]
+
 WORKLOAD = Path(__file__).resolve().parents[1]
 SCRIPT = WORKLOAD / "phase-b/deep_rows.py"
 SOURCE = WORKLOAD / "phase-b/blocks.c"
-
-def brute_force_records(
-    x: int, rows: int, checkpoints: list[int],
-) -> tuple[list[tuple[int, ...]], list[tuple[int, ...]], list[tuple[int, ...]]]:
-    sieve = bytearray(b"\x01") * x
-    sieve[:2] = b"\x00\x00"
-    for prime in range(2, math.isqrt(x) + 1):
-        if sieve[prime]:
-            sieve[prime * prime :: prime] = b"\x00" * len(range(prime * prime, x, prime))
-    primes = [prime for prime in range(3, x) if sieve[prime]]
-    gaps = [(right - left) // 2 for left, right in zip(primes, primes[1:])]
-    triangle = [gaps]
-    for _ in range(1, rows):
-        previous = triangle[-1]
-        triangle.append([abs(left - right) for left, right in zip(previous, previous[1:])])
-
-    row_records = []
-    for row, values in enumerate(triangle):
-        row_max = max(values, default=0)
-        row_max_col = values.index(row_max) if values else 0
-        zero_runs = []
-        index = 0
-        while index < len(values):
-            if values[index] != 0:
-                index += 1
-                continue
-            start = index
-            while index < len(values) and values[index] == 0:
-                index += 1
-            zero_runs.append((index - start, start))
-        zero_max, zero_max_col = max(zero_runs, key=lambda run: (run[0], -run[1]), default=(0, 0))
-        blocks = {cls: (0, 0, 0) for cls in range(1, 12)}
-        nonzero = [index for index, value in enumerate(values) if value]
-        group_start = 0
-        while group_start < len(nonzero):
-            value = values[nonzero[group_start]]
-            group_end = group_start
-            while (
-                group_end + 1 < len(nonzero)
-                and values[nonzero[group_end + 1]] == value
-            ):
-                group_end += 1
-            if value >= 2:
-                lo = nonzero[group_start - 1] + 1 if group_start else 0
-                hi = (
-                    nonzero[group_end + 1] - 1
-                    if group_end + 1 < len(nonzero)
-                    else len(values) - 1
-                )
-                cls = (value - 1).bit_length()
-                length = hi - lo + 1
-                old_length, old_value, old_col = blocks[cls]
-                if length > old_length or (
-                    length == old_length and length > 0 and (value, lo) < (old_value, old_col)
-                ):
-                    blocks[cls] = (length, value, lo)
-            group_start = group_end + 1
-        row_record = [row, row_max, row_max_col + 1, zero_max, zero_max_col + 1]
-        for cls in range(1, 12):
-            length, value, col = blocks[cls]
-            row_record.extend((length, value, col + 1))
-        row_records.append(tuple(row_record))
-
-    checkpoint_records = []
-    window_records = []
-    for checkpoint in checkpoints:
-        prefix = sum(prime < checkpoint for prime in primes) - 1
-        best = (0, 0, 0, 0)
-        deepest = 0
-        counts = [0] * 40
-        for row, values in enumerate(triangle):
-            values = values[: max(0, prefix - row)]
-            if any(value >= 2 for value in values):
-                deepest = row + 1
-            nonzero = [index for index, value in enumerate(values) if value]
-            group_start = 0
-            while group_start < len(nonzero):
-                value = values[nonzero[group_start]]
-                group_end = group_start
-                while (
-                    group_end + 1 < len(nonzero)
-                    and values[nonzero[group_end + 1]] == value
-                ):
-                    group_end += 1
-                if value >= 2:
-                    first = nonzero[group_start]
-                    last = nonzero[group_end]
-                    lo = nonzero[group_start - 1] + 1 if group_start else 0
-                    hi = (
-                        nonzero[group_end + 1] - 1
-                        if group_end + 1 < len(nonzero)
-                        else len(values) - 1
-                    )
-                    zero_gaps = [first - lo]
-                    zero_gaps.extend(
-                        right - left - 1
-                        for left, right in zip(
-                            nonzero[group_start : group_end + 1],
-                            nonzero[group_start + 1 : group_end + 1],
-                        )
-                    )
-                    zero_gaps.append(hi - last)
-                    length = hi - lo + 1
-                    if length > best[0] or (
-                        length == best[0] and length > 0 and (row, value, lo) < best[1:]
-                    ):
-                        best = (length, row, value, lo)
-                    for k in range(1, min(40, length) + 1):
-                        counts[k - 1] += length - k + 1 - sum(
-                            max(0, gap - k + 1) for gap in zero_gaps
-                        )
-                group_start = group_end + 1
-        checkpoint_records.append(
-            (checkpoint, prefix, max(gaps[:max(0, prefix)], default=0), best[0],
-             best[1], best[2], best[3] + 1, deepest)
-        )
-        window_records.append((prefix, *counts))
-    return checkpoint_records, window_records, row_records
-
-
-def parse_records(output: str, tag: str) -> list[tuple[int, ...]]:
-    return [
-        tuple(map(int, line.split()[1:]))
-        for line in output.splitlines()
-        if line.startswith(f"{tag} ")
-    ]
+# The scan parameters of the shard tests, as `deep_rows.py` takes them.
+TINY_SCAN = ["--x", "1000000", "--rows", "16", "--checkpoints", "1000,10000,100000,1000000"]
 
 
 class DeepRowsTests(unittest.TestCase):
@@ -271,7 +147,7 @@ class DeepRowsTests(unittest.TestCase):
                         subprocess.run(
                             [
                                 "python3", str(SCRIPT), "validate-shard",
-                                "--stage", "tiny", str(shard),
+                                *TINY_SCAN, str(shard),
                             ],
                             check=True,
                             capture_output=True,
@@ -282,7 +158,7 @@ class DeepRowsTests(unittest.TestCase):
                     merged = root / f"thread-{threads}-count-{shard_count}-merged.out"
                     subprocess.run(
                         [
-                            "python3", str(SCRIPT), "merge-shards", "--stage", "tiny",
+                            "python3", str(SCRIPT), "merge-shards", *TINY_SCAN,
                             "--output", str(merged), *(str(path) for path in shard_paths),
                         ],
                         check=True,
@@ -312,7 +188,7 @@ class DeepRowsTests(unittest.TestCase):
                         invalid = subprocess.run(
                             [
                                 "python3", str(SCRIPT), "validate-shard",
-                                "--stage", "tiny", str(malformed),
+                                *TINY_SCAN, str(malformed),
                             ],
                             capture_output=True,
                             text=True,
@@ -332,7 +208,7 @@ class DeepRowsTests(unittest.TestCase):
                         missing = subprocess.run(
                             [
                                 "python3", str(SCRIPT), "validate-shard",
-                                "--stage", "tiny", str(missing_records),
+                                *TINY_SCAN, str(missing_records),
                             ],
                             capture_output=True,
                             text=True,
@@ -367,7 +243,7 @@ class DeepRowsTests(unittest.TestCase):
                         inconsistent.write_text("\n".join(lines) + "\n", encoding="utf-8")
                         conflict = subprocess.run(
                             [
-                                "python3", str(SCRIPT), "merge-shards", "--stage", "tiny",
+                                "python3", str(SCRIPT), "merge-shards", *TINY_SCAN,
                                 "--output", str(root / "conflict.out"),
                                 str(inconsistent), str(shard_paths[1]),
                             ],
@@ -400,7 +276,7 @@ class DeepRowsTests(unittest.TestCase):
                         )
                         overlap = subprocess.run(
                             [
-                                "python3", str(SCRIPT), "merge-shards", "--stage", "tiny",
+                                "python3", str(SCRIPT), "merge-shards", *TINY_SCAN,
                                 "--output", str(root / "overlap.out"),
                                 str(shard_paths[0]), str(overlapping),
                             ],
@@ -414,7 +290,7 @@ class DeepRowsTests(unittest.TestCase):
                         outside = subprocess.run(
                             [
                                 "python3", str(SCRIPT), "validate-shard",
-                                "--stage", "tiny", str(narrowed),
+                                *TINY_SCAN, str(narrowed),
                             ],
                             capture_output=True,
                             text=True,
@@ -445,7 +321,7 @@ class DeepRowsTests(unittest.TestCase):
 
                     missing = subprocess.run(
                         [
-                            "python3", str(SCRIPT), "merge-shards", "--stage", "tiny",
+                            "python3", str(SCRIPT), "merge-shards", *TINY_SCAN,
                             "--output", str(root / "incomplete.out"), str(shard_paths[0]),
                         ],
                         capture_output=True,
@@ -453,86 +329,6 @@ class DeepRowsTests(unittest.TestCase):
                     )
                     self.assertNotEqual(missing.returncode, 0)
                     self.assertIn("each shard id exactly once", missing.stderr)
-
-    def test_tiny_scan_through_worker_and_fake_s3(self) -> None:
-        if not shutil.which("gcc"):
-            self.skipTest("gcc is required for the worker integration test")
-        with tempfile.TemporaryDirectory() as temp:
-            root = Path(temp)
-            s3_root = root / "s3"
-            fake_bin = root / "bin"
-            fake_bin.mkdir()
-            subprocess.run(
-                [
-                    "gcc", "-O2", "-fopenmp", str(SOURCE),
-                    "-o", str(fake_bin / "blocks"), "-lm",
-                ],
-                check=True,
-                capture_output=True,
-                text=True,
-            )
-            fake_aws = fake_bin / "aws"
-            fake_aws.write_text(
-                """#!/usr/bin/env python3
-import os
-from pathlib import Path
-import shutil
-import sys
-
-args = sys.argv[1:]
-root = Path(os.environ["FAKE_S3_ROOT"])
-
-def path(uri):
-    return root / uri.removeprefix("s3://")
-
-if args[:2] == ["s3api", "list-objects-v2"]:
-    key = args[args.index("--prefix") + 1]
-    print(key if (root / args[args.index("--bucket") + 1] / key).exists() else "None")
-elif args[:2] == ["s3", "cp"]:
-    source, destination = args[2], args[3]
-    src = path(source) if source.startswith("s3://") else Path(source)
-    dst = path(destination) if destination.startswith("s3://") else Path(destination)
-    if destination == "-":
-        sys.stdout.write(src.read_text())
-    else:
-        dst.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(src, dst)
-else:
-    raise SystemExit("unsupported fake aws command: " + repr(args))
-""",
-                encoding="utf-8",
-            )
-            fake_aws.chmod(0o755)
-            worker = ROOT / "ops/worker.sh"
-            command = f"bash {WORKLOAD / 'phase-b/deep-rows.sh'} run tiny {{shard_id}} 1"
-            validator = (
-                f"python3 {SCRIPT} validate-shard --stage tiny "
-                '"$SHARD_OUT"'
-            )
-            env = os.environ | {
-                "PATH": f"{fake_bin}:{os.environ['PATH']}",
-                "FAKE_S3_ROOT": str(s3_root),
-                "S3_BASE": "s3://bucket/prefix/run",
-                "SHARD_ID": "0",
-                "SHARD_CMD": command,
-                "SHARD_VALIDATE_CMD": validator,
-                "OMP_NUM_THREADS": "1",
-                "BUILD_SHA": "test",
-            }
-            subprocess.run(
-                ["bash", str(worker)],
-                cwd=WORKLOAD,
-                env=env,
-                check=True,
-                capture_output=True,
-                text=True,
-                timeout=60,
-            )
-            remote = s3_root / "bucket/prefix/run/shards/shard-00000"
-            self.assertTrue(Path(f"{remote}.out").is_file())
-            self.assertTrue(Path(f"{remote}.sha256").is_file())
-            self.assertTrue(Path(f"{remote}.log").is_file())
-
 
 if __name__ == "__main__":
     unittest.main()

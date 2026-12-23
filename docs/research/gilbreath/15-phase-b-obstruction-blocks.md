@@ -187,7 +187,7 @@ Primes below 10¹¹ (4,118,054,811 half-gaps), 4,096 rows:
 ## 10¹² with 4,096 rows (22 Dec)
 
 Primes below 10¹² (37,607,912,016 half-gaps), 4,096 rows, run as 96 shards on AWS Batch with
-the `e12` stage ([plan](../../../workloads/gilbreath/phase-b/e12-plan.md)). Four shards first
+the run profile [`deep-rows-1e12.json`](../../../workloads/gilbreath/runs/deep-rows-1e12.json). Four shards first
 produced by a build without the window-count fix were rerun; the merge of the 96 fixed shards
 was recomputed independently and is identical. Every checkpoint up to 10¹¹ and the 10¹¹ window
 counts equal the 10¹¹ run, and rows 0–511 equal the 512-row run below 10¹².
@@ -284,6 +284,7 @@ it, but the threshold has not been quantified before as far as we found.
     ./blocks 100000000000 512 16384 10000000 31622777 100000000 316227766 \
         1000000000 2000000000 3162277660 10000000000 31622776602 100000000000 > blocks-1e11.txt
 
-The 4,096-row runs use the stages of [`deep-rows.sh`](../../../workloads/gilbreath/phase-b/deep-rows.sh)
-(`full` for 10¹¹, `e12` for 10¹²) on the shard runner, as in
-[the 10¹² plan](../../../workloads/gilbreath/phase-b/e12-plan.md).
+The 4,096-row run below 10¹² is the shard-runner profile
+[`deep-rows-1e12.json`](../../../workloads/gilbreath/runs/deep-rows-1e12.json). The one below
+10¹¹ ran the same sharded scanner with X = 10¹¹, 4,096 rows and the first ten of those
+checkpoints, in 24 shards.

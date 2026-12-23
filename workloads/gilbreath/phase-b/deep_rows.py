@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
-"""Validate and merge deep-row scan outputs."""
+"""Validate and merge deep-row scan outputs.
+
+Every subcommand takes the scan's parameters (--x, --rows, --checkpoints and optionally
+--half-gaps), which must match the arguments the scanner was run with. Run profiles pass the
+same values to `blocks` and to this script.
+"""
 
 from __future__ import annotations
 
 import argparse
 import re
 import sys
+from dataclasses import dataclass
 from pathlib import Path
 
 
@@ -17,58 +23,32 @@ SHARD_RE = re.compile(
     r"^# shard=(\d+) shards=(\d+) columns=(\d+)\.\.(\d+)$",
     re.MULTILINE,
 )
-STAGES = {
-    "pilot": {
-        "x": 4_000_000_000,
-        "rows": 2048,
-        "half_gaps": 189_961_810,
-        "checkpoints": [1_000_000_000, 2_000_000_000, 4_000_000_000],
-    },
-    "full": {
-        "x": 100_000_000_000,
-        "rows": 4096,
-        "half_gaps": 4_118_054_811,
-        "checkpoints": [
-            10_000_000, 31_622_777, 100_000_000, 316_227_766,
-            1_000_000_000, 2_000_000_000, 3_162_277_660,
-            10_000_000_000, 31_622_776_602, 100_000_000_000,
-        ],
-    },
-    "e12": {
-        "x": 1_000_000_000_000,
-        "rows": 4096,
-        "half_gaps": 37_607_912_016,
-        "checkpoints": [
-            10_000_000, 31_622_777, 100_000_000, 316_227_766,
-            1_000_000_000, 2_000_000_000, 3_162_277_660,
-            10_000_000_000, 31_622_776_602, 100_000_000_000,
-            316_227_766_017, 1_000_000_000_000,
-        ],
-    },
-    "tiny": {
-        "x": 1_000_000,
-        "rows": 16,
-        "half_gaps": None,
-        "checkpoints": [1_000, 10_000, 100_000, 1_000_000],
-    },
-}
+@dataclass(frozen=True)
+class Scan:
+    """The parameters a scan was run with.
+
+    half_gaps, when given, is pi(x) - 2 taken from a published table of prime counts, so the
+    scanner's own count is checked against a source independent of it.
+    """
+
+    x: int
+    rows: int
+    checkpoints: tuple[int, ...]
+    half_gaps: int | None = None
 
 
-def validate_output(stage: str, output: Path) -> None:
-    if stage not in STAGES:
-        raise ValueError(f"unknown stage: {stage}")
+def validate_output(scan: Scan, output: Path) -> None:
     text = output.read_text(encoding="utf-8")
     headers = HEADER_RE.findall(text)
-    expected = STAGES[stage]
     if len(headers) != 1:
         raise ValueError("output must contain exactly one scanner header")
     x, rows, half_gaps, threads = map(int, headers[0])
-    if x != expected["x"] or rows != expected["rows"]:
+    if x != scan.x or rows != scan.rows:
         raise ValueError(
             f"header mismatch: got X={x}, R={rows}; "
-            f"expected X={expected['x']}, R={expected['rows']}"
+            f"expected X={scan.x}, R={scan.rows}"
         )
-    expected_gaps = expected["half_gaps"]
+    expected_gaps = scan.half_gaps
     if expected_gaps is not None and half_gaps != expected_gaps:
         raise ValueError(f"header has {half_gaps} half-gaps, expected {expected_gaps}")
     if half_gaps < 1 or threads < 1:
@@ -105,17 +85,17 @@ def validate_output(stage: str, output: Path) -> None:
             if len(fields) != 39 or not all(value.isdigit() for value in fields[1:]):
                 raise ValueError(f"malformed row line: {line[:100]}")
             row_numbers.append(int(fields[1]))
-    if checkpoint_ids != expected["checkpoints"]:
+    if checkpoint_ids != list(scan.checkpoints):
         raise ValueError(
-            f"expected checkpoints {expected['checkpoints']}; found {checkpoint_ids}"
+            f"expected checkpoints {list(scan.checkpoints)}; found {checkpoint_ids}"
         )
     if window_count_ids != checkpoint_prefixes:
         raise ValueError(
             "window-count checkpoints do not match checkpoint records"
         )
-    if row_numbers != list(range(expected["rows"])):
+    if row_numbers != list(range(scan.rows)):
         raise ValueError(
-            f"expected rows 0..{expected['rows'] - 1} in order; "
+            f"expected rows 0..{scan.rows - 1} in order; "
             f"found {len(row_numbers)} rows"
         )
 
@@ -137,13 +117,13 @@ def witness_columns(text: str):
                     yield f"row {row} {kind}", int(fields[column])
 
 
-def validate_shard(stage: str, output: Path) -> tuple[int, int, int, int]:
+def validate_shard(scan: Scan, output: Path) -> tuple[int, int, int, int]:
     """Validate one shard and return (shard id, shard count, first column, end column).
 
     A shard owns the 0-based half-gap columns [first, end). Every witness column it reports
     must lie in that interval, so the declared interval is checked against the payload.
     """
-    validate_output(stage, output)
+    validate_output(scan, output)
     text = output.read_text(encoding="utf-8")
     shard_headers = SHARD_RE.findall(text)
     if len(shard_headers) != 1:
@@ -165,14 +145,14 @@ def validate_shard(stage: str, output: Path) -> tuple[int, int, int, int]:
     return shard_id, shard_count, first, end
 
 
-def merge_shards(stage: str, shards: list[Path], output: Path) -> None:
+def merge_shards(scan: Scan, shards: list[Path], output: Path) -> None:
     if not shards:
         raise ValueError("at least one shard output is required")
     parsed = []
     shard_count = None
     for path in shards:
         try:
-            shard_id, count, start, end = validate_shard(stage, path)
+            shard_id, count, start, end = validate_shard(scan, path)
         except ValueError as error:
             raise ValueError(f"{path}: {error}") from error
         text = path.read_text(encoding="utf-8")
@@ -318,35 +298,63 @@ def merge_shards(stage: str, shards: list[Path], output: Path) -> None:
     output.write_text("\n".join(lines) + "\n", encoding="utf-8")
 
 
+def checkpoint_list(text: str) -> tuple[int, ...]:
+    try:
+        values = tuple(int(value) for value in text.split(","))
+    except ValueError as error:
+        raise argparse.ArgumentTypeError(f"checkpoints must be integers: {text}") from error
+    if not values or list(values) != sorted(set(values)) or values[0] < 1:
+        raise argparse.ArgumentTypeError("checkpoints must be positive and increasing")
+    return values
+
+
+def add_scan_arguments(parser: argparse.ArgumentParser) -> None:
+    parser.add_argument("--x", type=int, required=True, help="primes below X")
+    parser.add_argument("--rows", type=int, required=True, help="rows scanned (R)")
+    parser.add_argument(
+        "--checkpoints", type=checkpoint_list, required=True,
+        help="comma-separated checkpoints, as passed to blocks",
+    )
+    parser.add_argument(
+        "--half-gaps", type=int,
+        help="expected half-gap count pi(X) - 2, from a published table",
+    )
+
+
+def scan_from(args: argparse.Namespace) -> Scan:
+    return Scan(args.x, args.rows, args.checkpoints, args.half_gaps)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     validate_parser = subparsers.add_parser("validate-output")
-    validate_parser.add_argument("--stage", choices=STAGES, required=True)
+    add_scan_arguments(validate_parser)
     validate_parser.add_argument("output", type=Path)
 
     shard_parser = subparsers.add_parser("validate-shard")
-    shard_parser.add_argument("--stage", choices=STAGES, required=True)
+    add_scan_arguments(shard_parser)
     shard_parser.add_argument("output", type=Path)
 
     merge_parser = subparsers.add_parser("merge-shards")
-    merge_parser.add_argument("--stage", choices=STAGES, required=True)
+    add_scan_arguments(merge_parser)
     merge_parser.add_argument("--output", type=Path, required=True)
     merge_parser.add_argument("shards", type=Path, nargs="+")
 
     args = parser.parse_args()
     try:
+        scan = scan_from(args)
         if args.command == "validate-output":
-            validate_output(args.stage, args.output)
-            print(f"{args.stage} output valid")
+            validate_output(scan, args.output)
+            print("output valid")
         elif args.command == "validate-shard":
-            validate_shard(args.stage, args.output)
-            print(f"{args.stage} shard output valid")
+            validate_shard(scan, args.output)
+            print("shard output valid")
         elif args.command == "merge-shards":
-            merge_shards(args.stage, args.shards, args.output)
-            validate_output(args.stage, args.output)
-            print(f"merged {len(args.shards)} shards to {args.output}; {args.stage} output valid")
+            merge_shards(scan, args.shards, args.output)
+            validate_output(scan, args.output)
+            print(f"merged {len(args.shards)} shards to {args.output}; output valid")
     except (OSError, UnicodeDecodeError, ValueError) as exc:
         print(f"deep_rows: {exc}", file=sys.stderr)
         return 1

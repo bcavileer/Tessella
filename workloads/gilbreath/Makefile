@@ -3,6 +3,10 @@ CC ?= cc
 CFLAGS ?= -O2 -march=x86-64-v3
 
 PROGRAMS = gil gilx sumq mc antidiag blocks sigma dense probe spike smallpart slope spmax family models search search3
+# What the shard runner's image holds: programs a shard, validator or gate runs.
+# Everything else in PROGRAMS is a local research tool, built by `all` only.
+SHARD_PROGRAMS = gil gilx sumq mc antidiag blocks sigma
+SHARD_SCRIPTS = phase-b/deep_rows.py
 
 all: $(PROGRAMS)
 
@@ -57,16 +61,15 @@ search: witness/search.c
 search3: witness/search3.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $<
 
-install: all
+install: $(SHARD_PROGRAMS)
 	install -d "$(PREFIX)/bin"
-	install -m 0555 $(PROGRAMS) "$(PREFIX)/bin/"
-	install -m 0555 constants/run-shards.sh phase-b/deep-rows.sh "$(PREFIX)/bin/"
-	install -m 0444 \
-		constants/myci.py constants/sample7.py constants/mc/decay.py \
-		phase-b/deep_rows.py phase-d/fit.py phase-e/orphans.py \
-		meteors/meteors.py certificate/analyze.py "$(PREFIX)/bin/"
+	install -m 0555 $(SHARD_PROGRAMS) $(SHARD_SCRIPTS) "$(PREFIX)/bin/"
+
+# Known-answer checks against the installed programs (run in the image by ops/Dockerfile).
+check:
+	python3 -B tests/check_installed.py "$(PREFIX)/bin"
 
 clean:
 	rm -f $(PROGRAMS)
 
-.PHONY: all install clean
+.PHONY: all install check clean

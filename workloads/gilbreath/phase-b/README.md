@@ -24,7 +24,9 @@ exits nonzero, so the shard fails without writing records.
 
 Each shard emits the usual scanner records plus the header
 `# shard=INDEX shards=COUNT columns=A..B`: it owns the 0-based half-gap columns
-`[A, B)`. `deep_rows.py validate-shard` requires `0 <= A < B <= half-gaps` and
+`[A, B)`. `deep_rows.py` takes the scan's parameters (`--x`, `--rows`, `--checkpoints`
+and `--half-gaps`, the published π(X) − 2) and checks the header and records against
+them. `deep_rows.py validate-shard` requires `0 <= A < B <= half-gaps` and
 every reported witness column (1-based) to lie in `A+1..B`, so the declared
 interval must agree with the records. `merge-shards` requires shard 0 to start
 at 0, each shard to start where the previous one ends, and the last to end at
@@ -44,41 +46,25 @@ the repository root:
 make -C workloads/gilbreath all
 ```
 
-Run the focused Python and fake-S3 integration tests:
+The workload tests check the scanner's records against a brute force written
+separately (`tests/reference.py`):
 
 ```bash
-python3 -B -m unittest discover \
-  -s workloads/gilbreath/tests -p 'test_*.py'
+python3 -B -m unittest discover -s workloads/gilbreath/tests
 ```
 
-## Production run
+## Runs on the shard runner
 
-The production run uses 24 independent shards, 4 vCPUs and 6,144 MiB per
-shard. This requests 96 Spot vCPUs total. The Batch job definition retries
-interrupted/infra-failed array children; only the affected shard restarts.
-Follow the [AWS Batch runner guide](../../../ops/README.md) for stack setup,
-image publication, auditing and teardown. Use these workload-specific values
-when creating the run:
+Each run is a profile in [`../runs/`](../runs/). The profile holds the scanner
+command, the validator and the gate with the same scan parameters. A test
+(`tests/test_workload.py`) checks that the three agree, and that the
+half-gap count is the published π(X) − 2.
 
-```bash
-SHARD_CMD='bash /opt/workload/bin/deep-rows.sh run full {shard_id} 24'
-SHARD_VALIDATE_CMD='python3 /opt/workload/bin/deep_rows.py validate-shard --stage full "$SHARD_OUT"'
-N_SHARDS=24
-MAX_VCPUS=96
-JOB_VCPUS=4
-JOB_MEMORY_MIB=6144
-GATE_CMD='python3 /opt/workload/bin/deep_rows.py merge-shards --stage full --output {result_dir}/merged.txt {outs}'
-SKIP_EXACT_GATES=true
-```
+- [`rehearsal.json`](../runs/rehearsal.json): primes below 10⁹, 512 rows, 4
+  shards of about 25 seconds on 2 vCPUs. CI rehearses it on every image build.
+- [`deep-rows-1e12.json`](../runs/deep-rows-1e12.json): the 10¹² scan with
+  4,096 rows as it ran on 22 December, 96 shards of 4 vCPUs (about 67 minutes
+  each), about 1.5 × 10¹⁴ cell updates.
 
-Deploy with those `GateCommand`/`SkipExactGates` values, create the manifest
-with the command template and shard count, then submit the array with
-`JOB_VCPUS`, `JOB_MEMORY_MIB`, and `SHARD_VALIDATE_CMD` exported. The finalize
-job audits all 24 checksum sidecars, merges the shards, validates the merged
-output, and publishes it as `$S3_BASE/result/merged.txt`. It contains the full
-4,096-row summary; `fetch_results` downloads it into the ignored run folder.
-The scanner's workload is about `4.1 × 10^9` half-gaps times
-4,096 rows, approximately `1.7 × 10^13` cell updates.
-
-The [10¹² plan](e12-plan.md) runs the same scan with the `e12` stage: 96 shards, about
-1.5 × 10¹⁴ cell updates.
+The gate writes `merged.txt`. See the [shard runner runbook](../../../ops/README.md)
+for rehearsing, deploying, submitting, auditing and fetching a run.
