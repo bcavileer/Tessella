@@ -1,0 +1,16 @@
+{
+  "workload": "gilbreath",
+  "shard_count": 128,
+  "command": "OMP_NUM_THREADS=4 antidiag --shard {shard_id} {shard_count} 10000000000000 1024 64",
+  "validator": "antidiag-validate --x 10000000000000 --k 1024 \"$SHARD_OUT\"",
+  "gate": "antidiag-gate --x 10000000000000 --k 1024 --shards 128 --expected-checked 346065536837 --output {result_dir}/merged.txt {outs}",
+  "preflight_command": "OMP_NUM_THREADS=4 antidiag --shard {shard_id} 10000 10000000000000 1024 64",
+  "vcpus": 4,
+  "memory_mib": 4096,
+  "max_vcpus": 256,
+  "capacity_type": "SPOT",
+  "attempts": 10,
+  "attempt_timeout_seconds": 3600,
+  "instance_types": ["c5.xlarge", "c6i.xlarge", "m5.xlarge", "m6i.xlarge"],
+  "interrupt_after_seconds": 0
+}

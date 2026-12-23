@@ -1,0 +1,16 @@
+{
+  "workload": "gilbreath",
+  "shard_count": 4,
+  "command": "OMP_NUM_THREADS=16 sigma --pick {shard_id} 1000,2000000,4000000,50847532",
+  "validator": "sigma-validate --n 1000,2000000,4000000,50847532 \"$SHARD_OUT\"",
+  "gate": "sigma-gate --n 1000,2000000,4000000,50847532 --known 1000=507 --known 2000000=1000323 --known 4000000=1997790 --output {result_dir}/sigma.txt {outs}",
+  "preflight_command": "OMP_NUM_THREADS=16 sigma --pick {shard_id} 1000,2000000,4000000,50847532",
+  "vcpus": 16,
+  "memory_mib": 4096,
+  "max_vcpus": 64,
+  "capacity_type": "SPOT",
+  "attempts": 3,
+  "attempt_timeout_seconds": 3600,
+  "instance_types": ["c5.4xlarge", "c6i.4xlarge", "m5.4xlarge", "m6i.4xlarge"],
+  "interrupt_after_seconds": 0
+}

@@ -6,7 +6,8 @@ PROGRAMS = gil gilx sumq mc antidiag blocks sigma dense probe spike smallpart sl
 # What the shard runner's image holds: programs a shard, validator or gate runs.
 # Everything else in PROGRAMS is a local research tool, built by `all` only.
 SHARD_PROGRAMS = gil gilx sumq mc antidiag blocks sigma
-SHARD_SCRIPTS = phase-b/deep_rows.py
+SHARD_SCRIPTS = phase-b/deep_rows.py phase-b/antidiag-validate phase-b/antidiag-gate \
+	phase-b/sigma-validate phase-b/sigma-gate
 
 all: $(PROGRAMS)
 
@@ -29,7 +30,7 @@ blocks: phase-b/blocks.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fopenmp $(LDFLAGS) -o $@ $< -lm
 
 sigma: phase-b/sigma.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< -lm
+	$(CC) $(CPPFLAGS) $(CFLAGS) -fopenmp $(LDFLAGS) -o $@ $< -lm
 
 dense: phase-d/dense.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fopenmp $(LDFLAGS) -o $@ $< -lm
@@ -64,6 +65,7 @@ search3: witness/search3.c
 install: $(SHARD_PROGRAMS)
 	install -d "$(PREFIX)/bin"
 	install -m 0555 $(SHARD_PROGRAMS) $(SHARD_SCRIPTS) "$(PREFIX)/bin/"
+	install -m 0444 phase-b/antidiag_report.py phase-b/sigma_report.py "$(PREFIX)/bin/"
 
 # Known-answer checks against the installed programs (run in the image by ops/Dockerfile).
 check:

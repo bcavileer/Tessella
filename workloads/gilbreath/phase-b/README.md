@@ -68,3 +68,48 @@ half-gap count is the published π(X) − 2.
 
 The gate writes `merged.txt`. See the [shard runner runbook](../../../ops/README.md)
 for rehearsing, deploying, submitting, auditing and fetching a run.
+
+The profile tests parse each command, validator and gate and check their shared
+parameters, published prime counts, known σ answers, Spot capacity and
+one-job-per-instance resource fit.
+
+- [`antidiag-rehearsal.json`](../runs/antidiag-rehearsal.json): a four-shard
+  antidiagonal run at 10¹⁰ with an interrupted first attempt for each shard.
+- [`antidiag-1e13.json`](../runs/antidiag-1e13.json): 128 four-vCPU shards at
+  10¹³, capped at 256 Spot vCPUs. Its preflight is shard 0 of 10,000, the
+  range below 10⁹. One task of the densest production range peaked at 613 MB
+  locally, so four concurrent tasks stay near 2.5 GB, inside the 4 GiB job.
+- [`sigma-1e9.json`](../runs/sigma-1e9.json): σ₅₀₈₄₇₅₃₂ with three known-answer
+  picks, one 16-vCPU Spot job per pick and a one-hour attempt timeout. σ₁₀₀₀
+  is checked against the definition. σ at 2 × 10⁶ and 4 × 10⁶ are regression
+  values from the earlier single-threaded build; they test the parallel code
+  where threads split real work, and their logged times show the instance speed.
+
+## Antidiagonal shards
+
+`antidiag --shard INDEX COUNT X K NTASK` owns antidiagonals whose last prime
+is in `[floor(INDEX * X / COUNT), floor((INDEX + 1) * X / COUNT))`.
+Shard zero checks the short startup antidiagonals separately; it must own
+their last primes even if its first task ends before them. Task ranges are
+reported as-is, including empty ranges. A complete shard exits successfully
+regardless of the eventual mathematical verdict.
+
+`antidiag-validate --x X --k K SHARD_OUT` checks the shard header, task
+ranges, witnesses and totals. `antidiag-gate --x X --k K --shards COUNT
+--expected-checked N --output PATH OUTS...` requires the full partition and
+the independently known half-gap count `N`. It writes `CP`, `TOTAL`, and
+`VERDICT` records. A successful gate means the report is valid, not that the
+antidiagonals are all certified complete: "some antidiagonals undecided" is a
+result and passes. "Truncation not valid: raise K" certifies nothing, so the
+gate writes the report and then fails.
+
+## Exact antidiagonal sums
+
+`sigma n1 n2 ...` computes the exact sums for a list of half-gap counts.
+Its bitset phase uses OpenMP when built with the workload Makefile.
+`sigma --pick INDEX n0,n1,...` computes one list entry and emits a pick
+header followed by its result, for use as a shard command. On stderr it
+reports the CPU model, thread count and the time of each phase.
+`sigma-validate --n n0,n1,... SHARD_OUT` checks that header and result.
+`sigma-gate --n n0,n1,... --known N=SIGMA --output PATH OUTS...` requires
+exactly one valid pick per list entry and checks the supplied known answers.

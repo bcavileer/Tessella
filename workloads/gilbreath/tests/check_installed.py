@@ -16,7 +16,7 @@ import tempfile
 from fractions import Fraction
 from pathlib import Path
 
-from reference import brute_force_records, parse_records, sigma
+from reference import antidiagonal_report, brute_force_records, odd_primes_below, parse_records, sigma
 
 # c_i = expected apex at depth i for iid Exp(1) inputs: OEIS A397880 / A395556, and
 # M. M. Ross's exact values (note 09).
@@ -25,7 +25,7 @@ EXACT_C = {
     3: Fraction(227, 288),
     4: Fraction(778959731701, 1447295850000),
 }
-SIGMA_N = [1, 2, 3, 63, 64, 65, 127, 128, 129, 500]
+SIGMA_N = [1, 2, 3, 63, 64, 65, 127, 128, 129, 500, 1000]
 
 
 def run(argv: list[str], threads: int = 2, extra_env: dict[str, str] | None = None) -> str:
@@ -79,18 +79,151 @@ def check_blocks(bin_dir: Path) -> None:
 
 
 def check_antidiag(bin_dir: Path) -> None:
-    out = run([str(bin_dir / "antidiag"), "--reference", "2000"])
+    antidiag = str(bin_dir / "antidiag")
+    validator = str(bin_dir / "antidiag-validate")
+    gate = str(bin_dir / "antidiag-gate")
+    out = run([antidiag, "--reference", "2000"])
     check("test-mismatch=0" in out, "antidiag test (*) agrees with enumeration, s=2000")
+
+    def reject(argv: list[str], reason: str) -> None:
+        result = subprocess.run(argv, capture_output=True, text=True, timeout=30)
+        check(result.returncode == 1 and reason in result.stderr, f"antidiag rejects: {reason}")
+
+    cases = (
+        (6, 1, 6, 2, 1),        # First possible half-gap, empty shards and tasks.
+        (17, 3, 2, 3, 2),       # First task ends before startup does.
+        (18, 3, 2, 3, 4),       # X just above the prime excluded by the previous case.
+        (41, 1, 3, 2, 1),       # Shards pass; the gate writes "raise K" and then fails.
+        (41, 3, 2, 2, 4),       # The gate reports "undecided" without a shard or audit failure.
+        (850_000, 3, 2, 2, 2),  # At least one task starts sieving above 3.
+    )
+    with tempfile.TemporaryDirectory() as temp:
+        directory = Path(temp)
+        for x, k, count, tasks, threads in cases:
+            scan = ["--x", str(x), "--k", str(k)]
+            expected_checked = len(odd_primes_below(x)) - 1
+            shards = []
+            checkpoints = []
+            for index in range(count):
+                lo, hi = index * x // count, (index + 1) * x // count
+                step = (hi - lo + tasks - 1) // tasks
+                checkpoints.extend(min(lo + task * step, hi) for task in range(1, tasks + 1))
+                shard = directory / f"shard-{index}.out"
+                shard.write_text(run([
+                    antidiag, "--shard", str(index), str(count), str(x), str(k), str(tasks),
+                ], threads), encoding="utf-8")
+                run([validator, *scan, str(shard)])
+                shards.append(str(shard))
+
+            merged = directory / "merged.txt"
+            gate_args = [gate, *scan, "--shards", str(count), "--output", str(merged)]
+            cp, total, verdict = antidiagonal_report(x, k, checkpoints)
+            gate_result = subprocess.run(
+                [*gate_args, "--expected-checked", str(expected_checked), *reversed(shards)],
+                capture_output=True, text=True, timeout=30,
+            )
+            raise_k = verdict.endswith("raise K")
+            check(
+                gate_result.returncode == (1 if raise_k else 0)
+                and (not raise_k or "raise K" in gate_result.stderr),
+                f"antidiag gate X={x}, K={k}: exit status for {verdict}",
+            )
+            records = merged.read_text(encoding="utf-8").splitlines()
+            expected = [
+                f"CP {' '.join(map(str, record[:5]))} | {' '.join(map(str, record[5:]))}"
+                for record in cp
+            ]
+            expected.extend([
+                "TOTAL checked {} undecided {} firstUndecidedP {} minSlack {} at {} "
+                "rowKmax {} lastBig {}".format(*total),
+                verdict,
+            ])
+            check(
+                [line for line in records if not line.startswith("#")] == expected,
+                f"antidiag X={x}, K={k}, {count} shards, {threads} thread(s): CP, TOTAL and VERDICT",
+            )
+
+            if (x, k) != (41, 3):
+                continue
+            original = Path(shards[0]).read_text(encoding="utf-8").splitlines(keepends=True)
+            bad = directory / "bad-shard.out"
+            options = [*gate_args, "--expected-checked", str(expected_checked)]
+            reject([validator, "--x", "42", "--k", "3", shards[0]], "shard X or K")
+            reject([validator, "--x", "41", "--k", "4", shards[0]], "shard X or K")
+            reject([*options, shards[0]], "each shard index exactly once")
+            reject([*options, shards[0], shards[0]], "each shard index exactly once")
+            reject([*options, *shards, shards[0]], "each shard index exactly once")
+            reject([*gate_args, "--expected-checked", str(expected_checked + 1), *shards],
+                   "checked 10, expected 11")
+            bad.write_text("".join(original[:-1]), encoding="utf-8")
+            reject([validator, *scan, str(bad)], "missing SHARD_END")
+            fields = original[2].split()
+            fields[1] = str(int(fields[1]) + 1)
+            bad.write_text(original[0] + original[1] + " ".join(fields) + "\n" + original[-1],
+                           encoding="utf-8")
+            reject([validator, *scan, str(bad)], "task ranges must be contiguous")
+            fields = original[1].split()
+            fields[7] = "11"  # Least-slack witness belongs to the next task.
+            bad.write_text(original[0] + " ".join(fields) + "\n" + "".join(original[2:]),
+                           encoding="utf-8")
+            reject([validator, *scan, str(bad)], "invalid witness prime")
+            fields = original[-1].split()
+            fields[1] = str(int(fields[1]) + 1)
+            bad.write_text("".join(original[:-1]) + " ".join(fields) + "\n", encoding="utf-8")
+            reject([validator, *scan, str(bad)], "SHARD_END totals disagree")
+            for old, new in (("hi=20", "hi=19"), ("hi=20", "hi=21"), ("lo=0", "lo=1")):
+                bad.write_text(original[0].replace(old, new) + "".join(original[1:]),
+                               encoding="utf-8")
+                reject([*options, str(bad), shards[1]], "shard range disagrees")
+            last = Path(shards[1]).read_text(encoding="utf-8")
+            bad.write_text(last.replace("hi=41", "hi=40", 1), encoding="utf-8")
+            reject([*options, shards[0], str(bad)], "shard range disagrees")
+
+    reject([antidiag, "--shard", "0", "2", "14", "3", "2"],
+           "shard 0 must contain the first K odd primes")
 
 
 def check_sigma(bin_dir: Path) -> None:
-    out = run([str(bin_dir / "sigma"), *map(str, SIGMA_N)])
+    sigma_program = str(bin_dir / "sigma")
+    validator = str(bin_dir / "sigma-validate")
+    gate = str(bin_dir / "sigma-gate")
+    out = run([sigma_program, *map(str, SIGMA_N)])
     got = {}
     for line in out.splitlines():
         fields = line.split()
         got[int(fields[1])] = int(fields[3])
     for n in SIGMA_N:
         check(got.get(n) == sigma(n), f"sigma_{n} = {sigma(n)}")
+
+    picks = []
+    n_list = ",".join(map(str, SIGMA_N))
+    with tempfile.TemporaryDirectory() as temp:
+        for threads in (1, 2, 4):
+            for index, n in enumerate(SIGMA_N):
+                result = run(
+                    [sigma_program, "--pick", str(index), n_list],
+                    threads=threads,
+                )
+                lines = result.splitlines()
+                check(
+                    len(lines) == 2
+                    and lines[0] == f"# pick={index} n={n} list={n_list}"
+                    and int(lines[1].split()[3]) == sigma(n),
+                    f"sigma --pick {index}, {threads} thread(s)",
+                )
+                path = Path(temp) / f"pick-{threads}-{index}.out"
+                path.write_text(result, encoding="utf-8")
+                run([validator, "--n", n_list, str(path)])
+                if threads == 1:
+                    picks.append(str(path))
+        output = Path(temp) / "sigma.txt"
+        run([gate, "--n", n_list, "--known", "1000=507",
+             "--output", str(output), *picks])
+        check(
+            output.read_text(encoding="utf-8").splitlines()
+            == [f"n {n} sigma {sigma(n)}" for n in SIGMA_N],
+            "sigma gate validates unique picks and known answer",
+        )
 
 
 def check_gilx(bin_dir: Path) -> None:
