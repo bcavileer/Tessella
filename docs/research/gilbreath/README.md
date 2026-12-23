@@ -122,7 +122,9 @@ Monte Carlo data fit i·cᵢ ≈ 1.68 + 0.231·log₂ i better than a flat 1/i.
   Since 21 December the windows also shrink with the scale (`deterministic_criterion_geometric`,
   proved): at scale m the entries are at most 2^(M−m+1), so towers have fewer floors and the
   window needs only 3·L·8^(M−m+1). Then N ≈ 3.43·L·8^M + M·K is enough, and the parameter
-  conditions can be met near p ≈ 5 × 10¹⁰ (M = 8).
+  conditions can be met near p ≈ 5 × 10¹⁰ (M = 8). Since 23 December a sharper Lemma 5.8
+  (`deterministic_criterion_sharp_geometric`, proved) gives N ≈ (3L + 2)/7·8^M + M·K, met near
+  p ≈ 6–10 × 10⁹ (M = 8).
 - *Antidiagonal completeness to 10¹²*: for every odd prime below 10¹² (37,607,912,016
   antidiagonals), the values of the next half-gap that keep the left diagonal in {0, 1} form the
   full interval [0, σ_n + 1], a strengthening of Gilbreath's conjecture previously checked to 10⁹.
@@ -202,7 +204,9 @@ Each item names the document with the details.
    guido-91's list form as a corollary, the halved-gap reduction as an equivalence, and a
    form with additive scales that drops R_m ≥ 4·R_{m−1}, and one with windows that
    shrink with the scale, which drops the factor M ([note 20](20-deterministic-criterion.md)).
-   Still open: a smaller window constant, and the probability layer (Theorem 1.2).
+   Added 23 Dec: a smaller margin in Lemma 5.8 (`goodBlock_small_or_huge_sharp`) cuts those
+   windows by about 8 (`deterministic_criterion_sharp_geometric`, N ≈ (3L + 2)/7·8^M + M·K).
+   Still open: carrying it into the scale-free forms, and the probability layer (Theorem 1.2).
 4. **Phase B.** Measured to 10¹² ([Phase B to 10¹²](15-phase-b-obstruction-blocks.md)).
    Below 10¹¹ zero runs stay at most 37 and {0, d} stretches at most 32 in the first 512 rows;
    the window constant drifts upward like log s; Theorem 1.6's parameters cannot be
@@ -248,9 +252,11 @@ Each item names the document with the details.
    notions with Mathlib's `EquicontinuousAt`. Added 20 Dec: sensitivity relative to
    the wall subshift (no equicontinuity points there), and the image's word counts and
    entropy for D = 2 and D = 3 (`GilbreathImage.lean`), and that reduction mod m is a
-   factor only for m = 1, 2 (`exists_semiconj_reduceMod_iff`). Still open: the image entropy
-   for D ≥ 6 (D = 4 proved: log λ, λ ≈ 4.39026; D = 5 proved: λ ≈ 5.458713, a root of a
-   sextic, through a general eigenvector lemma, `stateCount_bounds_of_eigen`). Upstreaming (a monoid-general version, pages for atlas-lean) is not a goal.
+   factor only for m = 1, 2 (`exists_semiconj_reduceMod_iff`). The image entropy is
+   proved for D = 4 (log λ, λ ≈ 4.39026), D = 5 (λ ≈ 5.458713, a root of a sextic), and,
+   added 23 Dec, D = 6 (λ ≈ 6.0962285, a root of a sextic) and D = 7 (λ ≈ 7.2067481, a root of
+   a degree-15 polynomial), through a general eigenvector lemma, `stateCount_bounds_of_eigen`.
+   Still open: D ≥ 8. Upstreaming (a monoid-general version, pages for atlas-lean) is not a goal.
 8. **Verified here.** truth-mines PR 154 (commit 4317f62) builds on Lean
    v4.35.0 and `#print axioms
    TruthMines.GilbreathConjecture.chase_hunter_tao_linear_threshold_sharpness`

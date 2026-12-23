@@ -33,7 +33,8 @@ Findings:
    Note 20 also proves a form with additive scales, which needs only N ≈ 6·L·M·8^M, and one
    with geometric windows, which needs N ≈ 3.43·L·8^M + M·K. Their parameter conditions can
    be met near p ≈ 10¹³ (M = 9) and near p ≈ 5 × 10¹⁰ (M = 8), inside the verified range; see
-   the end of the threshold section below.
+   the end of the threshold section below. A sharper Lemma 5.8 in note 20 brings the
+   geometric form down to N ≈ (3L + 2)/7·8^M + M·K, met near p ≈ 6–10 × 10⁹ with M = 8.
 5. **To 10¹² with 4,096 rows** the longest zero run in any row is 44, and past the collapse row
    the rows' longest runs match independent fair bits of the same width (mean 34.29 against
    34.46 predicted).

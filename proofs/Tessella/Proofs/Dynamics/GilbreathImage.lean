@@ -865,4 +865,518 @@ theorem tendsto_log_imageCount_five :
 words. -/
 example : imageCount 5 3 = 207 := by decide +kernel
 
+/-! ## The case {lit}`D = 6`
+
+Fourteen nonempty states are reachable. They split into two strongly connected blocks: the eight
+states {lit}`{0, …, 6}`, {lit}`{0, 1, 2, 4, 5, 6}`, {lit}`{0, 1, 5, 6}`, {lit}`{0, 2, 3, 4, 6}`,
+{lit}`{1, 2, 3, 4, 5}`, {lit}`{2, 3, 4}`, {lit}`{1, 2, 4, 5}`, {lit}`{0, 1, 3, 5, 6}`, whose
+transfer matrix has characteristic polynomial
+{lit}`x (x - 2) (x^6 - 12x^5 + 50x^4 - 92x^3 + 79x^2 - 34x + 6)` (largest root about 5.5515),
+feed a closed block {lit}`{0, 6}`, {lit}`{1, 5}`, {lit}`{2, 4}`, {lit}`{3}`, {lit}`{0, 2, 4, 6}`,
+{lit}`{1, 3, 5}` with polynomial {lit}`x^6 - 11x^5 + 37x^4 - 48x^3 + 30x^2 - 9x + 1`. The closed
+block's largest root {lit}`λ ≈ 6.0962285` is the larger, so the eigenvector for it is positive on
+all fourteen states. Its entries lie in {lit}`ℤ[λ]`; their coefficients reach a few hundred, so
+{lit}`λ` is pinned to an interval of width {lit}`10^-10` to bound them. -/
+
+/-- The sextic whose largest root is the growth rate for {lit}`D = 6`. -/
+noncomputable def sextic6 (x : ℝ) : ℝ :=
+  x ^ 6 - 11 * x ^ 5 + 37 * x ^ 4 - 48 * x ^ 3 + 30 * x ^ 2 - 9 * x + 1
+
+theorem exists_root_sextic6 :
+    ∃ x : ℝ, 6.0962284685 < x ∧ x < 6.0962284686 ∧ sextic6 x = 0 := by
+  have hc : ContinuousOn sextic6 (Set.Icc 6.0962284685 6.0962284686) := by
+    unfold sextic6; fun_prop
+  have h0 : (0 : ℝ) ∈ Set.Ioo (sextic6 6.0962284685) (sextic6 6.0962284686) := by
+    unfold sextic6; constructor <;> norm_num
+  obtain ⟨x, ⟨hl, hu⟩, hx⟩ := intermediate_value_Ioo (by norm_num) hc h0
+  exact ⟨x, hl, hu, hx⟩
+
+/-- The growth rate for {lit}`D = 6`. -/
+noncomputable def lam6 : ℝ := exists_root_sextic6.choose
+
+theorem lam6_spec : 6.0962284685 < lam6 ∧ lam6 < 6.0962284686 ∧ sextic6 lam6 = 0 :=
+  exists_root_sextic6.choose_spec
+
+/-- The states for {lit}`D = 6`, in the order the subset automaton reaches them. -/
+def st6 : Fin 14 → Finset ℕ :=
+  ![{0, 1, 2, 3, 4, 5, 6}, {0, 1, 2, 4, 5, 6}, {0, 1, 5, 6}, {0, 6}, {0, 2, 3, 4, 6},
+    {1, 2, 3, 4, 5}, {2, 3, 4}, {1, 2, 4, 5}, {1, 5}, {2, 4}, {3}, {0, 1, 3, 5, 6},
+    {0, 2, 4, 6}, {1, 3, 5}]
+
+/-- The transition table for {lit}`D = 6`, row by state and column by letter. -/
+def tbl6 : List (List (Option (Fin 14))) :=
+  [[some 0, some 0, some 0, some 0, some 1, some 2, some 3],
+   [some 1, some 0, some 4, some 5, some 1, some 2, some 3],
+   [some 2, some 1, some 6, some 6, some 7, some 2, some 3],
+   [some 3, some 8, some 9, some 10, some 9, some 8, some 3],
+   [some 4, some 5, some 1, some 11, some 12, some 8, some 3],
+   [some 5, some 0, some 0, some 1, some 2, some 3, none],
+   [some 6, some 5, some 1, some 2, some 3, none, none],
+   [some 7, some 0, some 4, some 7, some 2, some 3, none],
+   [some 8, some 12, some 10, some 9, some 8, some 3, none],
+   [some 9, some 13, some 12, some 8, some 3, none, none],
+   [some 10, some 9, some 8, some 3, none, none, none],
+   [some 11, some 1, some 5, some 4, some 7, some 2, some 3],
+   [some 12, some 13, some 12, some 13, some 12, some 8, some 3],
+   [some 13, some 12, some 13, some 12, some 8, some 3, none]]
+
+/-- The transitions for {lit}`D = 6`. -/
+def next6 (i : Fin 14) (a : ℕ) : Option (Fin 14) := (tbl6.getD i.val []).getD a none
+
+theorem next6_spec :
+    ∀ i, ∀ a ∈ range (6 + 1), stepSet 6 (st6 i) a = (next6 i a).elim ∅ st6 := by
+  decide
+
+/-- The eigenvector for {lit}`D = 6`, in the order of {lit}`st6`. -/
+noncomputable def w6 : Fin 14 → ℝ :=
+  ![2 - 9 * lam6 + 21 * lam6 ^ 2 - 27 * lam6 ^ 3 + 10 * lam6 ^ 4 - lam6 ^ 5,
+    9 - 63 * lam6 + 134 * lam6 ^ 2 - 110 * lam6 ^ 3 + 33 * lam6 ^ 4 - 3 * lam6 ^ 5,
+    -4 + 19 * lam6 - 42 * lam6 ^ 2 + 54 * lam6 ^ 3 - 20 * lam6 ^ 4 + 2 * lam6 ^ 5,
+    -12 + 73 * lam6 - 155 * lam6 ^ 2 + 137 * lam6 ^ 3 - 43 * lam6 ^ 4 + 4 * lam6 ^ 5,
+    -9 + 73 * lam6 - 188 * lam6 ^ 2 + 190 * lam6 ^ 3 - 63 * lam6 ^ 4 + 6 * lam6 ^ 5,
+    8 - 48 * lam6 + 123 * lam6 ^ 2 - 144 * lam6 ^ 3 + 51 * lam6 ^ 4 - 5 * lam6 ^ 5,
+    -3 + 34 * lam6 - 86 * lam6 ^ 2 + 73 * lam6 ^ 3 - 22 * lam6 ^ 4 + 2 * lam6 ^ 5,
+    15 - 102 * lam6 + 236 * lam6 ^ 2 - 227 * lam6 ^ 3 + 74 * lam6 ^ 4 - 7 * lam6 ^ 5,
+    8 - 54 * lam6 + 113 * lam6 ^ 2 - 83 * lam6 ^ 3 + 23 * lam6 ^ 4 - 2 * lam6 ^ 5,
+    7 - 48 * lam6 + 123 * lam6 ^ 2 - 144 * lam6 ^ 3 + 51 * lam6 ^ 4 - 5 * lam6 ^ 5,
+    -10 + 82 * lam6 - 209 * lam6 ^ 2 + 217 * lam6 ^ 3 - 73 * lam6 ^ 4 + 7 * lam6 ^ 5,
+    -11 + 73 * lam6 - 155 * lam6 ^ 2 + 137 * lam6 ^ 3 - 43 * lam6 ^ 4 + 4 * lam6 ^ 5,
+    1 - 9 * lam6 + 21 * lam6 ^ 2 - 27 * lam6 ^ 3 + 10 * lam6 ^ 4 - lam6 ^ 5,
+    1]
+
+theorem w6_eigen : ∀ i, ∑ a ∈ range (6 + 1), (next6 i a).elim 0 w6 = lam6 * w6 i := by
+  have hq := lam6_spec.2.2
+  unfold sextic6 at hq
+  intro i
+  fin_cases i <;> simp [Finset.sum_range_succ, next6, tbl6, w6]
+  · linear_combination 1 * hq
+  · linear_combination 3 * hq
+  · linear_combination -2 * hq
+  · linear_combination -4 * hq
+  · linear_combination -6 * hq
+  · linear_combination 5 * hq
+  · linear_combination -2 * hq
+  · linear_combination 7 * hq
+  · linear_combination 2 * hq
+  · linear_combination 5 * hq
+  · linear_combination -7 * hq
+  · linear_combination -4 * hq
+  · linear_combination 1 * hq
+  · ring
+
+/-- Every entry of the eigenvector lies in {lit}`[2/5, 5/2]`. -/
+theorem w6_bounds : ∀ i, 2 / 5 ≤ w6 i ∧ w6 i ≤ 5 / 2 := by
+  obtain ⟨hl, hu, -⟩ := lam6_spec
+  set t := lam6 - 6.0962284685 with htdef
+  have ht0 : 0 ≤ t := by linarith
+  have ht1 : t ≤ 0.0000000001 := by linarith
+  have hlam : lam6 = 6.0962284685 + t := by linarith
+  have h1 : t ≤ 1 := by linarith
+  have p2 := pow_le_of_le_one ht0 h1 (n := 2) (by norm_num)
+  have p3 := pow_le_of_le_one ht0 h1 (n := 3) (by norm_num)
+  have p4 := pow_le_of_le_one ht0 h1 (n := 4) (by norm_num)
+  have p5 := pow_le_of_le_one ht0 h1 (n := 5) (by norm_num)
+  have q2 : 0 ≤ t ^ 2 := by positivity
+  have q3 : 0 ≤ t ^ 3 := by positivity
+  have q4 : 0 ≤ t ^ 4 := by positivity
+  have q5 : 0 ≤ t ^ 5 := by positivity
+  intro i
+  fin_cases i <;> simp only [w6, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
+    Matrix.cons_val] <;> (try rw [hlam]) <;> constructor <;> ring_nf <;> linarith
+
+/-- The counts from the fourteen states lie between {lit}`λ^n w / (5/2)` and
+{lit}`λ^n w / (2/5)`. -/
+theorem stateCount_six_bounds (n : ℕ) (i : Fin 14) :
+    lam6 ^ n * w6 i / (5 / 2) ≤ (stateCount 6 (st6 i) n : ℝ) ∧
+      (stateCount 6 (st6 i) n : ℝ) ≤ lam6 ^ n * w6 i / (2 / 5) :=
+  stateCount_bounds_of_eigen 6 st6 next6 w6 (by norm_num) (by decide) next6_spec w6_eigen
+    w6_bounds n i
+
+/-- The count lies between {lit}`λ^n / 7` and {lit}`7 λ^n`. -/
+theorem imageCount_six_bounds (n : ℕ) :
+    lam6 ^ n / 7 ≤ (imageCount 6 n : ℝ) ∧ (imageCount 6 n : ℝ) ≤ 7 * lam6 ^ n := by
+  rw [imageCount_eq, show range (6 + 1) = st6 0 by decide]
+  obtain ⟨hl, hu⟩ := stateCount_six_bounds n 0
+  obtain ⟨b, b'⟩ := w6_bounds 0
+  have : 0 ≤ lam6 ^ n := pow_nonneg (by linarith [lam6_spec.1]) n
+  constructor <;> nlinarith
+
+/-- The entropy of the image for {lit}`D = 6`: {lit}`log (imageCount 6 n) / n → log λ`, with
+{lit}`λ ≈ 6.0962285` a root of {lit}`x^6 - 11x^5 + 37x^4 - 48x^3 + 30x^2 - 9x + 1` (numerically
+the largest root of the whole transfer matrix), less than {lit}`log 7`. -/
+theorem tendsto_log_imageCount_six :
+    Tendsto (fun n : ℕ => Real.log (imageCount 6 n) / n) atTop (𝓝 (Real.log lam6)) :=
+  tendsto_log_div_of_bounds (c₁ := 1 / 7) (c₂ := 7) (by linarith [lam6_spec.1])
+    (by norm_num) (by norm_num) (fun n => by linarith [(imageCount_six_bounds n).1])
+    (fun n => (imageCount_six_bounds n).2)
+
+
+/-! ## The case {lit}`D = 7`
+
+Fifteen nonempty states are reachable and form one strongly connected block. The characteristic
+polynomial of the transfer matrix is irreducible of degree 15, with largest root
+{lit}`λ ≈ 7.2067481`. The method is that of {lit}`D = 5` and {lit}`D = 6`, but the eigenvector
+entries, written in the power basis of {lit}`ℚ[λ]`, cancel heavily, so {lit}`λ` is pinned to an
+interval of width {lit}`10^-21` to bound them. The states, table and eigenvector were generated by
+a script; the theorems check them. -/
+
+/-- The degree-15 polynomial whose largest root is the growth rate for {lit}`D = 7`. -/
+noncomputable def poly7 (x : ℝ) : ℝ :=
+  x ^ 15 - 28 * x ^ 14 + 337 * x ^ 13 - 2315 * x ^ 12 + 10165 * x ^ 11 - 30295 * x ^ 10
+    + 63576 * x ^ 9 - 96279 * x ^ 8 + 106981 * x ^ 7 - 88002 * x ^ 6 + 53487 * x ^ 5
+    - 23601 * x ^ 4 + 7249 * x ^ 3 - 1418 * x ^ 2 + 144 * x - 4
+
+set_option maxHeartbeats 4000000 in
+theorem exists_root_poly7 :
+    ∃ x : ℝ, (7206748059821312929323 / 1000000000000000000000 : ℝ) < x ∧
+      x < (7206748059821312929324 / 1000000000000000000000 : ℝ) ∧ poly7 x = 0 := by
+  have hc : ContinuousOn poly7 (Set.Icc (7206748059821312929323 / 1000000000000000000000 : ℝ)
+      (7206748059821312929324 / 1000000000000000000000 : ℝ)) := by
+    unfold poly7; fun_prop
+  have h0 : (0 : ℝ) ∈ Set.Ioo (poly7 (7206748059821312929323 / 1000000000000000000000 : ℝ))
+      (poly7 (7206748059821312929324 / 1000000000000000000000 : ℝ)) := by
+    unfold poly7; constructor <;> norm_num
+  obtain ⟨x, ⟨hl, hu⟩, hx⟩ := intermediate_value_Ioo (by norm_num) hc h0
+  exact ⟨x, hl, hu, hx⟩
+
+/-- The growth rate for {lit}`D = 7`. -/
+noncomputable def lam7 : ℝ := exists_root_poly7.choose
+
+theorem lam7_spec : (7206748059821312929323 / 1000000000000000000000 : ℝ) < lam7 ∧
+    lam7 < (7206748059821312929324 / 1000000000000000000000 : ℝ) ∧ poly7 lam7 = 0 :=
+  exists_root_poly7.choose_spec
+
+/-- The states for {lit}`D = 7`, in the order the subset automaton reaches them. -/
+def st7 : Fin 15 → Finset ℕ :=
+  ![{0, 1, 2, 3, 4, 5, 6, 7}, {0, 1, 2, 5, 6, 7}, {0, 1, 6, 7}, {0, 7}, {0, 2, 3, 4, 5, 7},
+    {2, 3, 4, 5}, {1, 2, 3, 4, 5, 6}, {3, 4}, {1, 2, 5, 6}, {1, 6}, {2, 5}, {0, 1, 3, 4, 6, 7},
+    {0, 2, 5, 7}, {0, 3, 4, 7}, {1, 3, 4, 6}]
+
+/-- The transition table for {lit}`D = 7`, row by state and column by letter. -/
+def tbl7 : List (List (Option (Fin 15))) :=
+  [[some 0, some 0, some 0, some 0, some 0, some 1, some 2, some 3],
+   [some 1, some 0, some 4, some 5, some 6, some 1, some 2, some 3],
+   [some 2, some 1, some 5, some 7, some 5, some 8, some 2, some 3],
+   [some 3, some 9, some 10, some 7, some 7, some 10, some 9, some 3],
+   [some 4, some 6, some 0, some 0, some 11, some 12, some 9, some 3],
+   [some 5, some 6, some 0, some 1, some 2, some 3, none, none],
+   [some 6, some 0, some 0, some 0, some 1, some 2, some 3, none],
+   [some 7, some 5, some 8, some 2, some 3, none, none, none],
+   [some 8, some 0, some 13, some 5, some 8, some 2, some 3, none],
+   [some 9, some 12, some 7, some 7, some 10, some 9, some 3, none],
+   [some 10, some 14, some 13, some 10, some 9, some 3, none, none],
+   [some 11, some 0, some 6, some 11, some 4, some 8, some 2, some 3],
+   [some 12, some 14, some 4, some 5, some 14, some 12, some 9, some 3],
+   [some 13, some 6, some 8, some 11, some 13, some 10, some 9, some 3],
+   [some 14, some 4, some 6, some 11, some 12, some 9, some 3, none]]
+
+/-- The transitions for {lit}`D = 7`. -/
+def next7 (i : Fin 15) (a : ℕ) : Option (Fin 15) := (tbl7.getD i.val []).getD a none
+
+theorem next7_spec :
+    ∀ i, ∀ a ∈ range (7 + 1), stepSet 7 (st7 i) a = (next7 i a).elim ∅ st7 := by
+  decide
+
+/-- The eigenvector for {lit}`D = 7`, in the order of {lit}`st7`. Its entries lie in
+{lit}`ℚ[λ]` and are written in the power basis, where they cancel heavily: terms reach
+{lit}`10^12` for entries near 1. -/
+noncomputable def w7 : Fin 15 → ℝ :=
+  ![-755 / 574
+      + 35733 / 574 * lam7
+      - 616477 / 1148 * lam7 ^ 2
+      + 2724287 / 1148 * lam7 ^ 3
+      - 7644781 / 1148 * lam7 ^ 4
+      + 7407087 / 574 * lam7 ^ 5
+      - 20555071 / 1148 * lam7 ^ 6
+      + 20640177 / 1148 * lam7 ^ 7
+      - 3729518 / 287 * lam7 ^ 8
+      + 26653 / 4 * lam7 ^ 9
+      - 2721177 / 1148 * lam7 ^ 10
+      + 92699 / 164 * lam7 ^ 11
+      - 97903 / 1148 * lam7 ^ 12
+      + 4181 / 574 * lam7 ^ 13
+      - 305 / 1148 * lam7 ^ 14,
+    196219075 / 15794594
+      - 3303670330 / 7897297 * lam7
+      + 54866903003 / 15794594 * lam7 ^ 2
+      - 476739394011 / 31589188 * lam7 ^ 3
+      + 329588603717 / 7897297 * lam7 ^ 4
+      - 2515129461073 / 31589188 * lam7 ^ 5
+      + 3429964815369 / 31589188 * lam7 ^ 6
+      - 1691157583957 / 15794594 * lam7 ^ 7
+      + 2402703526603 / 31589188 * lam7 ^ 8
+      - 29594982535 / 770468 * lam7 ^ 9
+      + 213111416339 / 15794594 * lam7 ^ 10
+      - 100614136341 / 31589188 * lam7 ^ 11
+      + 7530466963 / 15794594 * lam7 ^ 12
+      - 1278593009 / 31589188 * lam7 ^ 13
+      + 46422329 / 31589188 * lam7 ^ 14,
+    2795957625 / 110562158
+      - 103357247579 / 110562158 * lam7
+      + 969460571657 / 110562158 * lam7 ^ 2
+      - 9182125669667 / 221124316 * lam7 ^ 3
+      + 13669780412577 / 110562158 * lam7 ^ 4
+      - 55863857371515 / 221124316 * lam7 ^ 5
+      + 81322379382473 / 221124316 * lam7 ^ 6
+      - 21321535884456 / 55281079 * lam7 ^ 7
+      + 64038665863453 / 221124316 * lam7 ^ 8
+      - 118155565269 / 770468 * lam7 ^ 9
+      + 6192362392673 / 110562158 * lam7 ^ 10
+      - 430851137651 / 31589188 * lam7 ^ 11
+      + 115654413072 / 55281079 * lam7 ^ 12
+      - 40022994967 / 221124316 * lam7 ^ 13
+      + 1474264775 / 221124316 * lam7 ^ 14,
+    -3559858345 / 110562158
+      + 119279159379 / 110562158 * lam7
+      - 2182877393619 / 221124316 * lam7 ^ 2
+      + 10202703125105 / 221124316 * lam7 ^ 3
+      - 30067239744951 / 221124316 * lam7 ^ 4
+      + 30436102110727 / 110562158 * lam7 ^ 5
+      - 87852348559033 / 221124316 * lam7 ^ 6
+      + 91409788315855 / 221124316 * lam7 ^ 7
+      - 17042696676990 / 55281079 * lam7 ^ 8
+      + 125083186627 / 770468 * lam7 ^ 9
+      - 13053929529035 / 221124316 * lam7 ^ 10
+      + 452621164765 / 31589188 * lam7 ^ 11
+      - 484769504309 / 221124316 * lam7 ^ 12
+      + 20930092727 / 110562158 * lam7 ^ 13
+      - 1539765979 / 221124316 * lam7 ^ 14,
+    -103374417 / 15794594
+      + 3445357453 / 15794594 * lam7
+      - 14280406201 / 7897297 * lam7 ^ 2
+      + 62489434274 / 7897297 * lam7 ^ 3
+      - 349740211075 / 15794594 * lam7 ^ 4
+      + 675246382359 / 15794594 * lam7 ^ 5
+      - 464959119946 / 7897297 * lam7 ^ 6
+      + 922986402267 / 15794594 * lam7 ^ 7
+      - 657761640363 / 15794594 * lam7 ^ 8
+      + 8106729537 / 385234 * lam7 ^ 9
+      - 116626329779 / 15794594 * lam7 ^ 10
+      + 27476997367 / 15794594 * lam7 ^ 11
+      - 2051844658 / 7897297 * lam7 ^ 12
+      + 347601031 / 15794594 * lam7 ^ 13
+      - 12595063 / 15794594 * lam7 ^ 14,
+    1,
+    -1492 / 287
+      + 122301 / 574 * lam7
+      - 526221 / 287 * lam7 ^ 2
+      + 2325670 / 287 * lam7 ^ 3
+      - 13052553 / 574 * lam7 ^ 4
+      + 25293971 / 574 * lam7 ^ 5
+      - 17548462 / 287 * lam7 ^ 6
+      + 35243287 / 574 * lam7 ^ 7
+      - 25473685 / 574 * lam7 ^ 8
+      + 22757 * lam7 ^ 9
+      - 2323536 / 287 * lam7 ^ 10
+      + 79158 / 41 * lam7 ^ 11
+      - 167215 / 574 * lam7 ^ 12
+      + 14283 / 574 * lam7 ^ 13
+      - 521 / 574 * lam7 ^ 14,
+    -838664632 / 55281079
+      + 60392757429 / 110562158 * lam7
+      - 263707660947 / 55281079 * lam7 ^ 2
+      + 4756601662157 / 221124316 * lam7 ^ 3
+      - 6827140609159 / 110562158 * lam7 ^ 4
+      + 27130635143737 / 221124316 * lam7 ^ 5
+      - 38657462375879 / 221124316 * lam7 ^ 6
+      + 9973973033242 / 55281079 * lam7 ^ 7
+      - 29611261471503 / 221124316 * lam7 ^ 8
+      + 54192249605 / 770468 * lam7 ^ 9
+      - 1412097308655 / 55281079 * lam7 ^ 10
+      + 195737078669 / 31589188 * lam7 ^ 11
+      - 52399546020 / 55281079 * lam7 ^ 12
+      + 18098530267 / 221124316 * lam7 ^ 13
+      - 665761879 / 221124316 * lam7 ^ 14,
+    499572034 / 55281079
+      - 30057143205 / 110562158 * lam7
+      + 475522064529 / 221124316 * lam7 ^ 2
+      - 501475475128 / 55281079 * lam7 ^ 3
+      + 5425915693993 / 221124316 * lam7 ^ 4
+      - 10183657589921 / 221124316 * lam7 ^ 5
+      + 6864844910209 / 110562158 * lam7 ^ 6
+      - 13453127709579 / 221124316 * lam7 ^ 7
+      + 9540386500737 / 221124316 * lam7 ^ 8
+      - 4203995835 / 192617 * lam7 ^ 9
+      + 1701513490639 / 221124316 * lam7 ^ 10
+      - 28819248219 / 15794594 * lam7 ^ 11
+      + 60670836899 / 221124316 * lam7 ^ 12
+      - 5172151611 / 221124316 * lam7 ^ 13
+      + 94230369 / 110562158 * lam7 ^ 14,
+    108306710 / 55281079
+      - 3633153323 / 55281079 * lam7
+      + 90208180243 / 110562158 * lam7 ^ 2
+      - 1063808459359 / 221124316 * lam7 ^ 3
+      + 1893993683669 / 110562158 * lam7 ^ 4
+      - 8991772613403 / 221124316 * lam7 ^ 5
+      + 14836681005997 / 221124316 * lam7 ^ 6
+      - 4312128895495 / 55281079 * lam7 ^ 7
+      + 14049862945277 / 221124316 * lam7 ^ 8
+      - 27586335223 / 770468 * lam7 ^ 9
+      + 1514726905751 / 110562158 * lam7 ^ 10
+      - 109105748887 / 31589188 * lam7 ^ 11
+      + 30049820909 / 55281079 * lam7 ^ 12
+      - 10598996449 / 221124316 * lam7 ^ 13
+      + 395961411 / 221124316 * lam7 ^ 14,
+    1740404105 / 55281079
+      - 237507928181 / 221124316 * lam7
+      + 2084876757189 / 221124316 * lam7 ^ 2
+      - 9406053233827 / 221124316 * lam7 ^ 3
+      + 13432438361647 / 110562158 * lam7 ^ 4
+      - 52865955164877 / 221124316 * lam7 ^ 5
+      + 74357989197663 / 221124316 * lam7 ^ 6
+      - 18905121761665 / 55281079 * lam7 ^ 7
+      + 55313515046043 / 221124316 * lam7 ^ 8
+      - 99909701753 / 770468 * lam7 ^ 9
+      + 10298697066225 / 221124316 * lam7 ^ 10
+      - 353695948297 / 31589188 * lam7 ^ 11
+      + 188031680369 / 110562158 * lam7 ^ 12
+      - 32293903965 / 221124316 * lam7 ^ 13
+      + 295733867 / 55281079 * lam7 ^ 14,
+    787420233 / 110562158
+      - 52820531063 / 221124316 * lam7
+      + 449664691933 / 221124316 * lam7 ^ 2
+      - 1979425722419 / 221124316 * lam7 ^ 3
+      + 1380205896785 / 55281079 * lam7 ^ 4
+      - 10575080421459 / 221124316 * lam7 ^ 5
+      + 14419997050063 / 221124316 * lam7 ^ 6
+      - 7079186466035 / 110562158 * lam7 ^ 7
+      + 9980391665505 / 221124316 * lam7 ^ 8
+      - 17392628711 / 770468 * lam7 ^ 9
+      + 1735587007463 / 221124316 * lam7 ^ 10
+      - 57962657099 / 31589188 * lam7 ^ 11
+      + 30105970651 / 110562158 * lam7 ^ 12
+      - 5074309563 / 221124316 * lam7 ^ 13
+      + 91566983 / 110562158 * lam7 ^ 14,
+    3792404645 / 110562158
+      - 270141410053 / 221124316 * lam7
+      + 598442467635 / 55281079 * lam7 ^ 2
+      - 10872144204727 / 221124316 * lam7 ^ 3
+      + 31216227525269 / 221124316 * lam7 ^ 4
+      - 15418693685016 / 55281079 * lam7 ^ 5
+      + 86989545578553 / 221124316 * lam7 ^ 6
+      - 88607721075365 / 221124316 * lam7 ^ 7
+      + 32427160911029 / 110562158 * lam7 ^ 8
+      - 117144127995 / 770468 * lam7 ^ 9
+      + 6035738023145 / 110562158 * lam7 ^ 10
+      - 414401294791 / 31589188 * lam7 ^ 11
+      + 440414368715 / 221124316 * lam7 ^ 12
+      - 9451265249 / 55281079 * lam7 ^ 13
+      + 692177253 / 110562158 * lam7 ^ 14,
+    -117514609 / 15794594
+      + 3534223183 / 15794594 * lam7
+      - 27230063455 / 15794594 * lam7 ^ 2
+      + 112560895091 / 15794594 * lam7 ^ 3
+      - 300691264949 / 15794594 * lam7 ^ 4
+      + 280400813469 / 7897297 * lam7 ^ 5
+      - 754920719851 / 15794594 * lam7 ^ 6
+      + 741066662597 / 15794594 * lam7 ^ 7
+      - 263696221365 / 7897297 * lam7 ^ 8
+      + 3266156037 / 192617 * lam7 ^ 9
+      - 94746174875 / 15794594 * lam7 ^ 10
+      + 22526501873 / 15794594 * lam7 ^ 11
+      - 3393921873 / 15794594 * lam7 ^ 12
+      + 289715541 / 15794594 * lam7 ^ 13
+      - 10565931 / 15794594 * lam7 ^ 14,
+    -214949148 / 55281079
+      + 19064967681 / 110562158 * lam7
+      - 86544256858 / 55281079 * lam7 ^ 2
+      + 1607136820291 / 221124316 * lam7 ^ 3
+      - 1182104153312 / 55281079 * lam7 ^ 4
+      + 9593463290949 / 221124316 * lam7 ^ 5
+      - 13896688874317 / 221124316 * lam7 ^ 6
+      + 7255568989321 / 110562158 * lam7 ^ 7
+      - 10851255254271 / 221124316 * lam7 ^ 8
+      + 19945069879 / 770468 * lam7 ^ 9
+      - 1041763183359 / 110562158 * lam7 ^ 10
+      + 72274624685 / 31589188 * lam7 ^ 11
+      - 19354406060 / 55281079 * lam7 ^ 12
+      + 6684709373 / 221124316 * lam7 ^ 13
+      - 245854195 / 221124316 * lam7 ^ 14]
+
+set_option maxHeartbeats 4000000 in
+theorem w7_eigen : ∀ i, ∑ a ∈ range (7 + 1), (next7 i a).elim 0 w7 = lam7 * w7 i := by
+  have hq := lam7_spec.2.2
+  unfold poly7 at hq
+  intro i
+  fin_cases i <;> simp [Finset.sum_range_succ, next7, tbl7, w7]
+  · linear_combination 305 / 1148 * hq
+  · linear_combination -46422329 / 31589188 * hq
+  · linear_combination -1474264775 / 221124316 * hq
+  · linear_combination 1539765979 / 221124316 * hq
+  · linear_combination 12595063 / 15794594 * hq
+  · ring
+  · linear_combination 521 / 574 * hq
+  · linear_combination 665761879 / 221124316 * hq
+  · linear_combination -94230369 / 110562158 * hq
+  · linear_combination -395961411 / 221124316 * hq
+  · linear_combination -295733867 / 55281079 * hq
+  · linear_combination -91566983 / 110562158 * hq
+  · linear_combination -692177253 / 110562158 * hq
+  · linear_combination 10565931 / 15794594 * hq
+  · linear_combination 245854195 / 221124316 * hq
+
+set_option maxHeartbeats 20000000 in
+/-- Every entry of the eigenvector lies in {lit}`[1/2, 2]`. -/
+theorem w7_bounds : ∀ i, 1 / 2 ≤ w7 i ∧ w7 i ≤ 2 := by
+  obtain ⟨hl, hu, -⟩ := lam7_spec
+  set t := lam7 - (7206748059821312929323 / 1000000000000000000000 : ℝ) with htdef
+  have ht0 : 0 ≤ t := by linarith
+  have ht1 : t ≤ 1 / 1000000000000000000000 := by linarith
+  have hlam : lam7 = (7206748059821312929323 / 1000000000000000000000 : ℝ) + t := by linarith
+  have h1 : t ≤ 1 := by linarith
+  have p2 := pow_le_of_le_one ht0 h1 (n := 2) (by norm_num)
+  have p3 := pow_le_of_le_one ht0 h1 (n := 3) (by norm_num)
+  have p4 := pow_le_of_le_one ht0 h1 (n := 4) (by norm_num)
+  have p5 := pow_le_of_le_one ht0 h1 (n := 5) (by norm_num)
+  have p6 := pow_le_of_le_one ht0 h1 (n := 6) (by norm_num)
+  have p7 := pow_le_of_le_one ht0 h1 (n := 7) (by norm_num)
+  have p8 := pow_le_of_le_one ht0 h1 (n := 8) (by norm_num)
+  have p9 := pow_le_of_le_one ht0 h1 (n := 9) (by norm_num)
+  have p10 := pow_le_of_le_one ht0 h1 (n := 10) (by norm_num)
+  have p11 := pow_le_of_le_one ht0 h1 (n := 11) (by norm_num)
+  have p12 := pow_le_of_le_one ht0 h1 (n := 12) (by norm_num)
+  have p13 := pow_le_of_le_one ht0 h1 (n := 13) (by norm_num)
+  have p14 := pow_le_of_le_one ht0 h1 (n := 14) (by norm_num)
+  have q2 : 0 ≤ t ^ 2 := by positivity
+  have q3 : 0 ≤ t ^ 3 := by positivity
+  have q4 : 0 ≤ t ^ 4 := by positivity
+  have q5 : 0 ≤ t ^ 5 := by positivity
+  have q6 : 0 ≤ t ^ 6 := by positivity
+  have q7 : 0 ≤ t ^ 7 := by positivity
+  have q8 : 0 ≤ t ^ 8 := by positivity
+  have q9 : 0 ≤ t ^ 9 := by positivity
+  have q10 : 0 ≤ t ^ 10 := by positivity
+  have q11 : 0 ≤ t ^ 11 := by positivity
+  have q12 : 0 ≤ t ^ 12 := by positivity
+  have q13 : 0 ≤ t ^ 13 := by positivity
+  have q14 : 0 ≤ t ^ 14 := by positivity
+  intro i
+  fin_cases i <;> simp only [w7, Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk, Fin.isValue,
+    Matrix.cons_val] <;> (try rw [hlam]) <;> constructor <;> ring_nf <;> linarith
+
+/-- The counts from the fifteen states lie between {lit}`λ^n w / 2` and {lit}`2 λ^n w`. -/
+theorem stateCount_seven_bounds (n : ℕ) (i : Fin 15) :
+    lam7 ^ n * w7 i / 2 ≤ (stateCount 7 (st7 i) n : ℝ) ∧
+      (stateCount 7 (st7 i) n : ℝ) ≤ lam7 ^ n * w7 i / (1 / 2) :=
+  stateCount_bounds_of_eigen 7 st7 next7 w7 (by norm_num) (by decide) next7_spec w7_eigen
+    w7_bounds n i
+
+/-- The count lies between {lit}`λ^n / 4` and {lit}`4 λ^n`. -/
+theorem imageCount_seven_bounds (n : ℕ) :
+    lam7 ^ n / 4 ≤ (imageCount 7 n : ℝ) ∧ (imageCount 7 n : ℝ) ≤ 4 * lam7 ^ n := by
+  rw [imageCount_eq, show range (7 + 1) = st7 0 by decide]
+  obtain ⟨hl, hu⟩ := stateCount_seven_bounds n 0
+  obtain ⟨b, b'⟩ := w7_bounds 0
+  have : 0 ≤ lam7 ^ n := pow_nonneg (by linarith [lam7_spec.1]) n
+  constructor <;> nlinarith
+
+/-- The entropy of the image for {lit}`D = 7`: {lit}`log (imageCount 7 n) / n → log λ`, with
+{lit}`λ ≈ 7.2067481` a root of the degree-15 polynomial {lit}`poly7` (numerically its largest),
+less than {lit}`log 8`. -/
+theorem tendsto_log_imageCount_seven :
+    Tendsto (fun n : ℕ => Real.log (imageCount 7 n) / n) atTop (𝓝 (Real.log lam7)) :=
+  tendsto_log_div_of_bounds (c₁ := 1 / 4) (c₂ := 4) (by linarith [lam7_spec.1])
+    (by norm_num) (by norm_num) (fun n => by linarith [(imageCount_seven_bounds n).1])
+    (fun n => (imageCount_seven_bounds n).2)
+
 end Tessella.Dynamics.GilbreathImage

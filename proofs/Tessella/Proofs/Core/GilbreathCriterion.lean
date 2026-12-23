@@ -19,7 +19,9 @@ The proofs follow Leonardo Arzeno's {lit}`gilbreath-lean4` (Apache-2.0, commit
 in the paper's proof of Lemma 5.7 by anchoring the block at {lit}`p`; the repair is kept.
 
 Two changes from both sources. A sharper count in Lemma 5.8 lowers the constant in
-{lit}`R 0 ≥ C * L * 8^M` from the paper's {lit}`100` (and guido-91's {lit}`17`) to {lit}`6`.
+{lit}`R 0 ≥ C * L * 8^M` from the paper's {lit}`100` (and guido-91's {lit}`17`) to {lit}`6`;
+a smaller margin there ({lit}`goodBlock_small_or_huge_sharp`) cuts the scale-dependent windows
+by about 8 more ({lit}`deterministic_criterion_sharp`).
 And the reduction to the halved prime gaps (guido-91's {lit}`gilbreath_of_halfGaps`) is restated
 on {lit}`val` as an equivalence: Gilbreath's conjecture holds exactly when every row of the
 triangle over the halved gaps starts with 0 or 1.
@@ -949,6 +951,166 @@ theorem goodBlock_small_or_huge (e : ℕ → ℕ) (i_s j_s len_s d_s D_s L M : �
       have hle' := hle ip' jp' hnt'
       omega
 
+/-! ## A sharper Lemma 5.8
+
+The proof above locates its starting point with {lit}`coarse_monotonicity`, whose radius
+{lit}`D * (2 * L + 1)` ignores that the target value is already {lit}`d_s > D / 2`. Lemma 5.1 gives
+the radius {lit}`(D - d_s + 1) * (2 * L + 1)`, at most {lit}`Z * (2 * L + 1)` when
+{lit}`D - d_s + 1 ≤ Z`. Placing the reference point just far enough from the good block that the
+gap exceeds {lit}`Z * L` leaves a gap of at most {lit}`(3 * L + 2) * Z`, so the margin drops to
+{lit}`(2 * L + 1) * Z` and the length threshold to {lit}`Z * ((3 * L + 2) * Z + L) + L`. -/
+
+/-- CHT Lemma 5.2 with the radius of Lemma 5.1: {lit}`2 * |j'' - j'| ≤ (D - d + 1) * (2 * L + 1)`. -/
+theorem coarse_monotonicity_sharp (e : ℕ → ℕ) (i_amb j_amb len_amb D L : ℕ) (hL : 1 ≤ L)
+    (hle : ∀ i j, InTriangle i_amb j_amb len_amb i j → val e i j ≤ D)
+    (hsem0 : ∀ i j, InTriangle i_amb j_amb len_amb i j →
+      j + i + L ≤ j_amb + i_amb + len_amb → ∃ h < L, val e i (j + h) ≠ 0)
+    (ip jp d i' j' : ℕ) (hd : 1 ≤ d)
+    (hnt_p : InTriangle i_amb j_amb len_amb ip jp) (hval : val e ip jp = d)
+    (hnt' : InTriangle i_amb j_amb len_amb i' j')
+    (hcone1 : i' ≤ ip) (hcone2 : jp ≤ j') (hcone3 : j' + i' ≤ jp + ip) :
+    ∃ j'', InTriangle i_amb j_amb len_amb i' j'' ∧ d ≤ val e i' j'' ∧
+      2 * absDiff j'' j' ≤ (D - d + 1) * (2 * L + 1) := by
+  obtain ⟨j'', hnt'', hd'', hdist⟩ :=
+    coarse_monotonicity_aux e i_amb j_amb len_amb D L hL hle hsem0 (ip - i_amb) ip jp 1 d i' j'
+      (by have := hnt_p.1; omega) hd (le_refl 1) hL hnt_p (by have := hnt_p.2.2; omega)
+      (fun h hh => Or.inr (by rw [show h = 0 by omega, add_zero]; exact hval))
+      ⟨0, by omega, by rw [add_zero]; exact hval⟩ hnt' hcone1
+  have hzero : absDiff (2 * j' + i') (2 * jp + ip + (1 - 1)) ≤ ip - i' := by
+    simp only [absDiff_eq]; omega
+  have hsub0 : absDiff (2 * j' + i') (2 * jp + ip + (1 - 1)) - (ip - i') - (1 - 1) = 0 := by omega
+  rw [hsub0, zero_add] at hdist
+  exact ⟨j'', hnt'', hd'', hdist⟩
+
+/-- Lemma 5.7 iterated on the left, with gap bound {lit}`G`: {lit}`r` steps reach a value at least
+{lit}`d₀ + r`, each step costing at most {lit}`G + L` rows. -/
+theorem iterate_left_gen (e : ℕ → ℕ) (i_s j_s len_s d_s D_s L G : ℕ)
+    (hd_pos : 1 ≤ d_s) (h2ds : D_s < 2 * d_s) (hL : 1 ≤ L)
+    (hle : ∀ i' j', InTriangle i_s j_s len_s i' j' → val e i' j' ≤ D_s)
+    (hsem0 : ∀ i' j', InTriangle i_s j_s len_s i' j' →
+      j' + i' + L ≤ j_s + i_s + len_s → ∃ h < L, val e i' (j' + h) ≠ 0)
+    (iI jI lenI dI : ℕ) (hI : GoodBlock e i_s j_s len_s d_s D_s iI jI lenI dI) :
+    ∀ r, ∀ ip jp d,
+      InTriangle i_s j_s len_s ip jp → d_s ≤ d → val e ip jp = d →
+      r * L < jI - jp → jI - jp ≤ G →
+      iI + r * (G + L) ≤ ip → ip + L ≤ iI + lenI →
+      ∃ ip' jp' d', InTriangle i_s j_s len_s ip' jp' ∧ d + r ≤ d' ∧ val e ip' jp' = d' := by
+  intro r
+  induction r with
+  | zero =>
+    intro ip jp d hnt _ hval _ _ _ _
+    exact ⟨ip, jp, d, hnt, by omega, hval⟩
+  | succ r ih =>
+    intro ip jp d hnt hd hval hgap_lo hgap_hi hdep1 hdep2
+    have hmul : (r + 1) * L = r * L + L := by ring
+    have hstep : (r + 1) * (G + L) = r * (G + L) + (G + L) := by ring
+    obtain ⟨ip1, jp1, d1, hnt1, hjp1_lo, hjp1_hi, hip1_lo, hip1_lt, hd1_gt, hval1⟩ :=
+      strict_monotonicity_left e i_s j_s len_s d_s D_s L hd_pos h2ds hL hle hsem0
+        iI jI lenI dI ip jp d hI hnt hd hval (by omega) (by omega) hdep2
+    obtain ⟨ip', jp', d', hnt', hd', hval'⟩ :=
+      ih ip1 jp1 d1 hnt1 (by omega) hval1 (by omega) (by omega) (by omega) (by omega)
+    exact ⟨ip', jp', d', hnt', by omega, hval'⟩
+
+/-- Lemma 5.7 iterated on the right, with gap bound {lit}`G`. -/
+theorem iterate_right_gen (e : ℕ → ℕ) (i_s j_s len_s d_s D_s L G : ℕ)
+    (hd_pos : 1 ≤ d_s) (h2ds : D_s < 2 * d_s) (hL : 1 ≤ L)
+    (hle : ∀ i' j', InTriangle i_s j_s len_s i' j' → val e i' j' ≤ D_s)
+    (hsem0 : ∀ i' j', InTriangle i_s j_s len_s i' j' →
+      j' + i' + L ≤ j_s + i_s + len_s → ∃ h < L, val e i' (j' + h) ≠ 0)
+    (iI jI lenI dI : ℕ) (hI : GoodBlock e i_s j_s len_s d_s D_s iI jI lenI dI) :
+    ∀ r, ∀ ip jp d,
+      InTriangle i_s j_s len_s ip jp → d_s ≤ d → val e ip jp = d →
+      r * L < jp + ip + 1 - (jI + iI + lenI) → jp + ip + 1 - (jI + iI + lenI) ≤ G →
+      jI + iI + lenI ≤ jp + ip →
+      iI + r * (G + L) ≤ ip → ip + L ≤ iI + lenI →
+      ∃ ip' jp' d', InTriangle i_s j_s len_s ip' jp' ∧ d + r ≤ d' ∧ val e ip' jp' = d' := by
+  intro r
+  induction r with
+  | zero =>
+    intro ip jp d hnt _ hval _ _ _ _ _
+    exact ⟨ip, jp, d, hnt, by omega, hval⟩
+  | succ r ih =>
+    intro ip jp d hnt hd hval hgap_lo hgap_hi hge hdep1 hdep2
+    have hmul : (r + 1) * L = r * L + L := by ring
+    have hstep : (r + 1) * (G + L) = r * (G + L) + (G + L) := by ring
+    obtain ⟨ip1, jp1, d1, hnt1, hjr1_lo, hjr1_hi, hip1_lo, hip1_lt, hd1_gt, hval1⟩ :=
+      strict_monotonicity_right e i_s j_s len_s d_s D_s L hd_pos h2ds hL hle hsem0
+        iI jI lenI dI ip jp d hI hnt hd hval hge (by omega) hdep2
+    obtain ⟨ip', jp', d', hnt', hd', hval'⟩ :=
+      ih ip1 jp1 d1 hnt1 (by omega) hval1 (by omega) (by omega) (by omega) (by omega) (by omega)
+    exact ⟨ip', jp', d', hnt', by omega, hval'⟩
+
+/-- CHT Lemma 5.8 with the sharper margin. If {lit}`D_s - d_s + 1 ≤ Z`, a good block either has
+length at most {lit}`Z * ((3 * L + 2) * Z + L) + L`, or fills its row of the triangle except at
+most {lit}`(2 * L + 1) * Z` positions at each end. With {lit}`Z = 2^(M - 1)` the threshold is about
+{lit}`(3 / 4) * L * 4^M` and the margin about {lit}`L * 2^M`, against {lit}`6 * L * 4^M` and
+{lit}`5 * L * 2^M` in {lit}`goodBlock_small_or_huge`. -/
+theorem goodBlock_small_or_huge_sharp (e : ℕ → ℕ) (i_s j_s len_s d_s D_s L Z : ℕ)
+    (hL : 1 ≤ L) (hZ : 1 ≤ Z) (hd_pos : 1 ≤ d_s) (h2ds : D_s < 2 * d_s)
+    (hdiff_le : D_s - d_s + 1 ≤ Z)
+    (hle : ∀ i' j', InTriangle i_s j_s len_s i' j' → val e i' j' ≤ D_s)
+    (hsem0 : ∀ i' j', InTriangle i_s j_s len_s i' j' →
+      j' + i' + L ≤ j_s + i_s + len_s → ∃ h < L, val e i' (j' + h) ≠ 0)
+    (hfundo : val e (i_s + len_s - 1) j_s = d_s) (hlen_s : 1 ≤ len_s)
+    (iI jI lenI dI : ℕ) (hI : GoodBlock e i_s j_s len_s d_s D_s iI jI lenI dI) :
+    lenI ≤ Z * ((3 * L + 2) * Z + L) + L ∨
+    (jI ≤ j_s + (2 * L + 1) * Z ∧ j_s + i_s + len_s ≤ jI + iI + lenI + (2 * L + 1) * Z) := by
+  by_cases hsmall : lenI ≤ Z * ((3 * L + 2) * Z + L) + L
+  · exact Or.inl hsmall
+  · right
+    have ⟨_, _, _, ⟨hIa, hIb, hIc⟩, hIfit, _, _, _, _⟩ := hI
+    -- one atom `P = L * Z` for omega; `r = D_s - d_s + 1`, gap bound `(3L+2)Z`, margin `(2L+1)Z`
+    obtain ⟨P, hP⟩ : ∃ P, L * Z = P := ⟨_, rfl⟩
+    have hA : (2 * L + 1) * Z = 2 * P + Z := by rw [← hP]; ring
+    have hG : (3 * L + 2) * Z = 3 * P + 2 * Z := by rw [← hP]; ring
+    have hrL : (D_s - d_s + 1) * L ≤ P := by
+      calc (D_s - d_s + 1) * L ≤ Z * L := Nat.mul_le_mul_right L hdiff_le
+        _ = P := by rw [← hP]; ring
+    have hrad : (D_s - d_s + 1) * (2 * L + 1) ≤ 2 * P + Z := by
+      calc (D_s - d_s + 1) * (2 * L + 1) ≤ Z * (2 * L + 1) := Nat.mul_le_mul_right _ hdiff_le
+        _ = 2 * P + Z := by rw [← hP]; ring
+    have hrows : (D_s - d_s + 1) * ((3 * L + 2) * Z + L) + L < lenI := by
+      have : (D_s - d_s + 1) * ((3 * L + 2) * Z + L) ≤ Z * ((3 * L + 2) * Z + L) :=
+        Nat.mul_le_mul_right _ hdiff_le
+      omega
+    have hLZ : L ≤ P := by rw [← hP]; exact Nat.le_mul_of_pos_right L hZ
+    constructor
+    · -- left bound: `jI ≤ j_s + (2L+1)Z`
+      by_contra hLbad
+      have hnt_ref : InTriangle i_s j_s len_s (iI + lenI - L) (jI - (2 * L + 1) * Z) := by
+        unfold InTriangle; omega
+      obtain ⟨jp0, hnt0, hd0, hdist0⟩ :=
+        coarse_monotonicity_sharp e i_s j_s len_s D_s L hL hle hsem0
+          (i_s + len_s - 1) j_s d_s (iI + lenI - L) (jI - (2 * L + 1) * Z) hd_pos
+          (inTriangle_bottom hlen_s) hfundo hnt_ref
+          (by omega) (by omega) (by omega)
+      have hd2 := le_trans hdist0 hrad
+      simp only [absDiff_eq] at hd2
+      obtain ⟨ip', jp', d', hnt', hd', hval'⟩ :=
+        iterate_left_gen e i_s j_s len_s d_s D_s L ((3 * L + 2) * Z) hd_pos h2ds hL hle hsem0
+          iI jI lenI dI hI (D_s - d_s + 1) (iI + lenI - L) jp0 (val e (iI + lenI - L) jp0)
+          hnt0 hd0 rfl (by omega) (by omega) (by omega) (by omega)
+      have hle' := hle ip' jp' hnt'
+      omega
+    · -- right bound: `j_s + i_s + len_s ≤ jI + iI + lenI + (2L+1)Z`
+      by_contra hRbad
+      have hnt_ref :
+          InTriangle i_s j_s len_s (iI + lenI - L) (jI + L + (2 * L + 1) * Z - 1) := by
+        unfold InTriangle; omega
+      obtain ⟨jp0, hnt0, hd0, hdist0⟩ :=
+        coarse_monotonicity_sharp e i_s j_s len_s D_s L hL hle hsem0
+          (i_s + len_s - 1) j_s d_s (iI + lenI - L) (jI + L + (2 * L + 1) * Z - 1) hd_pos
+          (inTriangle_bottom hlen_s) hfundo hnt_ref
+          (by omega) (by omega) (by omega)
+      have hd2 := le_trans hdist0 hrad
+      simp only [absDiff_eq] at hd2
+      obtain ⟨ip', jp', d', hnt', hd', hval'⟩ :=
+        iterate_right_gen e i_s j_s len_s d_s D_s L ((3 * L + 2) * Z) hd_pos h2ds hL hle hsem0
+          iI jI lenI dI hI (D_s - d_s + 1) (iI + lenI - L) jp0 (val e (iI + lenI - L) jp0)
+          hnt0 hd0 rfl (by omega) (by omega) (by omega) (by omega) (by omega)
+      have hle' := hle ip' jp' hnt'
+      omega
+
 /-! ## The deterministic criterion (CHT Theorem 1.6) -/
 
 /-- CHT Theorem 1.6 with separate scales. The tower window {lit}`S m` replaces the paper's
@@ -1218,6 +1380,134 @@ theorem deterministic_criterion_scaled (e : ℕ → ℕ) (M L N N' : ℕ) (R S K
   · exact hne0 h0'
   · exact hned hd'
 
+/-- The tower window at floor count {lit}`Z` for {lit}`deterministic_criterion_sharp`:
+{lit}`Z` floors, each at most the threshold {lit}`Z * ((3 * L + 2) * Z + L) + L` of
+{lit}`goodBlock_small_or_huge_sharp`. -/
+def sharpWindow (L Z : ℕ) : ℕ := Z * (Z * ((3 * L + 2) * Z + L) + L)
+
+/-- CHT Theorem 1.6 with scale-dependent windows and the sharper Lemma 5.8. With
+{lit}`Z = 2^(M - m)` the floor count at scale {lit}`m`, suppose
+{lit}`S m ≥ sharpWindow L Z = (3 * L + 2) * Z^3 + L * Z^2 + L * Z` and
+{lit}`R (m - 1) + S m + K m + 2 * ((2 * L + 1) * Z) ≤ R m` for {lit}`1 ≤ m ≤ M`. The leading
+term {lit}`(3 * L + 2) / 8 * 8^(M - m + 1)` replaces {lit}`3 * L * 8^(M - m + 1)` in
+{lit}`deterministic_criterion_scaled`, and the margin {lit}`(2 * L + 1) * 2^(M - m + 1)` replaces
+{lit}`10 * L * 2^(M - m + 1)`. Hypotheses (i)–(iii) are those of
+{lit}`deterministic_criterion_gen`. -/
+theorem deterministic_criterion_sharp (e : ℕ → ℕ) (M L N N' : ℕ) (R S K : ℕ → ℕ)
+    (hM : 1 ≤ M) (hL : 1 ≤ L) (hN' : N' < N)
+    (hS : ∀ m, 1 ≤ m → m ≤ M → sharpWindow L (2 ^ (M - m)) ≤ S m)
+    (hstep : ∀ m, 1 ≤ m → m ≤ M →
+      R (m - 1) + S m + K m + 2 * ((2 * L + 1) * 2 ^ (M - m)) ≤ R m)
+    (hbig : 2 ^ M * (2 * L + 1) < N - N' - R M)
+    (h_i : ∀ j < N, val e 0 j ≤ 2 ^ M)
+    (h_ii : ∀ i j, j + i + L ≤ N → ∃ h < L, val e i (j + h) ≠ 0)
+    (h_iii : ∀ m d i j k,
+      1 ≤ m → m ≤ M → 2 ^ (M - m) < d → d ≤ 2 ^ (M - m + 1) →
+      i ≤ R (m - 1) + S m → K m ≤ k →
+      N' ≤ j → j + i + k ≤ N →
+      ∃ h < k, val e i (j + h) ≠ 0 ∧ val e i (j + h) ≠ d) :
+    val e (N - 1) 0 ≤ 1 := by
+  by_contra hgt
+  have hfundo : 2 ≤ val e (N - 1) 0 := by omega
+  obtain ⟨m, j_s, d_s, hm1, hmM, hj_s1, hj_s2, hd_s_gt, hd_s_le, htri_le, hval_fundo⟩ :=
+    large_triangle e M L N N' R hM hL hN'
+      (fun m hm hmM => by have := hstep m hm hmM; omega) hbig h_i h_ii hfundo
+  set i_s := R (m - 1)
+  set len_s := R m - R (m - 1) + 1
+  set Z := 2 ^ (M - m) with hZdef
+  set D_s := 2 ^ (M - m + 1)
+  set W := S m
+  set thr := Z * ((3 * L + 2) * Z + L) + L with hthr
+  have hRm_step : R (m - 1) + W + K m + 2 * ((2 * L + 1) * Z) ≤ R m := hstep m hm1 hmM
+  have hW_big : Z * thr ≤ W := hS m hm1 hmM
+  have hZ1 : 1 ≤ Z := Nat.one_le_two_pow
+  have hDs2 : D_s = 2 * Z := by
+    show 2 ^ (M - m + 1) = 2 * 2 ^ (M - m); rw [pow_succ, mul_comm]
+  have h2ds : D_s < 2 * d_s := by omega
+  have hdiff : D_s - d_s + 1 ≤ Z := by omega
+  have hsem_s : ∀ i' j', InTriangle i_s j_s len_s i' j' →
+      j' + i' + L ≤ j_s + i_s + len_s → ∃ h < L, val e i' (j' + h) ≠ 0 :=
+    fun i' j' _ hfit => h_ii i' j' (by omega)
+  have hfundo_eq : i_s + len_s - 1 = R m := by omega
+  obtain ⟨jp, hnt_p, hd_p, _⟩ :=
+    coarse_monotonicity e i_s j_s len_s D_s L hL htri_le hsem_s
+      (i_s + len_s - 1) j_s d_s (i_s + W) j_s (by omega)
+      (inTriangle_bottom (by omega)) (by rw [hfundo_eq]; exact hval_fundo)
+      (by unfold InTriangle; omega) (by omega) (le_refl j_s) (by omega)
+  have hsub_in : ∀ i j, InTriangle i_s jp (W + 1) i j → InTriangle i_s j_s len_s i j := by
+    intro i j ⟨a, b, c⟩
+    unfold InTriangle
+    have := hnt_p.2.1; have := hnt_p.2.2; omega
+  have hfundo_p : 2 ≤ val e (i_s + (W + 1) - 1) jp := by
+    rw [show i_s + (W + 1) - 1 = i_s + W by omega]
+    omega
+  obtain ⟨T, hT_at, hT_d0⟩ :=
+    exists_attained_tower e i_s jp (W + 1) D_s (by omega)
+      (fun i j hij => htri_le i j (hsub_in i j hij)) hfundo_p
+  have hsum_L : ∑ s : Fin T.k, T.len s = W + 1 := Tower.sum_len T
+  have hTk_le : T.k ≤ Z := by
+    have h1 := Tower.height_le T
+    have h2 : d_s ≤ T.d ⟨0, T.hk⟩ := by
+      rw [hT_d0, show i_s + (W + 1) - 1 = i_s + W by omega]; exact hd_p
+    omega
+  have hex_big : ∃ s : Fin T.k, thr < T.len s := by
+    by_contra hno
+    push Not at hno
+    have hsum_le : ∑ s : Fin T.k, T.len s ≤ T.k * thr := by
+      calc ∑ s : Fin T.k, T.len s
+          ≤ ∑ _s : Fin T.k, thr := Finset.sum_le_sum (fun s _ => hno s)
+        _ = T.k * thr := by simp
+    have hprod : T.k * thr ≤ Z * thr := Nat.mul_le_mul_right _ hTk_le
+    omega
+  obtain ⟨s, hs_big⟩ := hex_big
+  have hds_ge : d_s ≤ T.d s := by
+    have hmono := T.d_mono.monotone (show (⟨0, T.hk⟩ : Fin T.k) ≤ s by change 0 ≤ s.val; omega)
+    rw [hT_d0, show i_s + (W + 1) - 1 = i_s + W by omega] at hmono
+    omega
+  obtain ⟨h0, hh0, hd0⟩ := (hT_at s).2
+  have hnt_s0 : InTriangle i_s j_s len_s (T.depth s) (T.left s + h0) :=
+    hsub_in _ _ (by
+      obtain ⟨a, b, c⟩ := T.inside s
+      unfold InTriangle; omega)
+  obtain ⟨jB, lenB, hjB_le, hlenB_gt, hB⟩ :=
+    extend_goodBlock e i_s j_s len_s d_s D_s (T.depth s) (T.left s + h0) (T.d s)
+      hds_ge (T.d_le s) hnt_s0 hd0
+  have hjB_le_topJ : jB ≤ T.left s := by
+    by_contra hgt_j
+    rcases hB.2.2.2.2.2.2.2.1 with hjs | ⟨hn0, hnd⟩
+    · have := (T.inside s).2.1; have := hnt_p.2.1; omega
+    · have := (hT_at s).1 (jB - 1 - T.left s) (by omega)
+      rw [show T.left s + (jB - 1 - T.left s) = jB - 1 by omega] at this
+      rcases this with h0' | hd'
+      · exact hn0 h0'
+      · exact hnd hd'
+  have htop_le_endB : T.left s + T.len s ≤ jB + lenB := by
+    by_contra hlt_e
+    rcases hB.2.2.2.2.2.2.2.2 with hlim | ⟨hn0, hnd⟩
+    · obtain ⟨_, _, hc⟩ := T.inside s; have := hnt_p.2.2; omega
+    · have := (hT_at s).1 (jB + lenB - T.left s) (by omega)
+      rw [show T.left s + (jB + lenB - T.left s) = jB + lenB by omega] at this
+      rcases this with h0' | hd'
+      · exact hn0 h0'
+      · exact hnd hd'
+  have hlenB_big : thr < lenB := by omega
+  have hhuge := (goodBlock_small_or_huge_sharp e i_s j_s len_s d_s D_s L Z
+    hL hZ1 (by omega) h2ds hdiff htri_le hsem_s
+    (by rw [hfundo_eq]; exact hval_fundo) (by omega)
+    (T.depth s) jB lenB (T.d s) hB).resolve_left (by omega)
+  have hI_s_le_2 : T.depth s ≤ R (m - 1) + S m := by
+    obtain ⟨_, _, hc⟩ := T.inside s
+    have := T.len_pos s; have := (T.inside s).2.1; omega
+  have hlenB_ge : K m ≤ lenB := by
+    have := hhuge.1; have := hhuge.2; omega
+  obtain ⟨_, _, _, ⟨_, hBb, _⟩, hBfit, hBzd, _, _, _⟩ := hB
+  obtain ⟨h, hh, hne0, hned⟩ := h_iii m (T.d s) (T.depth s) jB lenB
+    hm1 hmM (by omega) (T.d_le s) hI_s_le_2 hlenB_ge
+    (by omega) (by omega)
+  rcases hBzd h hh with h0' | hd'
+  · exact hne0 h0'
+  · exact hned hd'
+
 /-- The scales grow: {lit}`R 0 ≤ R m` for {lit}`m ≤ M`. -/
 theorem scale_ge_zero (R : ℕ → ℕ) (M : ℕ)
     (hRstep : ∀ m, 1 ≤ m → m ≤ M → 4 * R (m - 1) ≤ R m) :
@@ -1401,6 +1691,96 @@ theorem deterministic_criterion_geometric (e : ℕ → ℕ) (M L N N' K : ℕ)
         geoScale L K M n + 3 * L * 8 ^ (M - n) + K + 10 * L * 2 ^ (M - n) := rfl
     have h2 := hmono (n + 1) M hmM
     rw [show n + 1 - 1 = n by omega, show M - (n + 1) + 1 = M - n by omega] at hi
+    omega
+
+/-- Scales for {lit}`deterministic_criterion_sharp_geometric`: scale {lit}`m + 1`, with floor count
+{lit}`Z = 2^(M - (m + 1))`, adds the window {lit}`sharpWindow L Z`, the block length {lit}`K` and
+the margin {lit}`2 * ((2 * L + 1) * Z)`. -/
+def sharpScale (L K M : ℕ) : ℕ → ℕ
+  | 0 => 0
+  | m + 1 => sharpScale L K M m + sharpWindow L (2 ^ (M - (m + 1))) + K +
+      2 * ((2 * L + 1) * 2 ^ (M - (m + 1)))
+
+/-- The sharp scales in closed form, multiplied by 21. -/
+theorem sharpScale_closed (L K M : ℕ) :
+    ∀ m ≤ M, 21 * sharpScale L K M m + 3 * (3 * L + 2) * 8 ^ (M - m) + 7 * L * 4 ^ (M - m) +
+        21 * (5 * L + 2) * 2 ^ (M - m) =
+      21 * m * K + 3 * (3 * L + 2) * 8 ^ M + 7 * L * 4 ^ M + 21 * (5 * L + 2) * 2 ^ M := by
+  intro m
+  induction m with
+  | zero => intro _; simp [sharpScale]
+  | succ m ih =>
+    intro hm
+    have h := ih (by omega)
+    set Z := 2 ^ (M - (m + 1)) with hZ
+    have e2 : 2 ^ (M - m) = 2 * Z := by
+      rw [hZ, show M - m = M - (m + 1) + 1 by omega, pow_succ]; ring
+    have e4 : ∀ k, 4 ^ k = 2 ^ k * 2 ^ k := fun k => by
+      rw [show (4 : ℕ) = 2 * 2 by norm_num, mul_pow]
+    have e8 : ∀ k, 8 ^ k = 2 ^ k * 2 ^ k * 2 ^ k := fun k => by
+      rw [show (8 : ℕ) = 2 * 2 * 2 by norm_num, mul_pow, mul_pow]
+    rw [e8, e4, e2] at h
+    rw [e8 (M - (m + 1)), e4 (M - (m + 1)), ← hZ]
+    simp only [sharpScale, sharpWindow]
+    rw [← hZ]
+    nlinarith [h]
+
+/-- CHT Theorem 1.6 with geometric windows and the sharper Lemma 5.8. Write
+{lit}`Q = M * K + (3 * (3 * L + 2) * 8^M + 7 * L * 4^M + 21 * (5 * L + 2) * 2^M) / 21`. Suppose
+{lit}`2^M * (2 * L + 1) + Q < N - N'`, the entries {lit}`e 0, …, e (N - 1)` are at most
+{lit}`2^M`, no row holds {lit}`L` zeros in a row, and no block from column {lit}`N'` on, at depth
+at most {lit}`Q` and of length at least {lit}`K`, is valued in {lit}`{0, d}` with
+{lit}`2 ≤ d ≤ 2^M`. Then the bottom entry {lit}`val e (N - 1) 0` is 0 or 1.
+
+The length needed is about {lit}`(3 * L + 2) / 7 * 8^M + M * K`, against
+{lit}`(24 / 7) * L * 8^M + M * K` for {lit}`deterministic_criterion_geometric`. -/
+theorem deterministic_criterion_sharp_geometric (e : ℕ → ℕ) (M L N N' K : ℕ)
+    (hM : 1 ≤ M) (hL : 1 ≤ L) (hN' : N' < N)
+    (hbig : 2 ^ M * (2 * L + 1) +
+      (M * K + (3 * (3 * L + 2) * 8 ^ M + 7 * L * 4 ^ M + 21 * (5 * L + 2) * 2 ^ M) / 21) <
+      N - N')
+    (h_i : ∀ j < N, val e 0 j ≤ 2 ^ M)
+    (h_ii : ∀ i j, j + i + L ≤ N → ∃ h < L, val e i (j + h) ≠ 0)
+    (h_iii : ∀ d i j k, 2 ≤ d → d ≤ 2 ^ M →
+      i ≤ M * K + (3 * (3 * L + 2) * 8 ^ M + 7 * L * 4 ^ M + 21 * (5 * L + 2) * 2 ^ M) / 21 →
+      K ≤ k → N' ≤ j → j + i + k ≤ N →
+      ∃ h < k, val e i (j + h) ≠ 0 ∧ val e i (j + h) ≠ d) :
+    val e (N - 1) 0 ≤ 1 := by
+  set C := 3 * (3 * L + 2) * 8 ^ M + 7 * L * 4 ^ M + 21 * (5 * L + 2) * 2 ^ M with hC
+  set Q := M * K + C / 21 with hQ
+  have hmono : ∀ a b, a ≤ b → sharpScale L K M a ≤ sharpScale L K M b := by
+    intro a b hab
+    induction b with
+    | zero => rw [show a = 0 by omega]
+    | succ b ih =>
+      rcases Nat.eq_or_lt_of_le hab with h | h
+      · rw [h]
+      · have := ih (by omega); simp only [sharpScale]; omega
+  have hlast : sharpScale L K M M ≤ Q := by
+    have h := sharpScale_closed L K M M le_rfl
+    rw [Nat.sub_self, pow_zero, pow_zero, pow_zero] at h
+    rw [hQ, Nat.le_iff_lt_add_one]
+    have : 21 * sharpScale L K M M + 21 * 1 ≤ 21 * (M * K) + C := by
+      have : 21 * M * K = 21 * (M * K) := by ring
+      omega
+    have hdiv := Nat.div_add_mod C 21
+    have hmod := Nat.mod_lt C (show 0 < 21 by norm_num)
+    omega
+  refine deterministic_criterion_sharp e M L N N' (sharpScale L K M)
+    (fun m => sharpWindow L (2 ^ (M - m))) (fun _ => K) hM hL hN' (fun _ _ _ => le_rfl)
+    (fun m hm hmM => ?_) (by omega) h_i h_ii
+    (fun m d i j k hm hmM hd1 hd2 hi hk hj hjk => h_iii d i j k ?_ ?_ ?_ hk hj hjk)
+  · obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+    rw [show n + 1 - 1 = n by omega]
+    simp only [sharpScale]; omega
+  · have : 1 ≤ 2 ^ (M - m) := Nat.one_le_two_pow
+    omega
+  · exact le_trans hd2 (Nat.pow_le_pow_right (by norm_num) (by omega))
+  · obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+    have h1 : sharpScale L K M (n + 1) = sharpScale L K M n + sharpWindow L (2 ^ (M - (n + 1))) +
+        K + 2 * ((2 * L + 1) * 2 ^ (M - (n + 1))) := rfl
+    have h2 := hmono (n + 1) M hmM
+    rw [show n + 1 - 1 = n by omega] at hi
     omega
 
 /-! ## The criterion in guido-91's form

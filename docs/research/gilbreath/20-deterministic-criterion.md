@@ -3,7 +3,8 @@
 Written 20 December 2026. One module, `proofs/Tessella/Proofs/Core/GilbreathCriterion.lean`,
 on top of the towers of [note 19](19-folds-and-towers.md). It is in the research axiom audit
 (standard axioms only, with no `sorry` and no `native_decide`). The additive-scale form was
-added the same day, the scale-dependent windows on 21 December.
+added the same day, the scale-dependent windows on 21 December, the sharper Lemma 5.8 on
+23 December.
 
 ## What is proved
 
@@ -63,6 +64,25 @@ these windows with K_m = K. With Q = M·K + (24·L·8^M + 140·L·2^M)/7 it need
 (i), (ii), and (iii) in the uniform form at depth at most Q. So N ≈ 3.43·L·8^M + M·K is
 enough: the factor M of the uniform form is gone, and the constant drops from 6 to 24/7.
 
+**Sharper margin**, as `deterministic_criterion_sharp` and `deterministic_criterion_sharp_geometric`
+(added 23 December). They rest on `goodBlock_small_or_huge_sharp`, a Lemma 5.8 with a smaller
+margin; see "Where the constant comes from". With Z = 2^(M−m) the floor count at scale m, they
+need
+
+- S_m ≥ Z·(Z·((3L + 2)·Z + L) + L) = (3L + 2)·Z³ + L·Z² + L·Z (`sharpWindow L Z`) and
+  R_{m−1} + S_m + K_m + 2·(2L + 1)·Z ≤ R_m for 1 ≤ m ≤ M,
+- 2^M·(2L + 1) < N − N' − R_M,
+
+with (i)–(iii) as before. The leading term of the window is (3L + 2)/8·8^(M−m+1), against
+3L·8^(M−m+1), so it is about 8 times smaller once L is large. The margin is
+(2L + 1)·2^(M−m+1), against 10L·2^(M−m+1). With K_m = K and
+Q = M·K + (3(3L + 2)·8^M + 7L·4^M + 21(5L + 2)·2^M)/21 the geometric form needs
+
+- 2^M·(2L + 1) + Q < N − N',
+
+(i), (ii), and (iii) in the uniform form at depth at most Q. So N ≈ (3L + 2)/7·8^M + M·K, about
+0.43·L·8^M, is enough, against 3.43·L·8^M.
+
 **guido-91's form**, as two corollaries:
 
 - `deterministic_criterion_seq`: the same conclusion from the three sequence hypotheses of
@@ -106,6 +126,8 @@ Status of each bound:
 - Window 3·L·8^(M−m+1) at scale m for `deterministic_criterion_scaled`, total less than
   (24/7)·L·8^M for `deterministic_criterion_geometric`: proved in Lean. The 3 is the 6 below
   with one of the two factors 2^M replaced by the floor count D/2 = 2^(M−m).
+- Window (3L + 2)·Z³ + L·Z² + L·Z with Z = 2^(M−m) for `deterministic_criterion_sharp`, total
+  about (3L + 2)/7·8^M for `deterministic_criterion_sharp_geometric`: proved in Lean.
 
 The constant enters only through Lemma 5.8 (good blocks are small or huge). A huge good block
 of length ℓ forces iterating Lemma 5.7 r times, each step climbing at most 5·L·2^M + L rows, so
@@ -120,35 +142,52 @@ The other places the constant appears need only C ≥ 3: the large triangle need
 2^M(2L + 1) < R_M, and the final step needs 10·L·2^M ≤ R_{m−1}, which follows from
 6·L·8^M ≥ 12·L·2^M. M = 1 is the binding case: for M ≥ 2 (X ≥ 4) the same arithmetic gives
 5LX² + 11LX + 4L ≤ 8LX², so C = 4 would do; that version is checked by hand, not in Lean.
-Lowering it further would need a smaller margin than 5·L·2^M, which comes from the coarse
-monotonicity radius; that was not tried.
+
+**The sharper margin.** The margin 5·L·2^M comes from where the proof starts iterating Lemma 5.7.
+It needs a point of value at least d_s whose gap to the good block exceeds r·L, and it finds one
+with Lemma 5.2, whose radius D(2L + 1) ignores that the target value d_s is already above D/2.
+Lemma 5.1 gives the radius (D − d_s + 1)(2L + 1) = r(2L + 1) (`coarse_monotonicity_sharp`).
+With r ≤ Z, place the reference point at distance A = (2L + 1)Z from the block, at the row L
+above the block's lowest row. Then the point found has
+
+- 2·gap ≥ 2A − Z(2L + 1) = (2L + 1)Z > 2·r·L, so the iteration can run r steps;
+- 2·gap ≤ 2A + Z(2L + 1) = (6L + 3)Z, so each step costs at most G + L rows with G = (3L + 2)Z.
+
+`iterate_left_gen` and `iterate_right_gen` take the gap bound G as a parameter and need
+r(G + L) rows, not (r + 1)(G + L). So a block longer than Z(G + L) + L = Z((3L + 2)Z + L) + L
+that leaves more than A positions free at either end of its row gives a value above D, a
+contradiction (`goodBlock_small_or_huge_sharp`). With Z = 2^(M−1) the threshold is about
+(3/4)·L·4^M against 6·L·4^M, and the margin about L·2^M against 5·L·2^M. The tower
+pigeonhole then needs Z floors times the threshold, which is `sharpWindow`.
 
 **Effect on the threshold.** The paper's geometric chain forces N ≥ 2·C·L·32^M half-gaps. With
 C = 6 and L = 37 it can first apply to the primes near p ≈ 2.2 × 10¹⁹, against 6 × 10¹⁹ with
 C = 17 ([note 15](15-phase-b-obstruction-blocks.md)), above the 4 × 10¹⁸ verified range.
 
-The uniform form needs only N > 2^M(2L + 1) + M·Δ, and the geometric-window form
-N > 2^M(2L + 1) + Q. All half-gaps below 1.69 × 10¹⁵ are at most 512, so M = 9 is admissible
+The uniform form needs only N > 2^M(2L + 1) + M·Δ, and the geometric-window forms
+N > 2^M(2L + 1) + Q, with the Q of each. All half-gaps below 1.69 × 10¹⁵ are at most 512, so M = 9 is admissible
 there; all are at most 256 below 3.0 × 10¹¹ (the first gap of 514 follows 304,599,508,537); and
 the first gap of at least 258 is 282, after 436,273,009, so M = 7 is not admissible at the
 heights below.
 
-| M | L | K | smallest N (uniform) | p | smallest N (geometric windows) | p |
-| --- | --- | --- | --- | --- | --- | --- |
-| 9 | 37 | 37 | 2.7 × 10¹¹ | 7.7 × 10¹² | 1.7 × 10¹⁰ | 4.4 × 10¹¹ |
-| 9 | 64 | 64 | 4.6 × 10¹¹ | 1.4 × 10¹³ | 3.0 × 10¹⁰ | 7.7 × 10¹¹ |
-| 8 | 37 | 37 | 3.0 × 10¹⁰ (M = 8 fails) | 7.8 × 10¹¹ | 2.1 × 10⁹ | 5.0 × 10¹⁰ |
-| 8 | 44 | 64 | | | 2.5 × 10⁹ | 6.0 × 10¹⁰ |
-| 8 | 64 | 64 | | | 3.7 × 10⁹ | 8.9 × 10¹⁰ |
+| M | L | K | smallest N (uniform) | p | smallest N (geometric windows) | p | smallest N (sharp geometric) | p |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 9 | 37 | 37 | 2.7 × 10¹¹ | 7.7 × 10¹² | 1.7 × 10¹⁰ | 4.4 × 10¹¹ | 2.2 × 10⁹ | 5.1 × 10¹⁰ |
+| 9 | 64 | 64 | 4.6 × 10¹¹ | 1.4 × 10¹³ | 3.0 × 10¹⁰ | 7.7 × 10¹¹ | 3.7 × 10⁹ | 9.0 × 10¹⁰ |
+| 8 | 37 | 37 | 3.0 × 10¹⁰ (M = 8 fails) | 7.8 × 10¹¹ | 2.1 × 10⁹ | 5.0 × 10¹⁰ | 2.7 × 10⁸ | 5.8 × 10⁹ |
+| 8 | 44 | 64 | | | 2.5 × 10⁹ | 6.0 × 10¹⁰ | 3.2 × 10⁸ | 7.0 × 10⁹ |
+| 8 | 64 | 64 | | | 3.7 × 10⁹ | 8.9 × 10¹⁰ | 4.7 × 10⁸ | 1.0 × 10¹⁰ |
 
 Here p is the N-th prime, from p_N ≈ N(ln N + ln ln N − 1). The paper's geometric chain with
 C = 6 needs N = 1.6 × 10¹⁶ at M = 9, where M = 9 is not admissible. So the parameter conditions
-can now be met near p ≈ 5 × 10¹⁰, with M = 8, where before the uniform form needed 10¹³ and the
-geometric chain 2.2 × 10¹⁹.
+can now be met near p ≈ 6–10 × 10⁹, with M = 8, where the first geometric-window form needed
+5 × 10¹⁰, the uniform form 10¹³ and the geometric chain 2.2 × 10¹⁹. M = 7 still fails: the sharp
+form with L = K = 37 needs N ≈ 3.4 × 10⁷, so p ≈ 6.5 × 10⁸, past the half-gap 141 after
+436,273,009.
 
 That does not make the criterion a practical certificate. Its hypotheses (ii) and (iii) still
-have to hold over the whole triangle on N ≈ 2–4 × 10⁹ entries, and checking (ii) row by row is
-about N²/2 ≈ 2–7 × 10¹⁸ cell updates, against 1.5 × 10¹⁴ for the 4,096-row scan to 10¹².
+have to hold over the whole triangle on N ≈ 3–5 × 10⁸ entries, and checking (ii) row by row is
+about N²/2 ≈ 4–11 × 10¹⁶ cell updates, against 1.5 × 10¹⁴ for the 4,096-row scan to 10¹².
 The scans of note 15 cover the first 512 rows, and 4,096 rows below 10⁹; there zero runs reach 43 and {0, d} stretches 36 below 10¹². That supports
 L ≈ 44–64 and K = 37–64 at this height without establishing them.
 
@@ -201,7 +240,10 @@ Lemma 5.7 (jp ≤ jp′ rather than |jp′ − jp| ≤ L), gives a smaller const
 **New here:** the constant 6; the additive scales (`deterministic_criterion_gen`,
 `deterministic_criterion_uniform`), which drop the paper's R_m ≥ 4·R_{m−1}; the scale-dependent
 windows (`deterministic_criterion_scaled`, `deterministic_criterion_geometric`), which drop the
-factor M; the sequence and list corollaries, including the R − 1 shift that covers the
+factor M; the sharper margin in Lemma 5.8 (`goodBlock_small_or_huge_sharp`, from Lemma 5.1's
+radius) and the criteria built on it (`deterministic_criterion_sharp`,
+`deterministic_criterion_sharp_geometric`), which cut the windows by about 8; the sequence and
+list corollaries, including the R − 1 shift that covers the
 column-convention gap; the reduction as an equivalence, row by row; `val_shift` and
 `val_double`.
 
@@ -212,5 +254,9 @@ column-convention gap; the reduction as an equivalence, row by row; `val_shift` 
 - `halfGap` is defined from `Nat.nth Nat.Prime`. The C scans of Phase B compute halved gaps with
   their own sieve, and no Lean theorem certifies those scans or links them to `halfGap`. The
   reduction is a statement about the primes, not a check of any computed range.
-- At a fixed scale, a window constant below 3 (below 6 in the scale-free forms) would need a
-  smaller margin in Lemma 5.8; see above.
+- The sharper margin is not carried into the scale-free forms (`deterministic_criterion`,
+  `_gen`, `_uniform`, `_seq`, `_list`), which still use the constant 6. Doing so would lower 6
+  to about 3/4 for large L.
+- In the sharp window, the 2 in 3L + 2 comes from the +1 in Lemma 5.1's radius r(2L + 1). The
+  next constant to attack is the 3: one L is the gap the iteration needs, two are the radius.
+  Each Lemma 5.7 step is charged the starting gap, although the gap only shrinks along the way.
