@@ -2257,4 +2257,41 @@ theorem witness2_bottom_even : val witness2 879 0 % 2 = 0 := by
   have hne : val p 879 0 ≠ 1 := decide_eq_false_iff_not.mp h.symm
   omega
 
+/-! ## Only parity commutes with the step
+
+A bridge from the triangle to Fourier or multiplicative machinery needs a cellwise avatar
+{lit}`f` turning one difference step into one multiplication, that is
+{lit}`f (absDiff x y) = f x / f y`. There is exactly one, the parity character: symmetry of
+{lit}`absDiff` forces every value into the 2-torsion, and the relation at {lit}`y = 1` then fixes
+{lit}`f n = f 1 ^ n`. So no character of order above 2 follows the map. This is why the only
+linear avatar of the triangle is mod 2, and why the residues mod 4 of the primes are what the
+deep rows record (note 15). -/
+
+/-- The only cellwise character avatar of the absolute-difference step is the parity character:
+if {lit}`f (absDiff x y) = f x / f y` for all {lit}`x` and {lit}`y`, then {lit}`f 1` is
+2-torsion and {lit}`f n = f 1 ^ n`. -/
+theorem cellwise_avatar_eq_parity {A : Type*} [CommGroup A] (f : ℕ → A)
+    (hf : ∀ x y, f (absDiff x y) = f x / f y) :
+    f 1 ^ 2 = 1 ∧ ∀ n, f n = f 1 ^ n := by
+  have h0 : f 0 = 1 := by
+    have := hf 0 0
+    simpa [absDiff] using this
+  have hsq : ∀ x, f x * f x = 1 := by
+    intro x
+    have h := hf x 0
+    have h' := hf 0 x
+    rw [Tessella.Proofs.GilbreathFolds.absDiff_comm] at h'
+    rw [h'] at h
+    have := div_eq_div_iff_mul_eq_mul.mp h.symm
+    simpa [h0] using this
+  have hstep : ∀ x, f (x + 1) = f x * f 1 := by
+    intro x
+    have h := hf (x + 1) 1
+    rw [show absDiff (x + 1) 1 = x by unfold absDiff; split <;> omega] at h
+    exact div_eq_iff_eq_mul.mp h.symm
+  refine ⟨by rw [pow_two]; exact hsq 1, fun n => ?_⟩
+  induction n with
+  | zero => simpa using h0
+  | succ n ih => rw [hstep, ih, pow_succ]
+
 end Tessella.Proofs.GilbreathTowers

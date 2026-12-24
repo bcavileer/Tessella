@@ -105,6 +105,33 @@ The argument is guido-91's "absorción local" (`ProthGilbreath/AbsorcionLocal.le
 linear-absorption bound) carried over to Theorem 1.6. Measurements of the band are in
 [note 15](15-phase-b-obstruction-blocks.md), "The whole triangle to 10⁹".
 
+**What the window form leaves open.** Three separate points.
+
+- *The band cannot be shallow.* The window form works by forcing row W − 1 to be 0/1-valued,
+  so any criterion of this kind needs W at least the collapse row D_s, the first row with
+  every entry at most 1. Measured to 10¹², D_s is 1.6–1.8 times the largest half-gap H_s
+  ([note 15](15-phase-b-obstruction-blocks.md)); one large value fades by about half a unit per
+  row ([note 17](17-phase-d-dense-models.md)). So the band always spans a growing number of
+  consecutive primes, about log² x under Cramér, and no statement about prime patterns of
+  fixed size, Hardy–Littlewood included, reaches it.
+- *Given a bound on gaps, the parameter budget is slack.* If the largest half-gap is
+  O(log² S), then 8^M = O(log⁶ S) and W ≈ (3L + 2)/7·8^M + M·K stays below S for every L
+  up to about S/log⁶ S, against zero runs of about 2·log₂ S measured on the primes (49 below
+  10⁹). Hypothesis (i) is then the only one a gap bound settles.
+- *A gap bound says nothing about zero runs.* Past the collapse row the band is the
+  exclusive-or triangle of the half-gaps' parities, that is of the primes' residues mod 4
+  (note 15, "What the deep band is"). Gap size does not constrain parity: halved gaps that
+  are all equal to 2 have bounded gaps and a parity row of zeros, so zero runs of every length
+  below it. So (ii) is independent of any gap bound and needs information on how the residues
+  mod 4 of many consecutive primes are distributed.
+
+The method does not look too strong: the zero runs of random bits are about log S long,
+far inside the polylogarithmic allowance (and match the primes, note 15), and Chase–Hunter–Tao
+prove Gilbreath almost surely for their Cramér model. What is missing is that behaviour for
+the primes. This is the quantitative form of the paper's remark that (i) follows from Cramér's conjecture while
+(ii) and (iii) "look difficult to establish rigorously, even if one assumes strong conjectures on
+the primes such as the Hardy–Littlewood prime tuples conjecture".
+
 **guido-91's form**, as two corollaries:
 
 - `deterministic_criterion_seq`: the same conclusion from the three sequence hypotheses of
@@ -136,6 +163,73 @@ on lists; the converse is new and costs one line, since |1 − 2x| = 1 forces x 
 
 This reduction is unconditional. guido-91's `HalfGapsSatisfyCHT`, the hypothesis that the
 halved gaps meet Theorem 1.6's conditions at every height, is open, and nothing here assumes it.
+
+**Only parity commutes with the step**, as `cellwise_avatar_eq_parity`. See the next section.
+
+## What a bridge to analytic machinery would have to be
+
+The criterion leaves the conjecture resting on conditions about the primes that no current method
+reaches (above). Two facts bear on what a different route would have to look like, and neither
+uses the window bound, the largest gap, or antidiagonal completeness.
+
+**The triangle is a linear form in the primes.** Each absolute difference is ±(x − y), so every
+entry is a signed Pascal combination of the half-gaps, and the half-gaps telescope into primes:
+
+    val e i n = ½·|Σ_j v_j·p_{n+j}|,  Σ_j v_j = 0,  v_j ≡ C(i+1, j) (mod 2),  |v_j| ≤ C(i+1, j),
+
+where v is fixed by the signs taken along the triangle, by w(i, n) = ±(w(i−1, n+1) − w(i−1, n))
+on the half-gaps and v_j = w_{j−1} − w_j on the primes. Gilbreath's conjecture then reads: for
+every i the realized vector v satisfies Σ_j v_j·p_j ∈ {0, ±2}. No absolute value appears; the
+whole map sits inside v. Checked for the first 130 head rows over the primes from 3, including
+the coefficient sum, the parity pattern and the binomial bound.
+
+The cancellation is almost total. At row 120, max_j |v_j| = 1.12·10¹⁵ and Σ_j |v_j| = 8.64·10¹⁵,
+against max_j C(121, j) = 1.9·10³⁵, with the form itself at most 2. The realized coefficients
+grow like 2^(0.4·i) (measured at rows 10, 20, 40, 80, 120), so the signs cancel about three
+fifths of the binary digits of the binomials.
+
+This is the one restatement that speaks the language of the circle method and the explicit
+formula, which handle linear forms in primes. It is not a route. The vector v is itself a
+function of the primes, since the signs are comparisons of earlier entries; the number of
+variables grows with i; and the conjecture asks about one specific tuple of consecutive primes,
+not about a count of solutions. The difficulty moves from the absolute value to the sign pattern,
+which is where any further work on this reformulation belongs.
+
+**Only parity commutes with the step.** A cellwise avatar turning one difference step into one
+multiplication is a map f into an abelian group with f(|x − y|) = f(x)/f(y). There is exactly
+one: f(n) = f(1)^n with f(1)² = 1, the parity character. Symmetry of |x − y| forces every value
+into the 2-torsion, and the relation at y = 1 then fixes f. Proved as
+`cellwise_avatar_eq_parity`. So no character of order above 2 can follow the map: the triangle's
+only linear avatar is mod 2, which is why the residues mod 4 of the primes are what the deep rows
+record (note 15, "What the deep band is"). The statement covers cellwise avatars, not transforms
+of a whole row.
+
+**Why heuristics do better than proofs here.** For independent X and Y,
+E[cos θ|X − Y|] = |φ(θ)|² exactly, so on *laws* one step is multiplication of Fourier transforms,
+with Bernoulli(½) as the fixed point. The step is analytic at the level of distributions and
+nowhere else. What separates the two levels is the correlation between adjacent cells, which is
+exactly what information about prime patterns over growing windows would have to supply.
+
+**Three routes checked and dropped.**
+
+- Strings of consecutive primes in one class mod 4 (Shiu; Maynard's dense clusters) would give
+  long zero runs in the deep band unconditionally. They are far too short: strings reach about
+  log log x, while to lie below the collapse row they would have to exceed D_s ≈ 1.7·H_s, which
+  is about log² x under Cramér. Inside such a string every gap is divisible by 4, so the string
+  itself raises the local collapse row above its own length.
+- The Ducci halving trick, that an all-even row divides its whole subtriangle by 2, so a collapse
+  would need only log₂ H rows, requires the parity row to be 2^m-periodic across the window.
+  Parity that looks random never supplies that. The primes collapse by spike erosion instead,
+  about half a unit per row (note 17), which is why D_s is linear in H_s and not logarithmic.
+- A dynamical reformulation. The shift σ, which drops the first half-gap, commutes with the
+  difference step T, since T(σx) = σ(Tx), so the triangle is an orbit: the entry in row i and
+  column n is the left edge of T^i σ^n g. Quantified over shifts, the head condition is false:
+  the halved gaps 3 and 1 at the primes 23, 29, 31 put 2 on the left edge at row 1, and any two
+  consecutive half-gaps differing by more than 1 do the same. Gilbreath's conjecture is a
+  statement about one column, which no invariant measure or limit along shifts can see. The
+  correct statement over shifts is eventual, with a threshold growing with the local largest
+  half-gap, and that threshold is the collapse row D_s. So the dynamical route arrives back at
+  the collapse row, where the criterion already is.
 
 ## Where the constant comes from
 
@@ -267,7 +361,8 @@ radius) and the criteria built on it (`deterministic_criterion_sharp`,
 `deterministic_criterion_sharp_geometric`), which cut the windows by about 8; the sequence and
 list corollaries, including the R − 1 shift that covers the
 column-convention gap; the reduction as an equivalence, row by row; `val_shift` and
-`val_double`.
+`val_double`; the window form (`window_entry_le_one`, `band_rows_le_one`, `gilbreath_of_bands`);
+and `cellwise_avatar_eq_parity`.
 
 ## Not done
 

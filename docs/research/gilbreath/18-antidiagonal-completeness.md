@@ -1,4 +1,4 @@
-# Phase B: the admissible window is an interval below 10¹²
+# Phase B: the admissible window is an interval below 10¹³
 
 Measured 19 December 2026 with [`antidiag.c`](../../../workloads/gilbreath/phase-b/antidiag.c) and
 [`sigma.c`](../../../workloads/gilbreath/phase-b/sigma.c). The criterion is proved in Lean in
@@ -16,7 +16,8 @@ Findings:
 
 1. **Every antidiagonal below 10¹² is complete.** All 37,607,912,016 of them, one per half-gap
    (π(10¹²) − 2). Perez Ibarra and Flores Rodriguez checked this to 10⁹ (arXiv 2612.17568,
-   Remark 10.4(a)). This run goes 1,000 times higher, in 47 minutes on 20 threads.
+   Remark 10.4(a)). This run goes 1,000 times higher, in 47 minutes on 20 threads. A later
+   run extends it to all 346,065,536,837 below 10¹³ (see Results).
 2. **The test is proved in Lean.** Completeness is equivalent to the one-pass test
    w_r ≤ 1 + Σ_{i>r} w_i for every r (Muney's Theorem 20, their Proposition 2.3):
    `complete_iff`. The fold computes the new left-diagonal entry (`fold_antidiag`), and
@@ -73,9 +74,21 @@ Checks before any number was used:
 | 10⁹ | 50,847,532 | 0 | 1 | 246 | 358 | 3.7 s |
 | 10¹⁰ | 455,052,509 | 0 | 1 | 327 | 313 | 31 s |
 | 10¹² | 37,607,912,016 | 0 | 1 | 479 | 253 | 2,837 s |
+| 10¹³ | 346,065,536,837 | 0 | 1 | 633 | 179 | 470 vCPU-h |
 
 The deepest row with an entry ≥ 2 below 10¹² is 479 (it was 415 below 10¹¹, 461 below
-1.5 × 10¹¹ and 479 from 5 × 10¹¹ on), so K = 1,024 has plenty of room.
+1.5 × 10¹¹ and 479 from 5 × 10¹¹ on), so K = 1,024 has plenty of room. Below 10¹³ it is 633:
+500 from 1.5 × 10¹², 587 from 2.75 × 10¹² and 633 from 7.26 × 10¹².
+
+**To 10¹³** (24 December). Every antidiagonal below 10¹³ is complete: 346,065,536,837 of
+them, π(10¹³) − 2. The run had 128 shards on AWS Batch (Spot, 4 vCPUs each, profile
+[`antidiag-1e13.json`](../../../workloads/gilbreath/runs/antidiag-1e13.json)), 51–62 minutes
+each, about 470 vCPU-hours in all. Each shard passed the validator and the gate's merge passed;
+both were rerun independently over the 128 shard outputs with the same result, byte for byte.
+The values below 10¹² agree with the 10¹² run (deepest row 461 at 2.5 × 10¹¹ and 479 at
+5 × 10¹¹). The least truncated slack (n > 10⁶) falls to 179, at p = 7,177,162,613,051, next to the
+largest truncated sum, 97,212, and the deepest row's jump to 633: one large gap near
+7.177 × 10¹² sets all three. Elsewhere the per-segment minimum stays between 191 and 261.
 
 σ_n/n, exact (full antidiagonal):
 
@@ -109,7 +122,6 @@ roughly 35 per factor of 10.
 
 ## Not done
 
-- 10¹³ was started and stopped (about 8 hours; output only at the end).
 - A proof that σ_n ≥ cn for the primes is out of reach; the Granville-model result has
   σ_n ≥ cn/log n.
 
