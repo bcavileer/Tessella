@@ -404,6 +404,9 @@ metadata_matches "$work_dir/verified.meta.json" "$local_hash" ||
 valid_output "$work_dir/verified.out" "$work_dir/upload-validator.log" ||
   fail_infra "uploaded output failed validation"
 printf 'shard %s uploaded and verified\n' "$shard_id"
+# A finished shard has nothing to resume; leaving state would trip the checkpoint guard.
+discard_checkpoint ||
+  printf 'warning: could not clear checkpoint of verified shard: %s\n' "$checkpoint_uri" >&2
 # Durable attempt time for `run.py status`, recorded only once the output is verified.
 printf '# total=%s\n' "$(($(date +%s) - attempt_started))" >>"$log_tmp"
 aws s3 cp "$log_tmp" "$remote_log" --only-show-errors ||

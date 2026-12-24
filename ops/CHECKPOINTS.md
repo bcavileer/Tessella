@@ -20,6 +20,10 @@ retry that failure, or exit 1 (command/validator failure) or exit 3
 (configuration error). Batch retries exit 2 (infrastructure failure) and
 host loss up to the configured attempt count.
 
+Once a shard's output is uploaded and verified, the worker clears its
+checkpoint the same way, since a finished shard has nothing to resume. If that
+clear fails, it only warns: the output already stands.
+
 `ops/run.py status <run> --why` reports nonempty or unverified checkpoints
 and their exact S3 keys. `submit` and `retry` check them again and allow a
 nonempty checkpoint only when the latest Batch attempt lost its host or timed

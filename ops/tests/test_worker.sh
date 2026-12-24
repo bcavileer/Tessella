@@ -112,6 +112,11 @@ grep -Eq '^# checkpoint=restored bytes=[1-9][0-9]*$' "$temp/checkpoint-restored.
   || fail "checkpoint retry did not restore nonempty state"
 [[ $(fetch "$base/shards/shard-00006.out") == "ok 6" ]] \
   || fail "checkpoint retry output differs from uninterrupted output"
+success_key=$(aws s3api list-objects-v2 --bucket "$bucket" \
+  --prefix checkpoints/t/shard-00006. --query 'Contents[0].Key' --output text)
+[[ $(aws s3api head-object --bucket "$bucket" --key "$success_key" \
+  --query ContentLength --output text) == 0 ]] \
+  || fail "verified shard left a nonempty checkpoint"
 
 mkdir -p "$temp/fail-bin"
 cat >"$temp/fail-bin/aws" <<'SH'
@@ -182,6 +187,15 @@ for failure in command validation; do
   grep -q 'could not upload shard log after checkpoint discard failure' "$temp/$label.log" \
     || fail "$failure did not report the failed fallback log upload"
 done
+
+run_worker 0 success-clear-failure AWS_BATCH_JOB_ARRAY_INDEX=12 SHARD_CHECKPOINT_SECONDS=1 \
+  SHARD_CMD="${discard_command%echo partial*}echo ok {shard_id}" \
+  PATH="$temp/fail-bin:$PATH" REAL_AWS="$real_aws" \
+  CHECKPOINT_DISCARD_MODE=always CHECKPOINT_DISCARD_STATE="$temp/success-clear-count"
+grep -q 'warning: could not clear checkpoint of verified shard' "$temp/success-clear-failure.log" \
+  || fail "failed checkpoint clear after success was not reported"
+[[ $(fetch "$base/shards/shard-00012.out") == "ok 12" ]] \
+  || fail "failed checkpoint clear changed a verified shard's output"
 
 run_worker 2 output-upload-failure AWS_BATCH_JOB_ARRAY_INDEX=11 \
   PATH="$temp/fail-bin:$PATH" REAL_AWS="$real_aws" FAIL_OUTPUT_UPLOAD=1
