@@ -2505,9 +2505,12 @@ A bridge from the triangle to Fourier or multiplicative machinery needs a cellwi
 {lit}`f` turning one difference step into one multiplication, that is
 {lit}`f (absDiff x y) = f x / f y`. There is exactly one, the parity character: symmetry of
 {lit}`absDiff` forces every value into the 2-torsion, and the relation at {lit}`y = 1` then fixes
-{lit}`f n = f 1 ^ n`. So no character of order above 2 follows the map. This is why the only
-linear avatar of the triangle is mod 2, and why the residues mod 4 of the primes are what the
-deep rows record (note 15). -/
+{lit}`f n = f 1 ^ n`. So no character of order above 2 follows the map, and the residues mod 4 of
+the primes are what the deep rows record (note 15).
+
+This covers cellwise avatars only. A functional of a whole row, linear or not, is not of this
+shape and is not excluded here; {lit}`Tessella.Proofs.GilbreathLinearAvatar` settles the linear
+case separately and says what stays open. -/
 
 /-- The only cellwise character avatar of the absolute-difference step is the parity character:
 if {lit}`f (absDiff x y) = f x / f y` for all {lit}`x` and {lit}`y`, then {lit}`f 1` is

@@ -2,7 +2,7 @@ PREFIX ?= /usr/local
 CC ?= cc
 CFLAGS ?= -O2 -march=x86-64-v3
 
-PROGRAMS = gil gilx sumq mc antidiag blocks sigma modfour dense probe spike smallpart slope spmax family models search search3
+PROGRAMS = gil gilx sumq mc antidiag blocks sigma modfour functional dense probe spike smallpart slope spmax family models search search3
 # What the shard runner's image holds: programs a shard, validator or gate runs.
 # Everything else in PROGRAMS is a local research tool, built by `all` only.
 SHARD_PROGRAMS = gil gilx sumq mc antidiag blocks sigma
@@ -34,6 +34,9 @@ sigma: phase-b/sigma.c
 
 modfour: phase-b/modfour.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fopenmp $(LDFLAGS) -o $@ $< -lm
+
+functional: phase-b/functional.c
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(LDFLAGS) -o $@ $< -lm
 
 dense: phase-d/dense.c
 	$(CC) $(CPPFLAGS) $(CFLAGS) -fopenmp $(LDFLAGS) -o $@ $< -lm

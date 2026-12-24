@@ -199,10 +199,10 @@ which is where any further work on this reformulation belongs.
 multiplication is a map f into an abelian group with f(|x − y|) = f(x)/f(y). There is exactly
 one: f(n) = f(1)^n with f(1)² = 1, the parity character. Symmetry of |x − y| forces every value
 into the 2-torsion, and the relation at y = 1 then fixes f. Proved as
-`cellwise_avatar_eq_parity`. So no character of order above 2 can follow the map: the triangle's
-only linear avatar is mod 2, which is why the residues mod 4 of the primes are what the deep rows
-record (note 15, "What the deep band is"). The statement covers cellwise avatars, not transforms
-of a whole row.
+`cellwise_avatar_eq_parity`. So no character of order above 2 can follow the map, which is why
+the residues mod 4 of the primes are what the deep rows record (note 15, "What the deep band is").
+The statement covers cellwise avatars, not functionals of a whole row; the linear forms are
+settled separately in note 26, and the non-linear ones are open.
 
 **Why heuristics do better than proofs here.** For independent X and Y,
 E[cos θ|X − Y|] = |φ(θ)|² exactly, so on *laws* one step is multiplication of Fourier transforms,

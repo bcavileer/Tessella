@@ -48,6 +48,7 @@ they disagree, the later one wins (see [Corrections](#corrections-between-docume
 | 23 | [The probability layer](23-probability-layer.md) | Which "Theorem 1.2" is meant, the chain from the tower count to the Cramér model, the escape bound for one entry, and the conditioning step that is still missing |
 | 24 | [The mod-4 census](24-mod-four-census.md) | The parity triangle graded by correlation order: runs match fair bits at every order to depth 4,096; the two-point mod-4 correlation decays like 1/(r log X) at every separation to 512; the triangle erases the structure by about row 1,000 |
 | 25 | [Verification architecture](25-verification-architecture.md) | What a kernel-checked result does and does not establish: the three-questions frame, the junk-value hazard, non-vacuity as the defect class no checker catches, reachability over presence, and the checkers already in the pinned toolchain |
+| 26 | [Linear functionals of a row](26-linear-functionals.md) | The cellwise no-go extended to linear weights in Lean, empty for odd modulus; no self-determining linear window functional for K ≤ 6, M ≤ 16, but by pigeonhole rather than arithmetic; the non-linear case left open |
 
 Research programs are in the [Gilbreath workload](../../../workloads/gilbreath/),
 organized by topic: constants, Phase B, Phase D, Phase E, meteors, witnesses,

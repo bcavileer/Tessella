@@ -152,3 +152,37 @@ and `make install` does not put it in the image. Findings are in
 brute-force reference is `mod_four_census` and `mod_four_correlation` in
 [`tests/reference.py`](../tests/reference.py), exercised by
 [`tests/test_modfour_reference.py`](../tests/test_modfour_reference.py).
+
+## Self-determining linear functionals
+
+`functional X R K M [--head] [--shuffle SEED] [--row v0,v1,..] [--quiet]` asks
+whether any linear functional of a window is closed under the difference step.
+A weight vector `c` over `Z/M` of width `K` sends a row `x` and an offset `j` to
+`F_j(x) = sum_i c_i * x_{j+i} (mod M)`, and is *self-determining* when the value
+it takes on the next row is a function of the value it takes on this one. That
+is the property that makes parity useful, asked of a linear form rather than of
+a cellwise map: `cellwise_avatar_eq_parity` closes off cellwise avatars, and
+[`GilbreathLinearAvatar.lean`](../../../proofs/Tessella/Proofs/Core/GilbreathLinearAvatar.lean)
+closes off residue-determined linear weights, but neither speaks about a
+functional of a whole window on entries that are bounded, as the real ones are.
+
+The probe retires a weight at the first window where the map it would need
+contradicts itself, and prints the survivors with the map they force, the
+candidate and survivor counts, and `LONGEST`, the retired weight that lasted the
+most windows. `LONGEST` is what makes a run with no survivor readable: a test
+every weight fails in two windows says much less than one some weight survives
+thousands of windows of.
+
+`--head` tests only the window at offset 0, one constraint per row rather than
+one per column, which is both the restriction the conjecture is about and the
+slack version of the test. `--shuffle SEED` permutes row 0, keeping the multiset
+of halved gaps and discarding their order. `--row` supplies row 0 directly,
+which is how the probe is checked against a row whose survivors are known by
+hand: below a constant row every entry is zero, so every weight survives.
+
+This is a local research tool: it has no shard, checkpoint or gate support, and
+`make install` does not put it in the image. Findings are in
+[note 26](../../../docs/research/gilbreath/26-linear-functionals.md); the
+brute-force reference is `self_determining_functionals` in
+[`tests/reference.py`](../tests/reference.py), exercised by
+[`tests/test_functional_reference.py`](../tests/test_functional_reference.py).

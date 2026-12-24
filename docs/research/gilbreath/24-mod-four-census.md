@@ -183,10 +183,13 @@ Two limits are structural, and neither is soft.
 1. **The {0, d} half is invisible.** Note 12 records it: parity cannot tell 0 from 2 or 4, so a
    `{0, d}` stretch with *d* even leaves no parity trace at all. Nothing here touches it, and
    the band question needs both conditions.
-2. **Parity is the whole of the linear information.** `cellwise_avatar_eq_parity`, proved in
+2. **Parity is the whole of the cellwise information.** `cellwise_avatar_eq_parity`, proved in
    this repository, says parity is the only cellwise avatar of the difference step. So this
-   census is not one probe among many; it is the complete linear probe, and its answer is that
-   the linear content is exhausted by about row 1,000.
+   census is not one probe among many: it is the complete *cellwise* probe, and its answer is
+   that the cellwise content is exhausted by about row 1,000. An earlier version of this item
+   said "the complete linear probe", which the theorem does not support — a functional of a
+   whole row is not a cellwise map. Note 26 closes the linear forms separately and leaves the
+   non-linear ones open.
 
 And proving what the census measures is not easier than the band question. "Parity zero runs
 stay below 70 over 10²¹ cells" is itself a statement about very many consecutive primes mod 4,

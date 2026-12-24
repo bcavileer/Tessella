@@ -399,3 +399,42 @@ def mod_four_correlation(x: int, separations: int) -> list[tuple[int, int, int]]
         width = len(bits) - r
         out.append((r, sum(bits[j] ^ bits[j + r] for j in range(width)), width))
     return out
+
+
+def self_determining_functionals(
+    row0: list[int], rows: int, width: int, modulus: int, head: bool = False
+) -> dict[tuple[int, ...], dict[int, int]]:
+    """Every nonzero weight vector in `Z/modulus` of length `width` whose window functional
+
+        F_j(x) = sum_i c_i * x_{j+i}   (mod modulus)
+
+    is self-determining on the first `rows` steps of the difference triangle over `row0`:
+    whenever two tested windows agree on F_j of a row they agree on F_j of the row below.
+    With `head`, only the window at offset 0 of each row is tested. Returns a mapping from
+    surviving weight vector to the forced map g, as the dict of the values g takes on the
+    residues that actually occurred."""
+    maps: dict[tuple[int, ...], dict[int, int] | None] = {}
+    for index in range(modulus**width):
+        weight, rest = [], index
+        for _ in range(width):
+            weight.append(rest % modulus)
+            rest //= modulus
+        if any(weight):
+            maps[tuple(weight)] = {}
+    row = list(row0)
+    for _ in range(rows):
+        if len(row) < width + 1:
+            break
+        nxt = [abs(left - right) for left, right in zip(row, row[1:])]
+        offsets = [0] if head else range(len(row) - width)
+        for weight, table in list(maps.items()):
+            if table is None:
+                continue
+            for j in offsets:
+                here = sum(c * row[j + i] for i, c in enumerate(weight)) % modulus
+                below = sum(c * nxt[j + i] for i, c in enumerate(weight)) % modulus
+                if table.setdefault(here, below) != below:
+                    maps[weight] = None
+                    break
+        row = nxt
+    return {weight: table for weight, table in maps.items() if table is not None}
