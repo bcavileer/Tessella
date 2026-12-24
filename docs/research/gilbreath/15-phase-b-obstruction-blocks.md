@@ -214,6 +214,61 @@ L = K = 64 that threshold is N ≈ 3.7 × 10⁹, p ≈ 8.9 × 10¹⁰. That heig
 scanned here, but only 4,096 of its roughly 3.7 × 10⁹ rows were measured. This is an
 extrapolation, not a measurement.
 
+## The whole triangle to 10⁹ (23 Dec)
+
+The window form of the sharp criterion (`gilbreath_of_bands`, [note 20](20-deterministic-criterion.md))
+asks for (ii) and (iii) only in the rows below W, at every height. Up to 10⁹ the window W for
+M = 8 (about 3 × 10⁸) exceeds the number of half-gaps, so the band there is the whole
+triangle. [`bandruns.c`](../../../workloads/gilbreath/phase-b/bandruns.c) records every zero run of
+length at least 31 in every row of the whole triangle on the 50,847,532 half-gaps below 10⁹
+(1.3 × 10¹⁵ cells, 50 minutes on 16 threads). Rows 0–299 are exact; past them every entry is
+0 or 1 (checked), and the rows are advanced as bitsets under exclusive or. Its runs equal those
+of a naive exact computation at X = 10⁶, 3 × 10⁶ and 10⁷ (51 runs at 10⁷), and do not depend on
+the thread count.
+
+Longest zero run in the triangle on the first s half-gaps (prefixes of the same scan):
+
+| s | cells | log₂ cells | longest zero run | runs ≥ 40 |
+| ---: | ---: | ---: | ---: | ---: |
+| 160,794 | 1.3 × 10¹⁰ | 33.6 | 34 | 0 |
+| 508,475 | 1.3 × 10¹¹ | 36.9 | 34 | 0 |
+| 1,607,940 | 1.3 × 10¹² | 40.2 | 37 | 0 |
+| 5,084,753 | 1.3 × 10¹³ | 43.6 | 41 | 3 |
+| 16,079,401 | 1.3 × 10¹⁴ | 46.9 | 44 | 58 |
+| 50,847,532 | 1.3 × 10¹⁵ | 50.2 | 49 | 535 |
+
+The longest run is 49, at row 34,549,482. It sits 1–3 below log₂ of the cell count, so it
+grows like 2·log₂ s, about 7 per factor of 10 in s. By depth it follows the cell count, not the
+depth: the longest run is 35 in rows below 4,096, 41 and 39 in the next two octave bands, and
+46, 47 and 49 in the three deepest bands, which hold almost all the cells.
+
+The same scan over fair random bits in place of the half-gaps (two seeds, same s as the
+primes below 10⁸) gives longest runs 42 and 43 and 172–264 runs of at least 35, against 41
+and 203 for the primes. No difference from random bits shows up.
+
+**{0, d} stretches.** A {0, d} stretch with d ≥ 2 needs an entry of at least 2, so it lies
+above the collapse row (at most 480 below 10¹²). The 512-row scans therefore cover the whole
+triangle: the longest stretch B_s is 22, 25, 30, 30, 32 and 36 at 10⁷, 10⁸, 10⁹, 10¹⁰, 10¹¹ and
+10¹², about 3 per factor of 10 in x.
+
+So through 10⁹ for zero runs, and through 10¹² for {0, d} stretches, both quantities grow
+linearly in log x, as for random bits. The window theorem allows L and K to grow polylogarithmically,
+so these measurements show no obstruction to its band hypotheses.
+
+**What the deep band is.** Past the collapse row each entry equals its parity, and by
+`val_mod_two` the parity triangle is the triangle over the half-gaps mod 2. The half-gap
+(p_{n+1} − p_n)/2 is odd exactly when p_n and p_{n+1} lie in different classes mod 4, so with
+c_n = 1 when p_n ≡ 3 (mod 4), row 0 mod 2 is c_n ⊕ c_{n+1}. The deep band is the exclusive-or
+(Pascal mod 2) triangle over the residues mod 4 of the primes, shifted by one row. At depth
+2^m − 1 the entry at column j is c_j ⊕ c_{j+2^m} (row 2^m of Pascal's triangle mod 2 has
+ones only at its ends), so a zero run there of length L says that p_j and p_{j+2^m} are
+congruent mod 4 for L consecutive j (primes indexed from p_0 = 3). Hypothesis (ii) in the band is
+a statement about residues mod 4 of primes far apart in the sequence of primes. That is a
+statement about patterns of many consecutive primes: Chase–Hunter–Tao note that (ii) and (iii)
+"look difficult to establish rigorously, even if one assumes strong conjectures on the primes such
+as the Hardy–Littlewood prime tuples conjecture", and the patterns here span up to W primes, far
+beyond the fixed k of that conjecture.
+
 ## Why Theorem 1.6 does not reach the data
 
 In guido-91's statement (`CHT/Enunciado.lean`, now restated against our sequence triangle in
@@ -284,6 +339,11 @@ it, but the threshold has not been quantified before as far as we found.
     gcc -O3 -march=native -fopenmp workloads/gilbreath/phase-b/blocks.c -o blocks -lm
     ./blocks 100000000000 512 16384 10000000 31622777 100000000 316227766 \
         1000000000 2000000000 3162277660 10000000000 31622776602 100000000000 > blocks-1e11.txt
+
+The whole-triangle zero runs (the random control adds `--random SEED`):
+
+    gcc -O3 -march=native -fopenmp workloads/gilbreath/phase-b/bandruns.c -o bandruns -lm
+    ./bandruns 1000000000 300 31 > bandruns-1e9.txt
 
 The 4,096-row run below 10¹² is the shard-runner profile
 [`deep-rows-1e12.json`](../../../workloads/gilbreath/runs/deep-rows-1e12.json). The one below

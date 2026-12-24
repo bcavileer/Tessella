@@ -1951,6 +1951,85 @@ theorem gilbreath_iff_halfGap_heads :
   · intro h i hi
     exact (primes_heads_iff_halfGap i).2 (fun t _ => h t) i hi (by omega)
 
+/-! ## Windows: the hypotheses only in a band of rows
+
+The entry in row {lit}`W - 1`, column {lit}`s` depends only on the {lit}`W` entries
+{lit}`e s, …, e (s + W - 1)`, so the sharp criterion applied to that window bounds it. If every
+window of length {lit}`W` inside the first {lit}`S` entries meets the hypotheses, row
+{lit}`W - 1` is {lit}`0`/{lit}`1`-valued over those columns, and so is every later row of the
+triangle on the first {lit}`S` entries. The hypotheses then concern only rows below {lit}`W`,
+and only blocks at depth at most {lit}`sharpDepth L K M`. -/
+
+/-- The depth bound {lit}`Q` of {lit}`deterministic_criterion_sharp_geometric`. -/
+def sharpDepth (L K M : ℕ) : ℕ :=
+  M * K + (3 * (3 * L + 2) * 8 ^ M + 7 * L * 4 ^ M + 21 * (5 * L + 2) * 2 ^ M) / 21
+
+/-- Shifting the first row by {lit}`s` shifts every row by {lit}`s`. -/
+theorem val_shift_by (a : ℕ → ℕ) (s i j : ℕ) :
+    val (fun n => a (n + s)) i j = val a i (j + s) := by
+  induction i generalizing j with
+  | zero => rfl
+  | succ i ih => simp only [val_succ, ih, Nat.add_right_comm j 1 s]
+
+/-- The hypotheses of the sharp criterion on every window of length {lit}`W` inside the first
+{lit}`S` entries, stated on the band of rows below {lit}`W`: entries at most {lit}`2 ^ M`, no
+{lit}`L` zeros in a row, and no {lit}`{0, d}` block of length at least {lit}`K` at depth at most
+{lit}`sharpDepth L K M`. -/
+def BandHyp (e : ℕ → ℕ) (S M L K W : ℕ) : Prop :=
+  1 ≤ M ∧ 1 ≤ L ∧ 2 ^ M * (2 * L + 1) + sharpDepth L K M < W ∧
+  (∀ j < S, e j ≤ 2 ^ M) ∧
+  (∀ i j, i < W → j + i + L ≤ S → ∃ h < L, val e i (j + h) ≠ 0) ∧
+  (∀ d i j k, 2 ≤ d → d ≤ 2 ^ M → i ≤ sharpDepth L K M → K ≤ k → j + i + k ≤ S →
+    ∃ h < k, val e i (j + h) ≠ 0 ∧ val e i (j + h) ≠ d)
+
+/-- **Window form of the sharp criterion.** Under {lit}`BandHyp`, every entry of row {lit}`W - 1`
+whose window fits in the first {lit}`S` entries is {lit}`0` or {lit}`1`. -/
+theorem window_entry_le_one (e : ℕ → ℕ) (S M L K W : ℕ) (h : BandHyp e S M L K W)
+    (s : ℕ) (hs : s + W ≤ S) : val e (W - 1) s ≤ 1 := by
+  obtain ⟨hM, hL, hbig, h_i, h_ii, h_iii⟩ := h
+  have key := deterministic_criterion_sharp_geometric (fun n => e (n + s)) M L W 0 K hM hL
+    (by omega) (by unfold sharpDepth at hbig; omega)
+    (fun j hj => by simp only [val_zero]; exact h_i (j + s) (by omega))
+    (fun i j hij => by
+      obtain ⟨t, ht, hne⟩ := h_ii i (j + s) (by omega) (by omega)
+      refine ⟨t, ht, ?_⟩
+      rw [val_shift_by, show j + t + s = j + s + t by omega]
+      exact hne)
+    (fun d i j k hd1 hd2 hi hk _ hjk => by
+      obtain ⟨t, ht, hne⟩ := h_iii d i (j + s) k hd1 hd2 hi hk (by omega)
+      refine ⟨t, ht, ?_⟩
+      rw [val_shift_by, show j + t + s = j + s + t by omega]
+      exact hne)
+  rwa [val_shift_by, Nat.zero_add] at key
+
+/-- Under {lit}`BandHyp`, every entry of the triangle on the first {lit}`S` entries at depth at
+least {lit}`W - 1` is {lit}`0` or {lit}`1`. -/
+theorem band_rows_le_one (e : ℕ → ℕ) (S M L K W : ℕ) (h : BandHyp e S M L K W)
+    (i j : ℕ) (hi : W - 1 ≤ i) (hij : i + j < S) : val e i j ≤ 1 := by
+  have hW : 1 ≤ W := by have := h.2.2.1; omega
+  let b : ℕ → ℕ := fun c => if c + W ≤ S then val e (W - 1) c else 0
+  have hb : ∀ c, b c ≤ 1 := fun c => by
+    simp only [b]; split_ifs with hc
+    · exact window_entry_le_one e S M L K W h c hc
+    · omega
+  obtain ⟨k, rfl⟩ : ∃ k, i = (W - 1) + k := ⟨i - (W - 1), by omega⟩
+  rw [val_add, val_congr (b := b) (fun c hc1 hc2 => by
+    simp only [b]; rw [ite_eq_left_iff.2 fun h => absurd (by omega) h])]
+  exact val_le hb k j
+
+/-- **Gilbreath from bands.** Suppose rows {lit}`0, …, T₀ - 1` of the triangle over the halved
+gaps start with 0 or 1, and for every {lit}`S > T₀` some {lit}`M, L, K` and {lit}`W ≤ S` meet
+{lit}`BandHyp` on the first {lit}`S` halved gaps. Then every row of the prime triangle after
+the first starts with 1. -/
+theorem gilbreath_of_bands (T₀ : ℕ) (hlow : ∀ t < T₀, val halfGap t 0 ≤ 1)
+    (hband : ∀ S, T₀ < S → ∃ M L K W, W ≤ S ∧ BandHyp halfGap S M L K W) :
+    ∀ i, 1 ≤ i → val (Nat.nth Nat.Prime) i 0 = 1 := by
+  refine gilbreath_iff_halfGap_heads.2 fun t => ?_
+  by_cases ht : t < T₀
+  · exact hlow t ht
+  · obtain ⟨M, L, K, W, hWS, hB⟩ := hband (t + 1) (by omega)
+    exact band_rows_le_one halfGap (t + 1) M L K W hB t 0 (by omega) (by omega)
+
 /-! ## The hypotheses can be met
 
 A check that {lit}`deterministic_criterion_uniform` is not vacuous: an explicit 0/1 sequence of

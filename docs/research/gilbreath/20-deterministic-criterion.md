@@ -83,6 +83,28 @@ Q = M·K + (3(3L + 2)·8^M + 7L·4^M + 21(5L + 2)·2^M)/21 the geometric form ne
 (i), (ii), and (iii) in the uniform form at depth at most Q. So N ≈ (3L + 2)/7·8^M + M·K, about
 0.43·L·8^M, is enough, against 3.43·L·8^M.
 
+**Window form**, as `window_entry_le_one`, `band_rows_le_one` and `gilbreath_of_bands` (added
+23 December). The entry in row W − 1, column s depends only on e_s, …, e_{s+W−1}, so the sharp
+geometric criterion applied to that window (via `val_shift_by`) bounds it by 1. `BandHyp e S M L K W`
+collects the window hypotheses over the first S entries:
+
+- 2^M·(2L + 1) + Q < W, with Q = `sharpDepth L K M`, the Q above;
+- e_j ≤ 2^M for j < S;
+- no L zeros in a row in rows i < W of the triangle on the first S entries;
+- no {0, d} block (2 ≤ d ≤ 2^M) of length at least K at depth at most Q there.
+
+Under it every entry at depth at least W − 1 of the triangle on the first S entries is 0 or 1
+(a row bounded by 1 bounds every later row). `gilbreath_of_bands T₀` concludes Gilbreath's
+conjecture from rows 0, …, T₀ − 1 of the halved-gap triangle starting with 0 or 1, and, for
+every S > T₀, some M, L, K and W ≤ S with `BandHyp halfGap S M L K W`. The hypotheses then live
+in a band of depth W ≈ (3L + 2)/7·8^M + M·K, polylogarithmic in S if the largest gaps are
+(Cramér), against the whole triangle of depth S for the theorem applied directly. M must grow
+with S (the first half-gap above 256 follows 304,599,508,537), and the windows starting near
+column 0 are needed too, so verification of the first column alone does not replace them.
+The argument is guido-91's "absorción local" (`ProthGilbreath/AbsorcionLocal.lean`, for his
+linear-absorption bound) carried over to Theorem 1.6. Measurements of the band are in
+[note 15](15-phase-b-obstruction-blocks.md), "The whole triangle to 10⁹".
+
 **guido-91's form**, as two corollaries:
 
 - `deterministic_criterion_seq`: the same conclusion from the three sequence hypotheses of
