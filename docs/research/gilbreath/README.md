@@ -45,6 +45,7 @@ they disagree, the later one wins (see [Corrections](#corrections-between-docume
 | 20 | [The deterministic criterion](20-deterministic-criterion.md) | CHT Theorem 1.6 in Lean with constant 6 (paper 100, guido-91 17), windows that shrink with the scale, guido-91's list form, and the halved-gap reduction as an equivalence |
 | 21 | [Can the hypotheses be met?](21-non-vacuity.md) | Explicit witnesses for the hypotheses of the uniform Theorem 1.6 (880 entries with M = 1; 20,597 entries up to 4 with M = 2), checked by the kernel; how the other research theorems are known not to be vacuous |
 | 22 | [Phase D3: correlated prime models](22-phase-d-correlated-models.md) | Cramér and Granville models against the primes at 10⁹: Hardy–Littlewood correlations fix the gap residues but not the triangle's obstruction statistics; failures only in the first 16 half-gaps |
+| 23 | [The probability layer](23-probability-layer.md) | Which "Theorem 1.2" is meant, the chain from the tower count to the Cramér model, the escape bound for one entry, and the conditioning step that is still missing |
 
 Research programs are in the [Gilbreath workload](../../../workloads/gilbreath/),
 organized by topic: constants, Phase B, Phase D, Phase E, meteors, witnesses,
@@ -216,10 +217,12 @@ Each item names the document with the details.
    its length requirement falls from 878 to 174. That closes the deterministic side. The next
    deterministic constant is the 3 in 3L + 2, which note 20 now locates in Lemma 5.1/5.2's
    radius rather than in the iteration. The probability layer (Theorem 1.2) is now the main
-   track — the "out of scope" lines in notes 19 and 20 are stale (24 Dec). Its chain is
-   `card_towers_le` → `contagem_torres_real` → Proposition 4.1 → Theorem 1.3 → Theorem 1.2;
-   the first unported link is now done (`card_towers_le_real`, note 19). Next is Proposition
-   4.1's failure bound, which needs the conditional escape bound and Mathlib measure theory.
+   track — the "out of scope" lines in notes 19 and 20 are stale (24 Dec). Its chain, status and
+   the obstruction in it are in [note 23](23-probability-layer.md). Both halves now exist in Lean:
+   the real tower count (`card_towers_le_real`) and the escape bound for one entry
+   (`sum_geomPmf_le_of_separated`, a new module `GilbreathEscape.lean`, 16th audited research
+   module). Missing is the step that multiplies them — Proposition 4.1, which needs the escape
+   bound *conditionally on the other entries* and so the project's first measure theory.
 4. **Phase B.** Measured to 10¹² ([Phase B to 10¹²](15-phase-b-obstruction-blocks.md)).
    Below 10¹¹ zero runs stay at most 37 and {0, d} stretches at most 32 in the first 512 rows;
    the window constant drifts upward like log s; Theorem 1.6's parameters cannot be

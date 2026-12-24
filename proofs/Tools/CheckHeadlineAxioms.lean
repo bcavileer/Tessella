@@ -16,7 +16,7 @@ private def researchModules : List Name :=
    `Tessella.Proofs.Core.GilbreathFolds, `Tessella.Proofs.Core.GilbreathTowers,
    `Tessella.Proofs.Core.GilbreathTowerCount, `Tessella.Proofs.Core.GilbreathCriterion,
    `Tessella.Proofs.Dynamics.GilbreathImage, `Tessella.Proofs.Core.GilbreathWitness,
-   `Tessella.Proofs.Dynamics.GilbreathSpike]
+   `Tessella.Proofs.Dynamics.GilbreathSpike, `Tessella.Proofs.Core.GilbreathEscape]
 
 private def collectDeclAxioms (env : Environment) (decls : Array Name) : Array Name := Id.run do
   let mut pending := decls
