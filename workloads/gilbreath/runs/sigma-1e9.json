@@ -11,6 +11,7 @@
   "capacity_type": "SPOT",
   "attempts": 3,
   "attempt_timeout_seconds": 3600,
+  "checkpoint_seconds": 60,
   "instance_types": ["c5.4xlarge", "c6i.4xlarge", "m5.4xlarge", "m6i.4xlarge"],
   "interrupt_after_seconds": 0
 }

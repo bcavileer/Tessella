@@ -10,6 +10,7 @@ Usage: check_installed.py BIN_DIR
 from __future__ import annotations
 
 import os
+import struct
 import subprocess
 import sys
 import tempfile
@@ -224,6 +225,59 @@ def check_sigma(bin_dir: Path) -> None:
             == [f"n {n} sigma {sigma(n)}" for n in SIGMA_N],
             "sigma gate validates unique picks and known answer",
         )
+    check_sigma_checkpoint(sigma_program)
+
+
+def check_sigma_checkpoint(sigma_program: str) -> None:
+    """Resuming from a saved bitset row gives the uninterrupted output; bad state is ignored."""
+    n, other = "5000", "5001"
+
+    def pick(value: str, checkpoint: Path | None, seconds: str = "60") -> tuple[str, str]:
+        env = os.environ | {"OMP_NUM_THREADS": "2", "SHARD_CHECKPOINT_SECONDS": seconds}
+        env.pop("SHARD_CHECKPOINT_FILE", None)
+        if checkpoint is not None:
+            env["SHARD_CHECKPOINT_FILE"] = str(checkpoint)
+        result = subprocess.run(
+            [sigma_program, "--pick", "0", value], check=True,
+            capture_output=True, text=True, env=env, timeout=300,
+        )
+        return result.stdout, result.stderr
+
+    with tempfile.TemporaryDirectory() as temp:
+        saved = Path(temp) / "saved"
+        expected, _ = pick(n, None)
+        # Interval 0 saves every 1024 rows, so the file ends holding row 4096.
+        out, _ = pick(n, saved, "0")
+        check(out == expected and saved.stat().st_size > 0, "sigma saves checkpoints")
+
+        resumed = Path(temp) / "resumed"
+        resumed.write_bytes(saved.read_bytes())
+        out, err = pick(n, resumed)
+        check(out == expected and "sigma: resumed at row 4096" in err
+              and " resumed_from=4096 " in err,
+              "sigma resumes from a checkpoint with identical output")
+
+        corrupt = bytearray(saved.read_bytes())
+        corrupt[-9] ^= 1
+        # The header is an 8-byte tag, then n, deep, row, total, ones, words as int64.
+        extreme_row = bytearray(saved.read_bytes())
+        extreme_row[24:32] = struct.pack("<q", -2**63)
+        for name, content, value, reason in (
+            ("empty", b"", n, None),
+            ("corrupt", bytes(corrupt), n, "checksum mismatch"),
+            ("short", saved.read_bytes()[:-1], n, "wrong size"),
+            ("extreme-row", bytes(extreme_row), n, "inconsistent header"),
+            ("other-n", saved.read_bytes(), other, "different n"),
+        ):
+            path = Path(temp) / name
+            path.write_bytes(content)
+            out, err = pick(value, path)
+            fresh, _ = pick(value, None)
+            check(
+                out == fresh and "resumed" not in err
+                and (reason is None or f"ignoring checkpoint ({reason})" in err),
+                f"sigma starts fresh from {name} checkpoint",
+            )
 
 
 def check_gilx(bin_dir: Path) -> None:

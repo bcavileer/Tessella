@@ -80,10 +80,11 @@ one-job-per-instance resource fit.
   range below 10⁹. One task of the densest production range peaked at 613 MB
   locally, so four concurrent tasks stay near 2.5 GB, inside the 4 GiB job.
 - [`sigma-1e9.json`](../runs/sigma-1e9.json): σ₅₀₈₄₇₅₃₂ with three known-answer
-  picks, one 16-vCPU Spot job per pick and a one-hour attempt timeout. σ₁₀₀₀
-  is checked against the definition. σ at 2 × 10⁶ and 4 × 10⁶ are regression
-  values from the earlier single-threaded build; they test the parallel code
-  where threads split real work, and their logged times show the instance speed.
+  picks, one 16-vCPU Spot job per pick, a one-hour attempt timeout and
+  checkpoints every minute. σ₁₀₀₀ is checked against the definition. σ at
+  2 × 10⁶ and 4 × 10⁶ are regression values from the earlier single-threaded
+  build; they test the parallel code where threads split real work, and their
+  logged times show the instance speed.
 
 ## Antidiagonal shards
 
@@ -110,6 +111,15 @@ Its bitset phase uses OpenMP when built with the workload Makefile.
 `sigma --pick INDEX n0,n1,...` computes one list entry and emits a pick
 header followed by its result, for use as a shard command. On stderr it
 reports the CPU model, thread count and the time of each phase.
+With `SHARD_CHECKPOINT_FILE` set, it saves the bitset phase there at the
+runner's `SHARD_CHECKPOINT_SECONDS` interval (default 60; 0 saves every 1024
+rows, for tests): n, the current row, the running sums and that row's
+bitset (about n/8 bytes), with a checksum. A valid file for the same n
+resumes at the saved row, skipping the sieve and 16-bit rows. A missing or
+empty file starts fresh; any other invalid file is reported on stderr and
+ignored. The output is the same either way. A resumed attempt adds
+`resumed_from=ROW` to its timing line and times only the remaining rows, so
+only attempts without it show the instance speed for the whole pick.
 `sigma-validate --n n0,n1,... SHARD_OUT` checks that header and result.
 `sigma-gate --n n0,n1,... --known N=SIGMA --output PATH OUTS...` requires
 exactly one valid pick per list entry and checks the supplied known answers.
