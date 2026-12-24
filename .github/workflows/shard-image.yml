@@ -50,8 +50,17 @@ jobs:
           done
           printf 'names=%s\n' "$(printf '%s\n' "${names[@]}" | jq -Rnc '[inputs]')" >>"$GITHUB_OUTPUT"
 
+  ops-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Test the operator tools
+        run: |
+          python3 -m unittest ops.tests.test_ops
+          ops/tests/test_worker.sh
+
   build:
-    needs: workloads
+    needs: [workloads, ops-tests]
     runs-on: ubuntu-latest
     if: github.ref_type == 'branch'
     permissions:
@@ -85,10 +94,6 @@ jobs:
             GIT_SHA=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.workload }}
           cache-to: type=gha,mode=max,scope=${{ matrix.workload }}
-      - name: Test the operator tools
-        run: |
-          python3 -m unittest ops.tests.test_ops
-          ops/tests/test_worker.sh
       - name: Rehearse the image
         run: ops/rehearse.sh "${{ matrix.workload }}" rehearsal --image "$LOCAL_IMAGE"
       - name: Configure AWS credentials with OIDC
