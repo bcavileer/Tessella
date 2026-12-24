@@ -8,9 +8,8 @@
 # The rehearsal runs the preflight; interrupts shard 0 on its first attempt
 # and requires exit 2; runs every shard as a second attempt; reruns shard 0 to
 # check that it is skipped; then requires the audit and gate to pass. An
-# --image that is an ECR digest URI is pulled, and a pass writes
-# s3://<shared bucket>/rehearsals/<workload>/<digest>.json, which `run.py deploy`
-# requires. Any other --image must already be loaded, as in CI.
+# --image that is an ECR digest URI is pulled; any other --image must already
+# be loaded, as in CI.
 set -Eeuo pipefail
 
 usage() {
@@ -31,9 +30,7 @@ bucket=tessella-rehearsal
 manifest=$(mktemp)
 trap 'rm -f "$manifest"' EXIT
 
-published=false
 if [[ "$image" =~ ^[0-9]+\.dkr\.ecr\.([a-z0-9-]+)\.amazonaws\.com/.+@sha256:[a-f0-9]{64}$ ]]; then
-  published=true
   aws ecr get-login-password --region "${BASH_REMATCH[1]}" \
     | docker login --username AWS --password-stdin "${image%%/*}" >/dev/null
   docker pull --quiet "$image" >/dev/null
@@ -181,28 +178,4 @@ attempt_timeout=$(field attempt_timeout_seconds)
     -- python3 /opt/ops/verify_run.py
 )
 
-if [[ $published == true ]]; then
-  shared=$(aws cloudformation list-exports \
-    --query "Exports[?Name=='TessellaSharedBucketName'].Value" --output text)
-  [[ -n "$shared" && "$shared" != None ]] \
-    || { echo "rehearse: foundation export TessellaSharedBucketName not found" >&2; exit 1; }
-  marker=$(mktemp)
-  python3 - "$manifest" >"$marker" <<'PY'
-import json
-import sys
-from datetime import datetime, timezone
-
-manifest = json.load(open(sys.argv[1]))
-json.dump({
-    "image": manifest["image"],
-    "build_sha": manifest["build_sha"],
-    "workload": manifest["workload"],
-    "profile": manifest["profile"],
-    "rehearsed_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-}, sys.stdout, indent=2)
-PY
-  aws s3 cp "$marker" "s3://$shared/rehearsals/$workload/${image##*@}.json" --only-show-errors
-  rm -f "$marker"
-  echo "rehearse: recorded the pass for $image"
-fi
 echo "rehearse: passed"

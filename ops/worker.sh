@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
+attempt_started=$(date +%s)
 
 fail_config() {
   printf 'worker: configuration error: %s\n' "$*" >&2
@@ -403,3 +404,7 @@ metadata_matches "$work_dir/verified.meta.json" "$local_hash" ||
 valid_output "$work_dir/verified.out" "$work_dir/upload-validator.log" ||
   fail_infra "uploaded output failed validation"
 printf 'shard %s uploaded and verified\n' "$shard_id"
+# Durable attempt time for `run.py status`, recorded only once the output is verified.
+printf '# total=%s\n' "$(($(date +%s) - attempt_started))" >>"$log_tmp"
+aws s3 cp "$log_tmp" "$remote_log" --only-show-errors ||
+  printf 'warning: could not upload shard timing\n' >&2

@@ -54,6 +54,7 @@ run_worker 0 success
 fetch "$base/shards/shard-00000.meta.json" | grep -q '"build_sha": "build-1"' \
   || fail "success metadata"
 fetch "$base/shards/shard-00000.log" | grep -q '^progress$' || fail "stderr reaches the log"
+fetch "$base/shards/shard-00000.log" | grep -Eq '^# total=[0-9]+$' || fail "success log has no total"
 grep -q '^# shard=0 attempt=1' "$temp/success.log" || fail "header reaches the container log"
 
 run_worker 0 skip
@@ -131,6 +132,10 @@ if [[ "$1 $2" == "s3 cp" && "${FAIL_REJECTED_PRESERVATION:-0}" == 1 &&
   echo "injected rejected artifact upload failure" >&2
   exit 1
 fi
+if [[ "$1 $2" == "s3 cp" && "${FAIL_OUTPUT_UPLOAD:-0}" == 1 && "$4" == s3://*/shards/*.out ]]; then
+  echo "injected output upload failure" >&2
+  exit 1
+fi
 exec "$REAL_AWS" "$@"
 SH
 chmod +x "$temp/fail-bin/aws"
@@ -177,6 +182,11 @@ for failure in command validation; do
   grep -q 'could not upload shard log after checkpoint discard failure' "$temp/$label.log" \
     || fail "$failure did not report the failed fallback log upload"
 done
+
+run_worker 2 output-upload-failure AWS_BATCH_JOB_ARRAY_INDEX=11 \
+  PATH="$temp/fail-bin:$PATH" REAL_AWS="$real_aws" FAIL_OUTPUT_UPLOAD=1
+fetch "$base/shards/shard-00011.log" | grep -q '^# total=' \
+  && fail "timing recorded before the output was verified"
 
 printf '7\n5\n' >"$temp/list"
 aws s3 cp "$temp/list" "$base/retries/list.txt" --only-show-errors

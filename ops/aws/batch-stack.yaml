@@ -249,7 +249,7 @@ Resources:
           - Action: EXIT
             OnExitCode: "4"
           - Action: RETRY
-            OnReason: "Host EC2*"
+            OnStatusReason: "Host EC2*"
           - Action: EXIT
             OnReason: "*"
       Timeout:
