@@ -2,6 +2,8 @@ module
 
 public import Tessella.Proofs.Core.GilbreathTowers
 public import Mathlib.Data.Nat.Choose.Sum
+public import Mathlib.Data.Nat.Choose.Bounds
+public import Mathlib.Analysis.Complex.Exponential
 
 /-!
 # Counting towers
@@ -415,5 +417,58 @@ theorem card_towers_le (n D : ℕ) :
               Nat.choose_eq_zero_of_lt (by omega), add_zero, Nat.sum_range_choose]
         rw [hsum]
         exact Nat.pow_le_pow_right (by norm_num) (Nat.sub_le D 1)
+
+/-! ## The count as a real bound
+
+The combinatorial count is a product of binomial coefficients; the probability layer needs it
+as an explicit growth rate in {lit}`n` and {lit}`D`. Relaxing
+{lit}`C(n + D, D) ≤ (e · (n + D) / D)^D` turns {lit}`2^D · C(n + D, D)²` into the
+{lit}`2^D · (e · n / D + e)^(2 * D)` of Chase, Hunter and Tao's Proposition 4.1. The binomial
+form above is the sharper of the two; this one is for feeding into estimates. -/
+
+open Nat in
+/-- {lit}`C(n + D, D) ≤ (e · (n + D) / D)^D`, from {lit}`Nat.choose_le_pow_div` and
+{lit}`D^D / D! ≤ e^D`. -/
+theorem choose_le_exp_pow (n D : ℕ) (hD : 1 ≤ D) :
+    ((n + D).choose D : ℝ) ≤ (Real.exp 1 * ((n : ℝ) + D) / D) ^ D := by
+  have hDpos : (0:ℝ) < (D:ℝ) := by exact_mod_cast hD
+  have hfac : (0:ℝ) < (D ! : ℝ) := by exact_mod_cast D.factorial_pos
+  have h1 : ((n + D).choose D : ℝ) ≤ (((n : ℝ) + D) ^ D) / D ! := by
+    have := Nat.choose_le_pow_div (α := ℝ) D (n + D)
+    push_cast at this ⊢
+    exact this
+  have h3 : (D:ℝ) ^ D ≤ Real.exp D * (D ! : ℝ) := by
+    have h2 := Real.pow_div_factorial_le_exp D hDpos.le D
+    rw [div_le_iff₀ hfac] at h2; linarith
+  have hrhs : (Real.exp 1 * ((n : ℝ) + D) / D) ^ D
+      = Real.exp D * ((n:ℝ) + D) ^ D / (D:ℝ) ^ D := by
+    rw [div_pow, mul_pow, ← Real.exp_natCast_mul, mul_one]
+  rw [hrhs]
+  refine h1.trans ?_
+  rw [div_le_div_iff₀ hfac (by positivity)]
+  have hbase : (0:ℝ) ≤ ((n : ℝ) + D) ^ D := by positivity
+  calc ((n : ℝ) + D) ^ D * (D:ℝ) ^ D
+      ≤ ((n : ℝ) + D) ^ D * (Real.exp D * (D ! : ℝ)) := by nlinarith [hbase, h3]
+    _ = Real.exp ↑D * ((n:ℝ) + D) ^ D * (D ! : ℝ) := by ring
+
+/-- Lemma 4.4 as the real bound CHT's Proposition 4.1 uses: the towers of complexity {lit}`D`
+over the first {lit}`n` entries number at most {lit}`2^D · (e · n / D + e)^(2 * D)`. This is the
+relaxation of {lit}`card_towers_le`, which is sharper. -/
+theorem card_towers_le_real (n D : ℕ) (hD : 1 ≤ D) :
+    (Nat.card (Tower 0 0 n D) : ℝ) ≤ 2 ^ D * (Real.exp 1 * n / D + Real.exp 1) ^ (2 * D) := by
+  have hDpos : (0:ℝ) < (D:ℝ) := by exact_mod_cast hD
+  -- `e * n / D + e = e * (n + D) / D`
+  have hsplit : Real.exp 1 * (n : ℝ) / D + Real.exp 1 = Real.exp 1 * ((n : ℝ) + D) / D := by
+    field_simp
+  have hch := choose_le_exp_pow n D hD
+  have hch0 : (0:ℝ) ≤ ((n + D).choose D : ℝ) := by positivity
+  have hcard : (Nat.card (Tower 0 0 n D) : ℝ) ≤ 2 ^ D * ((n + D).choose D : ℝ) ^ 2 := by
+    have h := (card_towers_le n D).2
+    calc (Nat.card (Tower 0 0 n D) : ℝ) ≤ ((2 ^ D * ((n + D).choose D) ^ 2 : ℕ) : ℝ) := by
+          exact_mod_cast h
+      _ = 2 ^ D * ((n + D).choose D : ℝ) ^ 2 := by push_cast; ring
+  refine hcard.trans ?_
+  rw [hsplit, two_mul, pow_add, ← sq]
+  gcongr
 
 end Tessella.Proofs.GilbreathTowers

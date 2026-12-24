@@ -114,9 +114,17 @@ commit.
 | `card_towers_height_le` | Lemma 4.4 by height | ContagemTorres: `lema_4_4_altura` |
 | `Tower.k_le`, `card_towers_le` | Lemma 4.4, PF (2) | ContagemTorres: `torre_k_le_D`, `contagem_torres_nat` |
 
-Not ported: Arzeno's real-valued bound `contagem_torres_real`, the probability layer
-(`lema_4_3_geral`, `proposicao_4_1_geral`, `teorema_1_3_geral`) and the rest of the repository.
-CHT Theorem 1.2 (probability) stays out of scope.
+Not ported: the probability layer (`lema_4_3_geral`, `proposicao_4_1_geral`, `teorema_1_3_geral`)
+and the rest of the repository. Arzeno's real-valued bound `contagem_torres_real` is now done
+(24 Dec): `card_towers_le_real` gives
+`Nat.card (Tower 0 0 n D) ≤ 2^D · (e·n/D + e)^(2D)`, the form CHT's Proposition 4.1 uses, from
+the ported `card_towers_le` via `choose_le_exp_pow` (`C(n + D, D) ≤ (e(n + D)/D)^D`, from
+Mathlib's `Nat.choose_le_pow_div` and `Real.pow_div_factorial_le_exp`). The binomial form stays
+the sharper of the two; the relaxation is for feeding into estimates.
+
+> **Stale (corrected 24 Dec).** This note and note 20 said CHT Theorem 1.2 (probability) was out
+> of scope. It is not: with the deterministic side closed, the probability layer is the main
+> track. See the README's Phase A item.
 
 **New here** (not in Arzeno's repository; [note 06](06-who-else-is-working.md) found no other
 Lean formalization of these):

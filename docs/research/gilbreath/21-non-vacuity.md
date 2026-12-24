@@ -42,6 +42,10 @@ What the witness shows and does not show:
   `decide +kernel`), so it is 0 or 2. With M = 1 every entry is at most 2, so an odd bottom
   entry would be 1 and the conclusion would follow from parity alone; an earlier choice of
   witness had that defect. For this one parity allows 2, and only the theorem rules it out.
+  Done 24 Dec: `witness2_bottom_zero` draws that conclusion in Lean, applying the uniform form
+  to `uniform_hypotheses_satisfiable_two` and cutting the result against `witness2_bottom_even`
+  to get bottom entry 0. Until then the step was asserted in a docstring only, though
+  `witness3_bottom` had long done the same for M = 2.
 - With M = 1 and K = 12, hypothesis (iii) forces an odd entry in every window of 12 down to
   row 828, and that kills 2s quickly. A local search over top rows in {0, 1, 2}
   ([`search3.c`](../../../workloads/gilbreath/witness/search3.c), four seeds, 60,000 flips each)

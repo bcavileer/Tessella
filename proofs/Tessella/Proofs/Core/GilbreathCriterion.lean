@@ -1578,6 +1578,103 @@ theorem deterministic_criterion (e : ℕ → ℕ) (M L N N' : ℕ) (R : ℕ → 
     have : 2 ^ M ≤ L * 2 ^ M := Nat.le_mul_of_pos_left _ hL
     omega
 
+/-! ### The sharper margin, scale-free
+
+{lit}`deterministic_criterion` spends the window of {lit}`goodBlock_small_or_huge`; the same
+argument over {lit}`goodBlock_small_or_huge_sharp` needs only {lit}`sharpWindow`. -/
+
+/-- {lit}`sharpWindow` is monotone in the floor count. -/
+theorem sharpWindow_mono (L : ℕ) {Z Z' : ℕ} (h : Z ≤ Z') :
+    sharpWindow L Z ≤ sharpWindow L Z' := by
+  unfold sharpWindow
+  gcongr
+
+/-- The margin {lit}`2 * ((2 * L + 1) * Z)` a scale spends is below the window
+{lit}`sharpWindow L Z` the same scale already needs, so one bound on {lit}`R 0` covers both. -/
+theorem margin_le_sharpWindow (L : ℕ) {Z : ℕ} (hZ : 1 ≤ Z) :
+    (4 * L + 2) * Z ≤ sharpWindow L Z := by
+  unfold sharpWindow
+  have h1 : 4 * L + 2 ≤ Z * ((3 * L + 2) * Z + L) + L := by
+    have h2 : 1 * ((3 * L + 2) * 1 + L) + L ≤ Z * ((3 * L + 2) * Z + L) + L := by gcongr
+    omega
+  calc (4 * L + 2) * Z = Z * (4 * L + 2) := by ring
+    _ ≤ Z * (Z * ((3 * L + 2) * Z + L) + L) := Nat.mul_le_mul_left _ h1
+
+/-- The sharp window is below the window behind the constant 6: with {lit}`Y = 2^(M-1)` the
+window is at most {lit}`(5 * L + 2) * Y^3`, and {lit}`5 * L + 2 ≤ 48 * L` once {lit}`1 ≤ L`. So
+{lit}`deterministic_criterion_sharp_scalefree` applies whenever {lit}`deterministic_criterion`
+does, with room to spare. -/
+theorem sharpWindow_le_six (L M : ℕ) (hM : 1 ≤ M) (hL : 1 ≤ L) :
+    sharpWindow L (2 ^ (M - 1)) ≤ 6 * L * 8 ^ M := by
+  set Y := 2 ^ (M - 1) with hY
+  have hY1 : 1 ≤ Y := Nat.one_le_two_pow
+  have hcube : Y * (Y * Y) = 8 ^ (M - 1) := by
+    rw [hY, ← pow_add, ← pow_add, show M - 1 + (M - 1 + (M - 1)) = 3 * (M - 1) by ring,
+      pow_mul]
+    norm_num
+  have h8 : 8 ^ M = 8 * (Y * (Y * Y)) := by
+    rw [hcube]
+    conv_lhs => rw [show M = (M - 1) + 1 by omega]
+    rw [pow_succ]; ring
+  -- `Y` and `Y^2` are below `Y^3`, so the window is below `(5 * L + 2) * Y^3`.
+  have hsq : Y * Y ≤ Y * (Y * Y) := Nat.mul_le_mul_left _ (Nat.le_mul_of_pos_left _ hY1)
+  have hlin : Y ≤ Y * (Y * Y) := Nat.le_mul_of_pos_right _ (Nat.mul_pos hY1 hY1)
+  calc sharpWindow L Y
+      = (3 * L + 2) * (Y * (Y * Y)) + L * (Y * Y) + L * Y := by unfold sharpWindow; ring
+    _ ≤ (3 * L + 2) * (Y * (Y * Y)) + L * (Y * (Y * Y)) + L * (Y * (Y * Y)) := by gcongr
+    _ = (5 * L + 2) * (Y * (Y * Y)) := by ring
+    _ ≤ (48 * L) * (Y * (Y * Y)) := Nat.mul_le_mul_right _ (by omega)
+    _ = 6 * L * (8 * (Y * (Y * Y))) := by ring
+    _ = 6 * L * 8 ^ M := by rw [h8]
+
+/-- CHT Theorem 1.6 in the scale-free form of {lit}`deterministic_criterion`, with the sharper
+Lemma 5.8. The hypotheses are exactly those of {lit}`deterministic_criterion` with the one bound
+{lit}`6 * L * 8^M ≤ R 0` replaced by {lit}`sharpWindow L (2^(M-1)) ≤ R 0`, that is
+{lit}`(3 * L + 2) * 8^(M-1) + L * 4^(M-1) + L * 2^(M-1)`. Its leading term is
+{lit}`(3 * L + 2) / 8 * 8^M` against {lit}`6 * L * 8^M`: smaller by a factor approaching 16 as
+{lit}`L` grows.
+
+This is {lit}`deterministic_criterion_sharp` with {lit}`S m = R (m - 1)` and
+{lit}`K m = R m - 3 * R (m - 1)`, the substitution {lit}`deterministic_criterion` makes into
+{lit}`deterministic_criterion_gen`. -/
+theorem deterministic_criterion_sharp_scalefree (e : ℕ → ℕ) (M L N N' : ℕ) (R : ℕ → ℕ)
+    (hM : 1 ≤ M) (hL : 1 ≤ L) (hN' : N' < N)
+    (hR0 : sharpWindow L (2 ^ (M - 1)) ≤ R 0)
+    (hRstep : ∀ m, 1 ≤ m → m ≤ M → 4 * R (m - 1) ≤ R m)
+    (hRM : 2 * R M < N - N')
+    (h_i : ∀ j < N, val e 0 j ≤ 2 ^ M)
+    (h_ii : ∀ i j, j + i + L ≤ N → ∃ h < L, val e i (j + h) ≠ 0)
+    (h_iii : ∀ m d i j k,
+      1 ≤ m → m ≤ M → 2 ^ (M - m) < d → d ≤ 2 ^ (M - m + 1) →
+      i ≤ 2 * R (m - 1) → R m - 3 * R (m - 1) ≤ k →
+      N' ≤ j → j + i + k ≤ N →
+      ∃ h < k, val e i (j + h) ≠ 0 ∧ val e i (j + h) ≠ d) :
+    val e (N - 1) 0 ≤ 1 := by
+  have hmono := scale_ge_zero R M hRstep
+  -- Each scale's window sits below `R 0`, hence below `R (m - 1)`.
+  have hwin : ∀ m, 1 ≤ m → m ≤ M → sharpWindow L (2 ^ (M - m)) ≤ R (m - 1) := fun m hm hmM =>
+    le_trans (le_trans (sharpWindow_mono L
+      (Nat.pow_le_pow_right (by norm_num) (by omega : M - m ≤ M - 1))) hR0)
+      (hmono (m - 1) (by omega))
+  -- So does each scale's margin.
+  have hmar : ∀ m, 1 ≤ m → m ≤ M → (4 * L + 2) * 2 ^ (M - m) ≤ R (m - 1) := fun m hm hmM =>
+    le_trans (margin_le_sharpWindow L Nat.one_le_two_pow) (hwin m hm hmM)
+  have hpow : 2 ^ M = 2 * 2 ^ (M - 1) := by
+    conv_lhs => rw [show M = (M - 1) + 1 by omega]
+    rw [pow_succ]; ring
+  have hbound : 2 ^ M * (2 * L + 1) ≤ R M := by
+    have h3 : 2 ^ M * (2 * L + 1) = (4 * L + 2) * 2 ^ (M - 1) := by rw [hpow]; ring
+    rw [h3]
+    exact le_trans (le_trans (margin_le_sharpWindow L Nat.one_le_two_pow) hR0) (hmono M le_rfl)
+  refine deterministic_criterion_sharp e M L N N' R (fun m => R (m - 1))
+    (fun m => R m - 3 * R (m - 1)) hM hL hN' hwin (fun m hm hmM => ?_) (by omega) h_i h_ii
+    (fun m d i j k hm hmM hd1 hd2 hi hk hj hjk =>
+      h_iii m d i j k hm hmM hd1 hd2 (by omega) hk hj hjk)
+  have h1 := hRstep m hm hmM
+  have h2 := hmar m hm hmM
+  have h3 : 2 * ((2 * L + 1) * 2 ^ (M - m)) = (4 * L + 2) * 2 ^ (M - m) := by ring
+  omega
+
 /-- CHT Theorem 1.6 with evenly spaced scales. Write {lit}`Δ = 6 * L * 8^M + K + 10 * L * 2^M`.
 Suppose {lit}`2^M * (2 * L + 1) + M * Δ < N - N'`, the entries {lit}`e 0, …, e (N - 1)` are at most
 {lit}`2^M`, no row holds {lit}`L` zeros in a row, and no block from column {lit}`N'` on, at depth
@@ -1610,6 +1707,55 @@ theorem deterministic_criterion_uniform (e : ℕ → ℕ) (M L N N' K : ℕ)
   · exact le_trans hd2 (Nat.pow_le_pow_right (by norm_num) (by omega))
   · have h1 := hsucc m hm
     have h2 : m * Δ ≤ M * Δ := Nat.mul_le_mul_right _ hmM
+    omega
+
+/-- The step between evenly spaced scales with the sharper Lemma 5.8: the largest window any
+scale needs, {lit}`sharpWindow L (2^(M-1))`, plus the block length and the largest margin. It
+replaces {lit}`6 * L * 8^M + K + 10 * L * 2^M` in {lit}`deterministic_criterion_uniform`. -/
+def sharpDelta (L K M : ℕ) : ℕ :=
+  sharpWindow L (2 ^ (M - 1)) + K + 2 * ((2 * L + 1) * 2 ^ (M - 1))
+
+/-- {lit}`deterministic_criterion_uniform` with the sharper Lemma 5.8: evenly spaced scales of
+step {lit}`sharpDelta L K M` in place of {lit}`6 * L * 8^M + K + 10 * L * 2^M`. Both terms fall:
+the window from {lit}`6 * L * 8^M` to about {lit}`(3 * L + 2) / 8 * 8^M`, and the margin from
+{lit}`10 * L * 2^M` to {lit}`(2 * L + 1) * 2^M`.
+
+This is {lit}`deterministic_criterion_sharp` with {lit}`R m = m * Δ`,
+{lit}`S m = sharpWindow L (2^(M-1))` and {lit}`K m = K`, as
+{lit}`deterministic_criterion_uniform` is {lit}`deterministic_criterion_gen` with
+{lit}`S m = 6 * L * 8^M`. -/
+theorem deterministic_criterion_sharp_uniform (e : ℕ → ℕ) (M L N N' K : ℕ)
+    (hM : 1 ≤ M) (hL : 1 ≤ L) (hN' : N' < N)
+    (hbig : 2 ^ M * (2 * L + 1) + M * sharpDelta L K M < N - N')
+    (h_i : ∀ j < N, val e 0 j ≤ 2 ^ M)
+    (h_ii : ∀ i j, j + i + L ≤ N → ∃ h < L, val e i (j + h) ≠ 0)
+    (h_iii : ∀ d i j k, 2 ≤ d → d ≤ 2 ^ M →
+      i ≤ M * sharpDelta L K M → K ≤ k →
+      N' ≤ j → j + i + k ≤ N →
+      ∃ h < k, val e i (j + h) ≠ 0 ∧ val e i (j + h) ≠ d) :
+    val e (N - 1) 0 ≤ 1 := by
+  set Δ := sharpDelta L K M with hΔ
+  have hsucc : ∀ m, 1 ≤ m → (m - 1) * Δ + Δ = m * Δ := fun m hm => by
+    obtain ⟨n, rfl⟩ : ∃ n, m = n + 1 := ⟨m - 1, by omega⟩
+    simp [Nat.add_mul]
+  -- Every scale's floor count is at most the top one, `2^(M-1)`.
+  have hZ : ∀ m, 1 ≤ m → (2 : ℕ) ^ (M - m) ≤ 2 ^ (M - 1) :=
+    fun m hm => Nat.pow_le_pow_right (by norm_num) (by omega)
+  refine deterministic_criterion_sharp e M L N N' (fun m => m * Δ)
+    (fun _ => sharpWindow L (2 ^ (M - 1))) (fun _ => K) hM hL hN'
+    (fun m hm _ => sharpWindow_mono L (hZ m hm)) (fun m hm _ => ?_) (by omega) h_i h_ii
+    (fun m d i j k hm hmM hd1 hd2 hi hk hj hjk => h_iii d i j k ?_ ?_ ?_ hk hj hjk)
+  · have h1 := hsucc m hm
+    have h2 : (2 * L + 1) * 2 ^ (M - m) ≤ (2 * L + 1) * 2 ^ (M - 1) :=
+      Nat.mul_le_mul_left _ (hZ m hm)
+    simp only [hΔ, sharpDelta] at h1 ⊢
+    omega
+  · have : 1 ≤ 2 ^ (M - m) := Nat.one_le_two_pow
+    omega
+  · exact le_trans hd2 (Nat.pow_le_pow_right (by norm_num) (by omega))
+  · have h1 := hsucc m hm
+    have h2 : m * Δ ≤ M * Δ := Nat.mul_le_mul_right _ hmM
+    have h3 : sharpWindow L (2 ^ (M - 1)) ≤ Δ := by simp only [hΔ, sharpDelta]; omega
     omega
 
 /-- Scales for {lit}`deterministic_criterion_geometric`: scale {lit}`m + 1` adds the window
@@ -1817,6 +1963,34 @@ theorem deterministic_criterion_seq (b : ℕ → ℕ) (M L N N' : ℕ) (R : ℕ 
     (by omega)
   exact ⟨t, by omega, hne⟩
 
+/-- {lit}`deterministic_criterion_seq` with the sharper Lemma 5.8: the bound on {lit}`R 0`
+is {lit}`sharpWindow L (2^(M-1))` in place of {lit}`6 * L * 8^M`, strict for the same reason
+(the {lit}`R - 1` shift). Proved from {lit}`deterministic_criterion_sharp_scalefree` exactly as
+{lit}`deterministic_criterion_seq` is proved from {lit}`deterministic_criterion`. -/
+theorem deterministic_criterion_sharp_seq (b : ℕ → ℕ) (M L N N' : ℕ) (R : ℕ → ℕ)
+    (hM : 1 ≤ M) (hL : 1 ≤ L) (hN' : N' < N)
+    (hR0 : sharpWindow L (2 ^ (M - 1)) < R 0)
+    (hRstep : ∀ m, 1 ≤ m → m ≤ M → 4 * R (m - 1) ≤ R m)
+    (hRM : 2 * R M < N - N')
+    (h_i : GilbreathCHT.SeqNoLargeInitialValues b N M)
+    (h_ii : GilbreathCHT.SeqNoLongZeroBlock b N L)
+    (h_iii : GilbreathCHT.SeqNoShallowTwoValuedBlock b N N' M R) :
+    val b (N - 1) 0 ≤ 1 := by
+  have hpos : ∀ m ≤ M, 1 ≤ R m := fun m hm => by
+    have := scale_ge_zero R M hRstep m hm; omega
+  refine deterministic_criterion_sharp_scalefree b M L N N' (fun m => R m - 1) hM hL hN'
+    (by omega)
+    (fun m hm hmM => by have := hRstep m hm hmM; omega)
+    (by have := hpos M le_rfl; omega)
+    (fun j hj => by simpa using h_i j hj)
+    (fun i j hij => h_ii i j (by omega) hij)
+    (fun m d i j k hm hmM hd1 hd2 hi hk hj hjk => ?_)
+  have h1 := hpos (m - 1) (by omega)
+  have h2 := hRstep m hm hmM
+  obtain ⟨t, ht, hne⟩ := h_iii m d i (k - 1) j hm hmM hd1 hd2 (by omega) (by omega) (by omega)
+    (by omega)
+  exact ⟨t, by omega, hne⟩
+
 /-- A list is the prefix of the sequence it defines. -/
 theorem prefixList_getD (a : List ℕ) : GilbreathCHT.prefixList (fun n => a.getD n 0) a.length = a := by
   apply List.ext_getElem
@@ -1850,6 +2024,35 @@ theorem deterministic_criterion_list (a : List ℕ) (M L N' : ℕ) (R : ℕ → 
   rw [← ha] at h_i h_ii h_iii ⊢
   rw [GilbreathCHT.arr_bottom b _ (by omega)]
   exact deterministic_criterion_seq b M L N N' R hM hL hN' hR0 hRstep hRM
+    ((GilbreathCHT.noLargeInitialValues_iff b _ M).1 h_i)
+    ((GilbreathCHT.noLongZeroBlock_iff b _ L hLN).1 h_ii)
+    ((GilbreathCHT.noShallowTwoValuedBlock_iff b _ N' M R hN'1).1 h_iii)
+
+/-- {lit}`deterministic_criterion_list` with the sharper Lemma 5.8: the bound on {lit}`R 0` is
+{lit}`sharpWindow L (2^(M-1))` in place of {lit}`6 * L * 8^M`. -/
+theorem deterministic_criterion_sharp_list (a : List ℕ) (M L N' : ℕ) (R : ℕ → ℕ)
+    (hM : 1 ≤ M) (hL : 1 ≤ L) (hN'1 : 1 ≤ N') (hN' : N' < a.length)
+    (hR0 : sharpWindow L (2 ^ (M - 1)) < R 0)
+    (hRstep : ∀ m, 1 ≤ m → m ≤ M → 4 * R (m - 1) ≤ R m)
+    (hRM : 2 * R M < a.length - N')
+    (h_i : GilbreathCHT.NoLargeInitialValues a M)
+    (h_ii : GilbreathCHT.NoLongZeroBlock a a.length L)
+    (h_iii : GilbreathCHT.NoShallowTwoValuedBlock a a.length N' M R) :
+    GilbreathCHT.arr a (a.length - 1) 1 ≤ 1 := by
+  set b : ℕ → ℕ := fun n => a.getD n 0
+  have ha : GilbreathCHT.prefixList b a.length = a := prefixList_getD a
+  have hLN : L ≤ a.length := by
+    have hY : (1 : ℕ) ≤ 2 ^ (M - 1) := Nat.one_le_two_pow
+    have hmar := margin_le_sharpWindow L hY
+    have : L ≤ (4 * L + 2) * 2 ^ (M - 1) :=
+      le_trans (by omega) (Nat.le_mul_of_pos_right _ (by omega))
+    have := scale_ge_zero R M hRstep M le_rfl
+    omega
+  obtain ⟨N, hN⟩ : ∃ N, a.length = N := ⟨_, rfl⟩
+  rw [hN] at ha hLN hN' hRM h_ii h_iii ⊢
+  rw [← ha] at h_i h_ii h_iii ⊢
+  rw [GilbreathCHT.arr_bottom b _ (by omega)]
+  exact deterministic_criterion_sharp_seq b M L N N' R hM hL hN' hR0 hRstep hRM
     ((GilbreathCHT.noLargeInitialValues_iff b _ M).1 h_i)
     ((GilbreathCHT.noLongZeroBlock_iff b _ L hLN).1 h_ii)
     ((GilbreathCHT.noShallowTwoValuedBlock_iff b _ N' M R hN'1).1 h_iii)
@@ -2212,6 +2415,25 @@ theorem uniform_hypotheses_satisfiable_two :
     obtain ⟨h, hh, hodd'⟩ := hodd i j (by omega)
     exact ⟨h, by omega, by omega, by omega⟩
 
+/-- {lit}`deterministic_criterion_sharp_uniform` is not vacuous either: {lit}`witness2` meets its
+hypotheses with the same parameters, and with far more room. The length condition needs 174 of
+the 880 entries available where the unsharp form needs 878. Hypotheses (i) and (ii) are
+untouched, and (iii) only weakens: the sharper step bounds its depth by 124 rather than 828. -/
+theorem sharp_uniform_hypotheses_satisfiable_two :
+    let M := 1; let L := 12; let N := 880; let N' := 0; let K := 12
+    2 ^ M * (2 * L + 1) + M * sharpDelta L K M < N - N' ∧
+    (∀ j < N, val witness2 0 j ≤ 2 ^ M) ∧
+    (∀ i j, j + i + L ≤ N → ∃ h < L, val witness2 i (j + h) ≠ 0) ∧
+    (∀ d i j k, 2 ≤ d → d ≤ 2 ^ M →
+      i ≤ M * sharpDelta L K M → K ≤ k →
+      N' ≤ j → j + i + k ≤ N →
+      ∃ h < k, val witness2 i (j + h) ≠ 0 ∧ val witness2 i (j + h) ≠ d) := by
+  obtain ⟨-, h_i, h_ii, h_iii⟩ := uniform_hypotheses_satisfiable_two
+  have hΔ : sharpDelta 12 12 1 = 124 := by norm_num [sharpDelta, sharpWindow]
+  refine ⟨by rw [hΔ]; norm_num, h_i, h_ii, fun d i j k hd hd2 hi hk hj hjk => ?_⟩
+  rw [hΔ] at hi
+  exact h_iii d i j k hd hd2 (by norm_num at hi ⊢; omega) hk hj hjk
+
 /-- {lit}`t` rows of the 0/1 array, stored as bits, starting from a row of {lit}`n` bits. -/
 def xorRows : ℕ → ℕ → ℕ → ℕ
   | r, _, 0 => r
@@ -2256,6 +2478,26 @@ theorem witness2_bottom_even : val witness2 879 0 % 2 = 0 := by
   have := val_le hp 879 0
   have hne : val p 879 0 ≠ 1 := decide_eq_false_iff_not.mp h.symm
   omega
+
+/-- The criterion applied, end to end. {lit}`witness2` meets the hypotheses of
+{lit}`deterministic_criterion_uniform` ({lit}`uniform_hypotheses_satisfiable_two`), so its bottom
+entry is at most 1; it is even ({lit}`witness2_bottom_even`), so it is 0. Parity alone leaves 0
+and 2, and the triangle is 880 rows deep over entries reaching 2, so no kernel evaluation
+settles it here: the criterion does. -/
+theorem witness2_bottom_zero : val witness2 879 0 = 0 := by
+  obtain ⟨hbig, h_i, h_ii, h_iii⟩ := uniform_hypotheses_satisfiable_two
+  have hle : val witness2 879 0 ≤ 1 :=
+    deterministic_criterion_uniform witness2 1 12 880 0 12 le_rfl (by norm_num) (by norm_num)
+      hbig h_i h_ii h_iii
+  have heven := witness2_bottom_even
+  omega
+
+/-- What the sharper step buys at the witness parameters ({lit}`M = 1`, {lit}`L = K = 12`):
+the length the criterion needs falls from 878 to 174, against the witness's
+{lit}`N - N' = 880`. The original fits with 2 to spare, the sharper one with 706. -/
+example : 2 ^ 1 * (2 * 12 + 1) + 1 * sharpDelta 12 12 1 = 174 ∧
+    2 ^ 1 * (2 * 12 + 1) + 1 * (6 * 12 * 8 ^ 1 + 12 + 10 * 12 * 2 ^ 1) = 878 :=
+  ⟨by norm_num [sharpDelta, sharpWindow], by norm_num⟩
 
 /-! ## Only parity commutes with the step
 

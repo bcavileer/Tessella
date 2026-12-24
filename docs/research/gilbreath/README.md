@@ -206,7 +206,20 @@ Each item names the document with the details.
    shrink with the scale, which drops the factor M ([note 20](20-deterministic-criterion.md)).
    Added 23 Dec: a smaller margin in Lemma 5.8 (`goodBlock_small_or_huge_sharp`) cuts those
    windows by about 8 (`deterministic_criterion_sharp_geometric`, N ≈ (3L + 2)/7·8^M + M·K).
-   Still open: carrying it into the scale-free forms, and the probability layer (Theorem 1.2).
+   Added 24 Dec: that margin now reaches all three scale-free forms —
+   `deterministic_criterion_sharp_scalefree`, `_sharp_seq` and `_sharp_list` — each needing only
+   R₀ ≥ `sharpWindow L 2^(M−1)` in place of R₀ ≥ 6·L·8^M, smaller by a factor of 6.9 to 16, with
+   the comparison itself proved (`sharpWindow_le_six`). Their other hypotheses, R_m ≥ 4·R_(m−1)
+   among them, are unchanged, so N still grows like 4^M·R₀ and the geometric windows remain the
+   better route to a small N. The uniform form is sharpened too
+   (`deterministic_criterion_sharp_uniform`, step `sharpDelta L K M`): at the witness parameters
+   its length requirement falls from 878 to 174. That closes the deterministic side. The next
+   deterministic constant is the 3 in 3L + 2, which note 20 now locates in Lemma 5.1/5.2's
+   radius rather than in the iteration. The probability layer (Theorem 1.2) is now the main
+   track — the "out of scope" lines in notes 19 and 20 are stale (24 Dec). Its chain is
+   `card_towers_le` → `contagem_torres_real` → Proposition 4.1 → Theorem 1.3 → Theorem 1.2;
+   the first unported link is now done (`card_towers_le_real`, note 19). Next is Proposition
+   4.1's failure bound, which needs the conditional escape bound and Mathlib measure theory.
 4. **Phase B.** Measured to 10¹² ([Phase B to 10¹²](15-phase-b-obstruction-blocks.md)).
    Below 10¹¹ zero runs stay at most 37 and {0, d} stretches at most 32 in the first 512 rows;
    the window constant drifts upward like log s; Theorem 1.6's parameters cannot be

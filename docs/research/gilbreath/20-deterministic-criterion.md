@@ -244,6 +244,26 @@ Status of each bound:
   with one of the two factors 2^M replaced by the floor count D/2 = 2^(M−m).
 - Window (3L + 2)·Z³ + L·Z² + L·Z with Z = 2^(M−m) for `deterministic_criterion_sharp`, total
   about (3L + 2)/7·8^M for `deterministic_criterion_sharp_geometric`: proved in Lean.
+- R₀ ≥ `sharpWindow L 2^(M−1)` = (3L + 2)·8^(M−1) + L·4^(M−1) + L·2^(M−1) for
+  `deterministic_criterion_sharp_scalefree`: proved in Lean (24 Dec). This is the sharper
+  margin carried into the scale-free form, replacing 6·L·8^M. Its leading term is
+  (3L + 2)/8·8^M, so the bound on R₀ falls by a factor rising from 6.86 (L = M = 1) through
+  15.12 (L = 12, M = 8) to 16 as L grows — `sharpWindow L 2^(M−1)` ≤ (5L + 2)·8^(M−1) and
+  48L/(3L + 2) → 16. `sharpWindow_le_six` proves the comparison, so the sharp scale-free form
+  applies whenever `deterministic_criterion` does. The hypotheses are otherwise identical,
+  including R_m ≥ 4·R_(m−1), which still makes N grow like 4^M·R₀; the geometric windows
+  remain the better route to a small N.
+- The same bound, strict, for `deterministic_criterion_sharp_seq` and
+  `deterministic_criterion_sharp_list`: proved in Lean (24 Dec). Each is its unsharp counterpart
+  with `deterministic_criterion_sharp_scalefree` in place of `deterministic_criterion`; the
+  strictness comes from the same R − 1 shift. So the constant 6 is now gone from every
+  scale-free form, including guido-91's.
+- Step `sharpDelta L K M` = `sharpWindow L 2^(M−1)` + K + 2·(2L + 1)·2^(M−1) for
+  `deterministic_criterion_sharp_uniform`: proved in Lean (24 Dec). Both terms of the uniform
+  step fall — the window from 6·L·8^M to about (3L + 2)/8·8^M, and the margin from 10·L·2^M to
+  (2L + 1)·2^M. At the witness parameters (M = 1, L = K = 12) the step is 124 where the original
+  is 828, so the length the criterion needs falls from 878 to 174 against the witness's
+  N − N' = 880: a margin of 2 becomes 706. Checked by `example` beside `witness2_bottom_zero`.
 
 The constant enters only through Lemma 5.8 (good blocks are small or huge). A huge good block
 of length ℓ forces iterating Lemma 5.7 r times, each step climbing at most 5·L·2^M + L rows, so
@@ -367,13 +387,27 @@ and `cellwise_avatar_eq_parity`.
 ## Not done
 
 - Arzeno's probability layer (CHT Theorem 1.2) and Cramér–Granville modules, and guido-91's
-  conditional modules (`ConjeturaX`, `Absorcion*`, `HalfGapsSatisfyCHT`) are out of scope.
+  conditional modules (`ConjeturaX`, `Absorcion*`, `HalfGapsSatisfyCHT`) are not ported.
+  **Corrected 24 Dec:** this bullet used to call the probability layer "out of scope". It is
+  not — with the deterministic side closed it is the main track.
 - `halfGap` is defined from `Nat.nth Nat.Prime`. The C scans of Phase B compute halved gaps with
   their own sieve, and no Lean theorem certifies those scans or links them to `halfGap`. The
   reduction is a statement about the primes, not a check of any computed range.
-- The sharper margin is not carried into the scale-free forms (`deterministic_criterion`,
-  `_gen`, `_uniform`, `_seq`, `_list`), which still use the constant 6. Doing so would lower 6
-  to about 3/4 for large L.
+- ~~The sharper margin is not carried into the scale-free forms.~~ Done 24 Dec. Every form in
+  the family now has a sharp counterpart: `deterministic_criterion_sharp` for `_gen`,
+  `_sharp_scalefree` for `deterministic_criterion`, and `_sharp_uniform`, `_sharp_seq`,
+  `_sharp_list` for the rest. The originals are kept beside them; `sharpWindow_le_six` proves
+  each sharp form applies wherever its original does.
 - In the sharp window, the 2 in 3L + 2 comes from the +1 in Lemma 5.1's radius r(2L + 1). The
   next constant to attack is the 3: one L is the gap the iteration needs, two are the radius.
   Each Lemma 5.7 step is charged the starting gap, although the gap only shrinks along the way.
+  - Checked 24 Dec, and the shrink does **not** pay. `strict_monotonicity_left` concludes
+    `jp ≤ jp' ≤ jp + L`, so the gap `jI − jp` is non-increasing but need not strictly decrease:
+    `jp' = jp` is allowed, and the shrink is at most L per step. The row cost per step is
+    `ip − ip' ≤ (jI − jp) + L`, the current gap plus L. So `r·(G + L)` in `iterate_left_gen` is
+    tight for what that lemma guarantees, and charging each step its own gap instead buys
+    nothing in the worst case. Even granting a shrink of 1 per step, Σ g_k ≥ rG − r²/2 with
+    r ≤ Z and G = (3L + 2)Z, a relative saving of about 1/(6L + 4) — not a factor.
+  - So the 3 lives in the radius upstream, not in the iteration. Reducing it means a better
+    radius in Lemma 5.1/5.2 (`coarse_monotonicity_sharp`), which is where 2 of the 3 Ls come
+    from, not a smarter accounting in `iterate_left_gen`/`iterate_right_gen`.
