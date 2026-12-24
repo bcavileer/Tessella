@@ -354,3 +354,48 @@ def sigma(n: int) -> int:
         total += row[n - 1 - k]
         row = [abs(left - right) for left, right in zip(row, row[1:])]
     return total
+
+
+def mod_four_census(x: int, rows: int) -> tuple[list[int], list[tuple[int, ...]]]:
+    """Row 0 is one bit per odd prime below `x`, set when that prime is 3 mod 4. Each later
+    row is the exclusive or of neighbours. Returns row 0 and, for rows 1..`rows`, the tuple
+
+        (half-gap row index, popcount of the row index, ones, width, lead, zrun, orun)
+
+    where lead is the run of zeros starting at column 0, and zrun and orun are the longest
+    runs of zeros and of ones, every run cut at the right edge of the triangle. Row r here
+    agrees mod 2 with row r - 1 of the half-gap triangle."""
+    bits = [1 if prime % 4 == 3 else 0 for prime in odd_primes_below(x)]
+    out = []
+    row = bits
+    for depth in range(1, rows + 1):
+        row = [left ^ right for left, right in zip(row, row[1:])]
+        runs = {0: 0, 1: 0}
+        best = {0: 0, 1: 0}
+        lead = 0
+        leading = True
+        for bit in row:
+            runs[bit] += 1
+            runs[1 - bit] = 0
+            best[bit] = max(best[bit], runs[bit])
+            if bit:
+                leading = False
+            elif leading:
+                lead += 1
+        out.append(
+            (depth - 1, bin(depth).count("1"), sum(row), len(row), lead, best[0], best[1])
+        )
+    return bits, out
+
+
+def mod_four_correlation(x: int, separations: int) -> list[tuple[int, int, int]]:
+    """For each separation r = 1..`separations`, the number of index pairs (j, j+r) below
+    pi(x) whose primes disagree mod 4, with the number of pairs counted. Separation r is
+    the two-point content of row r of the census triangle, which the triangle itself reaches
+    only at the powers of two."""
+    bits = [1 if prime % 4 == 3 else 0 for prime in odd_primes_below(x)]
+    out = []
+    for r in range(1, separations + 1):
+        width = len(bits) - r
+        out.append((r, sum(bits[j] ^ bits[j + r] for j in range(width)), width))
+    return out

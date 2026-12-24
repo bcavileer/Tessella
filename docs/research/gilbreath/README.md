@@ -46,6 +46,7 @@ they disagree, the later one wins (see [Corrections](#corrections-between-docume
 | 21 | [Can the hypotheses be met?](21-non-vacuity.md) | Explicit witnesses for the hypotheses of the uniform Theorem 1.6 (880 entries with M = 1; 20,597 entries up to 4 with M = 2), checked by the kernel; how the other research theorems are known not to be vacuous |
 | 22 | [Phase D3: correlated prime models](22-phase-d-correlated-models.md) | Cramér and Granville models against the primes at 10⁹: Hardy–Littlewood correlations fix the gap residues but not the triangle's obstruction statistics; failures only in the first 16 half-gaps |
 | 23 | [The probability layer](23-probability-layer.md) | Which "Theorem 1.2" is meant, the chain from the tower count to the Cramér model, the escape bound for one entry, and the conditioning step that is still missing |
+| 24 | [The mod-4 census](24-mod-four-census.md) | The parity triangle graded by correlation order: runs match fair bits at every order to depth 4,096; the two-point mod-4 correlation decays like 1/(r log X) at every separation to 512; the triangle erases the structure by about row 1,000 |
 
 Research programs are in the [Gilbreath workload](../../../workloads/gilbreath/),
 organized by topic: constants, Phase B, Phase D, Phase E, meteors, witnesses,

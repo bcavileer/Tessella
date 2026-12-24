@@ -48,6 +48,8 @@ The top row is not random: consecutive primes avoid repeating their residue mod 
 
 For Phase B this answers item 4 of the “not measured” list (Rule 102 parity zero runs vs a random baseline), at depths no direct run reaches. It says nothing about shallow rows.
 
+**The shallow rows, 24 Dec.** [Note 24](24-mod-four-census.md) measures rows 1 to 4,096 exhaustively over the primes below 10¹⁰, graded by correlation order, and finds the same null once each row's density is matched. It also explains the 13.02 above: the variance of a 64-cell window is fixed by the two-point profile, `Var(64) = 64·p(1−p) − Σ_{r<64} (64−r)·delta(r)`, and note 24's profile measured at 10⁸, 10⁹ and 10¹⁰, scaled to this range by 1/log X, predicts 13.069, 13.022 and 13.006. And it narrows “erased by depth 2⁴³” to about a thousand rows: the row density is 120 times the control's in the first 16 rows, under 2 by row 64, and at the control by row 1,024.
+
 ## What Phase B can take from it
 
 The data cannot feed the zero-block or {0, d}-block growth curves; the method of sampling far-out prime neighborhoods can.

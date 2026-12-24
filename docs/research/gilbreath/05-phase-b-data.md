@@ -44,6 +44,9 @@ Perez Ibarra and Flores Rodriguez, *Gilbreath’s conjecture for a sieved random
   2. The longest run in {0, d} for each d ≥ 2 by row, especially the CHT-relevant “shallow” case at depth i ≤ 2R\_m.
   3. How either scales against log N, or against CHT’s L ≈ log^{10} N and R\_m thresholds.
   4. The zero-run distribution of the Rule 102 parity triangle versus a random-bits baseline.
+     — *Measured.* [Note 12](12-certificate-4e18.md) answers it at depth 2⁴³ by sampled 64-cell
+     windows; [note 24](24-mod-four-census.md) answers it exhaustively in rows 1 to 4,096,
+     graded by correlation order, with matched fair-bit controls. Both are nulls.
 
 ## 5. Suggested Phase B measurement
 

@@ -123,3 +123,32 @@ only attempts without it show the instance speed for the whole pick.
 `sigma-validate --n n0,n1,... SHARD_OUT` checks that header and result.
 `sigma-gate --n n0,n1,... --known N=SIGMA --output PATH OUTS...` requires
 exactly one valid pick per list entry and checks the supplied known answers.
+
+## The mod-4 parity census
+
+`modfour X R [--corr] [--random SEED] [--quiet]` measures the parity triangle
+of the primes mod 4, graded by correlation order. Its row 0 is one bit per odd
+prime below `X`, set when that prime is 3 mod 4, and each later row is the
+exclusive or of neighbours. By `halfGap_parity` and `halfGap_parity_two_point`
+(proved in
+[`GilbreathModFour.lean`](../../../proofs/Tessella/Proofs/Core/GilbreathModFour.lean))
+this is the half-gap triangle's parity shifted one row, so its row `r` is a
+correlation of order `2^popcount(r)` among the residues, and the rows `r = 2^m`
+compare two primes. The census needs only the residues: no gaps, and no bound
+on the largest gap.
+
+Each row reports its density, the zero run from column 0, and the longest runs
+of zeros and of ones, every run cut at the right edge; rows are then bucketed
+by order. The runs of ones are the informative half, because
+`zrun(r+1) = max(zrun(r), orun(r)) - 1` holds exactly. Excesses are measured
+against the row's own density, since the density is where the known mod-4
+biases live. `--corr` reports instead the two-point count at every separation,
+not only the powers of two the triangle reaches. `--random SEED` substitutes
+fair bits of the same length, as a control.
+
+This is a local research tool: it has no shard, checkpoint or gate support,
+and `make install` does not put it in the image. Findings are in
+[note 24](../../../docs/research/gilbreath/24-mod-four-census.md); the
+brute-force reference is `mod_four_census` and `mod_four_correlation` in
+[`tests/reference.py`](../tests/reference.py), exercised by
+[`tests/test_modfour_reference.py`](../tests/test_modfour_reference.py).

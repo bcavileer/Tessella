@@ -6,7 +6,7 @@ Programs for the Gilbreath research notes in
 | Folder | What |
 |---|---|
 | [`constants/`](constants/) | Exact cᵢ by sign cones (`gil.c`), shard sums (`sumq.c`), Monte Carlo (`mc/`), a pure-Python cross-check (`myci.py`) |
-| [`phase-b/`](phase-b/) | The deep-row scan of the halved prime gaps (`blocks.c`, `deep_rows.py`), antidiagonal completeness (`antidiag.c`), antidiagonal sums (`sigma.c`) |
+| [`phase-b/`](phase-b/) | The deep-row scan of the halved prime gaps (`blocks.c`, `deep_rows.py`), antidiagonal completeness (`antidiag.c`), antidiagonal sums (`sigma.c`), the mod-4 parity census (`modfour.c`) |
 | [`phase-d/`](phase-d/) | Dense gap models and the spike's small part |
 | [`phase-e/`](phase-e/), [`meteors/`](meteors/), [`certificate/`](certificate/), [`witness/`](witness/) | Smaller analyses and witness searches |
 

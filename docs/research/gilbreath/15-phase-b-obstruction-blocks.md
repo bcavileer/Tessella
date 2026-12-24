@@ -264,7 +264,42 @@ c_n = 1 when p_n ≡ 3 (mod 4), row 0 mod 2 is c_n ⊕ c_{n+1}. The deep band is
 ones only at its ends), so a zero run there of length L says that p_j and p_{j+2^m} are
 congruent mod 4 for L consecutive j (primes indexed from p_0 = 3). Hypothesis (ii) in the band is
 a statement about residues mod 4 of primes far apart in the sequence of primes. That is a
-statement about patterns of many consecutive primes: Chase–Hunter–Tao note that (ii) and (iii)
+statement about patterns of many consecutive primes.
+
+**Now proved in Lean** (24 Dec, `proofs/Tessella/Proofs/Core/GilbreathModFour.lean`, the 17th
+audited research module). `primeClassMod4 n` is `c_n`, and
+
+- `halfGap_mod_two`: a halved gap is odd exactly when its two primes differ mod 4;
+- `halfGap_parity`: `val halfGap i j ≡ val primeClassMod4 (i + 1) j (mod 2)` — the paragraph
+  above, as a theorem: the halved-gap parity triangle *is* the mod-4 word's exclusive-or triangle,
+  shifted one row;
+- `val_pow_two_mod_two`: for any sequence, `2^m` difference steps leave `a j + a (j + 2^m)` mod 2
+  (the two middle terms repeat and cancel), which avoids Lucas entirely;
+- `halfGap_parity_two_point`: hence row `2^m − 1` is `c_j ⊕ c_{j+2^m}`.
+
+Checked numerically against a direct triangle over the primes to 3 × 10⁵ (25,995 gaps, rows to
+255): the row-0 identity and every two-point row `m = 0 … 8` match exactly.
+
+**The grading nobody has measured.** By `parity_val` and Lucas at 2
+(`choose_mod_two_eq_one_iff`), row `i` is `⊕` over `k` whose binary digits lie inside those of
+`i + 1`, of `c_{j+k}` — a correlation of order `2^popCount(i+1)` in the mod-4 word. The rows above
+are exactly `popCount = 1`, the cheapest case. So the band is *not* uniformly hard: its difficulty
+is graded by `popCount(i + 1)`, and only the low-order rows are within reach of any statement about
+prime patterns. At the parity level the measurement needs only the residues mod 4 — one bit per
+prime from a sieve, no gaps and no gap bound — so it can run far past the 10¹³ of the gap-based
+scans.
+
+**Measured, 24 Dec.** [Note 24](24-mod-four-census.md) runs that census to 4,096 rows over the
+primes below 10¹⁰ (455,052,510 of them), with matched fair-bit controls. The answer is a null: once
+each row's own density is matched, no correlation order shows any run excess. What does carry the
+mod-4 structure is the row *density*, and only near the top — a factor of 120 over the control in
+the first 16 rows, under 2 by row 64, gone by row 1,024. The two-point rows generalize to a
+measured law, `delta(r) ≈ c(r) / (r · log X)` for the proportion of index pairs at separation `r`
+whose primes disagree mod 4, with `c(r) ≈ 0.28` flat for `3 ≤ r ≤ 512`. Note 24 also records why
+the zero-run half of the band condition is not the binding one, and why the `{0, d}` half is
+invisible to parity.
+
+Chase–Hunter–Tao note that (ii) and (iii)
 "look difficult to establish rigorously, even if one assumes strong conjectures on the primes such
 as the Hardy–Littlewood prime tuples conjecture", and the patterns here span up to W primes, far
 beyond the fixed k of that conjecture.
