@@ -210,13 +210,18 @@ with Bernoulli(½) as the fixed point. The step is analytic at the level of dist
 nowhere else. What separates the two levels is the correlation between adjacent cells, which is
 exactly what information about prime patterns over growing windows would have to supply.
 
-**Three routes checked and dropped.**
+**Four routes checked and dropped.**
 
 - Strings of consecutive primes in one class mod 4 (Shiu; Maynard's dense clusters) would give
   long zero runs in the deep band unconditionally. They are far too short: strings reach about
-  log log x, while to lie below the collapse row they would have to exceed D_s ≈ 1.7·H_s, which
-  is about log² x under Cramér. Inside such a string every gap is divisible by 4, so the string
-  itself raises the local collapse row above its own length.
+  log log x, while to lie below the collapse row they would have to exceed D_s ≈ 1.7·H_s. Inside
+  such a string every gap is divisible by 4, so the string itself raises the local collapse row
+  above its own length.
+  - Corrected 24 Dec: this comparison was stated against H_s ≈ log² x "under Cramér", and does
+    not need Cramér or any gap conjecture. In a window of many consecutive primes near x the
+    largest gap is at least the window's mean gap, about log x, so H_s ≳ log x and
+    D_s ≳ 1.7 log x unconditionally — already far above log log x. The route is dead with no
+    hypothesis attached, which is strictly stronger than what this bullet claimed.
 - The Ducci halving trick, that an all-even row divides its whole subtriangle by 2, so a collapse
   would need only log₂ H rows, requires the parity row to be 2^m-periodic across the window.
   Parity that looks random never supplies that. The primes collapse by spike erosion instead,
@@ -230,6 +235,27 @@ exactly what information about prime patterns over growing windows would have to
   correct statement over shifts is eventual, with a threshold growing with the local largest
   half-gap, and that threshold is the collapse row D_s. So the dynamical route arrives back at
   the collapse row, where the criterion already is.
+- **An unconditional max-gap bound**, instead of Cramér, to make the band polylogarithmic. The
+  window is cubic in the largest halved gap, and the deficit is a power of x rather than a
+  technique. At x = 4 × 10^18, with S = π(x) ≈ 9.5 × 10^16 and L = 74, writing the largest gap
+  as x^θ at this x and taking 2^M above its half:
+
+  | Largest gap | θ | M | W = (3L+2)/7·8^M | W/S |
+  |---|---|---|---|---|
+  | real, 738 halved (note 12) | 0.17 | 10 | 3.4 × 10^10 | 3.6 × 10^-7 |
+  | Cramér, log² x | 0.18 | 10 | 3.4 × 10^10 | 3.6 × 10^-7 |
+  | unconditional, Baker–Harman–Pintz x^0.525 | 0.525 | 32 | 2.5 × 10^30 | 2.7 × 10^13 |
+  | on RH, Cramér 1920's √x log x | 0.588 | 36 | 1.0 × 10^34 | 1.1 × 10^17 |
+  | **needed for W ≤ S** | **0.29** | **≤ 17** | **7.2 × 10^16** | **0.76** |
+
+  The θ column is a numerical exponent at this x, not a growth law: log² x has exponent tending
+  to 0, and the real and Cramér rows agree only because 738 and 917 both sit under 2^10. The
+  reduction needs a max-gap bound at exponent 0.29. The best known is 0.5 on RH, unimproved
+  since Cramér 1920, and 0.525 unconditionally. So the gap between what the band needs and what
+  is provable is a power of x, and closing it means improving prime-gap upper bounds, which is
+  the one classical quantity the late-2026 harvest left untouched — nothing in Fortnow's
+  `2026-results.md` improves a prime-gap upper bound, and the results there that touch primes
+  (RH, GRH, ERH for Dedekind zeta) bound zeros, not gaps. Checked 24 Dec.
 
 ## Where the constant comes from
 
