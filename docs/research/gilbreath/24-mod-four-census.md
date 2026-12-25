@@ -183,6 +183,10 @@ Two limits are structural, and neither is soft.
 1. **The {0, d} half is invisible.** Note 12 records it: parity cannot tell 0 from 2 or 4, so a
    `{0, d}` stretch with *d* even leaves no parity trace at all. Nothing here touches it, and
    the band question needs both conditions.
+   - Added 24 Dec: the `d = 2` case of that condition is the hypothesis of a reduction, Yi Yu's
+     conditional bound transfer — an eventual `{0, 2}` bound in any *one* interior column gives
+     the head, with nothing assumed in between. It is column-wise where this corpus is row-wise,
+     and its hypothesis is unproved. See [note 27](27-finite-mask-reduction.md).
 2. **Parity is the whole of the cellwise information.** `cellwise_avatar_eq_parity`, proved in
    this repository, says parity is the only cellwise avatar of the difference step. So this
    census is not one probe among many: it is the complete *cellwise* probe, and its answer is
