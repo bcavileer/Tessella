@@ -256,4 +256,6 @@ native output. These tests are regression checks, not proofs of global coverage
 or floating-point equivalence.
 
 See [development](DEVELOPMENT.md) for setup and testing and
-[performance](PERFORMANCE.md) for measurement guidance.
+[performance](PERFORMANCE.md) for measurement guidance. [Cockpit](COCKPIT.md) is
+a separate proposal for a research harness around these commands, and describes
+nothing that is built.

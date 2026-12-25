@@ -69,6 +69,7 @@ Lean is used where it directly powers the geometry and lessons—covers and disj
 * [Architecture](docs/ARCHITECTURE.md)
 * [Development & Build](docs/DEVELOPMENT.md)
 * [Roadmap](docs/ROADMAP.md)
+* [Cockpit](docs/COCKPIT.md) *(proposal — a research harness, not built)*
 
 ## License
 
