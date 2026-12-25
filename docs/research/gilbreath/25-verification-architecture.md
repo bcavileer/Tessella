@@ -203,15 +203,82 @@ index 6,155,058,500,885,864 — a difference of two, most likely a count-versus-
    Lean's logic itself might have flaws that the proof could exploit"
    ([Lean community blog](https://leanprover-community.github.io/blog/posts/riemann-hypothesis/)).
    Eto ran neither. That is the real argument for this step, and it is stronger than "more
-   kernels". `bwrap` is at
-   `/usr/bin/bwrap` with unprivileged user namespaces working, and `proofs/lake-manifest.json`
-   exists, which `lake check` requires because dependencies resolve inside the sandbox. So
-   nothing needs installing, and two of Eto's three caveats do not apply to us: **nanoda runs**
-   (they lacked a Rust toolchain) and **the sandbox is real** (they fell back to the unsandboxed
-   shim on macOS, making "Comparator's guarantee formally weaker"). Note what this buys over the
-   existing audit: it re-derives the axiom conclusion from an inert export through independently
-   written kernels, which `check_headline_axioms` cannot do because it runs *inside* the
-   environment it is auditing. Do not pass `--inadvisably-no-sandbox`.
+   kernels". `proofs/lake-manifest.json` exists, which `lake check` requires because dependencies
+   resolve inside the sandbox, and **nanoda runs** here, where Eto lacked a Rust toolchain.
+   What this buys over the existing audit: it re-derives the axiom conclusion from an inert
+   export through independently written kernels, which `check_headline_axioms` cannot do because
+   it runs *inside* the environment it is auditing. Do not pass `--inadvisably-no-sandbox`.
+
+   **Correction, 24 Dec — the sandbox does not work out of the box here, and an earlier version
+   of this item said it did.** `bwrap` is at `/usr/bin/bwrap` and unprivileged user namespaces
+   work, and `bwrap --ro-bind / / --dev /dev true` succeeds — but `lake check` fails at once with
+   `bwrap: Can't mkdir /run/user: Read-only file system`, because this container has no
+   `/run/user` and `/run` is not writable. Setting `XDG_RUNTIME_DIR` does not help. So the claim
+   that "the sandbox is real" where Eto fell back to an unsandboxed shim was wrong as stated.
+
+   It does work inside a namespace with a writable `/run`:
+
+   ```sh
+   unshare -rm --propagation private bash -c '
+     mount -t tmpfs tmpfs /run && mkdir -p /run/user/1000 &&
+     export PATH="$(dirname "$(elan which lean)"):$PATH" &&
+     cd proofs && lake check --paranoid --json'
+   ```
+
+   **Run, 24 Dec. All five external checkers accept the proofs, and the project-wide
+   invocation does not — for a reason that is about what gets exported, not about the proofs.**
+
+   *What passes.* Export one proof module with `lake env leanexport
+   Tessella.Proofs.Core.GilbreathLinearAvatar` (2 min 18 s, **2.72 GB** — an export is the whole
+   environment, Mathlib included, so budget the disk), then
+   `lake check --paranoid --json --from-export <file>` inside the wrapper above. **32 min 57 s,
+   `"judgement": "accepted"`, `"sandboxed": true`**, with `check_axioms` reporting
+   `Uses axioms: propext, Classical.choice, Quot.sound` and every kernel accepting:
+
+   | Checker | Verdict | What it said |
+   |---|---|---|
+   | `con-leche` | success | `accepted 432682 declarations (--verified)` |
+   | `con-ron` | success | `accepted 432682 declarations (--verified)` |
+   | `nanoda` | success | `Skipped exported but unpermitted axioms ["sorryAx"]` |
+   | `lean4lean` | success | an informational note on one Mathlib declaration |
+   | Lean paranoid | success | — |
+   | Lean default | success | — |
+
+   That single module transitively carries the whole Gilbreath chain, so **432,682 declarations,
+   the research modules among them, have now been replayed through five independently written
+   kernels, two of them running `--verified`.** This is the thing `check_headline_axioms`
+   structurally cannot do, since it runs inside the environment it audits.
+
+   *What fails, and why it is not a proof problem.* `lake check --paranoid` on the project
+   itself — building and exporting the default targets — ran 55 min 54 s and returned
+   `"judgement": "failure"`. Five of six kernels failed with **empty stdout and stderr**, because
+   `lake` passes them `--silent`; only `nanoda` spoke, and it reported skipping the unpermitted
+   axiom `sorryAx`. In the same run `check_axioms` succeeded with the three standard axioms, and
+   a repo-wide scan finds no `sorry`, no `native_decide`, no `ofReduceBool`, no
+   `implemented_by` and no `extern`. The cause is `defaultTargets`: it lists the executable
+   `check_float_boundary`, whose root `Tools.CheckFloatBoundary` reaches `Tools.FloatBoundary`
+   and `import Lean`, so the exported environment carries Lean's elaborator — which uses
+   `sorryAx`, as do Mathlib's own tactic files (`Mathlib/Tactic/ExtractGoal.lean`,
+   `Mathlib/Lean/Expr/Basic.lean`, `Mathlib/Lean/Name.lean`). The same proofs pass when the
+   export excludes the metaprogram: `leanchecker --from-export` on the clean export takes
+   8 min 08 s and prints `Lean default kernel accepts the solution`.
+
+   **So this note's own principle lands on the tooling.** "Reachability, not presence" is stated
+   below as a rule for auditing proofs; here it is the checkers that report presence, and the
+   result is a false alarm on a project whose theorems are clean. The operational lesson is to
+   check an export of the proof libraries, not of the default targets, and never to read a
+   `--silent` failure as a rejection of the mathematics without re-running the checker without
+   that flag.
+
+   **And a per-result opt-out is worth knowing about.** In `openai/math`'s own Lean tree,
+   `lean/ComparatorChallenges/` holds 462 challenge configs, of which **450 set
+   `"enable_nanoda": false`**. Two enable it (`ArtinParabolicIntersections`,
+   `TraceIdealTransportSupport`) and ten omit the key. So for almost every result in that
+   archive, one of the independent checkers is switched off in the config, which a reader sees
+   only by opening the JSON. That is the reporting hazard this note is about, applied to the
+   checkers themselves: "checked by Comparator" and "checked by every bundled kernel" are
+   different claims, and a run log should say which checkers actually ran rather than which were
+   available. Counted here on the cloned repository, 24 Dec.
 2. **Write `GilbreathStatements.lean`** — statements only, importing only Mathlib, one screen,
    byte-stable — with a committed `pp.all` elaboration dump and a short statement-audit table in
    the style of Eto's Table 7, verdict per statement *after tracing all definitions*. This is the
