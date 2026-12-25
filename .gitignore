@@ -22,6 +22,7 @@ e2e/screenshots/
 /playwright-report/
 /.playwright-mcp/
 
-# Downloaded Wikipedia pages and their generated index
+# Downloaded Wikipedia pages, their generated index, and cloned reference repositories
 references/wikipedia/
 references/index.md
+references/repos/

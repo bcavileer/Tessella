@@ -218,6 +218,39 @@ Wikipedia text is CC BY-SA 4.0. Use the cached pages to read, check facts and
 find sources, and link to Wikipedia where that helps the reader. Write Tessella's
 prose independently; do not copy Wikipedia text into content or code.
 
+## Reference repositories
+
+The `repos` list in [`references/references.json`](../references/references.json)
+names source repositories worth reading locally, each as a GitHub `owner/name`
+and a `<topic>/<folder>` path. `npm run fetch:repos` clones them into
+`references/repos/<topic>/<folder>`, which is gitignored. Nothing fetches them
+automatically, including installs and CI; you fetch only what you name:
+
+```sh
+npm run fetch:repos                               # list each repository and its fetched commit
+npm run fetch:repos -- --remote                   # also say whether upstream has moved; downloads no files
+npm run fetch:repos -- lean-checkers/lean4lean
+npm run fetch:repos -- lean-checkers              # a whole topic
+npm run fetch:repos -- all
+```
+
+Each run brings the named repositories to the latest commit of their default
+branch, cloning them first if needed, with one commit of history. Nothing is
+pinned. Entries marked `"sparse": true` (atlas-lean, formal-papers, openai-math
+and cslib-frontier, each hundreds of megabytes to many gigabytes) check out only
+their root files and download a file's contents when you first read it. Add the
+folders you need with `git -C <path> sparse-checkout add <dir>`. The script never
+fetches a repository's own submodules or runs its scripts. To add or remove a
+repository, edit the list; delete a removed repository's folder by hand.
+
+The clones are disposable copies of upstream. A refresh discards local edits to
+tracked files, such as a `lake-manifest.json` rewritten by building in place, and
+keeps ignored build output. Each refresh leaves the previous commit behind, so run
+`git -C <path> gc --prune=now` now and then to reclaim the space.
+
+Each repository keeps its own license. Read them for reference; don't copy their
+text or code into Tessella without checking that license.
+
 ## Adding a tiling
 
 Add the generator to the Lean exact/native API and its flat-record boundary,

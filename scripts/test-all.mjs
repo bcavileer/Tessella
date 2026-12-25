@@ -18,6 +18,7 @@ const npmRun = (name, args = [], env = process.env) => ({
 const checks = [
   npmRun('check'),
   npmRun('test:bundle-budget'),
+  npmRun('test:reference-repos'),
   {
     label: 'lake -d proofs build',
     command: 'lake',

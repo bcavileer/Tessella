@@ -8,5 +8,32 @@
     "Group (mathematics)",
     "Rational number",
     "Commensurability (mathematics)"
+  ],
+  "repos": [
+    { "path": "gilbreath/gilbreaths-wall-finite-proof-lean", "github": "sudodotslashsteph/gilbreaths-wall-finite-proof-lean" },
+    { "path": "preprint-archives/openai-math", "github": "openai/math", "sparse": true },
+    { "path": "preprint-archives/formal-math", "github": "anthropics/formal-math" },
+    { "path": "preprint-archives/kzoacn-math", "github": "kzoacn/math" },
+    { "path": "preprint-archives/open-math-results", "github": "kolinhuang0427/open-math-results" },
+    { "path": "lean-checkers/con-leche", "github": "leanprover/con-leche" },
+    { "path": "lean-checkers/con-ron", "github": "leanprover/con-ron" },
+    { "path": "lean-checkers/comparator", "github": "leanprover/comparator" },
+    { "path": "lean-checkers/lean4lean", "github": "digama0/lean4lean" },
+    { "path": "lean-checkers/nanoda_lib", "github": "ammkrn/nanoda_lib" },
+    { "path": "lean-checkers/nanoda", "github": "ammkrn/nanoda" },
+    { "path": "collections-and-indexes/formal-papers", "github": "google-deepmind/formal-papers", "sparse": true },
+    { "path": "collections-and-indexes/atlas-lean", "github": "facebookresearch/atlas-lean", "sparse": true },
+    { "path": "collections-and-indexes/cslib-frontier", "github": "cslib-community/cslib-frontier", "sparse": true },
+    { "path": "riemann-grh-and-pde/NavierStokesAndEuler", "github": "openai/NavierStokesAndEuler" },
+    { "path": "riemann-grh-and-pde/RH-Alpoge-Reconstruction", "github": "jimjamzola/RH-Alpoge-Reconstruction" },
+    { "path": "riemann-grh-and-pde/grh-lean", "github": "lsernau/grh-lean" },
+    { "path": "complexity-formalizations/affine-hulls-and-np-query-compression", "github": "lleit/affine-hulls-and-np-query-compression" },
+    { "path": "complexity-formalizations/integer-mult-bounds-lean", "github": "platypii/integer-mult-bounds-lean" },
+    { "path": "complexity-formalizations/matrix-multiplication-all-fields", "github": "selanavot/matrix-multiplication-all-fields" },
+    { "path": "complexity-formalizations/list-distinctness-circuits", "github": "danielweis/list-distinctness-circuits" },
+    { "path": "complexity-formalizations/SkolemProblem", "github": "alexlegeartis/SkolemProblem" },
+    { "path": "complexity-formalizations/group-iso.github.io", "github": "group-iso/group-iso.github.io" },
+    { "path": "expositions/AI-Papers", "github": "fortnow/AI-Papers" },
+    { "path": "expositions/proof-explainer", "github": "fortnow/proof-explainer" }
   ]
 }
